@@ -1,0 +1,2893 @@
+{
+	"info": {
+		"_postman_id": "9fdff108-627a-417c-b78b-31de3bad8533",
+		"name": "AGENDA_KUANTAZ",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "22347790"
+	},
+	"item": [
+		{
+			"name": "USER",
+			"item": [
+				{
+					"name": "OAE",
+					"item": [
+						{
+							"name": "List OAE",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/oae",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"oae"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "List Codificador Copy",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/codificador",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"codificador"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create OAE",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"codigo_oae\": \"26\",\r\n    \"id_codificacion\": 1,\r\n    \"codigo\": \"PE-EEP-00026\",\r\n    \"descripcion\": \"Banco del Estado de Chile\",\r\n    \"fecha_cambio\": \"0001-01-01T00:00:00Z\",\r\n    \"fecha_fin\": \"2999-12-30T21:00:00-03:00\",\r\n    \"fecha_inicio\": \"2021-12-14T11:39:58.649389Z\",\r\n    \"id_codigo_padre_jerarquico\": 0,\r\n    \"identificador\": \"1.PE-EEP-00026\",\r\n    \"info_extra\": {\r\n        \"dr\": \"DS\",\r\n        \"tipo\": \"EEPP\",\r\n        \"nivel\": \"3\",\r\n        \"sigla\": \"BANESTADO\",\r\n        \"afecta_ley_21180\": \"0\",\r\n        \"ministerio_seguimiento\": \"\",\r\n        \"clasificacion_seguimiento\": \"\"\r\n    },\r\n    \"padre\": 53,\r\n    \"secuencia\": 26,\r\n    \"vigente\": true\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8003/user/entity/oae",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"oae"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get OAE",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/oae/4f54b349-cded-48e4-82b3-4bdb8b797823",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"oae",
+										"4f54b349-cded-48e4-82b3-4bdb8b797823"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update OAE",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"codigo_oae\":\"23\",\r\n  \"id_codificacion\":1,\r\n  \"codigo\":\"PE-INS-00023\",\r\n  \"descripcion\":\"Instituto de Seguridad Laboral\",\r\n  \"fecha_cambio\":\"0001-01-01T00:00:00Z\",\r\n  \"fecha_fin\":\"2999-12-30T21:00:00-03:00\",\r\n  \"fecha_inicio\":\"2021-12-14T11:39:58.649389Z\",\r\n  \"id_codigo_padre_jerarquico\":0,\r\n  \"identificador\":\"1.PE-INS-00023\",\r\n  \"info_extra\":{\r\n    \"dr\":\"DS\",\r\n    \"tipo\":\"Instituto\",\r\n    \"nivel\":\"3\",\r\n    \"sigla\":\"ISL\",\r\n    \"afecta_ley_21180\":\"1\",\r\n    \"ministerio_seguimiento\":\"Ministerio del Trabajo y Previsión Social\",\r\n    \"clasificacion_seguimiento\":\"A\"\r\n  },\r\n  \"padre\":45,\r\n  \"secuencia\":23,\r\n  \"vigente\":true\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8003/user/entity/oae/4f54b349-cded-48e4-82b3-4bdb8b797823",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"oae",
+										"4f54b349-cded-48e4-82b3-4bdb8b797823"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Delete OAE",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/oae",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"oae"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "USER",
+					"item": [
+						{
+							"name": "Download Report",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/user/download-file",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"user",
+										"download-file"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "List User",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6dHJ1ZSwiaWF0IjoxNjgxNzYwMTE0LCJqdGkiOiIzMWI4MDEyMi1mMzRjLTRkYzEtYjY0YS1jZjRiMWQwMGExNTAiLCJ0eXBlIjoiYWNjZXNzIiwic3ViIjoiMmQ3ZjY5NmYtNTQ3My00ZWYzLWI3MjktY2U2YWNjZTI2YzllIiwibmJmIjoxNjgxNzYwMTE0LCJleHAiOjE2ODE3NjM3MTR9.Hv_rxKEWOJE9mBdK45SZ2CJHK9OwvPhSldZcRoDVqgU\"",
+										"disabled": true
+									}
+								],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/user",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"user"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create User",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"rut_numero\": 44444444,\n  \"rut_dv\": \"4\",\n  \"email\": \"mdc@gmail.com\",\n  \"nombres\": \"Miguel\",\n  \"apellido_paterno\": \"Cortes\",\n  \"apellido_materno\": \"Ortiz\",\n  \"oae\" :[],\n  \"roles\": [\"37ce11ff-86fb-4ba4-b617-d4590ea7a1ff\"]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8003/user/entity/user",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"user"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get User",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-OAE-ID",
+										"value": "5acc0914-f098-4aaa-9291-512a5258d107",
+										"type": "text"
+									},
+									{
+										"key": "X-ROLE-ID",
+										"value": "29bcfbd0-bb4f-4641-aadf-4830b335f97d",
+										"type": "text"
+									}
+								],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/user/3eeee464-2413-4c01-979c-199e716fe516",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"user",
+										"3eeee464-2413-4c01-979c-199e716fe516"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update User",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"rut_numero\": 44444444,\n  \"rut_dv\": \"4\",\n  \"email\": \"mdc@gmail.com\",\n  \"nombres\": \"Miguel\",\n  \"apellido_paterno\": \"Cortes\",\n  \"apellido_materno\": \"Ortiz\",\n  \"oae\" :[\"f2508ec5-bc11-467f-b84e-79d43ed92579\"],\n  \"roles\": [\"37ce11ff-86fb-4ba4-b617-d4590ea7a1ff\", \"c3255616-e1a2-4a6f-a171-ec278db7503a\"]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8003/user/entity/user/ed35c703-2c38-4c3a-b267-96ab01ab4c2b",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"user",
+										"ed35c703-2c38-4c3a-b267-96ab01ab4c2b"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get User by OAE",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/user/oae/f2508ec5-bc11-467f-b84e-79d43ed92579",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"user",
+										"oae",
+										"f2508ec5-bc11-467f-b84e-79d43ed92579"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Delete User",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/user/6c08eda8-7e09-40ad-9251-79bf7dcfad83",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"user",
+										"6c08eda8-7e09-40ad-9251-79bf7dcfad83"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Set Oae Role",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"role_id\": \"29bcfbd0-bb4f-4641-aadf-4830b335f97d\",\r\n    \"oae_id\": \"3c9cdf79-da16-420b-a68c-12ce21bcfab2\"\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8003/user/entity/user/oae/role/d50094ef-7b7a-4b8c-a1ff-64837f1e6bbb",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"user",
+										"oae",
+										"role",
+										"d50094ef-7b7a-4b8c-a1ff-64837f1e6bbb"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Oae Role",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"role_id\": \"0b895089-daf4-4fb4-8029-357204e951ac\",\r\n    \"oae_id\": \"3c9cdf79-da16-420b-a68c-12ce21bcfab2\"\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8003/user/entity/user/oae/role/3eeee464-2413-4c01-979c-199e716fe516",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"user",
+										"oae",
+										"role",
+										"3eeee464-2413-4c01-979c-199e716fe516"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ROLE",
+					"item": [
+						{
+							"name": "Download Report",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/role/download-file",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"role",
+										"download-file"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "List Role",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6dHJ1ZSwiaWF0IjoxNjgxNzYwMTE0LCJqdGkiOiIzMWI4MDEyMi1mMzRjLTRkYzEtYjY0YS1jZjRiMWQwMGExNTAiLCJ0eXBlIjoiYWNjZXNzIiwic3ViIjoiMmQ3ZjY5NmYtNTQ3My00ZWYzLWI3MjktY2U2YWNjZTI2YzllIiwibmJmIjoxNjgxNzYwMTE0LCJleHAiOjE2ODE3NjM3MTR9.Hv_rxKEWOJE9mBdK45SZ2CJHK9OwvPhSldZcRoDVqgU\"",
+										"disabled": true
+									}
+								],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/role",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"role"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "List Role Resource",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6dHJ1ZSwiaWF0IjoxNjgxNzYwMTE0LCJqdGkiOiIzMWI4MDEyMi1mMzRjLTRkYzEtYjY0YS1jZjRiMWQwMGExNTAiLCJ0eXBlIjoiYWNjZXNzIiwic3ViIjoiMmQ3ZjY5NmYtNTQ3My00ZWYzLWI3MjktY2U2YWNjZTI2YzllIiwibmJmIjoxNjgxNzYwMTE0LCJleHAiOjE2ODE3NjM3MTR9.Hv_rxKEWOJE9mBdK45SZ2CJHK9OwvPhSldZcRoDVqgU\"",
+										"disabled": true
+									}
+								],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/role/resource/all/29bcfbd0-bb4f-4641-aadf-4830b335f97d",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"role",
+										"resource",
+										"all",
+										"29bcfbd0-bb4f-4641-aadf-4830b335f97d"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Role",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"displayName\": \"CTD\",\n  \"name\": \"ctd\",\n  \"permissions\": [\"892642fb-1a59-47d3-a9db-19d1e31dbcdb\", \"9bcd5853-b62f-4e47-b638-a0d0da516296\"]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8003/user/entity/role",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"role"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Role",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/role/e89828a5-e93e-4c3f-aedf-e18b923db26b",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"role",
+										"e89828a5-e93e-4c3f-aedf-e18b923db26b"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Role",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"displayName\": \"TestRole\",\n  \"name\": \"test_role\",\n  \"permissions\": [\"892642fb-1a59-47d3-a9db-19d1e31dbcdb\"]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8003/user/entity/role/e89828a5-e93e-4c3f-aedf-e18b923db26b",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"role",
+										"e89828a5-e93e-4c3f-aedf-e18b923db26b"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Role Permission Resource",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"nombre\": \"identity_provider\",\r\n  \"permisos_id\": [\r\n    \"f7a56f70-77bd-4fb2-8e75-d735311054b3\",\r\n    \"c66a8718-d411-4060-9c58-01bba2c696b6\",\r\n    \"4744b771-7801-4c2f-963c-e10f2bb848b7\",\r\n    \"1e40960f-7da9-4600-9ed8-b6977a1ee028\",\r\n    \"47275951-c0d1-45cc-b6a3-ababbbc0f3d7\"\r\n  ]\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8003/user/entity/role/29bcfbd0-bb4f-4641-aadf-4830b335f97d/resource/3016f2a1-6352-477e-b9eb-c4df20e06b53",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"role",
+										"29bcfbd0-bb4f-4641-aadf-4830b335f97d",
+										"resource",
+										"3016f2a1-6352-477e-b9eb-c4df20e06b53"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Role",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/role/6c08eda8-7e09-40ad-9251-79bf7dcfad83",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"role",
+										"6c08eda8-7e09-40ad-9251-79bf7dcfad83"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "RESOURCE",
+					"item": [
+						{
+							"name": "List Resource",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6dHJ1ZSwiaWF0IjoxNjgxNzYwMTE0LCJqdGkiOiIzMWI4MDEyMi1mMzRjLTRkYzEtYjY0YS1jZjRiMWQwMGExNTAiLCJ0eXBlIjoiYWNjZXNzIiwic3ViIjoiMmQ3ZjY5NmYtNTQ3My00ZWYzLWI3MjktY2U2YWNjZTI2YzllIiwibmJmIjoxNjgxNzYwMTE0LCJleHAiOjE2ODE3NjM3MTR9.Hv_rxKEWOJE9mBdK45SZ2CJHK9OwvPhSldZcRoDVqgU\"",
+										"disabled": true
+									}
+								],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/resource",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"resource"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Resource",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"identity_provider\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8003/user/entity/resource",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"resource"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Resource",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/resource/e89828a5-e93e-4c3f-aedf-e18b923db26b",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"resource",
+										"e89828a5-e93e-4c3f-aedf-e18b923db26b"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Resource",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/resource/d34030f3-2453-4a14-a89a-1b25cb880315",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"resource",
+										"d34030f3-2453-4a14-a89a-1b25cb880315"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "BULK LOAD USER",
+					"item": [
+						{
+							"name": "Bulk Load",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "Files",
+											"type": "file",
+											"src": "d:\\Kuantaz\\CTD 02 de junio (1).xlsx"
+										}
+									]
+								},
+								"url": {
+									"raw": "http://localhost:8003/user/massive-load",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"massive-load"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "PERMISSION",
+					"item": [
+						{
+							"name": "List Permission",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6dHJ1ZSwiaWF0IjoxNjgxNzYwMTE0LCJqdGkiOiIzMWI4MDEyMi1mMzRjLTRkYzEtYjY0YS1jZjRiMWQwMGExNTAiLCJ0eXBlIjoiYWNjZXNzIiwic3ViIjoiMmQ3ZjY5NmYtNTQ3My00ZWYzLWI3MjktY2U2YWNjZTI2YzllIiwibmJmIjoxNjgxNzYwMTE0LCJleHAiOjE2ODE3NjM3MTR9.Hv_rxKEWOJE9mBdK45SZ2CJHK9OwvPhSldZcRoDVqgU\"",
+										"disabled": true
+									}
+								],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/permission",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"permission"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "List Permission by Resource",
+							"request": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6dHJ1ZSwiaWF0IjoxNjgxNzYwMTE0LCJqdGkiOiIzMWI4MDEyMi1mMzRjLTRkYzEtYjY0YS1jZjRiMWQwMGExNTAiLCJ0eXBlIjoiYWNjZXNzIiwic3ViIjoiMmQ3ZjY5NmYtNTQ3My00ZWYzLWI3MjktY2U2YWNjZTI2YzllIiwibmJmIjoxNjgxNzYwMTE0LCJleHAiOjE2ODE3NjM3MTR9.Hv_rxKEWOJE9mBdK45SZ2CJHK9OwvPhSldZcRoDVqgU\"",
+										"disabled": true
+									}
+								],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/permission/resource/59749950-7493-44ee-b415-454b29bd7089",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"permission",
+										"resource",
+										"59749950-7493-44ee-b415-454b29bd7089"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Permission",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/permission/ffe4f6b3-7b0f-4098-b7cf-0cb9aba8732f",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"permission",
+										"ffe4f6b3-7b0f-4098-b7cf-0cb9aba8732f"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Permission",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8003/user/entity/permission/cf0b501f-590c-488e-838c-d6fa0696088a",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8003",
+									"path": [
+										"user",
+										"entity",
+										"permission",
+										"cf0b501f-590c-488e-838c-d6fa0696088a"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "FOLLOW-UP",
+			"item": [
+				{
+					"name": "LAW/AGENDA",
+					"item": [
+						{
+							"name": "List Law",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/law",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"law"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "List Law WIth Unocuppied Initiatives",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/law/initiative/unoccupied",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"law",
+										"initiative",
+										"unoccupied"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Law",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Law for deletion\",\n  \"description\": \"creacion de ley para testear\",\n  \"user_id\": \"7e41aa51-947d-4630-b2e9-cd91f9246681\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/law",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"law"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Law",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/law/f61ebb8c-c574-429c-9a11-2ddb37c53dae",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"law",
+										"f61ebb8c-c574-429c-9a11-2ddb37c53dae"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Law",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Ley test 10/05\",\n  \"description\": \"creacion de ley para testear\",\n  \"user_id\": \"7e41aa51-947d-4630-b2e9-cd91f9246681\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/law/f8d5fb45-027a-405c-88a0-d69289e6597d",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"law",
+										"f8d5fb45-027a-405c-88a0-d69289e6597d"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Delete Law",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/law/f61ebb8c-c574-429c-9a11-2ddb37c53dae",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"law",
+										"f61ebb8c-c574-429c-9a11-2ddb37c53dae"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "AXIS",
+					"item": [
+						{
+							"name": "List Axis",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/axis",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"axis"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "List Unoccupied Axis",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/axis/unoccupied",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"axis",
+										"unoccupied"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Axis",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Ley a borrar 5\",\n  \"description\": \"Descripcion 27 2\",\n  \"law_id\": \"f61ebb8c-c574-429c-9a11-2ddb37c53dae\",\n  \"icon\": \"\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/axis",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"axis"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Axis",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/axis/31a96ace-ef19-4a5e-a433-87b5e78c1e3a",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"axis",
+										"31a96ace-ef19-4a5e-a433-87b5e78c1e3a"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Axis",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Eje Test 27/04\",\n  \"description\": \"Eje Test 27/04\",\n  \"law_id\": \"e972d79a-f589-47e4-b0f1-a3a7063db5f0\",\n  \"icon\": \"\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/axis/563b8872-a506-498a-bae1-87d97129ff49",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"axis",
+										"563b8872-a506-498a-bae1-87d97129ff49"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Delete Axis",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/axis/c557e705-9221-40cb-bf8f-800d3b76cf8f",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"axis",
+										"c557e705-9221-40cb-bf8f-800d3b76cf8f"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "INITIATIVE/ETAPAS",
+					"item": [
+						{
+							"name": "List Initiative",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/initiative",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"initiative"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "List Unoccupied Initiative",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/initiative/unoccupied",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"initiative",
+										"unoccupied"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Initiative",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"test 27 junio 3\",\n  \"description\": \"test 27 junio 3\",\n  \"type\": \"Test\",\n  \"axis_id\": \"f01521a8-9c18-4171-837f-ab583d71ca1b\",\n  \"law_id\": \"95799454-0a1f-41e6-b46f-4f7a6987adfc\",\n  \"phase\": \"8bac7554-9ba6-4117-accc-2d3261ee0393\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/initiative",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"initiative"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Initiative",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/initiative/c86f54aa-61ed-476a-ab7c-2d676997f231",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"initiative",
+										"c86f54aa-61ed-476a-ab7c-2d676997f231"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Initiative",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"test 27 junio 3\",\n  \"description\": \"test 27 junio 3\",\n  \"type\": \"Test\",\n  \"axis_id\": \"f01521a8-9c18-4171-837f-ab583d71ca1b\",\n  \"law_id\": \"95799454-0a1f-41e6-b46f-4f7a6987adfc\",\n  \"phase\": \"8bac7554-9ba6-4117-accc-2d3261ee0393\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/initiative/ac125468-6457-401a-b04b-55f2a3482de1",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"initiative",
+										"ac125468-6457-401a-b04b-55f2a3482de1"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Delete Initiative",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/initiative/afeddbd0-710d-4108-bf1e-7b7a87083c22",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"initiative",
+										"afeddbd0-710d-4108-bf1e-7b7a87083c22"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "PHASE/METAS",
+					"item": [
+						{
+							"name": "List Phase",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/phase",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"phase"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Phase",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"law_id\": \"f61ebb8c-c574-429c-9a11-2ddb37c53dae\",\n  \"axis\": [\"51321b8a-d8c5-4a0f-8ffd-ddfff8fd3c31\", \"4eb736fd-bb22-4c02-969c-1f4a5e849a7c\"],\n  \"name\": \"Meta a borrar 3\",\n  \"description\": \"descrition\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/phase",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"phase"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Phase",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/phase/54410df3-1b07-44a8-b56a-3b7f1470be27",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"phase",
+										"54410df3-1b07-44a8-b56a-3b7f1470be27"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Phase",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"law_id\": \"1fa00050-4435-4b0d-b14a-dfa5d8f86f98\",\r\n  \"axis\": [\"563b8872-a506-498a-bae1-87d97129ff49\", \"f01521a8-9c18-4171-837f-ab583d71ca1b\"],\r\n  \"name\": \"Fase 4\",\r\n  \"description\": \"descrition\"\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/phase/54410df3-1b07-44a8-b56a-3b7f1470be27",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"phase",
+										"54410df3-1b07-44a8-b56a-3b7f1470be27"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Delete Phase",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/phase/8ee31f44-da6b-4ed2-ac6e-a80e534f43fd",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"phase",
+										"8ee31f44-da6b-4ed2-ac6e-a80e534f43fd"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "ITEM",
+					"item": [
+						{
+							"name": "List Item",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/item",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"item"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Item",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n//  \"question\": [\"8d39ffe8-1557-41e4-9937-1d7af561842f\"],\n \"label\": \"Test pregunta de alternativa 5\",\n \"weighing\": 60,\n \"sequence\": 4,\n \"selected\": true\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/item",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"item"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Item",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/item/9469ae32-b485-44ba-8f47-e26f252c386c",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"item",
+										"9469ae32-b485-44ba-8f47-e26f252c386c"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Item",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n//  \"question\": [\"8d39ffe8-1557-41e4-9937-1d7af561842f\"],\n \"label\": \"Test pregunta de alternativa 5\",\n \"weighing\": 60,\n \"sequence\": 4\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/item/8dcf590f-ed61-4185-83a0-907f1cb569f1",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"item",
+										"8dcf590f-ed61-4185-83a0-907f1cb569f1"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Delete Item",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/item/66b02aac-a58e-4952-a55d-a80adcb5b061",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"item",
+										"66b02aac-a58e-4952-a55d-a80adcb5b061"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "FORM",
+					"item": [
+						{
+							"name": "List Form",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/form",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"form"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "List Form Open Period",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/form/open-period",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"form",
+										"open-period"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Form",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Formulario 20/05\",\n  \"description\": \"Formulario de prueba 20/05\",\n  \"initiative_id\": \"e7c4b698-8b6e-46eb-a478-9974cf08f0eb\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/form",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"form"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Form",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/form/4df07bdd-4bc8-4e9d-aa2d-4bf7aff15672",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"form",
+										"4df07bdd-4bc8-4e9d-aa2d-4bf7aff15672"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Close Form",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/form/close/589afafe-ab11-488e-b2b0-a8e538ff827c",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"form",
+										"close",
+										"589afafe-ab11-488e-b2b0-a8e538ff827c"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Form",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n  \"name\": \"Formulario 20/05\",\r\n  \"initiative_id\": \"e7c4b698-8b6e-46eb-a478-9974cf08f0eb\",\r\n  \"description\": \"Formulario de prueba 20/05\",\r\n  \"threshold_1\": 30,\r\n  \"section\": [\r\n    {\r\n      \"description\": \"Habilitación de DocDigital para envío y recepción de comunicaciones oficiales\",\r\n      \"name\": \"Habilitación DocDigital\",\r\n      \"active\": true,\r\n      \"question\": [\r\n        {\r\n          \"item\": [\r\n            {\r\n              \"active\": true,\r\n              \"created_at\": \"2024-05-23T19:18:46.145825\",\r\n              \"deleted_at\": null,\r\n              \"id\": \"9cd5c608-dbe9-4bc9-823b-f7325cd1a830\",\r\n              \"label\": \"NO\",\r\n              \"selected\": false,\r\n              \"sequence\": null,\r\n              \"update_at\": \"2024-05-23T19:18:46.145825\",\r\n              \"value\": 0\r\n            },\r\n            {\r\n              \"active\": true,\r\n              \"created_at\": \"2024-05-23T19:18:46.145825\",\r\n              \"deleted_at\": null,\r\n              \"id\": \"5045724b-231d-4887-95e0-7199b2526fc6\",\r\n              \"label\": \"SI\",\r\n              \"selected\": false,\r\n              \"sequence\": null,\r\n              \"update_at\": \"2024-05-23T19:18:46.145825\",\r\n              \"value\": 100\r\n            }\r\n          ],\r\n          \"text\": \"1 . ¿Tienes habilitado DocDigital a nivel central para el envío de comunicaciones oficiales?\",\r\n          \"text_response\": \"5045724b-231d-4887-95e0-7199b2526fc6\",\r\n          \"description\": \"\",\r\n          \"label\": \"\",\r\n          \"type\": \"Alternatives\",\r\n          \"active\": true,\r\n          \"weighing\": 50,\r\n          \"sequence\": 0\r\n        },\r\n        {\r\n          \"item\": [],\r\n          \"text\": \"\",\r\n          \"text_response\": \"\",\r\n          \"description\": \"\",\r\n          \"label\": \"\",\r\n          \"type\": \"Numeric\",\r\n          \"active\": true,\r\n          \"weighing\": \"25\",\r\n          \"sequence\": 1,\r\n          \"denominator_header\": \"¿Cuántas oficinas de parte operativas posee tu institución?\",\r\n          \"denominator_description\": \"Las oficinas de parte se entenderán como la estructura de la organización que recibe comunicaciones oficiales.\",\r\n          \"denominator_origen_type\": 1,\r\n          \"numerator_header\": \"De estas oficinas de parte, ¿Cuántas están operando con DocDigital?\",\r\n          \"numerator_description\": \"Habilitado es que puede recibir comunicaciones. Operativo es que puede enviar comunicaciones.\",\r\n          \"numerator_origen_type\": 1\r\n        }\r\n      ]\r\n    },\r\n    {\r\n      \"description\": \"Habilitación de DocDigital para envío y recepción de comunicaciones oficiales 2\",\r\n      \"name\": \"Habilitación de DocDigital 2\",\r\n      \"active\": true,\r\n      \"question\": [\r\n        {\r\n          \"item\": [\r\n            {\r\n              \"label\": \"SI\",\r\n              \"value\": 100\r\n            },\r\n            {\r\n              \"label\": \"NO \",\r\n              \"value\": 0\r\n            }\r\n          ],\r\n          \"text\": \"¿Cuántas oficinas de parte operativas posee tu institución?\",\r\n          \"text_response\": \"\",\r\n          \"description\": \"\",\r\n          \"type\": \"Alternatives\",\r\n          \"active\": true,\r\n          \"weighing\": \"25\",\r\n          \"sequence\": 0\r\n        }\r\n      ]\r\n    }\r\n  ],\r\n  \"threshold_2\": 70\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/form/4df07bdd-4bc8-4e9d-aa2d-4bf7aff15672",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"form",
+										"4df07bdd-4bc8-4e9d-aa2d-4bf7aff15672"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Delete Form",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/form/a9808a21-c578-41f0-a0cb-8b5e6077519c",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"form",
+										"a9808a21-c578-41f0-a0cb-8b5e6077519c"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "SECTION",
+					"item": [
+						{
+							"name": "List Section",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/section",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"section"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Section",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Test 27/04\",\n  \"description\": \"Test 27/04\",\n  \"form_id\": \"2e5f9646-5e5f-4870-84f6-cbea626d0bfe\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/section",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"section"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Section",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/section/68671f99-554b-41e1-819f-e044f0297556",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"section",
+										"68671f99-554b-41e1-819f-e044f0297556"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Delete Section",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/section/b012675f-7a7a-43a7-95ef-9ddf8bff7b17",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"section",
+										"b012675f-7a7a-43a7-95ef-9ddf8bff7b17"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "PERIOD",
+					"item": [
+						{
+							"name": "List Period",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/period",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"period"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Period",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/period/3b9163f5-f94f-4c99-abbe-ec7f331910d5",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"period",
+										"3b9163f5-f94f-4c99-abbe-ec7f331910d5"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Period",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Periodo Test 2 04/05\",\n  \"description\": \"Periodo Test 2 04/05\",\n  \"start\": \"2023-10-12 10:12:45\",\n  \"end\": \"2024-11-2 10:12:45\",\n  \"law_id\": \"a43b1ce1-6526-4a56-a358-f9bca4b73689\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/period",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"period"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Period",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Periodo Test 2 04/05\",\n  \"description\": \"Periodo Test 2 04/05\",\n  \"start\": \"2023-10-12 10:12:45\",\n  \"end\": \"2024-11-2 10:12:45\",\n  \"law_id\": \"a43b1ce1-6526-4a56-a358-f9bca4b73689\",\n  \"initiatives\": [\n    {\n      \"id\":\"c86f54aa-61ed-476a-ab7c-2d676997f231\",\n      \"oae_group\": [\n        {\"id\": \"5ed04d2d-cbc6-441d-b79c-c314073b1515\"}, \n        {\"id\": \"75e6b4e6-fe20-4c2b-b8b6-1b27fa595890\"}\n      ]\n    },\n    {\n      \"id\":\"72f12f1a-a63a-4d5c-94b0-3fd0a4a55254\",\n      \"oae_group\": [\n        {\"id\": \"c1578ce6-f302-41e8-8608-5447ea4c3870\"},\n        {\"id\": \"75e6b4e6-fe20-4c2b-b8b6-1b27fa595890\"}\n      ]\n    }\n  ]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/period/3b9163f5-f94f-4c99-abbe-ec7f331910d5",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"period",
+										"3b9163f5-f94f-4c99-abbe-ec7f331910d5"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Delete Period",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/period/c2b229fb-ea23-42e8-9c49-89c083f3c618",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"period",
+										"c2b229fb-ea23-42e8-9c49-89c083f3c618"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create OAE Group",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"C\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/oae-group",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"oae-group"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Download Report",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/period/download-file",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"period",
+										"download-file"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "EXTRAORDINARY PERIOD",
+					"item": [
+						{
+							"name": "List Extraordinary Period",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/extraordinary-period",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"extraordinary-period"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Extraordinary Period",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/extraordinary-period/0c620c4b-7c42-4b17-8456-08282285c744",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"extraordinary-period",
+										"0c620c4b-7c42-4b17-8456-08282285c744"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Extraordinary Period",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"start\": \"2023-10-12 10:12:45\",\n  \"end\": \"2024-11-2 10:12:45\",\n  \"period_id\": \"fc7fadf6-a1d2-4b1a-b880-f4f45d672c30\",\n  \"initiatives\": [\"c86f54aa-61ed-476a-ab7c-2d676997f231\", \"72f12f1a-a63a-4d5c-94b0-3fd0a4a55254\"]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/extraordinary-period",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"extraordinary-period"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Extraordinary Period",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"start\": \"2023-10-12 10:12:45\",\n  \"end\": \"2024-11-2 10:12:45\",\n  \"period_id\": \"fc7fadf6-a1d2-4b1a-b880-f4f45d672c30\",\n  \"initiatives\": [\"c86f54aa-61ed-476a-ab7c-2d676997f231\", \"72f12f1a-a63a-4d5c-94b0-3fd0a4a55254\"]\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/extraordinary-period/dda64dd9-2619-4cd4-ab5e-8572946fd286",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"extraordinary-period",
+										"dda64dd9-2619-4cd4-ab5e-8572946fd286"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Delete Extraordinary Period",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/extraordinary-period/c2b229fb-ea23-42e8-9c49-89c083f3c618",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"extraordinary-period",
+										"c2b229fb-ea23-42e8-9c49-89c083f3c618"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "PROCESS",
+					"item": [
+						{
+							"name": "List Process",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/process",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"process"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Process",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Periodo 2\",\n  \"description\": \"description 2\",\n  \"oae_state_id\": \"fc5384b7-7b6f-4fe3-a183-1b0c57da7084\",\n  \"ctd_end_date\": \"2024-11-1\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/process",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"process"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Process",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/process/5a3c20bd-581f-417b-af04-30f5dcdcedbd",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"process",
+										"5a3c20bd-581f-417b-af04-30f5dcdcedbd"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Delete Process",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/process/c2b229fb-ea23-42e8-9c49-89c083f3c618",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"process",
+										"c2b229fb-ea23-42e8-9c49-89c083f3c618"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "OAE STATE",
+					"item": [
+						{
+							"name": "List OAE State",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/oae-state",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"oae-state"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Oae State",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"name\": \"Periodo 2\",\n  \"description\": \"description 2\",\n  \"oae_state_id\": \"fc5384b7-7b6f-4fe3-a183-1b0c57da7084\",\n  \"ctd_end_date\": \"2024-11-1\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/oae-state",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"oae-state"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Oae State",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/oae-state/5a3c20bd-581f-417b-af04-30f5dcdcedbd",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"oae-state",
+										"5a3c20bd-581f-417b-af04-30f5dcdcedbd"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Oae State",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/oae-state/c2b229fb-ea23-42e8-9c49-89c083f3c618",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"oae-state",
+										"c2b229fb-ea23-42e8-9c49-89c083f3c618"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "QUESTION",
+					"item": [
+						{
+							"name": "List Question",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/question",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"question"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create Question",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"text\": \"Test 27/04\",\n  \"description\": \"Test 27/04\",\n  \"type\": \"Text\",\n  \"text_response\": \"\",\n  \"label\" : \"\",\n  \"section_id\": \"68671f99-554b-41e1-819f-e044f0297556\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/question",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"question"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Question",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/question/90b27a6f-2b2e-4c6d-b033-d81cfcce18e5",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"question",
+										"90b27a6f-2b2e-4c6d-b033-d81cfcce18e5"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Question",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"text\": \"Test 27/04\",\n  \"description\": \"Test 27/04\",\n  \"type\": \"Text\",\n  \"text_response\": \"\",\n  \"label\" : \"\",\n  \"section_id\": \"68671f99-554b-41e1-819f-e044f0297556\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/question/90b27a6f-2b2e-4c6d-b033-d81cfcce18e5",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"question",
+										"90b27a6f-2b2e-4c6d-b033-d81cfcce18e5"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Answer Questions",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "[{\n  \"id\": \"b77a050a-685d-4dff-83e7-3d695df80f1b\",\n  \"text_response\": \"test 1\"\n},{\n  \"id\": \"245cc2bf-8937-4126-9040-1bc841c953d7\",\n  \"text_response\": \"test 2\"\n},{\n  \"id\": \"de122b1c-c215-49fb-8955-7891572cf247\",\n  \"text_response\": \"test 3\"\n}]",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/question/response",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"question",
+										"response"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Delete Question",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/question/5ef74854-babd-4979-be27-17562a00e2ba",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"question",
+										"5ef74854-babd-4979-be27-17562a00e2ba"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "OAE",
+					"item": [
+						{
+							"name": "List OAE",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/oae?group=A&group=C",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"oae"
+									],
+									"query": [
+										{
+											"key": "group",
+											"value": "A"
+										},
+										{
+											"key": "group",
+											"value": "C"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "List Codificador",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/codificador",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"codificador"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Create OAE",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"codigoOae\": \"26\",\n    \"IdCodificacion\": 1,\n    \"codigo\": \"PE-EEP-00026\",\n    \"descripcion\": \"Banco del Estado de Chile\",\n    \"fecha_cambio\": \"0001-01-01T00:00:00Z\",\n    \"fecha_fin\": \"2999-12-30T21:00:00-03:00\",\n    \"fecha_inicio\": \"2021-12-14T11:39:58.649389Z\",\n    \"id_codigo_padre_jerarquico\": 0,\n    \"identificador\": \"1.PE-EEP-00026\",\n    \"info_extra\": {\n        \"dr\": \"DS\",\n        \"tipo\": \"EEPP\",\n        \"nivel\": \"3\",\n        \"sigla\": \"BANESTADO\",\n        \"afecta_ley_21180\": \"0\",\n        \"ministerio_seguimiento\": \"\",\n        \"clasificacion_seguimiento\": \"\"\n    },\n    \"padre\": 53,\n    \"secuencia\": 26,\n    \"vigente\": true\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/oae",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"oae"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get OAE",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/oae/ada1168e-5b1e-4500-a1c8-e4a3b64db410",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"oae",
+										"ada1168e-5b1e-4500-a1c8-e4a3b64db410"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Update Question Copy",
+							"request": {
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"codigoOae\": \"26\",\r\n    \"IdCodificacion\": 1,\r\n    \"codigo\": \"PE-EEP-00026\",\r\n    \"descripcion\": \"Banco del Estado de Chile\",\r\n    \"fecha_cambio\": \"0001-01-01T00:00:00Z\",\r\n    \"fecha_fin\": \"2999-12-30T21:00:00-03:00\",\r\n    \"fecha_inicio\": \"2021-12-14T11:39:58.649389Z\",\r\n    \"id_codigo_padre_jerarquico\": 0,\r\n    \"identificador\": \"1.PE-EEP-00026\",\r\n    \"info_extra\": {\r\n        \"dr\": \"DS\",\r\n        \"tipo\": \"EEPP\",\r\n        \"nivel\": \"3\",\r\n        \"sigla\": \"BANESTADO\",\r\n        \"afecta_ley_21180\": \"0\",\r\n        \"ministerio_seguimiento\": \"\",\r\n        \"clasificacion_seguimiento\": \"\"\r\n    },\r\n    \"padre\": 53,\r\n    \"secuencia\": 26,\r\n    \"vigente\": true\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/oae/827c36b9-a189-4d8d-a6cc-048a626f68ed",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"oae",
+										"827c36b9-a189-4d8d-a6cc-048a626f68ed"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Soft Delete Question Copy",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/oae/827c36b9-a189-4d8d-a6cc-048a626f68ed",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"oae",
+										"827c36b9-a189-4d8d-a6cc-048a626f68ed"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Search OAE",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/oae/search?q=presi",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"oae",
+										"search"
+									],
+									"query": [
+										{
+											"key": "q",
+											"value": "presi"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Download Report",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/entity/oae/download-file",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"entity",
+										"oae",
+										"download-file"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "MASSIVE LOAD INSTITUTIONS",
+					"item": [
+						{
+							"name": "Massive Load Institutions",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "http://localhost:8005/follow-up/massive-load",
+									"protocol": "http",
+									"host": [
+										"localhost"
+									],
+									"port": "8005",
+									"path": [
+										"follow-up",
+										"massive-load"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "AUTHORIZER",
+			"item": [
+				{
+					"name": "Get Current User",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8001/authorizer/me",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8001",
+							"path": [
+								"authorizer",
+								"me"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "AuthorizerCheck",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"resource\": \"Iniciativa\",\n  \"permission\": \"delete\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "localhost:8001/",
+					"host": [
+						"localhost"
+					],
+					"port": "8001",
+					"path": [
+						""
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6dHJ1ZSwiaWF0IjoxNzM0NTMyOTExLCJqdGkiOiIyN2VmMTUxNS1iYTU0LTRkYWEtYTI4YS1kZTMyOGZmMWFhZTEiLCJ0eXBlIjoiYWNjZXNzIiwic3ViIjoiZDUwMDk0ZWYtN2I3YS00YjhjLWExZmYtNjQ4MzdmMWU2YmJiIiwibmJmIjoxNzM0NTMyOTExLCJleHAiOjE3MzQ1Njg5MTF9.6P3QgJKCOiMpHFrwnuV4JQQEKMphcJD_ViVl6AVOqP4",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	]
+}

@@ -1,0 +1,20 @@
+[tool.poetry]
+name = "flask-acl"
+version = "0.1.0"
+description = ""
+authors = ["Kuantaz <kuantaz@kuantaz.com>"]
+readme = "README.md"
+packages = [{include = "flask_acl"}]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+miracle-acl = "*"
+flask = "*"
+
+[tool.poetry.dev-dependencies]
+nose2 = "*"
+coverage = "*"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

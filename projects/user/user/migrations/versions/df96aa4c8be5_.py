@@ -1,0 +1,82 @@
+"""empty message
+
+Revision ID: df96aa4c8be5
+Revises: 9da9ad561411
+Create Date: 2025-06-13 18:20:29.140145
+
+"""
+from alembic import op
+import sqlalchemy as sa
+
+
+# revision identifiers, used by Alembic.
+revision = 'df96aa4c8be5'
+down_revision = '9da9ad561411'
+branch_labels = None
+depends_on = None
+
+
+def upgrade():
+    op.execute("""
+    DROP FUNCTION IF EXISTS public.f_current_user(varchar);
+
+    CREATE OR REPLACE FUNCTION public.f_current_user(_user_id character varying)
+    RETURNS json
+    LANGUAGE plpgsql
+    AS $function$
+    declare
+        _inssql varchar := '';
+        _user JSON;
+    begin
+        SET datestyle='ISO, DMY';
+        select row_to_json(tb1) as data from 
+        (
+            select 
+                usr.id, usr.rut_numero, usr.rut_dv, usr.email, usr.nombres, usr.apellido_paterno, usr.apellido_materno, 
+                usr.active, usr.created_at, usr.update_at, usr.deleted_at, usr.cargo, '[]' as roles,
+                (
+                select json_agg(tb2) from (select
+                    o.id, o.codigo, o.grupo_institucion, o.codigo_oae, o.descripcion, o.fecha_cambio, 
+                    o.fecha_fin, o.fecha_inicio, o.id_codificacion, o.info_extra, o.padre, 
+                    o.id_codigo_padre_jerarquico, o.secuencia, o.identificador, o.vigente, 
+                    o.active, o.created_at, o.update_at, o.deleted_at, 
+                    (
+                        select json_agg(tb3) from (
+                            SELECT 
+                                r.id, r."displayName", r."name", r.active, r.created_at, uor.role_id,
+                                r.update_at, r.deleted_at, 
+                                (
+                                    select json_agg(tb4) from (
+                                        select p.* from "permission" p 
+                                        join roles_permissions rp on rp.permission_id  = p.id
+                                        where rp.role_id = uor.role_id
+                                    ) tb4
+                                )  as permissions
+                            FROM public.role r
+                            join public.users_oaes_roles uor on uor.role_id = r.id 
+                            where uor.oae_id = o.id
+                        ) tb3
+                    ) as role
+                from public.oae o join public.users_oaes_roles uor on uor.oae_id = o.id
+                where uor.user_id = usr.id group by 
+                    o.id, o.codigo, o.grupo_institucion, o.codigo_oae, o.descripcion, o.fecha_cambio, 
+                    o.fecha_fin, o.fecha_inicio, o.id_codificacion, o.padre, 
+                    o.id_codigo_padre_jerarquico, o.secuencia, o.identificador, o.vigente, 
+                    o.active, o.created_at, o.update_at, o.deleted_at) tb2
+                ) as oae
+            from public.users usr where usr.id::text = _user_id
+        )tb1 into _user;
+
+        return _user;
+    exception
+        when others then
+            _inssql = 'Error grave f_current_user: ' || SQLERRM || ';';
+            raise notice '%', _inssql::text;
+            return '{"code": 500, "error": "Internal Server Error" }'::json;
+    end;
+    $function$;
+    """)
+
+
+def downgrade():
+    pass

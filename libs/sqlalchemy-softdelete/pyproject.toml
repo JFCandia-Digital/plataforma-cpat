@@ -1,0 +1,15 @@
+[tool.poetry]
+name = "sqlalchemy-softdelete"
+version = "0.1.0"
+description = ""
+authors = ["Kuantaz <kuantaz@kuantaz.com>"]
+readme = "README.md"
+packages = [{include = "sqlalchemy_softdelete"}]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
