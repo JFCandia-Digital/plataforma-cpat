@@ -112,6 +112,21 @@ services:
       - ./projects/migracion:/home/src/migracion/
     networks:
       - microservices_network
+  transaccion:
+    hostname: transaccion
+    container_name: transaccion
+    build:
+      context: .
+      dockerfile: ./projects/transaccion/docker/Dockerfile
+    ports:
+      - "8009:8009"
+      - "5686:5686"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/transaccion:/home/src/transaccion/
+    networks:
+      - microservices_network
 networks:
   microservices_network:
     name: microservices_network_example1_net
