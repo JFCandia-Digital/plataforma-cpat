@@ -2,7 +2,7 @@
 name = "identity-provider"
 version = "0.1.0"
 description = ""
-authors = ["Kuantaz <kuantaz@kuantaz.com>"]
+authors = [""]
 readme = "README.md"
 packages = [{include = "identity_provider"}]
 

@@ -97,6 +97,21 @@ services:
       - ./projects/contenido:/home/src/contenido/
     networks:
       - microservices_network
+  migracion:
+    hostname: migracion
+    container_name: migracion
+    build:
+      context: .
+      dockerfile: ./projects/migracion/docker/Dockerfile
+    ports:
+      - "8008:8008"
+      - "5685:5685"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/migracion:/home/src/migracion/
+    networks:
+      - microservices_network
 networks:
   microservices_network:
     name: microservices_network_example1_net
