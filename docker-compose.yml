@@ -82,7 +82,21 @@ services:
       - ./projects/reporte:/home/src/reporte/
     networks:
       - microservices_network
-
+  contenido:
+    hostname: contenido
+    container_name: contenido
+    build:
+      context: .
+      dockerfile: ./projects/contenido/docker/Dockerfile
+    ports:
+      - "8007:8007"
+      - "5684:5684"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/contenido:/home/src/contenido/
+    networks:
+      - microservices_network
 networks:
   microservices_network:
     name: microservices_network_example1_net

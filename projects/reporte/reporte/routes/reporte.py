@@ -11,7 +11,7 @@ from roles_and_permissions.roles_permissions import ResourceEnum, PermissionEnum
 
 blp = Blueprint("Reporte", __name__, description="Reporte")
 
-@blp.route("/entity/cpat/reporte")
+@blp.route("/")
 class Reporte(MethodView):
     def get(self):
         try:
