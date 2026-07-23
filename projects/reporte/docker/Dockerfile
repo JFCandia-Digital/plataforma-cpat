@@ -31,22 +31,22 @@ COPY libs /libs
 # We copy our Python requirements here to cache them
 # and install only runtime deps using poetry
 WORKDIR $PYSETUP_PATH
-COPY projects/reportes/poetry.lock ./
-COPY projects/reportes/pyproject.toml ./
+COPY projects/reporte/poetry.lock ./
+COPY projects/reporte/pyproject.toml ./
 RUN poetry install --no-root
 
 ENV FLASK_DEBUG=true
 
 # Copying in our entrypoint
-COPY projects/reportes/docker/docker-entrypoint.sh /docker/docker-entrypoint.sh
+COPY projects/reporte/docker/docker-entrypoint.sh /docker/docker-entrypoint.sh
 
-WORKDIR /home/src/reportes
-COPY projects/reportes/reportes ./reportes
+WORKDIR /home/src/reporte
+COPY projects/reporte/reporte ./reporte
 
 EXPOSE 8000
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
-CMD cd ./reportes && python -m debugpy --listen 0.0.0.0:5683  -m flask run -h 0.0.0.0 -p 8006
+CMD cd ./reporte && python -m debugpy --listen 0.0.0.0:5683  -m flask run -h 0.0.0.0 -p 8006
 
 # 'lint' stage runs black and isort
 # running in check mode means build will fail if any linting errors occur
@@ -60,4 +60,4 @@ CMD cd ./reportes && python -m debugpy --listen 0.0.0.0:5683  -m flask run -h 0.
 # coverage.  Build will fail if test coverage is under 95%
 # FROM development AS test
 # RUN coverage run --rcfile ./pyproject.toml -m pytest ./tests
-# RUN coverage reportes --fail-under 95
+# RUN coverage reporte --fail-under 95

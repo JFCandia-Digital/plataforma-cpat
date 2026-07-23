@@ -67,33 +67,19 @@ services:
       - ./projects/follow-up:/home/src/follow-up/
     networks:
       - microservices_network
-  reportes:
-    hostname: reportes
-    container_name: reportes
+  reporte:
+    hostname: reporte
+    container_name: reporte
     build:
       context: .
-      dockerfile: ./projects/reportes/docker/Dockerfile
+      dockerfile: ./projects/reporte/docker/Dockerfile
     ports:
       - "8006:8006"
       - "5683:5683"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
-      - ./projects/reportes:/home/src/reportes/
-    networks:
-      - microservices_network
-
-  postgres:
-    hostname: postgres
-    image: postgres:15-alpine
-    ports:
-      - 5432:5432
-    volumes:
-      - dgd_data_storage:/var/lib/postgresql/data
-    environment:
-      - POSTGRES_PASSWORD=admin
-      - POSTGRES_USER=admin
-      - POSTGRES_DB=postgres
+      - ./projects/reporte:/home/src/reporte/
     networks:
       - microservices_network
 
@@ -101,5 +87,4 @@ networks:
   microservices_network:
     name: microservices_network_example1_net
 
-volumes:
-  dgd_data_storage:
+

@@ -43,13 +43,13 @@ ENV FLASK_DEBUG=false
 
 RUN echo $CACHEBUST > /dev/null
 
-COPY projects/report/docker/gunicorn_conf.py /gunicorn_conf.py
+COPY projects/reporte/docker/gunicorn_conf.py /gunicorn_conf.py
 
-COPY projects/report/docker/docker-entrypoint.sh /docker-entrypoint.sh
+COPY projects/reporte/docker/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
-WORKDIR /home/src/report
-COPY projects/report/report ./
+WORKDIR /home/src/reporte
+COPY projects/reporte/reporte ./
 
 ENTRYPOINT ["sh", "/docker-entrypoint.sh"]
-CMD newrelic-admin run-program gunicorn --bind 0.0.0.0:8000 "report.app:create_app()"
+CMD newrelic-admin run-program gunicorn --bind 0.0.0.0:8000 "reporte.app:create_app()"
