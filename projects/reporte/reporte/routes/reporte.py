@@ -1,4 +1,5 @@
 import base64
+from config.db import db
 import logging, os, json
 from flask.views import MethodView
 from flask_smorest import Blueprint
@@ -14,7 +15,10 @@ blp = Blueprint("Reporte", __name__, description="Reporte")
 class Reporte(MethodView):
     def get(self):
         try:
-            return jsonify('Servicio de reporte!'), 200
+            query = text("SELECT DISTINCT(nombre_original) FROM cpat.archivo_transacciones")
+            raw_result = db.session.execute(query).fetchall()
+            result = [row[0] for row in raw_result]
+            return jsonify(result), 200            
         except Exception as e:
             logging.error(e)
             return jsonify({"error": str(e)}), 500
