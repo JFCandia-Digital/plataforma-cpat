@@ -1,8 +1,8 @@
 [tool.poetry]
-name = "report"
+name = "contenido"
 version = "0.1.0"
 description = ""
-authors = [""]
+authors = ["cpat"]
 readme = "README.md"
 
 [tool.poetry.dependencies]
@@ -32,6 +32,13 @@ weasyprint = "65.1"
 numpy = "1.26.4"
 xlsxwriter = "^3.2.9"
 openpyxl = "3.1.5"
+waitress = "3.0.2"
+flask-talisman = "1.1.0"
+cpat-audit = "1.4.0"
+webargs = "8.3.0"
+pypika = "0.48.9"
+rq = "1.15.1"
+pyyaml = "6.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^7.2.2"

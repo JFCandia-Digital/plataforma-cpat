@@ -1,0 +1,16 @@
+{{- if .Values.env.podVariables }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.env.podVariables.map_name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+  {{- with .Values.common.labels }}
+    {{- toYaml . | nindent 4}}
+  {{- end }}
+{{- with .Values.env.podVariables.vars }}
+data:
+
+    {{- toYaml . | nindent 2 }}
+{{- end}}
+{{- end }}

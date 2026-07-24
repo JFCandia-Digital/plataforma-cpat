@@ -1,0 +1,7 @@
+{
+    "subject": "Subject de la notificacion",
+    "body": "Contenido del mensaje",
+    "send_date": "2023-09-10",
+    "is_active": true,
+    "template_id": 2
+}

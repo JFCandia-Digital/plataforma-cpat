@@ -1,0 +1,17 @@
+{
+    "subject": "Hola Jupiter",
+    "body": "Contenido del mensaje",
+    "from_id": 333,
+    "recipients": [
+        {
+            "recipient_type": "profile",
+            "recipient_id": 444
+        },
+        {
+            "recipient_type": "person",
+            "recipient_id": 333
+        }
+    ],
+    "send_date": "2023-09-10",
+    "is_active": true
+}

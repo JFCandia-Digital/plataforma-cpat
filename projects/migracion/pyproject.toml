@@ -2,7 +2,7 @@
 name = "migracion"
 version = "0.1.0"
 description = ""
-authors = [""]
+authors = ["cpat"]
 readme = "README.md"
 
 [tool.poetry.dependencies]

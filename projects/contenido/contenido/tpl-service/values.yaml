@@ -1,0 +1,154 @@
+# Default values for tpl-service.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+replicaCount: 1
+
+ingress:
+  enabled: false
+
+namespace: cpat
+
+common:
+  labels:
+    app.kubernetes.io/managed-by: helm
+    meta.helm.sh/release-name: contenidos
+
+image:
+  repository: x
+  pullPolicy: Always
+  # Overrides the image tag whose default is the chart appVersion.
+
+configMap:
+  enabled: false
+
+env:   
+  #Estas variables hacen referencia a un config map externo.
+  variablesMap: 
+    map_name: cpat-common-config
+    vars:
+      #Container Var :  ConfigMap Var
+      DB_HOST: DB_HOST
+      DB_USER: DB_USER
+      DB_DATABASE: DB_DATABASE
+      SW_AGENT_COLLECTOR_BACKEND_SERVICES: SW_AGENT_COLLECTOR_BACKEND_SERVICES
+      NEW_RELIC_LICENSE_KEY: NEW_RELIC_LICENSE_KEY
+
+  #Las variables que usara exclusivamente el pod, deben ir en esta sección.
+  #Habilitar esta seccion hace que se desplegue un config map para esta sección
+  configMap: false
+  podVariables:
+    map_name: cpat-contenidos-config
+    vars:
+      #Container Var :  ConfigMap Var
+      DEFAULT_NOTIFICATION_EMAIL: tramites@digital.gob.cl
+      TIME_ZONE: America/Santiago
+      LOG_CONFIG: /etc/log_config.yaml
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      S3_BUCKET_NAME: contenidos.cpat.devel.dgd.cl
+      S3_BUCKET_PREFIX: documentos
+      SW_AGENT_NAME: cpat-contenidos-devel
+      SW_AGENT_LOG_REPORTER_LEVEL: INFO
+      NEW_RELIC_APP_NAME: cpat-devel-contenidos
+
+secret: 
+  enabled: false
+  name: cpat-database-pass
+  variablesMap:
+    #Pod Variable: Secret Variable
+    DB_PASS: DB_PASS
+    EMAIL_API_KEY: EMAIL_API_KEY 
+    EMAIL_API_URL: EMAIL_API_URL
+    EMAIL_FROM_ADDRESS: EMAIL_FROM_ADDRESS
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  # Specifies whether a service account should be created
+  create: false
+  # Annotations to add to the service account
+  annotations: {
+    "eks.amazonaws.com/role-arn": "arn:aws:iam::394797872449:role/AmazonEKSAccessS3Role"
+  }
+  # The name of the service account to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: "cpat-service-account"
+
+podAnnotations: {}
+
+#loggingConfig: 
+#  enable: true 
+#  name: cpat-logging-config
+
+#Esta configuración se ahrega en la sección volumeMounts del pod.
+podVolumes:
+  - name: logging
+    mountPath: /etc/log_config.yaml 
+    subPath: logging.config
+  - name: certificado
+    mountPath: /etc/certs/cert.pem
+    subPath: cert.pem
+  - name: certificado
+    mountPath: /etc/certs/key.pem
+    subPath: key.pem
+volumes:
+  - name: logging  #Identificador del volumen.
+    configMap:
+      name: cpat-logging-config   #nombre del map
+  - name: certificado
+    secret:
+      secretName: certificate-cert-pem #nombre del map
+
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+service:
+  type: LoadBalancer
+  port: 443
+  targetPort: 8443
+  annotations:
+    app.kubernetes.io/managed-by: helm
+    service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internal
+    service.beta.kubernetes.io/aws-load-balancer-type: external
+    service.beta.kubernetes.io/aws-load-balancer-subnets: subnet-047779e7e174607b6, subnet-03b42a035304cc0dc, subnet-04fa032c77cded190
+  additionalLabels:
+    cpat.service: contenidos
+
+#Configurar los limites de recursos para el o los pods que se desplieguen
+#En esta sección
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+#Para habilitar el horizontal pod autoscaling, cambiar el valor a enabled y 
+#ajustar los parametros de crecimiento
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+  # targetMemoryUtilizationPercentage: 80
+
+#Configuraciones para selección de nodos en general
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}

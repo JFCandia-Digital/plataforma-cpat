@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: logging-config
+data:
+  # file-like keys
+  logging-config.toml: |
+    [loggers]
+    keys=root
+
+    [handlers]
+    keys=consoleHandler
+
+    [formatters]
+    keys=appFormatter
+
+    [logger_root]
+    level=DEBUG
+    handlers=consoleHandler
+
+    [handler_consoleHandler]
+    class=StreamHandler
+    level=DEBUG
+    formatter=appFormatter
+    args=(sys.stdout,)
+
+    [formatter_appFormatter]
+    format=%(asctime)s - %(name)s - %(module)s -> %(funcName)s:%(lineno)d - %(levelname)s - %(message)s
+---

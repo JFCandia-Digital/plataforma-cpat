@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tpl-service.fullname" . }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "tpl-service.labels" . | nindent 4 }}
+
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "tpl-service.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "tpl-service.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "tpl-service.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: https
+              containerPort: {{ .Values.service.targetPort}}
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          {{- with .Values.podVolumes }}
+          volumeMounts:
+              {{- toYaml . | nindent 12 }}
+          {{- end}}
+
+          {{- if .Values.env }}
+          env:
+
+          {{- range $k , $v := $.Values.env.podVariables.vars }}
+          - name: {{ $k }}
+            valueFrom:
+              configMapKeyRef:
+                name: {{ $.Values.env.podVariables.map_name }}
+                key: {{ $k }}
+          {{- end }}
+          
+          {{- range $k , $v := $.Values.secret.variablesMap }}
+          - name: {{ $k }}
+            valueFrom:
+              secretKeyRef:
+                name: {{ $.Values.secret.name }}
+                key: {{ $v }}
+          {{- end }}
+
+          {{- range $k , $v := $.Values.env.variablesMap.vars }}
+          - name: {{ $k }}
+            valueFrom:
+              configMapKeyRef: 
+                name: {{ $.Values.env.variablesMap.map_name }}
+                key:  {{ $v }}
+            {{- end}}
+          {{- end}}
+      {{- with .Values.volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
