@@ -1,2 +1,4 @@
 	projects/reportes/reportes/.env
 	projects/reportes/reportes/instance/
+    .idea
+    redis-data/
