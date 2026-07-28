@@ -1,6 +1,7 @@
-	projects/reportes/reportes/.env
-	projects/reportes/reportes/instance/
-    .idea
-    redis-data/
-    **/__pycache__/
-    .DS_Store
+projects/reportes/reportes/.env
+projects/reportes/reportes/instance/
+.idea
+redis-data/
+.idea/
+**/.DS_Store
+**/__pycache__/
