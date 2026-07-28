@@ -2,3 +2,5 @@
 	projects/reportes/reportes/instance/
     .idea
     redis-data/
+    **/__pycache__/
+    .DS_Store
