@@ -5,3 +5,7 @@ redis-data/
 .idea/
 **/.DS_Store
 **/__pycache__/
+.venv/
+venv/
+ENV/
+env/
