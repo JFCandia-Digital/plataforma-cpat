@@ -48,8 +48,7 @@ def create_app(db_url=None):
     CRUD(app)
 
     api = Api(app)
-    check_permission.init_app(app, os.getenv(
-        "AUTHORIZER_URL", "http://authorizer:8001"))
+    check_permission.init_app(app)
     prefix ="/transaccion"
 
     api.register_blueprint(TransaccionBlueprint, url_prefix=prefix)

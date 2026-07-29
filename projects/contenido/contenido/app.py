@@ -20,13 +20,13 @@ def create_app(db_url=None):
     load_dotenv()
     app = Flask(__name__)
 
-    force_https_config = os.getenv('FORCE_HTTPS')
-    force_https_config = False if force_https_config == 'false' else True
+    force_https_config = False if os.getenv('FORCE_HTTPS') == 'false' else True
     
     csp = {
         'default-src': ['\'self\'', '*.arkho.io', '*.digital.gob.cl'],
         'frame-ancestors': ['\'self\'', '*.arkho.io', '*.digital.gob.cl']
     }
+
     hsts = {
         'max-age': 31536000,
         'includeSubDomains': True
@@ -58,15 +58,16 @@ def create_app(db_url=None):
     CRUD(app)
 
     api = Api(app)
-    check_permission.init_app(app, os.getenv(
-        "AUTHORIZER_URL", "http://authorizer:8001"))    
+    check_permission.init_app(app)    
     prefix = "/contenido"
     api.register_blueprint(ContenidoBlueprint, url_prefix=prefix)
+
     CORS(
         app, 
         origins='*', 
         methods=['GET', 'OPTIONS', 'POST', 'DELETE', 'PATCH'], 
-        allow_headers=['Content-Type', 'rut', 'oae', 'perfil'],
+        allow_headers=['Content-Type', 'Authorization', 'Rut', 'Oae', 'Perfil', 'Referer'],
         expose_headers=["X-OAE-ID", "X-ROLE-ID"]
-    )
+        )
+    
     return app

@@ -19,7 +19,7 @@ flask-caching = "^2.0.2"
 kafka-python = "^2.0.2"
 redis = "^4.5.1"
 flask-seeder = "^1.2.0"
-check-permission = {path = "../../libs/check_permission"}
+check-permission = {path = "../../libs/check_permission", develop = true}
 sqlalchemy-softdelete = {path = "../../libs/sqlalchemy-softdelete"}
 smorest-crud = {path = "../../libs/smorest-crud"}
 roles-and-permissions = {path = "../../libs/roles_and_permissions"}

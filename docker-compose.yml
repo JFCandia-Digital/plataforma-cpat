@@ -39,34 +39,6 @@ services:
       - ./projects/authorizer:/home/src/authorizer/
     networks:
       - microservices_network
-  user:
-    hostname: user
-    container_name: user
-    build:
-      context: .
-      dockerfile: ./projects/user/docker/Dockerfile
-    ports:
-      - "8003:8003"
-      - "5681:5681"
-    volumes:
-      - ./projects/user:/home/src/user/
-    networks:
-      - microservices_network
-  follow-up:
-    hostname: follow-up
-    container_name: follow-up
-    build:
-      context: .
-      dockerfile: ./projects/follow-up/docker/Dockerfile
-    environment:
-      - TZ=America/Santiago
-    ports:
-      - "8005:8005"
-      - "5682:5682"
-    volumes:
-      - ./projects/follow-up:/home/src/follow-up/
-    networks:
-      - microservices_network
   reporte:
     hostname: reporte
     container_name: reporte
@@ -95,6 +67,7 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./projects/contenido:/home/src/contenido/
+      - ./libs/check_permission/check_permission:/opt/pysetup/.venv/lib/python3.10/site-packages/check_permission
     networks:
       - microservices_network
   migracion:
@@ -125,6 +98,51 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./projects/transaccion:/home/src/transaccion/
+    networks:
+      - microservices_network
+  auditoria:
+    hostname: auditoria
+    container_name: auditoria
+    build:
+      context: .
+      dockerfile: ./projects/auditoria/docker/Dockerfile
+    ports:
+      - "8010:8010"
+      - "5687:5687"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/auditoria:/home/src/auditoria/
+    networks:
+      - microservices_network
+  administracion:
+    hostname: administracion
+    container_name: administracion
+    build:
+      context: .
+      dockerfile: ./projects/administracion/docker/Dockerfile
+    ports:
+      - "8011:8011"
+      - "5688:5688"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/administracion:/home/src/administracion/
+    networks:
+      - microservices_network
+  caracterizacion:
+    hostname: caracterizacion
+    container_name: caracterizacion
+    build:
+      context: .
+      dockerfile: ./projects/caracterizacion/docker/Dockerfile
+    ports:
+      - "8012:8012"
+      - "5689:5689"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/caracterizacion:/home/src/caracterizacion/
     networks:
       - microservices_network
 networks:

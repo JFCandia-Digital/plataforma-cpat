@@ -46,6 +46,7 @@ from utils.help_section import get_faq, get_help_desk, get_manuals, insertar_faq
     obtener_faq, actualizar_orden_faq
 
 from flask_smorest import Blueprint
+from check_permission import check_permission
 
 blp = Blueprint("Contenido", __name__, description="Contenido")
 
@@ -396,6 +397,7 @@ def delete_doc_ayuda(id):
 
 
 @blp.route('/contenidos/ayuda/<id>',methods=['GET'])
+@check_permission
 def get_doc_ayuda(id):
     print ('entre aqui')
     logger.info(f'obteniendo contenido de ayuda por id: {id}')

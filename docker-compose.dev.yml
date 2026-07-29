@@ -40,32 +40,6 @@ services:
       - ./projects/authorizer:/home/src/authorizer/
     networks:
       - microservices_network
-  user:
-    hostname: user
-    container_name: user
-    build:
-      context: .
-      dockerfile: ./projects/user/docker/Dockerfile
-    ports:
-      - "8003:8003"
-      - "5681:5681"
-    volumes:
-      - ./projects/user:/home/src/user/
-    networks:
-      - microservices_network
-  follow-up:
-    hostname: follow-up
-    container_name: follow-up
-    build:
-      context: .
-      dockerfile: ./projects/follow-up/docker/Dockerfile
-    ports:
-      - "8005:8005"
-      - "5682:5682"
-    volumes:
-      - ./projects/follow-up:/home/src/follow-up/
-    networks:
-      - microservices_network
   postgres:
     hostname: postgres
     image: postgres:15-alpine

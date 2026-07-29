@@ -49,8 +49,7 @@ def create_app(db_url=None):
     CRUD(app)
 
     api = Api(app)
-    check_permission.init_app(app, os.getenv(
-        "AUTHORIZER_URL", "http://authorizer:8001"))
+    check_permission.init_app(app)
 
     prefix ="/migracion"
     api.register_blueprint(MigracionBlueprint, url_prefix=prefix)
