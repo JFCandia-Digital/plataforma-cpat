@@ -39,6 +39,20 @@ services:
       - ./projects/authorizer:/home/src/authorizer/
     networks:
       - microservices_network
+  integracion-cu:
+    hostname: integracion-cu
+    container_name: integracion-cu
+    build:
+      context: .
+      dockerfile: ./projects/integracion-cu/docker/Dockerfile
+
+    ports:
+      - "8002:8002"
+      - "5678:5678"
+    volumes:
+      - ./projects/identity-provider:/home/src/identity-provider/
+    networks:
+      - microservices_network
   reportes:
     hostname: reportes
     container_name: reportes
