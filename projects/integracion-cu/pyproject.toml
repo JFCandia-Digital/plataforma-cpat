@@ -1,0 +1,37 @@
+[tool.poetry]
+name = "integracion-cu"
+version = "0.1.0"
+description = ""
+authors = ["Kuantaz <kuantaz@kuantaz.com>"]
+readme = "README.md"
+packages = [{include = "identity_cu"}]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+flask = "^2.2.3"
+flask-smorest = "^0.40.0"
+python-dotenv = "^1.0.0"
+sqlalchemy = "^2.0.4"
+flask-sqlalchemy = "^3.0.3"
+flask-jwt-extended = "^4.4.4"
+flask-migrate = "^4.0.4"
+gunicorn = "^20.1.0"
+psycopg2 = "^2.9.5"
+flask-caching = "^2.0.2"
+kafka-python = "^2.0.2"
+redis = "^4.5.1"
+claveunica = {path = "../../libs/claveunica"}
+sqlalchemy-softdelete = {path = "../../libs/sqlalchemy-softdelete"}
+base-models = {path = "../../libs/base-models"}
+#psycopg2-binary = "^2.9.12"
+pypika = "^0.51.1"
+
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.2.1"
+pytest-cov = "^4.0.0"
+debugpy = "^1.6.6"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
