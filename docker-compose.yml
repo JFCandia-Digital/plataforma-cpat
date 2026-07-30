@@ -67,7 +67,7 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./projects/contenido:/home/src/contenido/
-      - ./libs/check_permission/check_permission:/opt/pysetup/.venv/lib/python3.10/site-packages/check_permission
+      #- ./libs/check_permission/check_permission:/opt/pysetup/.venv/lib/python3.10/site-packages/check_permission
     networks:
       - microservices_network
   migracion:

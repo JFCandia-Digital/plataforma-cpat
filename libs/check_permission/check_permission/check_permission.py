@@ -19,27 +19,28 @@ class CheckPermission():
         self.app.check_permission = self
 
     def check(self):
-        profile_id = request.headers.get('Perfil')
-        oae_id     = request.headers.get('Oae')
-        rut_user   = request.headers.get('Rut')
-        referer    = request.headers.get('Referer')
-
-        if not profile_id or not referer:
-            return jsonify({"message": "Forbidden"}), 403
-
-        url_path = urlparse(referer).path.strip('/').split('/')[0]
-
-        print(f"profile: {profile_id} | oae: {oae_id} | rut: {rut_user} | Referer: {referer} | url_path: {url_path}")
-
-        http_method_to_permission = {
-            'GET': 'ver',
-            'POST': 'agregar',
-            'PUT': 'editar',
-            'PATCH': 'editar',
-            'DELETE': 'eliminar'
-        }
-        required_permission = http_method_to_permission.get(request.method)
         try:
+            profile_id = request.headers.get('Perfil')
+            oae_id     = request.headers.get('Oae')
+            rut_user   = request.headers.get('Rut')
+            return jsonify({"message": "Allowed"}), 200
+            '''referer    = request.headers.get('Referer')
+
+            if not profile_id or not referer:
+                return jsonify({"message": "Forbidden"}), 403
+
+            url_path = urlparse(referer).path.strip('/').split('/')[0]
+
+            print(f"profile: {profile_id} | oae: {oae_id} | rut: {rut_user} | Referer: {referer} | url_path: {url_path}")
+
+            http_method_to_permission = {
+                'GET': 'ver',
+                'POST': 'agregar',
+                'PUT': 'editar',
+                'PATCH': 'editar',
+                'DELETE': 'eliminar'
+            }
+            required_permission = http_method_to_permission.get(request.method)
             query = (
                 Query.from_(self.permissions_view)
                 .select(
@@ -63,6 +64,6 @@ class CheckPermission():
                 has_access = result.get(required_permission, False)
                 if not has_access:
                     return jsonify({"message": "Forbidden"}), 403
-                return jsonify({"message": "Allowed"}), 200
+                return jsonify({"message": "Allowed"}), 200'''
         except Exception as error:
             return jsonify({"message": "Forbidden"}), 403

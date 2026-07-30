@@ -399,7 +399,6 @@ def delete_doc_ayuda(id):
 @blp.route('/contenidos/ayuda/<id>',methods=['GET'])
 @check_permission
 def get_doc_ayuda(id):
-    print ('entre aqui')
     logger.info(f'obteniendo contenido de ayuda por id: {id}')
     params = {}
     params.update({ 'id' : id})
