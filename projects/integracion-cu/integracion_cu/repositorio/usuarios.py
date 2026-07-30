@@ -1,6 +1,7 @@
 from config import db
 from pypika import PostgreSQLQuery, Table
 from sqlalchemy import text
+import logging
 
 user_table = Table("cpat.usuarios")
 
@@ -15,7 +16,7 @@ class UsuariosRepositorio:
             if result:
                 return dict(result._mapping)
             else:
-                return {}
+                return None
         except Exception as e:
-            print(e)
-            return dict({})
+            logging.info(e)
+            return None

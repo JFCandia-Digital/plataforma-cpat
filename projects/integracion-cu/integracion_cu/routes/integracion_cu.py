@@ -11,7 +11,7 @@ from repositorio.usuarios import UsuariosRepositorio
 from claveunica import oauth2_claveunica
 
 import logging
-logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.INFO)
+logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 
 blp = Blueprint("IdentityProvider", __name__,
                 description="Identity Provider Operations")
@@ -69,24 +69,21 @@ class UserOAuthCallback(MethodView):
             user = UsuariosRepositorio.verificar_usuario(info_run['numero'])
             #user = UserModel.query.filter(UserModel.rut_numero == info_run['numero']).first()
             if user is None:
-                return redirect(
-                    f"{os.getenv('BASE_URL')}error?status=404"
-                )
+                return redirect(f"{os.getenv('BASE_URL')}auth/error")
             """
             else:
                 user.touch()
             """
 
             access_token = create_access_token(
-                identity=user.id,
+                identity=user["rut"],
                 fresh=True,
                 expires_delta=datetime.timedelta(hours=10)
             )
 
             logging.info(f"URL: {os.getenv('BASE_URL')}oauth/?token={access_token}")
-            return redirect(
-                f"{os.getenv('BASE_URL')}oauth/?token={access_token}"
-            )
+            return redirect(f"{os.getenv('BASE_URL')}oauth/callback?token={access_token}")
 
         except Exception as e:
+            logging.error(e)
             abort(500, message="A problem ocurred.")

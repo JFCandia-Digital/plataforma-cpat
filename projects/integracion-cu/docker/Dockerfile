@@ -46,7 +46,7 @@ COPY projects/integracion-cu/integracion_cu ./integracion_cu
 EXPOSE 8000
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
-CMD cd ./integracion_cu && python -m debugpy --listen 0.0.0.0:5678  -m flask run -h 0.0.0.0 -p 8000
+CMD cd ./integracion_cu && python -m debugpy --listen 0.0.0.0:5680  -m flask run -h 0.0.0.0 -p 8000
 
 # 'lint' stage runs black and isort
 # running in check mode means build will fail if any linting errors occur

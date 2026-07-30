@@ -12,20 +12,19 @@ services:
       - ./redis-data:/data
     ports:
       - "6379:6379"
-  identity-provider:
-    hostname: identity-provider
-    container_name: identity-provider
-    build:
-      context: .
-      dockerfile: ./projects/identity-provider/docker/Dockerfile
-
-    ports:
-      - "8000:8000"
-      - "5678:5678"
-    volumes:
-      - ./projects/identity-provider:/home/src/identity-provider/
-    networks:
-      - microservices_network
+  #identity-provider:
+    #hostname: identity-provider
+    #container_name: identity-provider
+    #build:
+      #context: .
+      #dockerfile: ./projects/identity-provider/docker/Dockerfile
+    #ports:
+      #- "8000:8000"
+      #- "5678:5678"
+    #volumes:
+      #- ./projects/identity-provider:/home/src/identity-provider/
+    #networks:
+      #- microservices_network
   authorizer:
     hostname: authorizer
     container_name: authorizer
@@ -45,14 +44,15 @@ services:
     build:
       context: .
       dockerfile: ./projects/integracion-cu/docker/Dockerfile
-
     ports:
-      - "8002:8002"
-      - "5678:5678"
+      - "8000:8000"
+      - "5680:5680"
     volumes:
       - ./projects/identity-provider:/home/src/identity-provider/
     networks:
       - microservices_network
+    environment:
+      - PYTHONUNBUFFERED=1
   reportes:
     hostname: reportes
     container_name: reportes
@@ -68,7 +68,6 @@ services:
       - ./projects/reportes:/home/src/reportes/
     networks:
       - microservices_network
-
   postgres:
     hostname: postgres
     image: postgres:15-alpine
