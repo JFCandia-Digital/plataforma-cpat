@@ -38,17 +38,32 @@ services:
       - ./projects/authorizer:/home/src/authorizer/
     networks:
       - microservices_network
-  integracion-cu:
-    hostname: integracion-cu
-    container_name: integracion-cu
+  #integracion-cu:
+    #hostname: integracion-cu
+    #container_name: integracion-cu
+    #build:
+      #context: .
+      #dockerfile: ./projects/integracion-cu/docker/Dockerfile
+    #ports:
+      #- "8000:8000"
+      #- "5680:5680"
+    #volumes:
+      #- ./projects/identity-provider:/home/src/identity-provider/
+    #networks:
+      #- microservices_network
+    #environment:
+      #- PYTHONUNBUFFERED=1
+  integracion-cu2:
+    hostname: integracion-cu2
+    container_name: integracion-cu2
     build:
       context: .
-      dockerfile: ./projects/integracion-cu/docker/Dockerfile
+      dockerfile: ./projects/integracion-cu2/docker/Dockerfile
     ports:
       - "8000:8000"
       - "5680:5680"
     volumes:
-      - ./projects/identity-provider:/home/src/identity-provider/
+      - ./projects/integracion-cu2:/home/src/integracion-cu2/
     networks:
       - microservices_network
     environment:
