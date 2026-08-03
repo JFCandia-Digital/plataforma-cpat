@@ -73,14 +73,16 @@ class UserOAuthCallback(MethodView):
             else:
                 user.touch()
             """
+            rut = user["rut"]
             access_token = create_access_token(
-                identity=user["rut"],
+                identity=rut,
                 fresh=True,
                 expires_delta=datetime.timedelta(hours=10)
             )
 
-            logging.info(f"URL: {os.getenv('BASE_URL')}oauth/?token={access_token}")
-            return redirect(f"{os.getenv('BASE_URL')}oauth/callback?token={access_token}")
+            logging.info(f"USER: {user}")
+            logging.info(f"URL: {os.getenv('BASE_URL')}auth/?token={access_token}&rut={rut}")
+            return redirect(f"{os.getenv('BASE_URL')}auth/callback?token={access_token}&rut={rut}")
 
         except Exception as e:
             logging.error(e)
