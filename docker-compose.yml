@@ -1,4 +1,3 @@
-version: "1.0"
 name: "dgd-cpat"
 services:
   redis:
@@ -25,19 +24,19 @@ services:
       #- ./projects/identity-provider:/home/src/identity-provider/
     #networks:
       #- microservices_network
-  authorizer:
-    hostname: authorizer
-    container_name: authorizer
-    build:
-      context: .
-      dockerfile: ./projects/authorizer/docker/Dockerfile
-    ports:
-      - "8001:8001"
-      - "5679:5679"
-    volumes:
-      - ./projects/authorizer:/home/src/authorizer/
-    networks:
-      - microservices_network
+  #authorizer:
+    #hostname: authorizer
+    #container_name: authorizer
+    #build:
+      #context: .
+      #dockerfile: ./projects/authorizer/docker/Dockerfile
+    #ports:
+      #- "8001:8001"
+      #- "5679:5679"
+    #volumes:
+      #- ./projects/authorizer:/home/src/authorizer/
+    #networks:
+      #- microservices_network
   #integracion-cu:
     #hostname: integracion-cu
     #container_name: integracion-cu
@@ -53,17 +52,32 @@ services:
       #- microservices_network
     #environment:
       #- PYTHONUNBUFFERED=1
-  integracion-cu2:
-    hostname: integracion-cu2
-    container_name: integracion-cu2
+  autenticacion:
+    hostname: autenticacion
+    container_name: autenticacion
     build:
       context: .
-      dockerfile: ./projects/integracion-cu2/docker/Dockerfile
+      dockerfile: ./projects/autenticacion/docker/Dockerfile
     ports:
       - "8000:8000"
       - "5680:5680"
     volumes:
-      - ./projects/integracion-cu2:/home/src/integracion-cu2/
+      - ./projects/autenticacion:/home/src/autenticacion/
+    networks:
+      - microservices_network
+    environment:
+      - PYTHONUNBUFFERED=1
+  administracion:
+    hostname: administracion
+    container_name: administracion
+    build:
+      context: .
+      dockerfile: ./projects/administracion/docker/Dockerfile
+    ports:
+      - "8001:8001"
+      - "5681:5681"
+    volumes:
+      - ./projects/administracion:/home/src/administracion/
     networks:
       - microservices_network
     environment:
