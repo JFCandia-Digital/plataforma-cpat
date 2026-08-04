@@ -1,10 +1,10 @@
 version: "3.9"
 name: "dgd-agenda"
 services:
-  redis:
+  cpat_redis:
     image: redis
-    hostname: redis
-    container_name: redis
+    hostname: cpat_redis
+    container_name: cpat_redis
     restart: always
     networks:
       - microservices_network
@@ -12,13 +12,12 @@ services:
       - ./redis-data:/data
     ports:
       - "6379:6379"
-  identity-provider:
-    hostname: identity-provider
-    container_name: identity-provider
+  cpat_identity-provider:
+    hostname: cpat_identity-provider
+    container_name: cpat_identity-provider
     build:
       context: .
       dockerfile: ./projects/identity-provider/docker/Dockerfile
-
     ports:
       - "8000:8000"
       - "5678:5678"
@@ -26,9 +25,9 @@ services:
       - ./projects/identity-provider:/home/src/identity-provider/
     networks:
       - microservices_network
-  authorizer:
-    hostname: authorizer
-    container_name: authorizer
+  cpat_authorizer:
+    hostname: cpat_authorizer
+    container_name: cpat_authorizer
     build:
       context: .
       dockerfile: ./projects/authorizer/docker/Dockerfile
@@ -39,9 +38,9 @@ services:
       - ./projects/authorizer:/home/src/authorizer/
     networks:
       - microservices_network
-  reporte:
-    hostname: reporte
-    container_name: reporte
+  cpat_reporte:
+    hostname: cpat_reporte
+    container_name: cpat_reporte
     build:
       context: .
       dockerfile: ./projects/reporte/docker/Dockerfile
@@ -54,9 +53,9 @@ services:
       - ./projects/reporte:/home/src/reporte/
     networks:
       - microservices_network
-  contenido:
-    hostname: contenido
-    container_name: contenido
+  cpat_contenido:
+    hostname: cpat_contenido
+    container_name: cpat_contenido
     build:
       context: .
       dockerfile: ./projects/contenido/docker/Dockerfile
@@ -70,9 +69,9 @@ services:
       #- ./libs/check_permission/check_permission:/opt/pysetup/.venv/lib/python3.10/site-packages/check_permission
     networks:
       - microservices_network
-  migracion:
-    hostname: migracion
-    container_name: migracion
+  cpat_migracion:
+    hostname: cpat_migracion
+    container_name: cpat_migracion
     build:
       context: .
       dockerfile: ./projects/migracion/docker/Dockerfile
@@ -85,9 +84,9 @@ services:
       - ./projects/migracion:/home/src/migracion/
     networks:
       - microservices_network
-  transaccion:
-    hostname: transaccion
-    container_name: transaccion
+  cpat_transaccion:
+    hostname: cpat_transaccion
+    container_name: cpat_transaccion
     build:
       context: .
       dockerfile: ./projects/transaccion/docker/Dockerfile
@@ -100,9 +99,9 @@ services:
       - ./projects/transaccion:/home/src/transaccion/
     networks:
       - microservices_network
-  auditoria:
-    hostname: auditoria
-    container_name: auditoria
+  cpat_auditoria:
+    hostname: cpat_auditoria
+    container_name: cpat_auditoria
     build:
       context: .
       dockerfile: ./projects/auditoria/docker/Dockerfile
@@ -115,9 +114,9 @@ services:
       - ./projects/auditoria:/home/src/auditoria/
     networks:
       - microservices_network
-  administracion:
-    hostname: administracion
-    container_name: administracion
+  cpat_administracion:
+    hostname: cpat_administracion
+    container_name: cpat_administracion
     build:
       context: .
       dockerfile: ./projects/administracion/docker/Dockerfile
@@ -130,9 +129,9 @@ services:
       - ./projects/administracion:/home/src/administracion/
     networks:
       - microservices_network
-  caracterizacion:
-    hostname: caracterizacion
-    container_name: caracterizacion
+  cpat_caracterizacion:
+    hostname: cpat_caracterizacion
+    container_name: cpat_caracterizacion
     build:
       context: .
       dockerfile: ./projects/caracterizacion/docker/Dockerfile
