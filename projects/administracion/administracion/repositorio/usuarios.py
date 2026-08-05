@@ -8,7 +8,7 @@ user_table = Table("cpat.usuarios")
 class UsuariosRepositorio:
 
     @staticmethod
-    def verificar_usuario(rut_numero):
+    def obtener_usuario_por_rut(rut_numero):
         try:
             query = "select * from cpat.usuarios where rut = :rut_numero"
             #query = PostgreSQLQuery.from_(user_table).select('*').where(user_table.rut==rut_numero).get_sql()

@@ -8,6 +8,7 @@ from flask_migrate import Migrate
 from dotenv import load_dotenv
 from config import db, cache, jwtConfigs
 from routes.administracion import blp as administracion_blueprint
+from routes.usuario import blp as usuario_blueprint
 
 
 def create_app(db_url=None):
@@ -37,7 +38,7 @@ def create_app(db_url=None):
 
     jwtConfigs(jwt)
 
-    api.register_blueprint(administracion_blueprint, url_prefix=os.getenv(
-        "PREFIX"))
+    api.register_blueprint(administracion_blueprint, url_prefix=os.getenv("PREFIX"))
+    api.register_blueprint(usuario_blueprint, url_prefix=os.getenv("PREFIX"))
 
     return app

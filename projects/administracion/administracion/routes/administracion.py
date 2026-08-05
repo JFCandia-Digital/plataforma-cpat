@@ -11,8 +11,7 @@ from claveunica import oauth2_claveunica
 import logging
 logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 
-blp = Blueprint("IdentityProvider", __name__,
-                description="Identity Provider Operations")
+blp = Blueprint("Administracion", __name__, description="Operaciones de administracion")
 
 
 @blp.route("/")
