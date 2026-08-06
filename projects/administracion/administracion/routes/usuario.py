@@ -34,8 +34,7 @@ class Usuario(MethodView):
         headers = request.headers
         usuarioRepositorio = UsuariosRepositorio()
         data = UsuariosRepositorio.obtener_usuario_por_rut(usuario_id)
-        usuario = UsuariosRepositorio.obtener_usuario_por_rut(usuario_id)
 
-        if usuario is None:
+        if data is None:
             abort(404)
-        return jsonify(usuario), 200
+        return jsonify(data), 200
