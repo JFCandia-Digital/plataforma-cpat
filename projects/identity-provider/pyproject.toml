@@ -22,6 +22,7 @@ kafka-python = "^2.0.2"
 redis = "^4.5.1"
 claveunica = {path = "../../libs/claveunica"}
 base-models = {path = "../../libs/base-models"}
+newrelic = "^13.4.0"
 
 
 [tool.poetry.group.dev.dependencies]

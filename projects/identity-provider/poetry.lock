@@ -752,6 +752,61 @@ lint = ["flake8 (==5.0.4)", "flake8-bugbear (==22.10.25)", "mypy (==0.990)", "pr
 tests = ["pytest", "pytz", "simplejson"]
 
 [[package]]
+name = "newrelic"
+version = "13.4.0"
+description = "New Relic Python Agent"
+optional = false
+python-versions = ">=3.9"
+groups = ["main"]
+files = [
+    {file = "newrelic-13.4.0-cp310-cp310-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:f274f0685e7dc2c4111751527312ecead75d5ed72682e5ab1599312618e97424"},
+    {file = "newrelic-13.4.0-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:479b5b7ffb6fdc06d1df3eeae93b80908c09b0090c101827f196bced13252a97"},
+    {file = "newrelic-13.4.0-cp310-cp310-musllinux_1_2_aarch64.whl", hash = "sha256:40ee28e68426cae04a655c7d3e778b876ee8327fbe3328da9cc8148d6794f0e7"},
+    {file = "newrelic-13.4.0-cp310-cp310-musllinux_1_2_x86_64.whl", hash = "sha256:735be65def03fe1b05cce66c82a9fea7cb20128620151bb8c4f40647ac3b5d85"},
+    {file = "newrelic-13.4.0-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:1cb324246e62e855e45b20b35fb35a39e61f09571e23429c821f564972343fb6"},
+    {file = "newrelic-13.4.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:f105152438ae4c87f0b7f0ff453ce8caf930a7559a96489ca731c1ecd256c432"},
+    {file = "newrelic-13.4.0-cp311-cp311-musllinux_1_2_aarch64.whl", hash = "sha256:65784f38581991b1a7d63ce48c2e3ab6be69566ce8a0979a209fe9e87bf3f76c"},
+    {file = "newrelic-13.4.0-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:d7aa02a860c84f9c66ae59985db203c1b162f14886604ff659fd3ca414b4ca05"},
+    {file = "newrelic-13.4.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:da1560c2ae5f235a399312427e9634f8f036c7f40f1849dfec0045f0b9cb19be"},
+    {file = "newrelic-13.4.0-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:cf7b3679edad6b8f3c4c39147031e3e8d8c4468d6f3767bced689159bac43090"},
+    {file = "newrelic-13.4.0-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:460b4f1e72576071c2184a781289f5eb9fb13820d5dfa7d1f7c4b29c5c265b41"},
+    {file = "newrelic-13.4.0-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:71244b593e00855b37ae270811ce94e7b155228526f83efac033caf3f0ee0393"},
+    {file = "newrelic-13.4.0-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:a6263ce2da1a50aca78666b15dfc4fe052897f45f42a72d4891b9bee61a9ca50"},
+    {file = "newrelic-13.4.0-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:e07f95d1dd6b438f7fd2ee0f4d8113fd268b2f5149c1fa53c0ae064969f30df5"},
+    {file = "newrelic-13.4.0-cp313-cp313-musllinux_1_2_aarch64.whl", hash = "sha256:8f393ca43e4ca901775ac3b1484c97036edd0b1f6c7e94d6b922dbbd7e24e0ba"},
+    {file = "newrelic-13.4.0-cp313-cp313-musllinux_1_2_x86_64.whl", hash = "sha256:d531cd4b304a54e4ab0b6fed5ca22715b2057ed230ddc8af18699a82b1bc8535"},
+    {file = "newrelic-13.4.0-cp313-cp313-win_amd64.whl", hash = "sha256:2e99a685024a13f28980cd446f04717076e8a477e5632709b67ab8513205dd88"},
+    {file = "newrelic-13.4.0-cp313-cp313-win_arm64.whl", hash = "sha256:dc634939b3b197212b8835f8dbe13597ffec6eae0e223c0bf71e520621734fd8"},
+    {file = "newrelic-13.4.0-cp313-cp313t-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:11ef69060d606b14920b9b12fda8ff2ca5c0225c91cb896339037e67ac9707cb"},
+    {file = "newrelic-13.4.0-cp313-cp313t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:2474e83a356e858aa23c7a6e7b29aedd4cb04ad303c240ede01979ae8a40527c"},
+    {file = "newrelic-13.4.0-cp313-cp313t-musllinux_1_2_aarch64.whl", hash = "sha256:ec15f9ef2875671bfc16923147c353ef5f353acb8d070045e49f5fb979802ed0"},
+    {file = "newrelic-13.4.0-cp313-cp313t-musllinux_1_2_x86_64.whl", hash = "sha256:cbccdc1498dc2ecd914b5383d6c0cf1810778b4404dcfcf4611601207913bb35"},
+    {file = "newrelic-13.4.0-cp313-cp313t-win_amd64.whl", hash = "sha256:bfcd76d59e92b46e89640aa7e92db9266c8e3c2b44042a3d2b81683a17b41c08"},
+    {file = "newrelic-13.4.0-cp313-cp313t-win_arm64.whl", hash = "sha256:a4c900ec1b51caade8079779eb341ff5be1835cf948a4ad060f4117ca7e7253c"},
+    {file = "newrelic-13.4.0-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:9e21671792a669c0916dcfffb1ac6800e1e5685a15b6b1b3a75bf0dda3b0ce3b"},
+    {file = "newrelic-13.4.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:ade8a4122b0360507c84bb49f7cdce467cbbdc60ea8e37bb95834ccf85419e59"},
+    {file = "newrelic-13.4.0-cp314-cp314-musllinux_1_2_aarch64.whl", hash = "sha256:8a7be4fcac53828b115e76d0248ed63a77199bc46fa28cb566d5c6b29e4a175f"},
+    {file = "newrelic-13.4.0-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:a5a222f817b133497e1c0eb433cab529853007e285101e76b4f34084f3badc43"},
+    {file = "newrelic-13.4.0-cp314-cp314-win_amd64.whl", hash = "sha256:ca01425f1ee0bdce7385c57b64a7e54f750a911c4afbe6509b4cfde6898d3bda"},
+    {file = "newrelic-13.4.0-cp314-cp314-win_arm64.whl", hash = "sha256:99a6fa3c120aa07e0a23ff2620069b1078478ca102780231d39ae47561fd9d06"},
+    {file = "newrelic-13.4.0-cp314-cp314t-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:9d9f6a968aa4bf8decb5537d0d0dd38b3444f9e213f02d984c3ab5c08cf2d17e"},
+    {file = "newrelic-13.4.0-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1b165ab2e0f8f6a0e0aabfa6fe31b286d7f4cb056f29428b7d486b996fa22d40"},
+    {file = "newrelic-13.4.0-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:0c71c0719eddb8a8a110ffdb2191b3a5cd11ac773705f15d38f1642505b8f028"},
+    {file = "newrelic-13.4.0-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:f9fc9034f1271bcd2df6fa634c625e367afc7ed37370024dc8015984abb9b31f"},
+    {file = "newrelic-13.4.0-cp314-cp314t-win_amd64.whl", hash = "sha256:c1c7378f8b4eeb44d9f29b3e21a4211a2bb6b991c9b4335b69303e4075d62fc0"},
+    {file = "newrelic-13.4.0-cp314-cp314t-win_arm64.whl", hash = "sha256:d6e4862ac6fc42d6748d4f01dd94799e4d033872b743766c1f36c98a387510dd"},
+    {file = "newrelic-13.4.0-cp39-cp39-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:4c53bebfc29dcfbbe34d84b093a7a7265ae08fba18eebfbef25ea523616cadcf"},
+    {file = "newrelic-13.4.0-cp39-cp39-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:ada2b27b9d3bd6270b9609b3859abdd8792aea9e6df15f3442a11972628b134b"},
+    {file = "newrelic-13.4.0-cp39-cp39-musllinux_1_2_aarch64.whl", hash = "sha256:81c52fc23e5ad1eecfcccc6eb6725f14f905a9e3cdc7c8b86204e0486ef65b68"},
+    {file = "newrelic-13.4.0-cp39-cp39-musllinux_1_2_x86_64.whl", hash = "sha256:eb449aba2ede4367bc45de35f7b4abb4796fc541e9f1c58f98529d4a6ff41bc8"},
+    {file = "newrelic-13.4.0.tar.gz", hash = "sha256:f9443060aa32f95f2db443545ba8b15350be2d66ec22fadcdcda11f5472a06f6"},
+]
+
+[package.extras]
+certificates = ["certifi"]
+infinite-tracing = ["grpcio", "protobuf"]
+
+[[package]]
 name = "packaging"
 version = "23.0"
 description = "Core utilities for Python packages"
@@ -1100,4 +1155,4 @@ watchdog = ["watchdog"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.10"
-content-hash = "b90ef4b80cabca5343573ab4beef7751baf5f900bf8ccad8ed21a439a8894189"
+content-hash = "ed28f4c6a6ecfd4b304158f65e08f080c38c376d3e0be1fc8e230a0bd7815864"

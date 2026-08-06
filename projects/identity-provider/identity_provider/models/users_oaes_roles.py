@@ -1,13 +1,11 @@
 from config import db
 from base_models.models import base_model
-from sqlalchemy_softdelete.generate_class import soft_delete_model
 from sqlalchemy.dialects.postgresql import UUID
 
 BaseModelMixin = base_model(db)
-SoftDeleteMixin = soft_delete_model(db)
 
 
-class UsersOaesRoles(db.Model, BaseModelMixin, SoftDeleteMixin):
+class UsersOaesRoles(db.Model, BaseModelMixin):
     __tablename__ = "users_oaes_roles"
 
     user_id = db.Column(

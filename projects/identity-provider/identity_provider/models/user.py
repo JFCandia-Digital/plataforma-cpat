@@ -1,12 +1,9 @@
 from config import db
-
-from sqlalchemy_softdelete.generate_class import soft_delete_model
 from base_models.models import base_model
 
 BaseModelMixin = base_model(db)
-SoftDeleteMixin = soft_delete_model(db)
 
-class UserModel(db.Model, BaseModelMixin, SoftDeleteMixin):
+class UserModel(db.Model, BaseModelMixin):
     __tablename__ = "users"
 
     rut_numero = db.Column(db.Integer, unique=True, nullable=False, index=True)
