@@ -46,7 +46,7 @@ COPY projects/contenido/contenido ./contenido
 EXPOSE 8000
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
-CMD cd ./contenido && python -m debugpy --listen 0.0.0.0:5683  -m flask run -h 0.0.0.0 -p 8007
+CMD cd ./contenido && python -m debugpy --listen 0.0.0.0:5684  -m flask run -h 0.0.0.0 -p 8007
 
 # 'lint' stage runs black and isort
 # running in check mode means build will fail if any linting errors occur

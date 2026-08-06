@@ -1,10 +1,11 @@
 version: "3.9"
 name: "dgd-agenda"
 services:
-  cpat_redis:
+
+  cpat-redis:
     image: redis
-    hostname: cpat_redis
-    container_name: cpat_redis
+    hostname: cpat-redis
+    container_name: cpat-redis
     restart: always
     networks:
       - microservices_network
@@ -12,9 +13,10 @@ services:
       - ./redis-data:/data
     ports:
       - "6379:6379"
-  cpat_identity-provider:
-    hostname: cpat_identity-provider
-    container_name: cpat_identity-provider
+
+  cpat-identity-provider:
+    hostname: cpat-identity-provider
+    container_name: cpat-identity-provider
     build:
       context: .
       dockerfile: ./projects/identity-provider/docker/Dockerfile
@@ -25,22 +27,10 @@ services:
       - ./projects/identity-provider:/home/src/identity-provider/
     networks:
       - microservices_network
-  cpat_authorizer:
-    hostname: cpat_authorizer
-    container_name: cpat_authorizer
-    build:
-      context: .
-      dockerfile: ./projects/authorizer/docker/Dockerfile
-    ports:
-      - "8001:8001"
-      - "5679:5679"
-    volumes:
-      - ./projects/authorizer:/home/src/authorizer/
-    networks:
-      - microservices_network
-  cpat_reporte:
-    hostname: cpat_reporte
-    container_name: cpat_reporte
+
+  cpat-reporte:
+    hostname: cpat-reporte
+    container_name: cpat-reporte
     build:
       context: .
       dockerfile: ./projects/reporte/docker/Dockerfile
@@ -53,9 +43,10 @@ services:
       - ./projects/reporte:/home/src/reporte/
     networks:
       - microservices_network
-  cpat_contenido:
-    hostname: cpat_contenido
-    container_name: cpat_contenido
+
+  cpat-contenido:
+    hostname: cpat-contenido
+    container_name: cpat-contenido
     build:
       context: .
       dockerfile: ./projects/contenido/docker/Dockerfile
@@ -66,12 +57,14 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./projects/contenido:/home/src/contenido/
-      #- ./libs/check_permission/check_permission:/opt/pysetup/.venv/lib/python3.10/site-packages/check_permission
+      - ./libs/check_permission/check_permission:/opt/pysetup/.venv/lib/python3.10/site-packages/check_permission
+      - ./libs/auditoria-service/auditoria-service:/opt/pysetup/.venv/lib/python3.10/site-packages/auditoria-service
     networks:
       - microservices_network
-  cpat_migracion:
-    hostname: cpat_migracion
-    container_name: cpat_migracion
+
+  cpat-migracion:
+    hostname: cpat-migracion
+    container_name: cpat-migracion
     build:
       context: .
       dockerfile: ./projects/migracion/docker/Dockerfile
@@ -84,9 +77,10 @@ services:
       - ./projects/migracion:/home/src/migracion/
     networks:
       - microservices_network
-  cpat_transaccion:
-    hostname: cpat_transaccion
-    container_name: cpat_transaccion
+
+  cpat-transaccion:
+    hostname: cpat-transaccion
+    container_name: cpat-transaccion
     build:
       context: .
       dockerfile: ./projects/transaccion/docker/Dockerfile
@@ -99,9 +93,10 @@ services:
       - ./projects/transaccion:/home/src/transaccion/
     networks:
       - microservices_network
-  cpat_auditoria:
-    hostname: cpat_auditoria
-    container_name: cpat_auditoria
+
+  cpat-auditoria:
+    hostname: cpat-auditoria
+    container_name: cpat-auditoria
     build:
       context: .
       dockerfile: ./projects/auditoria/docker/Dockerfile
@@ -110,13 +105,34 @@ services:
       - "5687:5687"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    depends_on:
+      - cpat-redis
     volumes:
-      - ./projects/auditoria:/home/src/auditoria/
+      - ./projects/auditoria/auditoria:/service/auditoria
+      - ./projects/auditoria/auditoria/config/log_config.yaml:/etc/log_config.yaml
     networks:
       - microservices_network
-  cpat_administracion:
-    hostname: cpat_administracion
-    container_name: cpat_administracion
+
+  cpat-worker:
+    container_name: cpat-worker
+    build:
+      context: .
+      dockerfile: ./projects/auditoria/docker/Dockerfile
+    command: python worker.py
+    working_dir: /service
+    depends_on:
+      - cpat-redis
+    volumes:
+      - ./projects/auditoria:/service
+      - ./projects/auditoria/auditoria/config/log_config.yaml:/etc/log_config.yaml
+    env_file:
+      - ./projects/auditoria/auditoria/.env
+    networks:
+      - microservices_network
+
+  cpat-administracion:
+    hostname: cpat-administracion
+    container_name: cpat-administracion
     build:
       context: .
       dockerfile: ./projects/administracion/docker/Dockerfile
@@ -129,9 +145,10 @@ services:
       - ./projects/administracion:/home/src/administracion/
     networks:
       - microservices_network
-  cpat_caracterizacion:
-    hostname: cpat_caracterizacion
-    container_name: cpat_caracterizacion
+
+  cpat-caracterizacion:
+    hostname: cpat-caracterizacion
+    container_name: cpat-caracterizacion
     build:
       context: .
       dockerfile: ./projects/caracterizacion/docker/Dockerfile
@@ -144,6 +161,7 @@ services:
       - ./projects/caracterizacion:/home/src/caracterizacion/
     networks:
       - microservices_network
+      
 networks:
   microservices_network:
     name: microservices_network_example1_net

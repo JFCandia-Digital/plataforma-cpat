@@ -46,7 +46,7 @@ COPY projects/transaccion/transaccion ./transaccion
 EXPOSE 8000
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
-CMD cd ./transaccion && python -m debugpy --listen 0.0.0.0:5683  -m flask run -h 0.0.0.0 -p 8009
+CMD cd ./transaccion && python -m debugpy --listen 0.0.0.0:5686  -m flask run -h 0.0.0.0 -p 8009
 
 # 'lint' stage runs black and isort
 # running in check mode means build will fail if any linting errors occur

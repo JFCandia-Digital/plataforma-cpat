@@ -1,12 +1,11 @@
 version: "3.9"
 name: "dgd-agenda"
-volumes:
-  dgd_data_storage:
 services:
-  redis:
+
+  cpat-redis:
     image: redis
-    hostname: redis
-    container_name: redis
+    hostname: cpat-redis
+    container_name: cpat-redis
     restart: always
     networks:
       - microservices_network
@@ -14,9 +13,10 @@ services:
       - ./redis-data:/data
     ports:
       - "6379:6379"
-  identity-provider:
-    hostname: identity-provider
-    container_name: identity-provider
+
+  cpat-identity-provider:
+    hostname: cpat-identity-provider
+    container_name: cpat-identity-provider
     build:
       context: .
       dockerfile: ./projects/identity-provider/docker/Dockerfile
@@ -27,32 +27,143 @@ services:
       - ./projects/identity-provider:/home/src/identity-provider/
     networks:
       - microservices_network
-  authorizer:
-    hostname: authorizer
-    container_name: authorizer
+
+  cpat-reporte:
+    hostname: cpat-reporte
+    container_name: cpat-reporte
     build:
       context: .
-      dockerfile: ./projects/authorizer/docker/Dockerfile
+      dockerfile: ./projects/reporte/docker/Dockerfile
     ports:
-      - "8001:8001"
-      - "5679:5679"
+      - "8006:8006"
+      - "5683:5683"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
-      - ./projects/authorizer:/home/src/authorizer/
+      - ./projects/reporte:/home/src/reporte/
     networks:
       - microservices_network
-  postgres:
-    hostname: postgres
-    image: postgres:15-alpine
+
+  cpat-contenido:
+    hostname: cpat-contenido
+    container_name: cpat-contenido
+    build:
+      context: .
+      dockerfile: ./projects/contenido/docker/Dockerfile
     ports:
-      - 5432:5432
+      - "8007:8007"
+      - "5684:5684"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
-      - dgd_data_storage:/var/lib/postgresql/data
-    environment:
-      - POSTGRES_PASSWORD=admin
-      - POSTGRES_USER=admin
-      - POSTGRES_DB=postgres
+      - ./projects/contenido:/home/src/contenido/
+      - ./libs/check_permission/check_permission:/opt/pysetup/.venv/lib/python3.10/site-packages/check_permission
+      - ./libs/auditoria-service/auditoria-service:/opt/pysetup/.venv/lib/python3.10/site-packages/auditoria-service
     networks:
       - microservices_network
+
+  cpat-migracion:
+    hostname: cpat-migracion
+    container_name: cpat-migracion
+    build:
+      context: .
+      dockerfile: ./projects/migracion/docker/Dockerfile
+    ports:
+      - "8008:8008"
+      - "5685:5685"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/migracion:/home/src/migracion/
+    networks:
+      - microservices_network
+
+  cpat-transaccion:
+    hostname: cpat-transaccion
+    container_name: cpat-transaccion
+    build:
+      context: .
+      dockerfile: ./projects/transaccion/docker/Dockerfile
+    ports:
+      - "8009:8009"
+      - "5686:5686"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/transaccion:/home/src/transaccion/
+    networks:
+      - microservices_network
+
+  cpat-auditoria:
+    hostname: cpat-auditoria
+    container_name: cpat-auditoria
+    build:
+      context: .
+      dockerfile: ./projects/auditoria/docker/Dockerfile
+    ports:
+      - "8010:8010"
+      - "5687:5687"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - cpat-redis
+    volumes:
+      - ./projects/auditoria/auditoria:/service/auditoria
+      - ./projects/auditoria/auditoria/config/log_config.yaml:/etc/log_config.yaml
+    networks:
+      - microservices_network
+
+  cpat-worker:
+    container_name: cpat-worker
+    build:
+      context: .
+      dockerfile: ./projects/auditoria/docker/Dockerfile
+    command: python worker.py
+    working_dir: /service
+    depends_on:
+      - cpat-redis
+    volumes:
+      - ./projects/auditoria:/service
+      - ./projects/auditoria/auditoria/config/log_config.yaml:/etc/log_config.yaml
+    env_file:
+      - ./projects/auditoria/auditoria/.env
+    networks:
+      - microservices_network
+
+  cpat-administracion:
+    hostname: cpat-administracion
+    container_name: cpat-administracion
+    build:
+      context: .
+      dockerfile: ./projects/administracion/docker/Dockerfile
+    ports:
+      - "8011:8011"
+      - "5688:5688"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/administracion:/home/src/administracion/
+    networks:
+      - microservices_network
+
+  cpat-caracterizacion:
+    hostname: cpat-caracterizacion
+    container_name: cpat-caracterizacion
+    build:
+      context: .
+      dockerfile: ./projects/caracterizacion/docker/Dockerfile
+    ports:
+      - "8012:8012"
+      - "5689:5689"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/caracterizacion:/home/src/caracterizacion/
+    networks:
+      - microservices_network
+
 networks:
   microservices_network:
     name: microservices_network_example1_net
+
+

@@ -7,7 +7,6 @@ from collections import defaultdict
 from sqlalchemy import text, create_engine
 from flask import jsonify, send_file, request
 from check_permission import check_permission
-from roles_and_permissions.roles_permissions import ResourceEnum, PermissionEnum, ServiceEnum
 
 blp = Blueprint("Reporte", __name__, description="Reporte")
 

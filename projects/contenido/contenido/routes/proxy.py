@@ -5,7 +5,7 @@ from flask_cors import CORS
 from flask_talisman import Talisman
 from werkzeug.exceptions import InternalServerError, NotFound, UnprocessableEntity
 from webargs.flaskparser import use_args, parser
-from cpataudit.collector import AuditContext
+from auditoria_service.collector import AuditContext
 from marshmallow import fields, ValidationError
 
 from utils.docs import create_document, delete_document, find_documents, update_document
@@ -136,8 +136,9 @@ def handle_request_parsing_error(err, req, schema, *, error_status_code, error_h
 Función para healthcheck
 """
 @blp.route('/', methods=['GET','OPTIONS'])
+@audit.web_audit(seccion='/contenidos/documentos/<id>')
 def health():
-    return 'alive'
+    return 'Servicio de contenidos!'
 
 
 ###################

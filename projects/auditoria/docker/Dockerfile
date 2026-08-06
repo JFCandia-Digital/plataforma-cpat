@@ -39,25 +39,25 @@ ENV FLASK_DEBUG=true
 
 # Copying in our entrypoint
 COPY projects/auditoria/docker/docker-entrypoint.sh /docker/docker-entrypoint.sh
+COPY projects/auditoria/auditoria/apidef/apidef-swagger.yaml ./apidef-swagger.yaml
+
+ENV DIR="/service"
 
 WORKDIR /home/src/auditoria
 COPY projects/auditoria/auditoria ./auditoria
 
-EXPOSE 8000
+EXPOSE 8010
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
-CMD cd ./auditoria && python -m debugpy --listen 0.0.0.0:5683  -m flask run -h 0.0.0.0 -p 8010
-
-# 'lint' stage runs black and isort
-# running in check mode means build will fail if any linting errors occur
-# FROM development AS lint
-# RUN black --config ./pyproject.toml --check app tests
-# RUN isort --settings-path ./pyproject.toml --recursive --check-only
-# CMD ["tail", "-f", "/dev/null"]
+CMD cd ./auditoria && python -m debugpy --listen 0.0.0.0:5687  -m flask run -h 0.0.0.0 -p 8010
 
 
-# 'test' stage runs our unit tests with pytest and
-# coverage.  Build will fail if test coverage is under 95%
-# FROM development AS test
-# RUN coverage run --rcfile ./pyproject.toml -m pytest ./tests
-# RUN coverage auditoria --fail-under 95
+
+
+
+
+
+
+
+
+

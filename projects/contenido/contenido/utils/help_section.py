@@ -1,6 +1,5 @@
 import os, logging, logging.config, pytz
-
-from utils.db import DbConnector, Cache
+from config.connector import DbConnector, Cache
 from pypika import Order, Schema
 from pypika import functions as fn, PostgreSQLQuery as Query
 

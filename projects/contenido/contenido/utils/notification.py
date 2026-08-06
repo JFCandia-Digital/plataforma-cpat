@@ -9,7 +9,7 @@ from pypika import PostgreSQLQuery as Query
 
 from models.errors import Duplicated, IdNotFound
 from psycopg2.errors import UniqueViolation
-from utils.db import DbConnector, Cache
+from config.connector import DbConnector, Cache
 from models.resources import SendNotificationSchema
 from functions.send_notification import simple_notification_connector
 

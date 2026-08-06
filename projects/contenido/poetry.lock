@@ -58,6 +58,20 @@ files = [
 ]
 
 [[package]]
+name = "auditoria-service"
+version = "0.1.0"
+description = "Librería de auditoría local"
+optional = false
+python-versions = "^3.10"
+groups = ["main"]
+files = []
+develop = true
+
+[package.source]
+type = "directory"
+url = "../../libs/auditoria-service"
+
+[[package]]
 name = "autopep8"
 version = "2.3.2"
 description = "A tool that automatically formats Python code to conform to the PEP 8 style guide"
@@ -72,20 +86,6 @@ files = [
 [package.dependencies]
 pycodestyle = ">=2.12.0"
 tomli = {version = "*", markers = "python_version < \"3.11\""}
-
-[[package]]
-name = "base-models"
-version = "0.1.0"
-description = ""
-optional = false
-python-versions = "^3.10"
-groups = ["main"]
-files = []
-develop = false
-
-[package.source]
-type = "directory"
-url = "../../libs/base-models"
 
 [[package]]
 name = "blinker"
@@ -534,7 +534,7 @@ optional = false
 python-versions = "^3.10"
 groups = ["main"]
 files = []
-develop = false
+develop = true
 
 [package.dependencies]
 flask = "^2.2.3"
@@ -1839,20 +1839,6 @@ socks = ["PySocks (>=1.5.6,!=1.5.7)"]
 use-chardet-on-py3 = ["chardet (>=3.0.2,<6)"]
 
 [[package]]
-name = "roles-and-permissions"
-version = "0.1.0"
-description = ""
-optional = false
-python-versions = "^3.10"
-groups = ["main"]
-files = []
-develop = false
-
-[package.source]
-type = "directory"
-url = "../../libs/roles_and_permissions"
-
-[[package]]
 name = "rq"
 version = "1.15.1"
 description = "RQ is a simple, lightweight, library for creating background jobs, and processing them."
@@ -2029,20 +2015,6 @@ postgresql-psycopg2cffi = ["psycopg2cffi"]
 postgresql-psycopgbinary = ["psycopg[binary] (>=3.0.7)"]
 pymysql = ["pymysql"]
 sqlcipher = ["sqlcipher3_binary"]
-
-[[package]]
-name = "sqlalchemy-softdelete"
-version = "0.1.0"
-description = ""
-optional = false
-python-versions = "^3.10"
-groups = ["main"]
-files = []
-develop = false
-
-[package.source]
-type = "directory"
-url = "../../libs/sqlalchemy-softdelete"
 
 [[package]]
 name = "tinycss2"
@@ -2313,4 +2285,4 @@ test = ["pytest"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.10"
-content-hash = "d50addde709503d82e5e01b2ec317ac9e582b0aeb0dc27d89833552182f091f8"
+content-hash = "f16ab6cc23157e4175b376b0dd3d0f1d2a636ce5ce011679cf9ccd59fe211905"

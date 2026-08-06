@@ -21,7 +21,6 @@ flask-caching = "^2.0.2"
 kafka-python = "^2.0.2"
 redis = "^4.5.1"
 claveunica = {path = "../../libs/claveunica"}
-sqlalchemy-softdelete = {path = "../../libs/sqlalchemy-softdelete"}
 base-models = {path = "../../libs/base-models"}
 
 

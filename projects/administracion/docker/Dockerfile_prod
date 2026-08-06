@@ -19,6 +19,7 @@ ENV PYTHONUNBUFFERED=1 \
     POETRY_VENV="/opt/poetry-venv" \
     POETRY_CACHE_DIR="/opt/.cache"
 
+
 # Install poetry separated from system interpreter
 RUN python3 -m venv $POETRY_VENV \
     && $POETRY_VENV/bin/pip install -U pip setuptools \
@@ -26,30 +27,37 @@ RUN python3 -m venv $POETRY_VENV \
 
 ENV PATH="${PATH}:${POETRY_VENV}/bin"
 
-WORKDIR /
-
-COPY libs ./libs
+COPY libs /libs
 # We copy our Python requirements here to cache them
 # and install only runtime deps using poetry
 WORKDIR $PYSETUP_PATH
-COPY projects/follow-up/poetry.lock ./
-COPY projects/follow-up/pyproject.toml ./
-RUN poetry install --without dev --no-root
+COPY projects/administracion/poetry.lock ./
+COPY projects/administracion/pyproject.toml ./
+RUN poetry install --no-root
 
-# 'production' stage uses the clean 'python-base' stage
-FROM python-base as production
-ARG CACHEBUST=1
-ENV FLASK_DEBUG=false
+ENV FLASK_DEBUG=true
 
-RUN echo $CACHEBUST > /dev/null
-
-COPY projects/administracion/docker/gunicorn_conf.py /gunicorn_conf.py
-
-COPY projects/administracion/docker/docker-entrypoint.sh /docker-entrypoint.sh
-RUN chmod +x /docker-entrypoint.sh
+# Copying in our entrypoint
+COPY projects/administracion/docker/docker-entrypoint.sh /docker/docker-entrypoint.sh
 
 WORKDIR /home/src/administracion
-COPY projects/administracion/administracion ./
+COPY projects/administracion/administracion ./administracion
 
-ENTRYPOINT ["sh", "/docker-entrypoint.sh"]
-CMD newrelic-admin run-program gunicorn --bind 0.0.0.0:8000 "administracion.app:create_app()"
+EXPOSE 8000
+ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
+
+CMD cd ./administracion && python -m debugpy --listen 0.0.0.0:5688  -m flask run -h 0.0.0.0 -p 8011
+
+# 'lint' stage runs black and isort
+# running in check mode means build will fail if any linting errors occur
+# FROM development AS lint
+# RUN black --config ./pyproject.toml --check app tests
+# RUN isort --settings-path ./pyproject.toml --recursive --check-only
+# CMD ["tail", "-f", "/dev/null"]
+
+
+# 'test' stage runs our unit tests with pytest and
+# coverage.  Build will fail if test coverage is under 95%
+# FROM development AS test
+# RUN coverage run --rcfile ./pyproject.toml -m pytest ./tests
+# RUN coverage administracion --fail-under 95

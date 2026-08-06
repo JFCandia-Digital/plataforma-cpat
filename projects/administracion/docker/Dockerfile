@@ -46,7 +46,7 @@ COPY projects/administracion/administracion ./administracion
 EXPOSE 8000
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
-CMD cd ./administracion && python -m debugpy --listen 0.0.0.0:5683  -m flask run -h 0.0.0.0 -p 8011
+CMD cd ./administracion && python -m debugpy --listen 0.0.0.0:5688  -m flask run -h 0.0.0.0 -p 8011
 
 # 'lint' stage runs black and isort
 # running in check mode means build will fail if any linting errors occur

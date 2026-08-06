@@ -1,0 +1,40 @@
+version: 1
+disable_existing_loggers: true
+
+formatters:
+  standard:
+    format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+  debug:
+    format: "%(asctime)s:%(levelname)-8s:%(name)-10s:%(module)s:%(funcName)s(%(lineno)s): %(message)s"
+
+handlers:
+  console:
+    class: logging.StreamHandler
+    formatter: standard
+    stream: ext://sys.stdout
+
+  consolex:
+    class: logging.StreamHandler
+    formatter: debug
+    stream: ext://sys.stdout
+
+root:
+  level: DEBUG
+  handlers: [consolex]
+  formatter: debug
+
+loggers:
+  app:
+    level: DEBUG
+    handlers:
+    - consolex
+    propagate: no
+    formatter: debug
+
+  tests:
+    level: DEBUG
+    handlers: 
+    - consolex
+    propagate: no
+    formatter: debug
