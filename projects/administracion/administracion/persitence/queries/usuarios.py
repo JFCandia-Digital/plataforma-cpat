@@ -1,5 +1,5 @@
-from pypika import PostgreSQLQuery as Query, Table, Order, CustomFunction, functions as fn
-from ..tablas import Tablas
+from pypika import PostgreSQLQuery as Query, CustomFunction
+from persitence.queries.tablas import Tablas
 import logging
 
 logger = logging.getLogger(__name__)

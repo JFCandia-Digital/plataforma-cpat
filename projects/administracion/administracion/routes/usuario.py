@@ -3,9 +3,10 @@ import datetime
 from flask import redirect, request
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
-from repositorio.usuarios import UsuariosRepositorio
+from service.usuarios_services import UsuariosService
 from flask import jsonify, make_response
 import logging
+
 logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 
 blp = Blueprint("Usuario", __name__, description="Operaciones de usuarios")
@@ -33,7 +34,8 @@ class Usuario(MethodView):
     def get(self, usuario_id=None):
         headers = request.headers
         params = request.args
-        data, estado = UsuariosRepositorio.obtener_usuarios_permisos(usuario_id, params)
+
+        data, estado = UsuariosService.obtener_usuarios_permisos(usuario_id, params)
 
         if data is None:
             abort(404)

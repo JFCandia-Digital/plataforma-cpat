@@ -2,16 +2,15 @@ from config import db
 #from pypika import PostgreSQLQuery, Table
 from sqlalchemy import text
 import logging
-from pypika import PostgreSQLQuery as Query, Table, Order, CustomFunction, functions as fn
-from pypika.functions import Cast
-from utils.queries.usuarios import UsuarioQueries
+from pypika import Table, CustomFunction
+from persitence.queries.usuarios import UsuarioQueries
 
 
 logger = logging.getLogger(__name__)
 now = CustomFunction('NOW')
 tbl_usuarios = Table("cpat.usuarios")
 
-class UsuariosRepositorio:
+class UsuariosService:
 
 
     @staticmethod
