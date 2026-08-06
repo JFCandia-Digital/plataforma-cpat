@@ -32,8 +32,8 @@ def construir_response(response: dict, status_code: int):
 class Usuario(MethodView):
     def get(self, usuario_id=None):
         headers = request.headers
-        usuarioRepositorio = UsuariosRepositorio()
-        data = UsuariosRepositorio.obtener_usuario_por_rut(usuario_id)
+        params = request.args
+        data, estado = UsuariosRepositorio.obtener_usuarios_permisos(usuario_id, params)
 
         if data is None:
             abort(404)
