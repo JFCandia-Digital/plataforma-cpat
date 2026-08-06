@@ -34,9 +34,9 @@ class Usuario(MethodView):
     def get(self, usuario_id=None):
         headers = request.headers
         params = request.args
-
-        data, estado = UsuariosService.obtener_usuarios_permisos(usuario_id, params)
+        usuario_service = UsuariosService()
+        data, estado = usuario_service.obtener_usuarios_permisos(usuario_id, params)
 
         if data is None:
             abort(404)
-        return jsonify(data), 200
+        return construir_response(data, 200), 200
