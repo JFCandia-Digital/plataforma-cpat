@@ -4,9 +4,10 @@ import os
 from flask import Flask
 from flask_smorest import Api
 from flask_jwt_extended import JWTManager
-from flask_migrate import Migrate
+#from flask_migrate import Migrate
 from dotenv import load_dotenv
-from config import db, cache, jwtConfigs
+from config import db, cache
+#, jwtConfigs
 from routes.administracion import blp as administracion_blueprint
 from routes.usuario import blp as usuario_blueprint
 
@@ -29,14 +30,14 @@ def create_app(db_url=None):
     cache.init_app(app)
     db.init_app(app)
 
-    Migrate(app, db)
+    #Migrate(app, db)
     api = Api(app)
 
     app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
     app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)
     jwt = JWTManager(app)
 
-    jwtConfigs(jwt)
+    #jwtConfigs(jwt)
 
     api.register_blueprint(administracion_blueprint, url_prefix=os.getenv("PREFIX"))
     api.register_blueprint(usuario_blueprint, url_prefix=os.getenv("PREFIX"))

@@ -3,7 +3,6 @@ import datetime
 from flask import redirect, request
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
-from flask_jwt_extended import create_access_token, create_refresh_token
 from repositorio.usuarios import UsuariosRepositorio
 from flask import jsonify, make_response
 import logging

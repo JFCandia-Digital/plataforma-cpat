@@ -1,10 +1,10 @@
 [tool.poetry]
-name = "integracion-cu2"
+name = "administracion"
 version = "0.1.0"
 description = ""
-authors = ["Kuantaz <kuantaz@kuantaz.com>"]
+authors = ["administracion"]
 readme = "README.md"
-packages = [{include = "integracion-cu2"}]
+packages = [{include = "administracion"}]
 
 [tool.poetry.dependencies]
 python = "^3.10"
@@ -14,16 +14,11 @@ python-dotenv = "^1.0.0"
 sqlalchemy = "^2.0.4"
 flask-sqlalchemy = "^3.0.3"
 flask-jwt-extended = "^4.4.4"
-flask-migrate = "^4.0.4"
 gunicorn = "^20.1.0"
 psycopg2-binary = { version = "^2.9.5", markers = "sys_platform == 'darwin'" }
 psycopg2 = { version = "^2.9.5", markers = "sys_platform == 'linux'" }
 flask-caching = "^2.0.2"
-kafka-python = "^2.0.2"
 redis = "^4.5.1"
-claveunica = {path = "../../libs/claveunica"}
-sqlalchemy-softdelete = {path = "../../libs/sqlalchemy-softdelete"}
-base-models = {path = "../../libs/base-models"}
 pypika = "^0.51.1"
 
 
