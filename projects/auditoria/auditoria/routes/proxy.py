@@ -27,7 +27,7 @@ logger.error('Activado nivel ERROR')
 
 @blp.route('/', methods=['GET'])
 def health():
-    return 'Aplicacion auditoria funcionando!.'
+    return 'Aplicacion auditoria funcionando!!!.'
 
 @blp.errorhandler(UnprocessableEntity)
 def handle_not_found_error(e):

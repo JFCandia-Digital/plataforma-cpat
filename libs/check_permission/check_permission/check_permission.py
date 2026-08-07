@@ -1,8 +1,7 @@
 from urllib.parse import urlparse
 from flask import request, jsonify
 from pypika import Schema, Query
-from config.connector import DbConnector
-
+from db_connector.connector import DbConnector
 
 class CheckPermission():
     app  = None

@@ -1,4 +1,4 @@
-from config.connector import DbConnector
+from db_connector.connector import DbConnector
 from utils.detail_builder import (
     _build_caracterizacion_detail,
     _build_admin_create_user_detail,

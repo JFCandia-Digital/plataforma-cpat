@@ -2,13 +2,10 @@ import os
 import warnings
 from flask import Flask
 from flask_cors import CORS
-from flask_talisman import Talisman
-from smorest_crud import CRUD
 from flask_smorest import Api
 from dotenv import load_dotenv
-from flask_migrate import Migrate
-from flask_seeder import FlaskSeeder
-from config import db, cache, check_permission
+from config import check_permission
+from flask_talisman import Talisman
 from routes.proxy import blp as ContenidoBlueprint
 
 warnings.filterwarnings(
@@ -32,10 +29,14 @@ def create_app(db_url=None):
         'includeSubDomains': True
     }
     
-    talisman = Talisman(app, force_https=force_https_config)
-    talisman.x_xss_protection = True
-    talisman.content_security_policy = csp
-    talisman.strict_transport_security = hsts
+    talisman = Talisman(
+        app,
+        force_https=force_https_config,   
+        strict_transport_security=hsts if force_https_config else False,
+        content_security_policy=csp,
+        x_xss_protection=True,
+        session_cookie_secure=force_https_config
+    )
 
     app.config["PROPAGATE_EXCEPTIONS"] = True
     app.config["API_TITLE"] = "Contenido API Services"
@@ -47,15 +48,6 @@ def create_app(db_url=None):
 
     app.config["SQLALCHEMY_DATABASE_URI"] = db_url or os.getenv("DATABASE_URL", "sqlite:///data.db")
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-
-    cache.init_app(app)
-    db.init_app(app)
-
-    seeder = FlaskSeeder()
-    seeder.init_app(app, db)
-
-    Migrate(app, db)
-    CRUD(app)
 
     api = Api(app)
     check_permission.init_app(app)    

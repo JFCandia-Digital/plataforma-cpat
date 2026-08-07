@@ -1,4 +1,4 @@
-from config.connector import Cache
+from db_connector.connector import Cache
 import os, logging
 
 logger = logging.getLogger(__name__)

@@ -109,7 +109,6 @@ services:
       - cpat-redis
     volumes:
       - ./projects/auditoria/auditoria:/service/auditoria
-      - ./projects/auditoria/auditoria/config/log_config.yaml:/etc/log_config.yaml
     networks:
       - microservices_network
 
@@ -118,13 +117,12 @@ services:
     build:
       context: .
       dockerfile: ./projects/auditoria/docker/Dockerfile
-    command: python worker.py
+    command: poetry run python worker.py
     working_dir: /service
     depends_on:
       - cpat-redis
     volumes:
       - ./projects/auditoria:/service
-      - ./projects/auditoria/auditoria/config/log_config.yaml:/etc/log_config.yaml
     env_file:
       - ./projects/auditoria/auditoria/.env
     networks:

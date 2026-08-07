@@ -1,6 +1,6 @@
 import logging
 from typing import Dict
-from config.connector import DbConnector
+from db_connector.connector import DbConnector
 from pypika import Query, Schema
 
 logger = logging.getLogger(__name__)

@@ -5,10 +5,11 @@ from pypika import PostgreSQLQuery as Query
 from pypika import functions as fn
 from models.errors import Duplicated, IdNeeded, IdNotFound, PresignedUrlException
 import psycopg2.errors
-from config.connector import DbConnector, Cache
 import logging, os, re
 from functions.s3_actions import generate_presigned_url
 import requests
+
+from db_connector.connector import DbConnector, Cache
 
 logger = logging.getLogger(__name__)
 

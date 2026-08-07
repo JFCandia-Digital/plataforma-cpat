@@ -136,7 +136,7 @@ def handle_request_parsing_error(err, req, schema, *, error_status_code, error_h
 Función para healthcheck
 """
 @blp.route('/', methods=['GET','OPTIONS'])
-@audit.web_audit(seccion='/contenidos/documentos/<id>')
+@audit.web_audit(seccion='/contenidos/test')
 def health():
     return 'Servicio de contenidos!'
 

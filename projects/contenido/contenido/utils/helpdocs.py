@@ -1,6 +1,6 @@
 import os,json
 import logging,yaml, logging.config
-from config.connector import DbConnector, Cache
+from db_connector.connector import DbConnector, Cache
 from pypika import Schema
 from pypika import PostgreSQLQuery as Query
 import pytz
