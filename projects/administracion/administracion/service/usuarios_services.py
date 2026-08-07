@@ -66,7 +66,6 @@ class UsuariosService:
         #[row._asdict() for row in result]
         return resultado, status_code
 
-
     def __construir_usuarios(self, db_data):
         response = {'roles': []}
         oae_id = profile_id = None

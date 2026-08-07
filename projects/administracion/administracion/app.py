@@ -1,6 +1,7 @@
 from datetime import timedelta
 import os
 from flask import Flask
+from flask_cors import CORS
 from flask_smorest import Api
 from flask_jwt_extended import JWTManager
 from dotenv import load_dotenv
@@ -13,6 +14,7 @@ def create_app(db_url=None):
     app = Flask(__name__)
     load_dotenv()
 
+    CORS(app)
     app.config["PROPAGATE_EXCEPTIONS"] = True
     app.config["API_TITLE"] = "Flask Sample REST API"
     app.config["API_VERSION"] = "v1"

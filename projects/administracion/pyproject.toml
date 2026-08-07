@@ -20,6 +20,7 @@ psycopg2 = { version = "^2.9.5", markers = "sys_platform == 'linux'" }
 flask-caching = "^2.0.2"
 redis = "^4.5.1"
 pypika = "^0.51.1"
+flask-cors = "^6.0.5"
 
 
 [tool.poetry.group.dev.dependencies]
