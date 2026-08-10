@@ -1,9 +1,9 @@
 name: "dgd-cpat"
 services:
-  redis:
+  cpat-redis:
     image: redis
-    hostname: redis
-    container_name: redis-cpat
+    hostname: cpat-redis
+    container_name: cpat-redis
     restart: always
     networks:
       - microservices_network
@@ -11,50 +11,11 @@ services:
       - ./redis-data:/data
     ports:
       - "6379:6379"
-  #identity-provider:
-    #hostname: identity-provider
-    #container_name: identity-provider
-    #build:
-      #context: .
-      #dockerfile: ./projects/identity-provider/docker/Dockerfile
-    #ports:
-      #- "8000:8000"
-      #- "5678:5678"
-    #volumes:
-      #- ./projects/identity-provider:/home/src/identity-provider/
-    #networks:
-      #- microservices_network
-  #authorizer:
-    #hostname: authorizer
-    #container_name: authorizer
-    #build:
-      #context: .
-      #dockerfile: ./projects/authorizer/docker/Dockerfile
-    #ports:
-      #- "8001:8001"
-      #- "5679:5679"
-    #volumes:
-      #- ./projects/authorizer:/home/src/authorizer/
-    #networks:
-      #- microservices_network
-  #integracion-cu:
-    #hostname: integracion-cu
-    #container_name: integracion-cu
-    #build:
-      #context: .
-      #dockerfile: ./projects/integracion-cu/docker/Dockerfile
-    #ports:
-      #- "8000:8000"
-      #- "5680:5680"
-    #volumes:
-      #- ./projects/identity-provider:/home/src/identity-provider/
-    #networks:
-      #- microservices_network
-    #environment:
-      #- PYTHONUNBUFFERED=1
-  autenticacion:
-    hostname: autenticacion
-    container_name: autenticacion
+
+
+  cpat-autenticacion:
+    hostname: cpat-autenticacion
+    container_name: cpat-autenticacion
     build:
       context: .
       dockerfile: ./projects/autenticacion/docker/Dockerfile
@@ -67,9 +28,11 @@ services:
       - microservices_network
     environment:
       - PYTHONUNBUFFERED=1
-  administracion:
-    hostname: administracion
-    container_name: administracion
+
+
+  cpat-administracion:
+    hostname: cpat-administracion
+    container_name: cpat-administracion
     build:
       context: .
       dockerfile: ./projects/administracion/docker/Dockerfile
@@ -82,38 +45,44 @@ services:
       - microservices_network
     environment:
       - PYTHONUNBUFFERED=1
-  reportes:
-    hostname: reportes
-    container_name: reportes
+
+
+  cpat-caracterizacion:
+    hostname: cpat-caracterizacion
+    container_name: cpat-caracterizacion
     build:
       context: .
-      dockerfile: ./projects/reportes/docker/Dockerfile
+      dockerfile: ./projects/caracterizacion/docker/Dockerfile
     ports:
-      - "8006:8006"
+      - "8002:8002"
+      - "5682:5682"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/caracterizacion:/home/src/caracterizacion/
+    networks:
+      - microservices_network
+
+
+  cpat-transaccion:
+    hostname: cpat-transaccion
+    container_name: cpat-transaccion
+    build:
+      context: .
+      dockerfile: ./projects/transaccion/docker/Dockerfile
+    ports:
+      - "8003:8003"
       - "5683:5683"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
-      - ./projects/reportes:/home/src/reportes/
+      - ./projects/transaccion:/home/src/transaccion/
     networks:
       - microservices_network
-  postgres:
-    hostname: postgres
-    image: postgres:15-alpine
-    ports:
-      - 5432:5432
-    volumes:
-      - dgd_data_storage:/var/lib/postgresql/data
-    environment:
-      - POSTGRES_PASSWORD=admin
-      - POSTGRES_USER=admin
-      - POSTGRES_DB=postgres
-    networks:
-      - microservices_network
+
 
 networks:
   microservices_network:
     name: microservices_network_example1_net
-
 volumes:
   dgd_data_storage:
