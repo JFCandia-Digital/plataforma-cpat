@@ -31,7 +31,7 @@ COPY libs /libs
 # We copy our Python requirements here to cache them
 # and install only runtime deps using poetry
 WORKDIR $PYSETUP_PATH
-<<<<<<<< HEAD:projects/administracion/docker/Dockerfile
+
 COPY projects/administracion/poetry.lock ./
 COPY projects/administracion/pyproject.toml ./
 RUN poetry install --no-root
