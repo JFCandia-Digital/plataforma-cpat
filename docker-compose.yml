@@ -162,8 +162,8 @@ services:
       - cpat-redis
     volumes:
       - ./projects/auditoria:/service
-    env_file:
-      - ./projects/auditoria/auditoria/.env
+    #env_file:
+      #- ./projects/auditoria/auditoria/.env
     networks:
       - microservices_network
 
