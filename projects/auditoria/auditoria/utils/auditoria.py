@@ -159,11 +159,11 @@ class Auditoria:
         # ------------------------------------------------------------
         # Detalle para registro de: 
         # - caracterizacion/registro/actualizar
-        # - administracion/usuarios/crear
-        # - administracion/periodos/modificar
-        # - administracion/periodos/crear
-        # - administracion/usuarios/actualizar
-        # - administracion/periodos/actualizar
+        # - reporte/usuarios/crear
+        # - reporte/periodos/modificar
+        # - reporte/periodos/crear
+        # - reporte/usuarios/actualizar
+        # - reporte/periodos/actualizar
 
         new_detail = None
         query_check = '''
@@ -187,28 +187,28 @@ class Auditoria:
                 new_detail = _build_caracterizacion_detail(registro_id)
                 logger.info(f'El detalle del registro de Caracterizacion es: {new_detail}')
 
-            elif query_result is not None and query_result['seccion'] == 'administracion/usuarios/crear':
-                logger.info('El ID corresponde a un registro de administracion/usuarios/crear')
+            elif query_result is not None and query_result['seccion'] == 'reporte/usuarios/crear':
+                logger.info('El ID corresponde a un registro de reporte/usuarios/crear')
                 new_detail = _build_admin_create_user_detail(registro_id)
                 logger.info(f'El detalle del registro de Usuarios es: {new_detail}')
 
-            elif query_result is not None and query_result['seccion'] == 'administracion/periodos/modificar':
-                logger.info('El ID corresponde a un registro de administracion/periodos/modificar')
+            elif query_result is not None and query_result['seccion'] == 'reporte/periodos/modificar':
+                logger.info('El ID corresponde a un registro de reporte/periodos/modificar')
                 new_detail = _build_admin_periods_modify_detail(registro_id)
                 logger.info(f'El detalle del registro de Periodos es: {new_detail}')
 
-            elif query_result is not None and query_result['seccion'] == 'administracion/periodos/crear':
-                logger.info('El ID corresponde a un registro de administracion/periodos/crear')
+            elif query_result is not None and query_result['seccion'] == 'reporte/periodos/crear':
+                logger.info('El ID corresponde a un registro de reporte/periodos/crear')
                 new_detail = _build_admin_periods_create_detail(registro_id)
                 logger.info(f'El detalle del registro de Periodos es: {new_detail}')
 
-            elif query_result is not None and query_result['seccion'] == 'administracion/usuarios/actualizar':
-                logger.info('El ID corresponde a un registro de administracion/usuarios/actualizar')
+            elif query_result is not None and query_result['seccion'] == 'reporte/usuarios/actualizar':
+                logger.info('El ID corresponde a un registro de reporte/usuarios/actualizar')
                 new_detail = _build_admin_create_user_detail(registro_id)
                 logger.info(f'El detalle del registro de Usuarios es: {new_detail}')
             
-            elif query_result is not None and query_result['seccion'] == 'administracion/periodos/actualizar':
-                logger.info('El ID corresponde a un registro de administracion/periodos/actualizar')
+            elif query_result is not None and query_result['seccion'] == 'reporte/periodos/actualizar':
+                logger.info('El ID corresponde a un registro de reporte/periodos/actualizar')
                 new_detail = _build_admin_periods_create_detail(registro_id)
                 logger.info(f'El detalle del registro de Periodos es: {new_detail}')
 

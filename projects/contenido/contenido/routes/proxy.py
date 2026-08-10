@@ -315,7 +315,7 @@ Corregir DELETE por que no acepta body en swagger
 @audit.web_audit(seccion='contenidos/documentos')
 def actualizar_documento(data):
     """
-    Servicio para descargar una plantilla de transaccion de una institucion
+    Servicio para descargar una plantilla de reporte de una institucion
     """
     logger.debug(f'Actualizando documento {data}')
     user = request.headers.get('rut')
