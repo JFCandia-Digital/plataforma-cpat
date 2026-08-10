@@ -1,0 +1,37 @@
+[tool.poetry]
+name = "auditoria"
+version = "0.1.0"
+description = ""
+authors = ["cpat"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.10"
+flask = "2.2.5"
+flask-smorest = "^0.40.0"
+python-dotenv = "^1.0.0"
+flask-sqlalchemy = "^3.0.0"
+psycopg2 = "2.9.6"
+flask-caching = "^2.0.2"
+redis = "5.0.1"
+db-connector = { path = "../../libs/db-connector", develop = true }
+auditoria-service = { path = "../../libs/auditoria-service", develop = true }
+flask-cors = "3.0.10"
+pypika = "0.48.9"
+waitress = "3.0.2"
+flask-talisman = "1.1.0"
+webargs = ">=8.0.0"
+werkzeug = "2.2.3"
+marshmallow = ">=3.0.0"
+pytz = "2023.3"
+rq = "1.15.1"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.2.2"
+pytest-cov = "^4.0.0"
+debugpy = "^1.6.6"
+autopep8 = "^2.0.2"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

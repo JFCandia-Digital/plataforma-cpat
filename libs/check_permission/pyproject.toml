@@ -2,7 +2,7 @@
 name = "check-permission"
 version = "0.1.0"
 description = ""
-authors = ["Kuantaz <kuantaz@kuantaz.com>"]
+authors = ["cpat"]
 readme = "README.md"
 packages = [{include = "check_permission"}]
 

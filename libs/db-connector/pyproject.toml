@@ -1,0 +1,18 @@
+[tool.poetry]
+name = "db-connector"
+version = "0.1.0"
+description = "Librería común para conexiones a base de datos y caché"
+authors = ["cpat"]
+
+packages = [
+    { include = "db_connector" }
+]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+psycopg2-binary = "^2.9.0" 
+redis = ">=4.0.0,<6.0.0"
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"

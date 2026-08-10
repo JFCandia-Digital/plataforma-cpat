@@ -31,6 +31,7 @@ COPY libs /libs
 # We copy our Python requirements here to cache them
 # and install only runtime deps using poetry
 WORKDIR $PYSETUP_PATH
+<<<<<<<< HEAD:projects/administracion/docker/Dockerfile
 COPY projects/administracion/poetry.lock ./
 COPY projects/administracion/pyproject.toml ./
 RUN poetry install --no-root
@@ -42,11 +43,28 @@ COPY projects/administracion/docker/docker-entrypoint.sh /docker/docker-entrypoi
 
 WORKDIR /home/src/administracion
 COPY projects/administracion/administracion ./administracion
+========
+COPY projects/migracion/poetry.lock ./ 
+COPY projects/migracion/pyproject.toml ./
+RUN poetry install --no-root
+
+ENV FLASK_DEBUG=true
+
+# Copying in our entrypoint
+COPY projects/migracion/docker/docker-entrypoint.dev.sh /docker/docker-entrypoint.sh
+
+WORKDIR /home/src/migracion
+COPY projects/migracion/migracion ./migracion
+>>>>>>>> cpatmh-limpia:projects/migracion/docker/Dockerfile
 
 EXPOSE 8001
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
+<<<<<<<< HEAD:projects/administracion/docker/Dockerfile
 CMD cd ./administracion && python -m debugpy --listen 0.0.0.0:5679  -m flask run -h 0.0.0.0 -p 8001
+========
+CMD cd ./migracion && python -m debugpy --listen 0.0.0.0:5685  -m flask run -h 0.0.0.0 -p 8008
+>>>>>>>> cpatmh-limpia:projects/migracion/docker/Dockerfile
 
 # 'lint' stage runs black and isort
 # running in check mode means build will fail if any linting errors occur
