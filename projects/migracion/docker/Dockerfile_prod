@@ -43,10 +43,10 @@ COPY projects/migracion/docker/docker-entrypoint.dev.sh /docker/docker-entrypoin
 WORKDIR /home/src/migracion
 COPY projects/migracion/migracion ./migracion
 
-EXPOSE 8000
+EXPOSE 8005
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
-CMD cd ./migracion && python -m debugpy --listen 0.0.0.0:5685  -m flask run -h 0.0.0.0 -p 8008
+CMD cd ./migracion && python -m debugpy --listen 0.0.0.0:5685  -m flask run -h 0.0.0.0 -p 8005
 
 # 'lint' stage runs black and isort
 # running in check mode means build will fail if any linting errors occur

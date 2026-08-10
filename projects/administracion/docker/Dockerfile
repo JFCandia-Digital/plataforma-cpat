@@ -43,39 +43,8 @@ COPY projects/administracion/docker/docker-entrypoint.sh /docker/docker-entrypoi
 
 WORKDIR /home/src/administracion
 COPY projects/administracion/administracion ./administracion
-========
-COPY projects/migracion/poetry.lock ./ 
-COPY projects/migracion/pyproject.toml ./
-RUN poetry install --no-root
-
-ENV FLASK_DEBUG=true
-
-# Copying in our entrypoint
-COPY projects/migracion/docker/docker-entrypoint.dev.sh /docker/docker-entrypoint.sh
-
-WORKDIR /home/src/migracion
-COPY projects/migracion/migracion ./migracion
->>>>>>>> cpatmh-limpia:projects/migracion/docker/Dockerfile
 
 EXPOSE 8001
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
-<<<<<<<< HEAD:projects/administracion/docker/Dockerfile
 CMD cd ./administracion && python -m debugpy --listen 0.0.0.0:5679  -m flask run -h 0.0.0.0 -p 8001
-========
-CMD cd ./migracion && python -m debugpy --listen 0.0.0.0:5685  -m flask run -h 0.0.0.0 -p 8008
->>>>>>>> cpatmh-limpia:projects/migracion/docker/Dockerfile
-
-# 'lint' stage runs black and isort
-# running in check mode means build will fail if any linting errors occur
-# FROM development AS lint
-# RUN black --config ./pyproject.toml --check app tests
-# RUN isort --settings-path ./pyproject.toml --recursive --check-only
-# CMD ["tail", "-f", "/dev/null"]
-
-
-# 'test' stage runs our unit tests with pytest and
-# coverage.  Build will fail if test coverage is under 95%
-# FROM development AS test
-# RUN coverage run --rcfile ./pyproject.toml -m pytest ./tests
-# RUN coverage report --fail-under 95

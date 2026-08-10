@@ -37,10 +37,10 @@ ENV DIR="/service"
 WORKDIR /home/src/auditoria
 COPY projects/auditoria/auditoria ./auditoria
 
-EXPOSE 8010
+EXPOSE 8006
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
-CMD cd ./auditoria && python -m debugpy --listen 0.0.0.0:5687  -m flask run -h 0.0.0.0 -p 8010
+CMD cd ./auditoria && python -m debugpy --listen 0.0.0.0:5686  -m flask run -h 0.0.0.0 -p 8006
 
 
 

@@ -81,6 +81,74 @@ services:
       - microservices_network
 
 
+  cpat-contenido:
+    hostname: cpat-contenido
+    container_name: cpat-contenido
+    build:
+      context: .
+      dockerfile: ./projects/contenido/docker/Dockerfile
+    ports:
+      - "8004:8004"
+      - "5684:5684"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/contenido:/home/src/contenido/
+      - ./libs/check_permission/check_permission:/opt/pysetup/.venv/lib/python3.10/site-packages/check_permission
+      - ./libs/auditoria-service/auditoria-service:/opt/pysetup/.venv/lib/python3.10/site-packages/auditoria-service
+    networks:
+      - microservices_network
+
+  cpat-migracion:
+    hostname: cpat-migracion
+    container_name: cpat-migracion
+    build:
+      context: .
+      dockerfile: ./projects/migracion/docker/Dockerfile
+    ports:
+      - "8005:8005"
+      - "5685:5685"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./projects/migracion:/home/src/migracion/
+    networks:
+      - microservices_network
+
+  cpat-auditoria:
+    hostname: cpat-auditoria
+    container_name: cpat-auditoria
+    build:
+      context: .
+      dockerfile: ./projects/auditoria/docker/Dockerfile
+    ports:
+      - "8006:8006"
+      - "5686:5686"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - cpat-redis
+    volumes:
+      - ./projects/auditoria/auditoria:/service/auditoria
+    networks:
+      - microservices_network
+
+  cpat-worker:
+    container_name: cpat-worker
+    build:
+      context: .
+      dockerfile: ./projects/auditoria/docker/Dockerfile
+    command: poetry run python worker.py
+    working_dir: /service
+    depends_on:
+      - cpat-redis
+    volumes:
+      - ./projects/auditoria:/service
+    env_file:
+      - ./projects/auditoria/auditoria/.env
+    networks:
+      - microservices_network
+
 networks:
   microservices_network:
     name: microservices_network_example1_net
