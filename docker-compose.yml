@@ -126,7 +126,7 @@ services:
     depends_on:
       - cpat-redis
     volumes:
-      - ./projects/auditoria/auditoria:/service/auditoria
+      - ./projects/auditoria:/home/src/auditoria/
     networks:
       - microservices_network
 
@@ -138,11 +138,12 @@ services:
     command: poetry run python worker.py
     working_dir: /service
     depends_on:
+      - cpat-auditoria
       - cpat-redis
     volumes:
       - ./projects/auditoria:/service
-    #env_file:
-    #  - ./projects/auditoria/auditoria/.env
+    env_file:
+      - ./projects/auditoria/auditoria/.env
     networks:
       - microservices_network
 

@@ -3,7 +3,7 @@ from flask import Flask
 from flask_cors import CORS
 from flask_smorest import Api
 from dotenv import load_dotenv
-from flask_talisman import Talisman
+#from flask_talisman import Talisman
 from routes.proxy import blp as AuditoriaBlueprint
 
 
@@ -17,7 +17,7 @@ def create_app(db_url=None):
     app = Flask(__name__)
     load_dotenv()
 
-    force_https_config = False if os.getenv('FORCE_HTTPS') == 'false' else True
+    '''force_https_config = False if os.getenv('FORCE_HTTPS') == 'false' else True
 
     csp = {
         'default-src': ['\'self\'', '*.arkho.io', '*.digital.gob.cl'],
@@ -36,7 +36,7 @@ def create_app(db_url=None):
         content_security_policy=csp,
         x_xss_protection=True,
         session_cookie_secure=force_https_config
-    )
+    )'''
     app.config["PROPAGATE_EXCEPTIONS"] = True
     app.config["API_TITLE"] = "Auditoria API Services"
     app.config["API_VERSION"] = "v1"
@@ -50,7 +50,6 @@ def create_app(db_url=None):
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
     api = Api(app)
-    prefix ="/auditoria"
     api.register_blueprint(AuditoriaBlueprint, url_prefix=os.getenv("PREFIX"))
 
     CORS(app,resources={r"/api/*": {'origins': 'https://cpat-dev.arkho.io'}}, methods=['GET','OPTIONS'])

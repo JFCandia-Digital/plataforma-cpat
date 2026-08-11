@@ -49,6 +49,6 @@ def create_app(db_url=None):
     CRUD(app)
     api = Api(app)
     prefix ="/migracion"
-    api.register_blueprint(MigracionBlueprint, url_prefix=prefix)
-    CORS(app, expose_headers=["X-OAE-ID", "X-ROLE-ID"])
+    api.register_blueprint(MigracionBlueprint, url_prefix=os.getenv("PREFIX"))
+    CORS(app)
     return app

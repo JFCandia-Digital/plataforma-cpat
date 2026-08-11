@@ -19,19 +19,14 @@ from flask_smorest import Blueprint
 
 blp = Blueprint("Auditoria", __name__, description="Auditoria")
 
-logger = logging.getLogger(__name__)
-logger.info('Activado nivel INFO')
-logger.debug('Activado nivel DEBUG')
-logger.error('Activado nivel ERROR')
-
-
 @blp.route('/', methods=['GET'])
 def health():
-    return 'Aplicacion auditoria funcionando!!!.'
+    return 'Aplicacion auditoria funcionando!.'
 
 @blp.errorhandler(UnprocessableEntity)
 def handle_not_found_error(e):
     Response.content_type = 'application/json'
+    logging.info('entre')
     response = json.dumps({'message': [ str(e) ]})
     return response , 422
 
@@ -55,11 +50,11 @@ def audit_register(headers, params, pages, sorting):
     """
     Servicio que retorna un listado de todos los registros de auditoria.
     """
-    logger.info('Parametros recibidos en querstring para filtros:')
-    logger.info(f'{params}')
+    logging.info('Parametros recibidos en querstring para filtros:')
+    logging.info(f'{params}')
 
-    logger.info('Parametros recibidos en querstring para paginacion:')
-    logger.info(f'{pages}')
+    logging.info('Parametros recibidos en querstring para paginacion:')
+    logging.info(f'{pages}')
 
     if params['fecha_inicio'] and params['fecha_fin']:
         status_fecha = validate_date(params['fecha_inicio'], params['fecha_fin'])
@@ -87,7 +82,7 @@ def audit_register_detail(headers,args):
 
     auditoria = Auditoria()
     resultado = auditoria.read_audit_register_detail(registro_id)
-    logger.info(f'Detalle del registro: {resultado}')
+    logging.info(f'Detalle del registro: {resultado}')
     return resultado
 
 
@@ -101,7 +96,7 @@ def audit_filter_section(headers):
 
     auditoria = Auditoria()
     resultado = auditoria.filter_section()
-    logger.info(f'Filtros: {resultado}')
+    logging.info(f'Filtros: {resultado}')
     return resultado
 
 
