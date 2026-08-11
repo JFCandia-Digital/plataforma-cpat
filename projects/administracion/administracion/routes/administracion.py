@@ -13,6 +13,6 @@ blp = Blueprint("Administracion", __name__, description="Operaciones de reporte"
 
 @blp.route("/")
 def get():
-    message = "Hello World, Identity Providers"
+    message = "Hello World, administracion"
     return message, 200
 
