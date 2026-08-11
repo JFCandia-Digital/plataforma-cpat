@@ -1,19 +1,18 @@
-from datetime import timedelta
 import os
 from flask import Flask
 from flask_cors import CORS
 from flask_smorest import Api
-from flask_jwt_extended import JWTManager
+from datetime import timedelta
 from dotenv import load_dotenv
 from config import db, cache
-from routes.reporte import blp as reporte_blueprint
-
+from flask_jwt_extended import JWTManager
+from routes.reporte import blp as ReporteBlueprint
 
 def create_app(db_url=None):
     app = Flask(__name__)
     load_dotenv()
-
     CORS(app)
+    
     app.config["PROPAGATE_EXCEPTIONS"] = True
     app.config["API_TITLE"] = "Flask Sample REST API"
     app.config["API_VERSION"] = "v1"
@@ -26,13 +25,7 @@ def create_app(db_url=None):
 
     cache.init_app(app)
     db.init_app(app)
-
     api = Api(app)
-
-    #app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
-    #app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)
-    #jwt = JWTManager(app)
-
-    api.register_blueprint(reporte_blueprint, url_prefix=os.getenv("PREFIX"))
+    api.register_blueprint(ReporteBlueprint, url_prefix=os.getenv("PREFIX"))
 
     return app

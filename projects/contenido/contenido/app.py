@@ -52,7 +52,7 @@ def create_app(db_url=None):
     api = Api(app)
     check_permission.init_app(app)    
     prefix = "/contenido"
-    api.register_blueprint(ContenidoBlueprint, url_prefix=prefix)
+    api.register_blueprint(ContenidoBlueprint, url_prefix=os.getenv("PREFIX"))
 
     CORS(
         app, 

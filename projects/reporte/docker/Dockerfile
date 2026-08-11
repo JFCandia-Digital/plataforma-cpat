@@ -1,8 +1,5 @@
 # Dockerfile
-# Uses multi-stage builds requiring Docker 17.05 or higher
-# See https://docs.docker.com/develop/develop-images/multistage-build/
 
-# Creating a python base with shared environment variables
 FROM python:3.10 as python-base
 
 ENV PYTHONUNBUFFERED=1 \
@@ -20,7 +17,6 @@ ENV PYTHONUNBUFFERED=1 \
     POETRY_CACHE_DIR="/opt/.cache"
 
 
-# Install poetry separated from system interpreter
 RUN python3 -m venv $POETRY_VENV \
     && $POETRY_VENV/bin/pip install -U pip setuptools \
     && $POETRY_VENV/bin/pip install poetry==${POETRY_VERSION}
@@ -28,8 +24,6 @@ RUN python3 -m venv $POETRY_VENV \
 ENV PATH="${PATH}:${POETRY_VENV}/bin"
 
 COPY libs /libs
-# We copy our Python requirements here to cache them
-# and install only runtime deps using poetry
 WORKDIR $PYSETUP_PATH
 COPY projects/reporte/poetry.lock ./
 COPY projects/reporte/pyproject.toml ./
@@ -37,7 +31,6 @@ RUN poetry install --no-root
 
 ENV FLASK_DEBUG=true
 
-# Copying in our entrypoint
 COPY projects/reporte/docker/docker-entrypoint.sh /docker/docker-entrypoint.sh
 
 WORKDIR /home/src/reporte
@@ -48,16 +41,4 @@ ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
 CMD cd ./reporte && python -m debugpy --listen 0.0.0.0:5687  -m flask run -h 0.0.0.0 -p 8007
 
-# 'lint' stage runs black and isort
-# running in check mode means build will fail if any linting errors occur
-# FROM development AS lint
-# RUN black --config ./pyproject.toml --check app tests
-# RUN isort --settings-path ./pyproject.toml --recursive --check-only
-# CMD ["tail", "-f", "/dev/null"]
 
-
-# 'test' stage runs our unit tests with pytest and
-# coverage.  Build will fail if test coverage is under 95%
-# FROM development AS test
-# RUN coverage run --rcfile ./pyproject.toml -m pytest ./tests
-# RUN coverage report --fail-under 95

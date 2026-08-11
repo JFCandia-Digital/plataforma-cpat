@@ -51,7 +51,7 @@ def create_app(db_url=None):
 
     api = Api(app)
     prefix ="/auditoria"
-    api.register_blueprint(AuditoriaBlueprint, url_prefix=prefix)
+    api.register_blueprint(AuditoriaBlueprint, url_prefix=os.getenv("PREFIX"))
 
     CORS(app,resources={r"/api/*": {'origins': 'https://cpat-dev.arkho.io'}}, methods=['GET','OPTIONS'])
     return app

@@ -1,18 +1,15 @@
-import os
-import datetime
-from flask import redirect, request
-from flask_smorest import Blueprint, abort
-from flask_jwt_extended import create_access_token, create_refresh_token
-
-
 import logging
-logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
+from flask import jsonify
+from flask.views import MethodView
+from flask_smorest import Blueprint, abort
 
-blp = Blueprint("Reporte", __name__, description="Operaciones de reporte")
-
+blp = Blueprint("Reporte", __name__, description="Reporte")
 
 @blp.route("/")
-def get():
-    message = "Hello World, reporte"
-    return message, 200
-
+class Reporte(MethodView):
+    def get(self):
+        try:
+            return jsonify('Servicio de Reporte!'), 200            
+        except Exception as e:
+            logging.error(e)
+            return jsonify({"error": str(e)}), 500
