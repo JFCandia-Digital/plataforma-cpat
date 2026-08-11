@@ -5,8 +5,8 @@ from flask_cors import CORS
 from flask_smorest import Api
 from dotenv import load_dotenv
 from config import check_permission
-from flask_talisman import Talisman
-from routes.proxy import blp as ContenidoBlueprint
+#from flask_talisman import Talisman
+from routes.contenido import blp as ContenidoBlueprint
 
 warnings.filterwarnings(
     "ignore",
@@ -17,7 +17,7 @@ def create_app(db_url=None):
     load_dotenv()
     app = Flask(__name__)
 
-    force_https_config = False if os.getenv('FORCE_HTTPS') == 'false' else True
+    '''force_https_config = False if os.getenv('FORCE_HTTPS') == 'false' else True
     
     csp = {
         'default-src': ['\'self\'', '*.arkho.io', '*.digital.gob.cl'],
@@ -36,7 +36,7 @@ def create_app(db_url=None):
         content_security_policy=csp,
         x_xss_protection=True,
         session_cookie_secure=force_https_config
-    )
+    )'''
 
     app.config["PROPAGATE_EXCEPTIONS"] = True
     app.config["API_TITLE"] = "Contenido API Services"
@@ -51,7 +51,6 @@ def create_app(db_url=None):
 
     api = Api(app)
     check_permission.init_app(app)    
-    prefix = "/contenido"
     api.register_blueprint(ContenidoBlueprint, url_prefix=os.getenv("PREFIX"))
 
     CORS(
