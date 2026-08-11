@@ -1,5 +1,5 @@
 import logging
-from auditoria_service.db import DbConnector
+from db_connector.connector import DbConnector
 from pypika import Query, Schema, Table, JoinType, Order, functions as fn
 from psycopg2.errors import UniqueViolation, NotNullViolation, InvalidTextRepresentation
 

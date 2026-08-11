@@ -5,7 +5,7 @@ import redis
 import psycopg2.extras
 from redis.exceptions import DataError
 
-REDIS_HOST=os.getenv('REDIS_HOST','redis')
+REDIS_HOST=os.getenv('REDIS_HOST','cpat-redis')
 REDIS_PORT=os.getenv('REDIS_PORT',6379)
 
 logger = logging.getLogger(__name__)

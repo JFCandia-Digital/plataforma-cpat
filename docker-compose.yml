@@ -12,7 +12,6 @@ services:
     ports:
       - "6379:6379"
 
-
   cpat-autenticacion:
     hostname: cpat-autenticacion
     container_name: cpat-autenticacion
@@ -28,7 +27,6 @@ services:
       - microservices_network
     environment:
       - PYTHONUNBUFFERED=1
-
 
   cpat-administracion:
     hostname: cpat-administracion
@@ -46,7 +44,6 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
 
-
   cpat-caracterizacion:
     hostname: cpat-caracterizacion
     container_name: cpat-caracterizacion
@@ -62,7 +59,6 @@ services:
       - ./projects/caracterizacion:/home/src/caracterizacion/
     networks:
       - microservices_network
-
 
   cpat-transaccion:
     hostname: cpat-transaccion
@@ -80,7 +76,6 @@ services:
     networks:
       - microservices_network
 
-
   cpat-contenido:
     hostname: cpat-contenido
     container_name: cpat-contenido
@@ -92,6 +87,8 @@ services:
       - "5684:5684"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    depends_on:
+      - cpat-redis
     volumes:
       - ./projects/contenido:/home/src/contenido/
       - ./libs/check_permission/check_permission:/opt/pysetup/.venv/lib/python3.10/site-packages/check_permission
@@ -133,6 +130,22 @@ services:
     networks:
       - microservices_network
 
+  cpat-worker:
+    container_name: cpat-worker
+    build:
+      context: .
+      dockerfile: ./projects/auditoria/docker/Dockerfile
+    command: poetry run python worker.py
+    working_dir: /service
+    depends_on:
+      - cpat-redis
+    volumes:
+      - ./projects/auditoria:/service
+    #env_file:
+    #  - ./projects/auditoria/auditoria/.env
+    networks:
+      - microservices_network
+
   cpat-reporte:
     hostname: cpat-reporte
     container_name: cpat-reporte
@@ -148,22 +161,6 @@ services:
       - cpat-redis
     volumes:
       - ./projects/reporte/reporte:/service/reporte
-    networks:
-      - microservices_network
-
-  cpat-worker:
-    container_name: cpat-worker
-    build:
-      context: .
-      dockerfile: ./projects/auditoria/docker/Dockerfile
-    command: poetry run python worker.py
-    working_dir: /service
-    depends_on:
-      - cpat-redis
-    volumes:
-      - ./projects/auditoria:/service
-    #env_file:
-      #- ./projects/auditoria/auditoria/.env
     networks:
       - microservices_network
 

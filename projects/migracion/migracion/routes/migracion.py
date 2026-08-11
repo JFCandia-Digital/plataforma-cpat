@@ -1,12 +1,7 @@
-import base64
-from config.db import db
-import logging, os, json
+import logging
 from flask.views import MethodView
 from flask_smorest import Blueprint
-from collections import defaultdict
-from sqlalchemy import text, create_engine
-from flask import jsonify, send_file, request
-from check_permission import check_permission
+from flask import request, jsonify
 
 blp = Blueprint("Migracion", __name__, description="Migracion")
 

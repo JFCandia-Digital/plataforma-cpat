@@ -7,7 +7,7 @@ from flask_smorest import Api
 from dotenv import load_dotenv
 from flask_migrate import Migrate
 from flask_seeder import FlaskSeeder
-from config import db, cache, check_permission
+from config import db, cache
 from routes.migracion import blp as MigracionBlueprint
 
 
@@ -47,10 +47,7 @@ def create_app(db_url=None):
 
     Migrate(app, db)
     CRUD(app)
-
     api = Api(app)
-    check_permission.init_app(app)
-
     prefix ="/migracion"
     api.register_blueprint(MigracionBlueprint, url_prefix=prefix)
     CORS(app, expose_headers=["X-OAE-ID", "X-ROLE-ID"])

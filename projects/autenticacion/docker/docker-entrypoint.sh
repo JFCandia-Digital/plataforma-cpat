@@ -2,11 +2,8 @@
 
 set -e
 
-# activate our virtual environment here
 . /opt/pysetup/.venv/bin/activate
 
-# You can put other setup logic here
 pip install newrelic
 
-# Evaluating passed command:
 exec "$@"
