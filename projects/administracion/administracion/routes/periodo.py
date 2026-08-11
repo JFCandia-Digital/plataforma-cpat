@@ -16,7 +16,10 @@ def get():
     message = "Hello World, Periodos"
     return message, 200
 
+
 @blp.route("/estado-periodo")
 def estado_periodo():
-    message = "Hello World, estado Periodos"
+
+    response, status_code = endpoints.get(params=request.args, rut=request.headers.get('rut'), headers=request.headers)
+    return build_response(response, status_code)
     return message, 200

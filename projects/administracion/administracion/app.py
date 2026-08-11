@@ -19,7 +19,8 @@ def create_app(db_url=None):
     CORS(app, origins='*', methods=['DELETE', 'GET', 'PATCH', 'POST', 'PUT'])
 
     #CONFIGURACION TALISMAN
-    force_https_config = os.getenv('FORCE_HTTPS', 'true')
+    force_https = os.getenv("FORCE_HTTPS", 'true')
+    force_https_config = force_https
     force_https_config = False if force_https_config == 'false' else True
     talisman = Talisman(app, force_https=force_https_config)
 
@@ -27,7 +28,8 @@ def create_app(db_url=None):
     csp = {
         'default-src': [
             '\'self\'',
-            '*.digital.gob.cl'
+            '*.digital.gob.cl',
+            *(["http://localhost:*", "http://127.0.0.1:*"] if not force_https else []),
         ],
         'frame-ancestors': [
             '\'self\'',
