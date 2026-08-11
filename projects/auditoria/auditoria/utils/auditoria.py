@@ -18,7 +18,6 @@ class AuditException(Exception):
     pass
 
 class Auditoria:
-
     def __init__(self):      
         self.cpat = Schema('cpat')
         self.audit_table = self.cpat.auditoria  
@@ -43,12 +42,6 @@ class Auditoria:
 
         :return: A dictionary containing the count of records and the data.
         """
-    
-        logger.debug(f'Entrando al metodo "read_audit_register" de la clase "{self.__class__.__name__}".')
-        logger.debug('Parametros recibidos:')
-        logger.debug(f'filtro: {filtro}')
-        logger.debug(f'paginacion: {paginacion}')
-        
         query_select = Query.from_(self.audit_table)\
             .select(
                 self.audit_table.id,
@@ -77,7 +70,6 @@ class Auditoria:
             logger.warning(f'Columna de orden "{order_by}" no encontrada. Se establece la columna por defecto "id".')
             order_field = self.audit_table.id
 
-
         # Filtro dinámico + Regla de fecha:
         query_select = self.filter_query(query_select, filtro)
 
@@ -90,8 +82,6 @@ class Auditoria:
             offset = 0
         else:
             offset = paginacion['ultimo_reg']
-
-
         with DbConnector() as cursor:
             try:
                 # Cantidad de registros
@@ -100,11 +90,9 @@ class Auditoria:
                 count_result_query = cursor.fetchall()
                 count_register = [dict(row) for row in count_result_query]  
                 count = count_register[0]
-
                 # Si la cantidad de registros es menor o igual a 5, se deja el offset en 0
                 if count['cantidad_registros'] <= 5:
                     offset = 0
-
                 # Query de paginacion - limit corresponde a la cantidad de registros a consultar 
                 # Offset especifica desde qué fila se deben comenzar a recuperar los resultados
                 query_final = (
@@ -113,12 +101,9 @@ class Auditoria:
                     .limit(page_size)
                     .offset(offset)
                 )
-                logger.info(f'Query a ejecutar en paginacion: {query_final}')
-
                 cursor.execute(query_final.get_sql())
                 query_result = cursor.fetchall()
                 return {"cantidad": count, "data": query_result}
-            
             except Exception as e:
                 logger.exception(f'Error al consultar los registros: {e}')
                 raise AuditException('Error al solicitar los registros')
@@ -153,8 +138,6 @@ class Auditoria:
                     }
                 }
         """
-        logger.info(f'Entrando al metodo "read_audit_register_detail" de la clase "{self.__class__.__name__}".')
-        logger.info(f'ID de Registro solicitado: {registro_id}')
 
         # ------------------------------------------------------------
         # Detalle para registro de: 
@@ -169,7 +152,6 @@ class Auditoria:
         query_check = '''
             SELECT seccion FROM cpat.auditoria WHERE id = %s
             '''
-        logger.info(f'Query a ejecutar para verificar el registro: {query_check % registro_id}')
         with DbConnector() as cursor:
             try:
                 cursor.execute(query_check, (registro_id,))
@@ -177,40 +159,23 @@ class Auditoria:
             except Exception as e:
                 logger.exception(f'Error al consultar el registro: {e}')
                 raise AuditException('Error al solicitar el registro')
-            
-        logger.info(f'El registro de auditoria corresponde a: {query_result}')
-
         try:
 
             if query_result is not None and query_result['seccion'] == 'caracterizacion/registro/actualizar':
-                logger.info('El ID corresponde a un registro de caracterizacion/registro/actualizar')
                 new_detail = _build_caracterizacion_detail(registro_id)
-                logger.info(f'El detalle del registro de Caracterizacion es: {new_detail}')
-
             elif query_result is not None and query_result['seccion'] == 'reporte/usuarios/crear':
-                logger.info('El ID corresponde a un registro de reporte/usuarios/crear')
                 new_detail = _build_admin_create_user_detail(registro_id)
-                logger.info(f'El detalle del registro de Usuarios es: {new_detail}')
-
             elif query_result is not None and query_result['seccion'] == 'reporte/periodos/modificar':
-                logger.info('El ID corresponde a un registro de reporte/periodos/modificar')
                 new_detail = _build_admin_periods_modify_detail(registro_id)
-                logger.info(f'El detalle del registro de Periodos es: {new_detail}')
 
             elif query_result is not None and query_result['seccion'] == 'reporte/periodos/crear':
-                logger.info('El ID corresponde a un registro de reporte/periodos/crear')
                 new_detail = _build_admin_periods_create_detail(registro_id)
-                logger.info(f'El detalle del registro de Periodos es: {new_detail}')
 
             elif query_result is not None and query_result['seccion'] == 'reporte/usuarios/actualizar':
-                logger.info('El ID corresponde a un registro de reporte/usuarios/actualizar')
                 new_detail = _build_admin_create_user_detail(registro_id)
-                logger.info(f'El detalle del registro de Usuarios es: {new_detail}')
             
             elif query_result is not None and query_result['seccion'] == 'reporte/periodos/actualizar':
-                logger.info('El ID corresponde a un registro de reporte/periodos/actualizar')
                 new_detail = _build_admin_periods_create_detail(registro_id)
-                logger.info(f'El detalle del registro de Periodos es: {new_detail}')
 
         except Exception as e:
             logger.exception(f'Error al consultar el detalle del registro: {e}')
@@ -237,20 +202,15 @@ class Auditoria:
             .join(self.periods_table, JoinType.left).on(self.audit_table.periodo_id == self.periods_table.id)\
             .join(self.procedimientos_table, JoinType.left).on(self.audit_table.registro_afectado == self.procedimientos_table.id)\
             .where(self.audit_table.id == registro_id)
-        
-        logger.info(f'Query a ejecutar READ: {query_select}')
-        
+                
         with DbConnector() as cursor:
             try:
                 cursor.execute(query_select.get_sql())
                 query_result = cursor.fetchall()
-                logger.info(f'El detalle del registro de auditoria es: {query_result}')
 
                 # Si el registro es de caracterizacion/registro/actualizar, se agrega el detalle en 'detalle'
                 if new_detail:
                     query_result[0]['detalle'] = new_detail
-
-                logger.info(f'El detalle del registro de auditoria es: {query_result}')
 
                 return query_result
             except Exception:
@@ -260,9 +220,7 @@ class Auditoria:
     def filter_section(self):
         """
         Metodo para obtener los diferentes datos de secciones
-        """
-        logger.info(f'Entrando al metodo "filter_section" de la clase "{self.__class__.__name__}".')
-        
+        """        
         query_select = Query.from_(self.audit_table)\
             .select(self.audit_table.seccion).distinct()\
             .orderby(self.audit_table.seccion, order=Order.asc)
@@ -271,7 +229,6 @@ class Auditoria:
             try:
                 cursor.execute(query_select.get_sql())
                 query_result = cursor.fetchall()
-                logger.info(f'Los filtros disponibles para seccion corresponden a : {query_result}')
                 return query_result
             except Exception:
                 logger.error('Error al consultar los filtros para seccion')
@@ -284,9 +241,7 @@ class Auditoria:
         """
         
         for key in filtro:
-            logger.info(f'Valor de key {key}')
             val = filtro[key]
-            
             if key == 'fecha_inicio':
                 fecha_inicio = val
                 continue
@@ -294,7 +249,6 @@ class Auditoria:
                 fecha_fin = val
                 continue           
             if val is not None: #Solo las variables que tienen valor.
-                logger.info(f'add var: {key} -> {val}')
                 #Si el campo no esta en la variable FIELDS_MAP entonces se deja 
                 # el nombre de la variable como esta, sino se deja la del mapping
                 field = self.FIELDS_MAP[key] if key in self.FIELDS_MAP else key

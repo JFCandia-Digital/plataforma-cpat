@@ -4,7 +4,7 @@ from flask_cors import CORS
 from flask_smorest import Api
 from dotenv import load_dotenv
 #from flask_talisman import Talisman
-from routes.proxy import blp as AuditoriaBlueprint
+from routes.auditoria import blp as AuditoriaBlueprint
 
 
 import warnings

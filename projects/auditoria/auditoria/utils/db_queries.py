@@ -56,8 +56,6 @@ def get_record_raw_data(audit_record_id: int) -> dict:
     Returns:
         A dict with the raw data of the audit record
     '''
-    logger.info('Construyendo query para obtener datos de auditoria.')
-
     auditoria = scheme.auditoria
     query = Query.from_(auditoria).select(auditoria.detalle).where(auditoria.id == audit_record_id)
 

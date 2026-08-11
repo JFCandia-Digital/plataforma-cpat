@@ -85,19 +85,5 @@ class ValidateQueryStringDetail(Schema):
     })
 
 
-class AuditRecod(Schema):
-
-    """
-    body['usuario_id'], body['institucion_id'], body['seccion'], body['periodo_id'], body['registro_afectado'], body['detalle'], \
-                    body['direccion_ip'], body['fecha_creacion']
-    """
-    usuario_id = fields.Int()
-    institucion_id = fields.Int()
-    seccion = fields.Int()
-    periodo_id = fields.Int()
-    registro_afectado = fields.Str()
-    detalle = fields.Str()
-    direccion_ip = fields.Str()
-    fecha_creacion = fields.Str()
     
     
