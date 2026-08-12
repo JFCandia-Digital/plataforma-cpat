@@ -53,12 +53,15 @@ def create_app(db_url=None):
     check_permission.init_app(app)    
     api.register_blueprint(ContenidoBlueprint, url_prefix=os.getenv("PREFIX"))
 
-    CORS(
+    '''CORS(
         app, 
         origins='*', 
         methods=['GET', 'OPTIONS', 'POST', 'DELETE', 'PATCH'], 
         allow_headers=['Content-Type', 'Authorization', 'Rut', 'Oae', 'Perfil', 'Referer'],
         expose_headers=["X-OAE-ID", "X-ROLE-ID"]
-        )
+        )'''
+
+    CORS(app, origins='*', methods=['DELETE', 'GET', 'PATCH', 'POST', 'PUT'])
+
     
     return app

@@ -39,20 +39,18 @@ from models.resources import (
     SendNotificationSchema,
     SecurityCredentials,
     AutoNotificationSchema,
-    FaqSchema
+    FaqSchema,
+    BrechaRecomendacionSchema
 )
 from utils.helpdocs import delete_help_doc, get_help_document, upsert_help_doc
 from utils.help_section import get_faq, get_help_desk, get_manuals, insertar_faq, actualizar_faq, eliminar_faq, \
-    obtener_faq, actualizar_orden_faq
+    obtener_faq, actualizar_orden_faq, obtener_recomendaciones, update_brechas_recomendacion
 
 from flask_smorest import Blueprint
-from check_permission import check_permission
-
 blp = Blueprint("Contenido", __name__, description="Contenido")
 
 logger = logging.getLogger(__name__)
 
-# Audit object
 audit = AuditContext(queue_name=os.getenv('QUEUE_NAME_AUDIT','auditoria'))
 
 MSG_SUCCESFUL_DELETE = "Registro eliminado exitosamente"
@@ -61,6 +59,7 @@ Sección de error handlers
 """
 @blp.errorhandler(Duplicated)
 def handle_duplicated(e):
+
     response ={ "message": str(e) }
     Response.content_type="application/json"
     return  response, 409
@@ -72,6 +71,7 @@ no cumplen con la estructura definidas en las entradas.
 def handle_exceptione(e):
     error = str(e.description).replace('\'','"')
     response = json.loads(error)
+    logger.info(response)
     Response.content_type="application/json"
     return response, 422
 
@@ -134,9 +134,8 @@ def handle_request_parsing_error(err, req, schema, *, error_status_code, error_h
 Función para healthcheck
 """
 @blp.route('/', methods=['GET','OPTIONS'])
-@audit.web_audit(seccion='/contenidos/test')
 def health():
-    return 'Servicio de contenidos!'
+    return 'alive'
 
 
 ###################
@@ -195,6 +194,8 @@ def get_upload_signed_url():
     Retorna:
         - url: url signed para carga de archivo
     """
+    logger.info('Generando pre-signed URL para subida a S3')
+    # obtener de los params
     try:
         doc_id = request.args.get('id')
         document_type = request.args.get('document_type')
@@ -206,7 +207,9 @@ def get_upload_signed_url():
             bucket_name=os.getenv('S3_BUCKET_NAME'), 
             prefix=os.getenv('S3_BUCKET_PREFIX'), file_name=key
         )
+        
         return {'url': signed_url}, 200
+    # exception for cant concatenate str to NoneType
     except Exception as e:
         logger.exception(f'Error al obtener URL signed: {e}')
         raise PresignedUrlException(e)
@@ -226,6 +229,8 @@ def get_download_signed_url(qry_string):
     """
     doc_id = qry_string.get('id')
     document_type = qry_string.get('document_type')
+    logger.info(f'Generando URL signed para descarga de archivo')
+
     try:
         key = doc_id + "." + document_type  # document key for searching the file in S3
         signed_url = generate_presigned_url(
@@ -235,6 +240,7 @@ def get_download_signed_url(qry_string):
             file_alias=f'{qry_string.get("doc_title")}.{document_type}'
         )
         return {'url': signed_url}, 200
+    
     except TypeError:
         logger.exception('Error al obtener URL signed: Campos faltantes')
         return {"message" : "Error al obtener URL: Campos faltantes"}, 422
@@ -248,6 +254,8 @@ def eliminar_documento(id_doc):
     """
     Servicio eliminar el registro de metadata de un documento.
     """
+    
+    logger.info("Eliminando documento")
     delete_document(id_doc)
     return { 'message' : MSG_SUCCESFUL_DELETE }, 200
 
@@ -259,12 +267,19 @@ def listar_documentos():
     Si se provee id, retorna el array items con un item,
     Si no se provee id, retorna un array con todos los items
     """
+    logger.info('Consultado por documentos')
+    logging.debug(f"request.args: {request.args}")
+
     params = {}
+
     if 'id' in request.args:
-        params.update({ 'id' : request.args['id']})    
+        params.update({ 'id' : request.args['id']})
+    
+    logger.debug(f"Params: {params}")
     response = find_documents(**params)
     return { 'items' : response }, 200
  
+
 
 @blp.route('/contenidos/documentos', methods=['POST'])
 @use_args(Documento(),location="json")
@@ -275,8 +290,12 @@ def crear_registro_documento(data):
     """
     user = request.headers.get('rut')
     data.update({ 'creado_por': user, 'modificado_por' : user}) 
+    logger.info("Ingresando al servicio de creacion de documento")
+    logger.debug(data)
     try:
         if 'id' not in data:
+            logger.info(f"Creando id para post document")
+            
             data.update({ 'id' : str(uuid.uuid4())})
         id_doc = create_document(data)
     except Duplicated:
@@ -293,10 +312,12 @@ Corregir DELETE por que no acepta body en swagger
 @audit.web_audit(seccion='contenidos/documentos')
 def actualizar_documento(data):
     """
-    Servicio para descargar una plantilla de reporte de una institucion
+    Servicio para descargar una plantilla de transaccion de una institucion
     """
+    logger.debug(f'Actualizando documento {data}')
     user = request.headers.get('rut')
     data.update({ 'modificado_por': user})
+    logger.info(f"Data: {data}")
     iddoc = update_document(data)
     return {"iddoc" : iddoc } , 201
 
@@ -322,6 +343,8 @@ def create_doc_ayuda(document):
     Una de las labores de esta funciona, es crear el formato en el cual se
     guardan y el destino: S3, file u otro tipo.
     """
+    logger.info('Creando documento de ayuda')
+
     headers = request.headers
     id_doc = None
     if request.method == 'POST':
@@ -335,6 +358,7 @@ def create_doc_ayuda(document):
     
     elif request.method == 'PATCH':
         id_doc = upsert_help_doc(headers,document,update=True)
+
     else:
         return {}, 501
     logger.info(id_doc)
@@ -349,6 +373,8 @@ def get_all_docs_ayuda():
     """
     Obtiene informacion de los documentos de ayuda existentes
     """
+    logger.info('obteniendo todos los contenidos de ayuda')
+
     params = {}
     document = get_help_document(**params)
     if len(document) > 0:
@@ -363,13 +389,15 @@ def delete_doc_ayuda(id):
     Elimina un documento de ayuda y sus paginas.  Los errores son 
     controlados por el handler declarado arriba.
     """
+    logger.info(f'Eliminando registro : {id}')
     delete_help_doc(id)
     return {'message': MSG_SUCCESFUL_DELETE}, 200
 
 
 @blp.route('/contenidos/ayuda/<id>',methods=['GET'])
-@check_permission
 def get_doc_ayuda(id):
+    logger.info(f'obteniendo contenido de ayuda por id: {id}')
+    
     params = {}
     params.update({ 'id' : id})
     document = get_help_document(**params)
@@ -392,6 +420,8 @@ def get_doc_ayuda(id):
 
 @blp.route('/contenidos/notificaciones', methods=['GET'])
 def get_all_notifications():
+
+    logger.info(f"Obteniendo notificaciones")
     params = {}
     response = find_notifications(**params)
     body = { 'items' : response}
@@ -400,7 +430,9 @@ def get_all_notifications():
 
 # Obtener un template específico por su ID
 @blp.route('/contenidos/notificaciones/<template_id>', methods=['GET'])
-def get_notification_by_id(template_id):    
+def get_notification_by_id(template_id):
+    logger.info(f"Obteniendo notificaciones por id:{template_id}")
+    
     params = { 'id' : template_id }
     response = find_notifications(**params)
     return { 'items' : response}, 200
@@ -413,8 +445,10 @@ def save_notification_data(notificacion):
     """
     Guarda los datos de una notificación.
     """
+    logger.info('save_notification_data')
     notificacion.update({"id": str(uuid.uuid4())})
     id_notificacion, envio_correo = create_notification(notificacion)
+
     return {"message": f"Registro creado exitosamente", "id": id_notificacion, "envio_correo": envio_correo}, 201
 
 
@@ -425,10 +459,14 @@ def edit_notification_data(notificacion):
     """
     Guarda los datos editados de una notificación.
     """
+    logger.info("Ingresando al servicio de actualización de notificaciones")
+
     user = request.headers.get('rut')
     try:
         notificacion.update({"updated_by": user})
+
         id_notificacion = update_notification(notificacion)
+
         return {"message": f"Registro actualizado exitosamente", "id": id_notificacion}, 200
     except IdNotFound:
         return {"message": f"Registro no encontrado"}, 404
@@ -440,7 +478,9 @@ def delete_notification_data(id_notification):
     """
     Elimina los datos de una notificación.
     """
+    logger.info("Eliminando notificacion")
     delete_notification(id_notification)
+
     return {'message': 'Registro eliminado exitosamente'}, 200
 
 
@@ -461,6 +501,7 @@ def send_notification_proxy(notification_data):
     Forma parte de las notificaciones de /notifications de CPAT.
     No es lo mismo que /contenidos/notificaciones_automaticas.
     """
+    logger.info("Enviando notificacion simple.")
     sent_response = simple_notification_connector(notification_data)
     return {'message': f'El servicio de envio de mensajes respondio: {sent_response}'}, 200
 
@@ -479,6 +520,8 @@ def create_automatic_notification(notification_data, headers):
     """
     Servicio registrar una notificacion automatica del modulo Contenidos
     """
+    logger.info("Creando notificacion automatica")
+
     id_notification = upsert_automatic_notifications(notification_data, headers)
     return { "message": "Registro creado exitosamente", "id": id_notification}, 201
 
@@ -488,9 +531,11 @@ def get_all_automatic_notifications():
     """
     Servicio obtener todas las notificaciones automaticas del modulo Contenidos
     """
+    logger.info("Obteniendo todas las notificaciones automaticas")
     params = {}
     if 'id' in request.args:
         params.update({ 'id' : request.args['id']})
+
     response = find_auto_notifications(**params)
     return { 'items' : response}, 200
 
@@ -503,6 +548,8 @@ def update_automatic_notification(notification, headers):
     """
     Servicio actualizar una notificacion automatica del modulo Contenidos
     """
+    logger.info("Actualizando notificacion automatica")
+
     id_notification = upsert_automatic_notifications(notification, headers, update=True)
     return { "message": "Registro actualizado exitosamente", "id": id_notification}, 200
 
@@ -513,9 +560,13 @@ def delete_automatic_notification_proxy():
     """
     Servicio eliminar una notificacion automatica del modulo Contenidos
     """
+    logger.info("Eliminando notificacion automatica")
     id_notification = request.args.get('id')
+
     delete_automatic_notification(id_notification)
+
     return {'message': MSG_SUCCESFUL_DELETE}, 200
+
 
 
 #######################################
@@ -532,7 +583,10 @@ def send_auto_notification(send_notification_data):
     """
     API to interact with the automatic notification service.
     """
+    logger.info("Enviando notificacion automatica")
+    logger.info(f"Buscanto template por id: {send_notification_data['notificationId']}")
     desired_auto_notification = find_auto_notifications(id=send_notification_data['notificationId'])[0]
+
     subject = str(desired_auto_notification['subject']).format(**send_notification_data['subjectParameters'])
     entorno_dev = str(os.getenv('SW_AGENT_NAME', ''))
     if entorno_dev == 'cpat-contenidos-devel':
@@ -571,9 +625,12 @@ def get_all_faq():
     """
     Servicio obtener una o todas las preguntas frecuentes del modulo Ayuda
     """
+    logger.info("Obteniendo todas las preguntas frecuentes")
     params = {}
+
     if 'id' in request.args:
         params.update({ 'id' : request.args['id']})
+    
     response = get_faq(**params)
     return { 'items' : response }, 200
 
@@ -616,9 +673,12 @@ def get_all_manuals():
     """
     Servicio obtener una o todos los manuales del modulo Ayuda
     """
+    logger.info("Obteniendo todos los manuales")
     params = {}
+
     if 'id' in request.args:
         params.update({ 'id' : request.args['id']})
+    
     response = get_manuals(**params)
     return { 'items' : response }, 200
 
@@ -628,8 +688,17 @@ def get_all_help_docs():
     """
     Servicio obtener todos las ayudas del modulo Ayuda
     """
+    logger.info("Obteniendo todas las ayuda")
+
     response = get_help_desk()
     return { 'items' : response }, 200
+
+def create_app():
+    """
+    Esta función se usa solo para entorno productivo. No eliminar por que 
+    es llamada por el servicio waitress.
+    """
+    return app
 
 
 # Preguntas frecuentes
@@ -638,6 +707,7 @@ def get_preguntas_frecuentes(id=None):
     """
     Servicio get de preguntas frecuentes
     """
+    logger.info("Proceso de get de preguntas frecuentes según método http")
     response = obtener_faq(id)
     if response["data"] is None:
         return response, 409
@@ -650,6 +720,7 @@ def post_preguntas_frecuentes(args):
     """
     Servicio post de preguntas frecuentes
     """
+    logger.info("Proceso de post de preguntas frecuentes según método http")
     body_request = request.get_json(silent=True) or None
     response = insertar_faq(**body_request)
     if response["data"] is None:
@@ -661,6 +732,7 @@ def patch_preguntas_frecuentes_orden():
     """
     Servicio patch de preguntas frecuentes
     """
+    logger.info("Proceso de post de preguntas frecuentes según método http")
     body_request = request.get_json(silent=True) or None
     response = actualizar_orden_faq(body_request)
     if response["data"] is None:
@@ -673,19 +745,55 @@ def patch_preguntas_frecuentes(args, id=None):
     """
     Servicio get de preguntas frecuentes
     """
+    logger.info("Proceso de patch de preguntas frecuentes según método http")
     body_request = request.get_json(silent=True) or None
     response = actualizar_faq(id, **body_request)
     if response["data"] is None:
         return response, 409
     return response, 200
 
-
 @blp.route('/ayuda/preguntas_frecuentes/<id>', methods=['DELETE'])
 def delete_preguntas_frecuentes(id=None):
     """
     Servicio get de preguntas frecuentes
     """
+    logger.info("Proceso de patch de preguntas frecuentes según método http")
     response = eliminar_faq(id)
     if response["data"] is None:
+        return response, 409
+    return response, 200
+
+@blp.route('/contenidos/diagnostico', methods=['GET'])
+def get_brechas_recomendaciones():
+    """
+    Servicio get de brechas_recomendaciones
+    """
+    logger.info("Proceso de get de brechas recomendaciones")
+    response = obtener_recomendaciones()
+    if response.get("data", None) is None:
+        return response, 409
+    return response, 200
+
+
+@blp.route('/contenidos/diagnostico/<id>', methods=['GET'])
+def get_brechas_recomendaciones_by_id(id=None):
+
+    logger.info("Proceso de get de brechas recomendaciones")
+    response = obtener_recomendaciones(id)
+    if response.get("data", None) is None:
+        return response, 409
+    return response, 200
+
+
+@blp.route('/contenidos/diagnostico/<id>', methods=['PATCH'])
+@use_args(BrechaRecomendacionSchema(), location="json")
+def update_brechas_recomendaciones(args, id):
+    """
+    Servicio get de brechas_recomendaciones
+    """
+    logger.info("Proceso de actualizacion de brechas recomendaciones")
+    #body_request = request.get_json(silent=True) or None
+    response = update_brechas_recomendacion(id, **args)
+    if response.get("data", None) is None:
         return response, 409
     return response, 200

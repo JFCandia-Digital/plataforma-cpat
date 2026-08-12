@@ -5,11 +5,10 @@ from pypika import PostgreSQLQuery as Query
 from pypika import functions as fn
 from models.errors import Duplicated, IdNeeded, IdNotFound, PresignedUrlException
 import psycopg2.errors
+from db_connector.connector import DbConnector, Cache
 import logging, os, re
 from functions.s3_actions import generate_presigned_url
 import requests
-
-from db_connector.connector import DbConnector, Cache
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +107,7 @@ def update_document(document):
     query_select = Query.from_(docs).select('*').where(docs.id == document[DOC_KEY_NAME])
 
     with DbConnector() as cursor:
+
         cursor.execute(query_select.get_sql())
         documento_actual = cursor.fetchone()
 
@@ -132,8 +132,17 @@ def update_document(document):
                     logger.info('documento_actual[doc_title] != document[doc_title]')
                     documento_id = documento_actual['id']
                     tipo_documento = documento_actual['document_type']
-                    flag_eliminacion = eliminar_archivo_documento(documento_id, tipo_documento)
-                    logger.info(f"Eliminacion de archivo: {flag_eliminacion}")
+
+                    if document["subida_archivo"]:
+                        flag_eliminacion = eliminar_archivo_documento(documento_id, tipo_documento)
+                        logger.info(f"Eliminacion de archivo: {flag_eliminacion}")
+                    else:
+                        del document["doc_title"]
+                        del document["doc_type"]
+                        del document["document_size_mb"]
+                        del document["document_type"]
+                        del document["document_location"]
+                        del document["url_resource"]
             else:
                 logger.info('ELSE')
                 documento_id = documento_actual['id']
