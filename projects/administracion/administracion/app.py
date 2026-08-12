@@ -7,7 +7,7 @@ from flask_talisman import Talisman
 from flask_jwt_extended import JWTManager
 from dotenv import load_dotenv
 from config import db, cache
-from routes.administracion import blp as administracion_blueprint
+from routes.administracion import app as administracion_blueprint
 from routes.usuario import blp as usuario_blueprint
 from routes.periodo import blp as periodos_blueprint
 

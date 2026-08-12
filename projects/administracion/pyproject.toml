@@ -22,6 +22,13 @@ redis = "^4.5.1"
 pypika = "^0.51.1"
 flask-cors = "^6.0.5"
 flask-talisman = "^1.1.0"
+pandas = "2.3.3"
+boto3 = "^1.43.70"
+requests = "^2.34.2"
+rq = "^2.10.0"
+ed25519 = "^1.5"
+waitress = "^3.0.2"
+cpat-audit = "1.4.1"
 
 
 [tool.poetry.group.dev.dependencies]
