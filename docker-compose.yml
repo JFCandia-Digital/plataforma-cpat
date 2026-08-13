@@ -147,6 +147,23 @@ services:
     networks:
       - microservices_network
 
+  cpat-administracion-worker:
+    container_name: cpat-administracion-worker
+    build:
+      context: .
+      dockerfile: ./projects/administracion/docker/Dockerfile
+    command: poetry run python worker.py
+    working_dir: /home/src/administracion
+    depends_on:
+      - cpat-administracion
+      - cpat-redis
+    volumes:
+      - ./projects/administracion:/home/src/administracion/
+    env_file:
+      - projects/administracion/administracion/.env
+    networks:
+      - microservices_network
+
   cpat-reporte:
     hostname: cpat-reporte
     container_name: cpat-reporte
