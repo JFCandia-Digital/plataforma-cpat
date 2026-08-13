@@ -47,17 +47,15 @@ from utils.help_section import get_faq, get_help_desk, get_manuals, insertar_faq
     obtener_faq, actualizar_orden_faq, obtener_recomendaciones, update_brechas_recomendacion
 
 from flask_smorest import Blueprint
-blp = Blueprint("Contenido", __name__, description="Contenido")
+app = Blueprint("Contenido", __name__, description="Contenido")
 
 logger = logging.getLogger(__name__)
 
 audit = AuditContext(queue_name=os.getenv('QUEUE_NAME_AUDIT','auditoria'))
 
 MSG_SUCCESFUL_DELETE = "Registro eliminado exitosamente"
-"""
-Sección de error handlers
-"""
-@blp.errorhandler(Duplicated)
+
+@app.errorhandler(Duplicated)
 def handle_duplicated(e):
 
     response ={ "message": str(e) }
@@ -67,7 +65,7 @@ def handle_duplicated(e):
 Para las entidades que no corresponden con lo que se esperan o 
 no cumplen con la estructura definidas en las entradas.
 """
-@blp.errorhandler(UnprocessableEntity)
+@app.errorhandler(UnprocessableEntity)
 def handle_exceptione(e):
     error = str(e.description).replace('\'','"')
     response = json.loads(error)
@@ -78,34 +76,34 @@ def handle_exceptione(e):
 """
 Para estandarizar los errores internos. 
 """
-@blp.errorhandler(InternalServerError)
+@app.errorhandler(InternalServerError)
 def handle_internal_error(e):
     return e.description, 500
 
-@blp.errorhandler(Exception)
+@app.errorhandler(Exception)
 def handle_others_errors(e):
     logger.exception('Error desconocido')
     return str(e), 500
 
-@blp.errorhandler(IdNotFound)
+@app.errorhandler(IdNotFound)
 def handle_id_not_found(e):
     logger.error(e)
     return {"message" : "Id no encontrado" } , 404
 
-@blp.errorhandler(NotFound)
+@app.errorhandler(NotFound)
 def handle_notfound(e):
     logger.error(e)
     if request:
         logger.error(f"El endpoint que intentaste consumir es: {request.method} - {request.path}")
     return {"message" : "Registro no encontrado" } , 404
 
-@blp.errorhandler(SendNotificationException)
+@app.errorhandler(SendNotificationException)
 def handle_send_notification_schema(e):
     logger.error(e)
     return {"message" : "Error en el servicio de envio de notificaciones",
             "error" : str(e) }, 500
 
-@blp.errorhandler(PresignedUrlException)
+@app.errorhandler(PresignedUrlException)
 def handle_presigned_url_schema(e):
     logger.error(e)
     return {
@@ -133,7 +131,7 @@ def handle_request_parsing_error(err, req, schema, *, error_status_code, error_h
 """
 Función para healthcheck
 """
-@blp.route('/', methods=['GET','OPTIONS'])
+@app.route('/', methods=['GET','OPTIONS'])
 def health():
     return 'alive'
 
@@ -144,7 +142,7 @@ def health():
 
 ###################
 
-@blp.before_request
+@app.before_request
 def before_request_func():
     '''
     Used for saving the Period ID in the Audit module.
@@ -183,7 +181,7 @@ def before_request_func():
 #######################
 
 
-@blp.route('/contenidos/upload_file_url',methods=['GET'])
+@app.route('/contenidos/upload_file_url',methods=['GET'])
 def get_upload_signed_url():
     """
     Función que genera una presigned url y carga de archivos
@@ -215,7 +213,7 @@ def get_upload_signed_url():
         raise PresignedUrlException(e)
 
 
-@blp.route('/contenidos/download_file_url',methods=['GET'])
+@app.route('/contenidos/download_file_url',methods=['GET'])
 @use_args({"doc_title": fields.String(required=True), "document_type": fields.String(required=True), "id": fields.String(required=True)}, location="query")
 def get_download_signed_url(qry_string):
     """
@@ -248,7 +246,7 @@ def get_download_signed_url(qry_string):
         raise PresignedUrlException(f'Error al obtener URL signed: {e}')
 
 
-@blp.route('/contenidos/documentos/<id_doc>', methods=['DELETE'])
+@app.route('/contenidos/documentos/<id_doc>', methods=['DELETE'])
 @audit.web_audit(seccion='/contenidos/documentos/<id>')
 def eliminar_documento(id_doc):
     """
@@ -260,7 +258,7 @@ def eliminar_documento(id_doc):
     return { 'message' : MSG_SUCCESFUL_DELETE }, 200
 
 
-@blp.route('/contenidos/documentos', methods=['GET'])
+@app.route('/contenidos/documentos', methods=['GET'])
 def listar_documentos():
     """
     Servicio para obtener uno o todos los documentos
@@ -281,7 +279,7 @@ def listar_documentos():
  
 
 
-@blp.route('/contenidos/documentos', methods=['POST'])
+@app.route('/contenidos/documentos', methods=['POST'])
 @use_args(Documento(),location="json")
 def crear_registro_documento(data):
     """
@@ -307,7 +305,7 @@ def crear_registro_documento(data):
 """
 Corregir DELETE por que no acepta body en swagger
 """
-@blp.route('/contenidos/documentos', methods=['PATCH'])
+@app.route('/contenidos/documentos', methods=['PATCH'])
 @use_args(Documento(update=True),location="json")
 @audit.web_audit(seccion='contenidos/documentos')
 def actualizar_documento(data):
@@ -334,7 +332,7 @@ Recursos:
 """
 inserta o actualiza un documento
 """
-@blp.route('/contenidos/ayuda',methods=['POST','PATCH'])
+@app.route('/contenidos/ayuda',methods=['POST','PATCH'])
 @use_args(HelpDoc(),location="json")
 @audit.web_audit(seccion='/contenidos/ayuda')
 def create_doc_ayuda(document):
@@ -368,7 +366,7 @@ def create_doc_ayuda(document):
         return { "message": f"{id_doc} Actualizado"}, 200
 
 
-@blp.route('/contenidos/ayuda',methods=['GET'])
+@app.route('/contenidos/ayuda',methods=['GET'])
 def get_all_docs_ayuda():
     """
     Obtiene informacion de los documentos de ayuda existentes
@@ -382,7 +380,7 @@ def get_all_docs_ayuda():
     return { "items" : [] } , 200
 
 
-@blp.route('/contenidos/ayuda/<id>',methods=['DELETE'])
+@app.route('/contenidos/ayuda/<id>',methods=['DELETE'])
 @audit.web_audit(seccion='/contenidos/ayuda/<id>')
 def delete_doc_ayuda(id):
     """
@@ -394,7 +392,7 @@ def delete_doc_ayuda(id):
     return {'message': MSG_SUCCESFUL_DELETE}, 200
 
 
-@blp.route('/contenidos/ayuda/<id>',methods=['GET'])
+@app.route('/contenidos/ayuda/<id>',methods=['GET'])
 def get_doc_ayuda(id):
     logger.info(f'obteniendo contenido de ayuda por id: {id}')
     
@@ -418,7 +416,7 @@ def get_doc_ayuda(id):
 ################################
 
 
-@blp.route('/contenidos/notificaciones', methods=['GET'])
+@app.route('/contenidos/notificaciones', methods=['GET'])
 def get_all_notifications():
 
     logger.info(f"Obteniendo notificaciones")
@@ -429,7 +427,7 @@ def get_all_notifications():
 
 
 # Obtener un template específico por su ID
-@blp.route('/contenidos/notificaciones/<template_id>', methods=['GET'])
+@app.route('/contenidos/notificaciones/<template_id>', methods=['GET'])
 def get_notification_by_id(template_id):
     logger.info(f"Obteniendo notificaciones por id:{template_id}")
     
@@ -438,7 +436,7 @@ def get_notification_by_id(template_id):
     return { 'items' : response}, 200
 
 
-@blp.route('/contenidos/notificaciones', methods=['POST'])
+@app.route('/contenidos/notificaciones', methods=['POST'])
 @use_args(NotificationSchema(), location="json")
 @audit.web_audit(seccion='/contenidos/notificaciones')
 def save_notification_data(notificacion):
@@ -452,7 +450,7 @@ def save_notification_data(notificacion):
     return {"message": f"Registro creado exitosamente", "id": id_notificacion, "envio_correo": envio_correo}, 201
 
 
-@blp.route('/contenidos/notificaciones', methods=['PUT'])
+@app.route('/contenidos/notificaciones', methods=['PUT'])
 @use_args(NotificationSchema(update=True), location="json")
 @audit.web_audit(seccion='/contenidos/notificaciones')
 def edit_notification_data(notificacion):
@@ -472,7 +470,7 @@ def edit_notification_data(notificacion):
         return {"message": f"Registro no encontrado"}, 404
 
 
-@blp.route('/contenidos/notificaciones/<id_notification>', methods=['DELETE'])
+@app.route('/contenidos/notificaciones/<id_notification>', methods=['DELETE'])
 @audit.web_audit(seccion='/contenidos/notificaciones/<id_notification>')
 def delete_notification_data(id_notification):
     """
@@ -492,7 +490,7 @@ def delete_notification_data(id_notification):
 # /contenidos/enviar_notificacion
 ################################
 
-@blp.route('/contenidos/enviar_notificacion', methods=['POST'])
+@app.route('/contenidos/enviar_notificacion', methods=['POST'])
 @use_args(SendNotificationSchema(), location="json")
 @audit.web_audit(seccion='/contenidos/enviar_notificacion')
 def send_notification_proxy(notification_data):
@@ -512,7 +510,7 @@ def send_notification_proxy(notification_data):
 
 ######################################
 
-@blp.route('/contenidos/notificaciones_automaticas', methods=['POST'])
+@app.route('/contenidos/notificaciones_automaticas', methods=['POST'])
 @use_args(AutoNotificationSchema(),location="json")
 @use_args(SecurityCredentials(),location="headers")
 @audit.web_audit(seccion='/contenidos/notificaciones_automaticas')
@@ -526,7 +524,7 @@ def create_automatic_notification(notification_data, headers):
     return { "message": "Registro creado exitosamente", "id": id_notification}, 201
 
 
-@blp.route('/contenidos/notificaciones_automaticas', methods=['GET'])
+@app.route('/contenidos/notificaciones_automaticas', methods=['GET'])
 def get_all_automatic_notifications():
     """
     Servicio obtener todas las notificaciones automaticas del modulo Contenidos
@@ -540,7 +538,7 @@ def get_all_automatic_notifications():
     return { 'items' : response}, 200
 
 
-@blp.route('/contenidos/notificaciones_automaticas', methods=['PUT'])
+@app.route('/contenidos/notificaciones_automaticas', methods=['PUT'])
 @use_args(AutoNotificationSchema(update=True),location="json")
 @use_args(SecurityCredentials(),location="headers")
 @audit.web_audit(seccion='/contenidos/notificaciones_automaticas')
@@ -554,7 +552,7 @@ def update_automatic_notification(notification, headers):
     return { "message": "Registro actualizado exitosamente", "id": id_notification}, 200
 
 
-@blp.route('/contenidos/notificaciones_automaticas', methods=['DELETE'])
+@app.route('/contenidos/notificaciones_automaticas', methods=['DELETE'])
 @audit.web_audit(seccion='/contenidos/notificaciones_automaticas')
 def delete_automatic_notification_proxy():
     """
@@ -576,7 +574,7 @@ def delete_automatic_notification_proxy():
 
 #######################################
 
-@blp.route('/contenidos/auto_notification', methods=['POST'])
+@app.route('/contenidos/auto_notification', methods=['POST'])
 @use_args(SendAutomaticNotificationSchema(), location="json")
 @audit.web_audit(seccion='/contenidos/automatic_notification')
 def send_auto_notification(send_notification_data):
@@ -620,7 +618,7 @@ Recursos:
     - mesa de ayuda
 '''
 
-@blp.route('/ayuda/preguntas_frecuentes', methods=['GET'])
+@app.route('/ayuda/preguntas_frecuentes', methods=['GET'])
 def get_all_faq():
     """
     Servicio obtener una o todas las preguntas frecuentes del modulo Ayuda
@@ -668,7 +666,7 @@ def crud_preguntas_frecuentes(id=None):
         return (response, 409) if response["data"] is None else response, 200
 '''
 
-@blp.route('/ayuda/manuales', methods=['GET'])
+@app.route('/ayuda/manuales', methods=['GET'])
 def get_all_manuals():
     """
     Servicio obtener una o todos los manuales del modulo Ayuda
@@ -683,7 +681,7 @@ def get_all_manuals():
     return { 'items' : response }, 200
 
 
-@blp.route('/ayuda/mesa_ayuda', methods=['GET'])
+@app.route('/ayuda/mesa_ayuda', methods=['GET'])
 def get_all_help_docs():
     """
     Servicio obtener todos las ayudas del modulo Ayuda
@@ -702,7 +700,7 @@ def create_app():
 
 
 # Preguntas frecuentes
-@blp.route('/ayuda/preguntas_frecuentes/<id>', methods=['GET'])
+@app.route('/ayuda/preguntas_frecuentes/<id>', methods=['GET'])
 def get_preguntas_frecuentes(id=None):
     """
     Servicio get de preguntas frecuentes
@@ -714,7 +712,7 @@ def get_preguntas_frecuentes(id=None):
     return response, 200
 
 
-@blp.route('/ayuda/preguntas_frecuentes', methods=['POST'])
+@app.route('/ayuda/preguntas_frecuentes', methods=['POST'])
 @use_args(FaqSchema(), location="json")
 def post_preguntas_frecuentes(args):
     """
@@ -727,7 +725,7 @@ def post_preguntas_frecuentes(args):
         return response, 409
     return response, 201
 
-@blp.route('/ayuda/preguntas_frecuentes', methods=['PATCH'])
+@app.route('/ayuda/preguntas_frecuentes', methods=['PATCH'])
 def patch_preguntas_frecuentes_orden():
     """
     Servicio patch de preguntas frecuentes
@@ -739,7 +737,7 @@ def patch_preguntas_frecuentes_orden():
         return response, 409
     return response, 201
 
-@blp.route('/ayuda/preguntas_frecuentes/<id>', methods=['PATCH'])
+@app.route('/ayuda/preguntas_frecuentes/<id>', methods=['PATCH'])
 @use_args(FaqSchema(), location="json")
 def patch_preguntas_frecuentes(args, id=None):
     """
@@ -752,7 +750,7 @@ def patch_preguntas_frecuentes(args, id=None):
         return response, 409
     return response, 200
 
-@blp.route('/ayuda/preguntas_frecuentes/<id>', methods=['DELETE'])
+@app.route('/ayuda/preguntas_frecuentes/<id>', methods=['DELETE'])
 def delete_preguntas_frecuentes(id=None):
     """
     Servicio get de preguntas frecuentes
@@ -763,7 +761,7 @@ def delete_preguntas_frecuentes(id=None):
         return response, 409
     return response, 200
 
-@blp.route('/contenidos/diagnostico', methods=['GET'])
+@app.route('/contenidos/diagnostico', methods=['GET'])
 def get_brechas_recomendaciones():
     """
     Servicio get de brechas_recomendaciones
@@ -775,7 +773,7 @@ def get_brechas_recomendaciones():
     return response, 200
 
 
-@blp.route('/contenidos/diagnostico/<id>', methods=['GET'])
+@app.route('/contenidos/diagnostico/<id>', methods=['GET'])
 def get_brechas_recomendaciones_by_id(id=None):
 
     logger.info("Proceso de get de brechas recomendaciones")
@@ -785,7 +783,7 @@ def get_brechas_recomendaciones_by_id(id=None):
     return response, 200
 
 
-@blp.route('/contenidos/diagnostico/<id>', methods=['PATCH'])
+@app.route('/contenidos/diagnostico/<id>', methods=['PATCH'])
 @use_args(BrechaRecomendacionSchema(), location="json")
 def update_brechas_recomendaciones(args, id):
     """

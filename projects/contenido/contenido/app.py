@@ -6,7 +6,7 @@ from flask_smorest import Api
 from dotenv import load_dotenv
 from config import check_permission
 #from flask_talisman import Talisman
-from routes.contenido import blp as ContenidoBlueprint
+from routes.contenido import app as ContenidoBlueprint
 
 warnings.filterwarnings(
     "ignore",

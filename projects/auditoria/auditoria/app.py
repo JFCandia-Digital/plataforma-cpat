@@ -5,9 +5,9 @@ from flask_smorest import Api
 from dotenv import load_dotenv
 from config import db, cache
 from datetime import timedelta
-from flask_talisman import Talisman
+#from flask_talisman import Talisman
 from flask_jwt_extended import JWTManager
-from routes.auditoria import blp as AuditoriaBlueprint
+from routes.auditoria import app as AuditoriaBlueprint
 
 
 def create_app(db_url=None):
@@ -17,7 +17,7 @@ def create_app(db_url=None):
     CORS(app, origins='*', methods=['DELETE', 'GET', 'PATCH', 'POST', 'PUT'])
 
     #CONFIGURACION TALISMAN
-    force_https_config = os.getenv('FORCE_HTTPS', 'true')
+    '''force_https_config = os.getenv('FORCE_HTTPS', 'true')
     force_https_config = False if force_https_config == 'false' else True
     talisman = Talisman(app, force_https=force_https_config)
 
@@ -43,7 +43,7 @@ def create_app(db_url=None):
 
     # Add the headers to Talisman
     talisman.content_security_policy = csp
-    talisman.strict_transport_security = hsts
+    talisman.strict_transport_security = hsts'''
 
 
     app.config["PROPAGATE_EXCEPTIONS"] = True

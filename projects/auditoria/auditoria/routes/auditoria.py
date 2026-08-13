@@ -15,30 +15,30 @@ from webargs.flaskparser import use_args
 from utils.auditoria import Auditoria, AuditException
 from werkzeug.exceptions import UnprocessableEntity
 
-blp = Blueprint("Auditoria", __name__, description="Auditoria")
+app = Blueprint("Auditoria", __name__, description="Auditoria")
 
-@blp.route('/', methods=['GET'])
+@app.route('/', methods=['GET'])
 def health():
     return 'Auditoria funcionando!.'
 
-@blp.errorhandler(UnprocessableEntity)
+@app.errorhandler(UnprocessableEntity)
 def handle_not_found_error(e):
     Response.content_type = 'application/json'
     response = json.dumps({'message': [ str(e) ]})
     return response , 422
 
-@blp.errorhandler(Exception)
+@app.errorhandler(Exception)
 def error_servicio(e):
     logging.exception(f'Error interno del servicio {e}')
     return {"message": "Error interno del servicio"}, 500
 
-@blp.errorhandler(AuditException)
+@app.errorhandler(AuditException)
 def error_servicio(e):
     logging.exception(f'Error interno del servicio: {e}')
     return {"message": "Error interno del servicio:"}, 500
 
 
-@blp.route('/auditoria/registros', methods=['GET'])
+@app.route('/auditoria/registros', methods=['GET'])
 @use_args(SecurityHeaders(),location="headers")
 @use_args(ValidateQueryStringFilter(), location='query')
 @use_args(ValidateQueryStringPagination(), location='query')
@@ -61,7 +61,7 @@ def audit_register(headers, params, pages, sorting):
     return resultado
 
 
-@blp.route('/auditoria/registros/detalle', methods=['GET'])
+@app.route('/auditoria/registros/detalle', methods=['GET'])
 @use_args(SecurityHeaders(),location="headers")
 @use_args(ValidateQueryStringDetail(), location='query')
 def audit_register_detail(headers,args):
@@ -74,7 +74,7 @@ def audit_register_detail(headers,args):
     return resultado
 
 
-@blp.route('/auditoria/filtros/seccion', methods=['GET'])
+@app.route('/auditoria/filtros/seccion', methods=['GET'])
 @use_args(SecurityHeaders(),location="headers")
 def audit_filter_section(headers):
     """

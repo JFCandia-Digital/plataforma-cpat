@@ -16,8 +16,9 @@ TIME_ZONE   = os.getenv('TIME_ZONE','Chile/Continental')
 TIME_FORMAT = os.getenv('TIME_FORMAT',"%Y-%m-%dT%H:%M:%S+03:00")
 santiagoTz  = pytz.timezone(TIME_ZONE)
 
+REDIS_HOST = os.getenv('REDIS_HOST', 'cpat-redis')
+REDIS_PORT = os.getenv('REDIS_PORT', 6379)
 HOST_HEADER_NAME = os.getenv('HOST_HEADER_NAME', 'host')
-
 
 class CollectorException(Exception):
     pass
@@ -40,17 +41,13 @@ def register_record(queue,record):
 
 class AuditContext(object):
 
-    def __init__(self, queue_name, redis_host = 'redis',redis_port=6379):
+    def __init__(self, queue_name, redis_host =REDIS_HOST,redis_port=REDIS_PORT):
         self.queue_name = queue_name
-        host = os.getenv('REDIS_HOST', redis_host)
-        port = os.getenv('REDIS_PORT',redis_port)
-        logging.info(f'Conectando a redis {host}:{port}')
-        conn = redis.Redis(host=host, port=port)
-
+        logging.info(f'Conectando a redis {REDIS_HOST}:{REDIS_PORT}')
+        conn = redis.Redis(host=REDIS_HOST, port=REDIS_PORT)
         # Cola de tareas (tasks)
         self._queue = Queue(queue_name,connection=conn)
 
-    
     ACTION_MAP = {
         "POST": "crear",
         "GET": "leer",
