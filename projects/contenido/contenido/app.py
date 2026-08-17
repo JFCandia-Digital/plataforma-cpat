@@ -61,7 +61,8 @@ def create_app(db_url=None):
         expose_headers=["X-OAE-ID", "X-ROLE-ID"]
         )'''
 
-    CORS(app, origins='*', methods=['DELETE', 'GET', 'PATCH', 'POST', 'PUT'])
+    CORS(app,origins='*',methods=['GET', 'OPTIONS', 'POST', 'DELETE', 'PATCH', 'PUT'])
+
 
     
     return app
