@@ -164,6 +164,23 @@ services:
     networks:
       - microservices_network
 
+  cpat-caracterizacion-worker:
+    container_name: cpat-caracterizacion-worker
+    build:
+      context: .
+      dockerfile: ./projects/caracterizacion/docker/Dockerfile
+    command: poetry run python worker.py
+    working_dir: /home/src/caracterizacion
+    depends_on:
+      - cpat-caracterizacion
+      - cpat-redis
+    volumes:
+      - ./projects/caracterizacion:/home/src/caracterizacion/
+    env_file:
+      - projects/caracterizacion/caracterizacion/.env
+    networks:
+      - microservices_network
+
   cpat-reporte:
     hostname: cpat-reporte
     container_name: cpat-reporte
