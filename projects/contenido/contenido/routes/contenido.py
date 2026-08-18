@@ -47,7 +47,7 @@ from utils.help_section import get_faq, get_help_desk, get_manuals, insertar_faq
     obtener_faq, actualizar_orden_faq, obtener_recomendaciones, update_brechas_recomendacion
 
 from flask_smorest import Blueprint
-app = Blueprint("Contenido", __name__, description="Contenido")
+app = Blueprint("Contenido", __name__, description="Servicio de Contenido")
 
 logger = logging.getLogger(__name__)
 

@@ -16,6 +16,7 @@ warnings.filterwarnings(
 def create_app(db_url=None):
     load_dotenv()
     app = Flask(__name__)
+    app.url_map.strict_slashes = False
 
     '''force_https_config = False if os.getenv('FORCE_HTTPS') == 'false' else True
     
