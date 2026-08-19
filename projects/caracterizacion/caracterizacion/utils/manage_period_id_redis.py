@@ -1,4 +1,4 @@
-from ..utils.db import Cache
+from utils.db import Cache
 import os, logging
 
 logger = logging.getLogger(__name__)

@@ -11,9 +11,9 @@ from pypika import PostgreSQLQuery as Query
 from typing import Union
 from rq import get_current_job
 
-from ..actions.integrations import rnt_login, pull_tramites_from_rnt
-from ..models.forms import TramiteRnt
-from ..utils.db import DbConnector, Cache
+from actions.integrations import rnt_login, pull_tramites_from_rnt
+from models.forms import TramiteRnt
+from utils.db import DbConnector, Cache
 from .formulario import NotAdminError
 import requests
 

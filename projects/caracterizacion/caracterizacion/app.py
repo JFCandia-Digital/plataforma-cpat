@@ -13,7 +13,7 @@ from routes.caracterizacion import app as caracterizacion_blueprint
 def create_app(db_url=None):
     app = Flask(__name__)
     load_dotenv()
-
+    app.url_map.strict_slashes = False
     CORS(app, origins='*', methods=['DELETE', 'GET', 'PATCH', 'POST', 'PUT'])
 
     # CONFIGURACION TALISMAN

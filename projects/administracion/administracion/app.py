@@ -19,6 +19,7 @@ def create_app(db_url=None):
     CORS(app, origins='*', methods=['DELETE', 'GET', 'PATCH', 'POST', 'PUT'])
 
     #CONFIGURACION TALISMAN
+    app.url_map.strict_slashes = False
     force_https = os.getenv("FORCE_HTTPS", 'true')
     force_https_config = force_https
     force_https_config = False if force_https_config == 'false' else True

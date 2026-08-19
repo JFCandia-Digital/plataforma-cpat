@@ -2,7 +2,7 @@ import logging, os, requests, json
 import ed25519
 import hashlib
 from urllib3.exceptions import ConnectTimeoutError
-from ..utils.db import Cache
+from utils.db import Cache
 from typing import Optional, Dict, Any
 
 

@@ -1,6 +1,6 @@
 import logging, os, requests, json
 from urllib3.exceptions import ConnectTimeoutError
-from ..models.forms import PreguntasHabilitadas
+from models.forms import PreguntasHabilitadas
 from marshmallow.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)

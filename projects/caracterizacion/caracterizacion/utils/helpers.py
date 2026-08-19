@@ -2,7 +2,7 @@ import json
 import datetime
 import logging
 from pypika import Query, Table
-from ..utils.db import DbConnector
+from utils.db import DbConnector
 
 logger = logging.getLogger(__name__)
 

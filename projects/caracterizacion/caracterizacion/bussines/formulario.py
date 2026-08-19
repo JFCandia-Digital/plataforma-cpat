@@ -13,13 +13,13 @@ from pypika import functions as fn, Case
 from pypika import CustomFunction
 from typing import Dict, List, Union
 
-from ..utils.db import DbConnector, execute_query
-from ..actions.periodos_service import fetch_preguntas_habilitadas
-from ..utils.db import cache, Cache
-from ..utils.exceptions import IntegrityException,IncompatibleData
-from ..utils.helpers import DateTimeEncoder, is_allowed_by_access
+from utils.db import DbConnector, execute_query
+from actions.periodos_service import fetch_preguntas_habilitadas
+from utils.db import cache, Cache
+from utils.exceptions import IntegrityException,IncompatibleData
+from utils.helpers import DateTimeEncoder, is_allowed_by_access
 
-from ..utils.code_generator import IntegracionCodificador
+from utils.code_generator import IntegracionCodificador
 import pandas as pd
 from tabulate import tabulate
 import re

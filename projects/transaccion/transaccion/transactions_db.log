@@ -1,0 +1,52 @@
+INFO 08/19/2026 11:09:10 PM Entrando al metodo "query_perfil" de la clase "Transactions".
+INFO 08/19/2026 11:09:10 PM Entrando al metodo "query_all_institutions" de la clase "Transactions".
+INFO 08/19/2026 11:09:10 PM es un admin, tiene permisos para eliminar
+INFO 08/19/2026 11:09:10 PM Entrando al metodo "valida permisos" de la clase "Transactions".
+INFO 08/19/2026 11:09:11 PM Entrando al metodo "query_periodo" de la clase "Transactions".
+INFO 08/19/2026 11:09:11 PM Entrando al metodo "get_transactions" de la clase "Transactions".
+INFO 08/19/2026 11:09:11 PM Entrando al metodo "select_question_trx" de la clase "Transactions".
+INFO 08/19/2026 11:09:12 PM Entrando al metodo "query_perfil" de la clase "Transactions".
+INFO 08/19/2026 11:09:12 PM es un admin, tiene permisos para eliminar
+INFO 08/19/2026 11:09:12 PM Entrando al metodo "valida permisos" de la clase "Transactions".
+INFO 08/19/2026 11:09:13 PM ID PREGUNTA: 27 TIPO <class 'int'>
+INFO 08/19/2026 11:09:13 PM Query Test: SELECT "transacciones"."codigo_procedimiento","transacciones"."oae","transacciones"."anio","transacciones"."mes","transacciones"."canal",CASE WHEN "transacciones"."cantidad"=-1 THEN 0 ELSE "transacciones"."cantidad" END "cantidad" FROM "cpat"."transacciones" LEFT JOIN "cpat"."procedimiento_administrativo" ON "transacciones"."codigo_procedimiento"="procedimiento_administrativo"."codigo_procedimiento" LEFT JOIN "cpat"."respuestas" ON "transacciones"."canal"=CASE WHEN "respuestas"."id_alternativa"=98 THEN 1 WHEN "respuestas"."id_alternativa"=99 THEN 2 WHEN "respuestas"."id_alternativa"=100 THEN 3 WHEN "respuestas"."id_alternativa"=101 THEN 4 END AND "transacciones"."id_procedimiento"="respuestas"."id_procedimiento" WHERE CAST("transacciones"."oae" AS INTEGER)=53 AND "respuestas"."id_pregunta"=27 AND "transacciones"."anio"*100+"transacciones"."mes" BETWEEN 202508 AND 202607 AND "procedimiento_administrativo"."estado" IN ('Pendiente','Completado')
+INFO 08/19/2026 11:09:13 PM Se mantiene el registro del archivo transaccion para la OAE
+INFO 08/19/2026 11:09:13 PM Entrando al metodo "query_perfil" de la clase "Transactions".
+INFO 08/19/2026 11:09:13 PM es un admin, tiene permisos para eliminar
+INFO 08/19/2026 11:09:13 PM Entrando al metodo "valida permisos" de la clase "Transactions".
+INFO 08/19/2026 11:09:13 PM Entrando al metodo "query_periodo" de la clase "Transactions".
+INFO 08/19/2026 11:09:13 PM Entrando al metodo "get_transactions" de la clase "Transactions".
+INFO 08/19/2026 11:09:13 PM Entrando al metodo "select_question_trx" de la clase "Transactions".
+INFO 08/19/2026 11:09:14 PM Entrando al metodo "verify_file_exists" de la clase "Transactions".
+INFO 08/19/2026 11:09:15 PM Se mantiene el registro del archivo transaccion para la OAE
+INFO 08/19/2026 11:09:15 PM Entrando al metodo "query_perfil" de la clase "Transactions".
+INFO 08/19/2026 11:09:15 PM es un admin, tiene permisos para eliminar
+INFO 08/19/2026 11:09:15 PM Entrando al metodo "valida permisos" de la clase "Transactions".
+INFO 08/19/2026 11:09:15 PM ID PREGUNTA: 27 TIPO <class 'int'>
+INFO 08/19/2026 11:09:15 PM Query Test: SELECT "transacciones"."codigo_procedimiento","transacciones"."oae","transacciones"."anio","transacciones"."mes","transacciones"."canal",CASE WHEN "transacciones"."cantidad"=-1 THEN 0 ELSE "transacciones"."cantidad" END "cantidad" FROM "cpat"."transacciones" LEFT JOIN "cpat"."procedimiento_administrativo" ON "transacciones"."codigo_procedimiento"="procedimiento_administrativo"."codigo_procedimiento" LEFT JOIN "cpat"."respuestas" ON "transacciones"."canal"=CASE WHEN "respuestas"."id_alternativa"=98 THEN 1 WHEN "respuestas"."id_alternativa"=99 THEN 2 WHEN "respuestas"."id_alternativa"=100 THEN 3 WHEN "respuestas"."id_alternativa"=101 THEN 4 END AND "transacciones"."id_procedimiento"="respuestas"."id_procedimiento" WHERE CAST("transacciones"."oae" AS INTEGER)=195237 AND "respuestas"."id_pregunta"=27 AND "transacciones"."anio"*100+"transacciones"."mes" BETWEEN 202508 AND 202607 AND "procedimiento_administrativo"."estado" IN ('Pendiente','Completado')
+INFO 08/19/2026 11:09:17 PM Entrando al metodo "verify_file_exists" de la clase "Transactions".
+INFO 08/19/2026 11:09:18 PM archivo de transaccion
+INFO 08/19/2026 11:09:23 PM Entrando al metodo "query_perfil" de la clase "Transactions".
+INFO 08/19/2026 11:09:23 PM es un admin, tiene permisos para eliminar
+INFO 08/19/2026 11:09:23 PM Entrando al metodo "valida permisos" de la clase "Transactions".
+INFO 08/19/2026 11:09:25 PM Entrando al metodo "generate_transactions_file" de la clase "Transactions".
+INFO 08/19/2026 11:09:25 PM El usuario: 44444444 de la oae: 195237 ha solicitado generar la plantilla de transacciones
+INFO 08/19/2026 11:09:25 PM Entrando al metodo "count_procedures" de la clase "Transactions".
+INFO 08/19/2026 11:09:25 PM Entrando al metodo "select_question_trx" de la clase "Transactions".
+INFO 08/19/2026 11:09:28 PM ********* transactions_data
+INFO 08/19/2026 11:09:28 PM Entrando al metodo "select_question_trx" de la clase "Transactions".
+INFO 08/19/2026 11:09:30 PM template query canales: SELECT "procedimiento_administrativo"."codigo_procedimiento","procedimiento_administrativo"."nombre_proceso_administrativo" "nombre_procedimiento","canales"."canal" FROM "cpat"."respuestas" JOIN "cpat"."procedimiento_administrativo" ON "respuestas"."id_procedimiento"="procedimiento_administrativo"."id" JOIN "cpat"."canales" ON "canales"."id_respuesta"="respuestas"."id_alternativa" WHERE "procedimiento_administrativo"."id_institucion"=195237 AND "respuestas"."id_pregunta"=27 AND "procedimiento_administrativo"."estado" IN ('Pendiente','Completado') AND "procedimiento_administrativo"."codigo_procedimiento" IS NOT NULL
+INFO 08/19/2026 11:09:33 PM template query data: SELECT "procedimiento_administrativo"."codigo_procedimiento",CASE WHEN "transacciones"."mes" IS NULL THEN null ELSE CONCAT("transacciones"."mes",'_',"transacciones"."anio") END "mes","transacciones"."cantidad","canales"."canal" FROM "cpat"."procedimiento_administrativo" LEFT JOIN "cpat"."respuestas" ON "procedimiento_administrativo"."id"="respuestas"."id_procedimiento" LEFT JOIN "cpat"."transacciones" ON "procedimiento_administrativo"."codigo_procedimiento"="transacciones"."codigo_procedimiento" AND "respuestas"."id_alternativa"=CASE WHEN "transacciones"."canal"=1 THEN 98 WHEN "transacciones"."canal"=2 THEN 99 WHEN "transacciones"."canal"=3 THEN 100 WHEN "transacciones"."canal"=4 THEN 101 END LEFT JOIN "cpat"."canales" ON "canales"."id_respuesta"="respuestas"."id_alternativa" LEFT JOIN "cpat"."calendario" ON "calendario"."id"="transacciones"."mes" WHERE "procedimiento_administrativo"."id_institucion"=195237 AND "respuestas"."id_pregunta"=27 AND "procedimiento_administrativo"."estado" IN ('Pendiente','Completado') AND ("transacciones"."anio" IN (2025,2026) OR "transacciones"."anio" IS NULL) AND "procedimiento_administrativo"."codigo_procedimiento" IS NOT NULL
+INFO 08/19/2026 11:09:33 PM ********* End transactions_data
+INFO 08/19/2026 11:22:09 PM Entrando al metodo "query_perfil" de la clase "Transactions".
+INFO 08/19/2026 11:22:09 PM es un admin, tiene permisos para eliminar
+INFO 08/19/2026 11:22:09 PM Entrando al metodo "valida permisos" de la clase "Transactions".
+INFO 08/19/2026 11:22:11 PM Entrando al metodo "generate_transactions_file" de la clase "Transactions".
+INFO 08/19/2026 11:22:11 PM El usuario: 44444444 de la oae: 195237 ha solicitado generar la plantilla de transacciones
+INFO 08/19/2026 11:22:11 PM Entrando al metodo "count_procedures" de la clase "Transactions".
+INFO 08/19/2026 11:22:11 PM Entrando al metodo "select_question_trx" de la clase "Transactions".
+INFO 08/19/2026 11:22:14 PM ********* transactions_data
+INFO 08/19/2026 11:22:14 PM Entrando al metodo "select_question_trx" de la clase "Transactions".
+INFO 08/19/2026 11:22:16 PM template query canales: SELECT "procedimiento_administrativo"."codigo_procedimiento","procedimiento_administrativo"."nombre_proceso_administrativo" "nombre_procedimiento","canales"."canal" FROM "cpat"."respuestas" JOIN "cpat"."procedimiento_administrativo" ON "respuestas"."id_procedimiento"="procedimiento_administrativo"."id" JOIN "cpat"."canales" ON "canales"."id_respuesta"="respuestas"."id_alternativa" WHERE "procedimiento_administrativo"."id_institucion"=195237 AND "respuestas"."id_pregunta"=27 AND "procedimiento_administrativo"."estado" IN ('Pendiente','Completado') AND "procedimiento_administrativo"."codigo_procedimiento" IS NOT NULL
+INFO 08/19/2026 11:22:19 PM template query data: SELECT "procedimiento_administrativo"."codigo_procedimiento",CASE WHEN "transacciones"."mes" IS NULL THEN null ELSE CONCAT("transacciones"."mes",'_',"transacciones"."anio") END "mes","transacciones"."cantidad","canales"."canal" FROM "cpat"."procedimiento_administrativo" LEFT JOIN "cpat"."respuestas" ON "procedimiento_administrativo"."id"="respuestas"."id_procedimiento" LEFT JOIN "cpat"."transacciones" ON "procedimiento_administrativo"."codigo_procedimiento"="transacciones"."codigo_procedimiento" AND "respuestas"."id_alternativa"=CASE WHEN "transacciones"."canal"=1 THEN 98 WHEN "transacciones"."canal"=2 THEN 99 WHEN "transacciones"."canal"=3 THEN 100 WHEN "transacciones"."canal"=4 THEN 101 END LEFT JOIN "cpat"."canales" ON "canales"."id_respuesta"="respuestas"."id_alternativa" LEFT JOIN "cpat"."calendario" ON "calendario"."id"="transacciones"."mes" WHERE "procedimiento_administrativo"."id_institucion"=195237 AND "respuestas"."id_pregunta"=27 AND "procedimiento_administrativo"."estado" IN ('Pendiente','Completado') AND ("transacciones"."anio" IN (2025,2026) OR "transacciones"."anio" IS NULL) AND "procedimiento_administrativo"."codigo_procedimiento" IS NOT NULL
+INFO 08/19/2026 11:22:19 PM ********* End transactions_data

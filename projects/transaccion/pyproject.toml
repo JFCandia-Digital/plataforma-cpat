@@ -21,6 +21,17 @@ flask-caching = "^2.0.2"
 redis = "^4.5.1"
 pypika = "^0.51.1"
 flask-cors = "^6.0.5"
+flask-talisman = "^1.1.0"
+waitress = "^3.0.2"
+requests = "^2.34.2"
+boto3 = "^1.43.74"
+pandas = "2.3.3"
+unidecode = "^1.4.0"
+tabulate = "^0.10.0"
+openpyxl = "^3.1.5"
+cpat-audit = "^1.4.1"
+rq = "^2.11.0"
+pyyaml = "^6.0.3"
 
 
 [tool.poetry.group.dev.dependencies]

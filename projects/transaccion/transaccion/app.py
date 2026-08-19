@@ -3,15 +3,49 @@ import os
 from flask import Flask
 from flask_cors import CORS
 from flask_smorest import Api
+from flask_talisman import Talisman
 from flask_jwt_extended import JWTManager
 from dotenv import load_dotenv
 from config import db, cache
-from routes.transaccion import blp as transaccion_blueprint
+from routes.transaccion import app as transaccion_blueprint
 
 
 def create_app(db_url=None):
     app = Flask(__name__)
     load_dotenv()
+    app.url_map.strict_slashes = False
+    CORS(app, origins='*', methods=['DELETE', 'GET', 'PATCH', 'POST', 'PUT'])
+
+    # CONFIGURACION TALISMAN
+    force_https = os.getenv("FORCE_HTTPS", 'true')
+    force_https_config = force_https
+    force_https_config = False if force_https_config == 'false' else True
+    talisman = Talisman(app, force_https=force_https_config)
+
+    # Content Security Policy (CSP) Header
+    csp = {
+        'default-src': [
+            '\'self\'',
+            '*.digital.gob.cl',
+            *(["http://localhost:*", "http://127.0.0.1:*"] if not force_https else []),
+        ],
+        'frame-ancestors': [
+            '\'self\'',
+            '*.digital.gob.cl'
+        ]
+    }
+
+    # HTTP Strict Transport Security (HSTS) Header
+    hsts = {
+        'max-age': 31536000,
+        'includeSubDomains': True
+    }
+    # Enforce HTTPS and other headers
+    talisman.x_xss_protection = True
+
+    # Add the headers to Talisman
+    talisman.content_security_policy = csp
+    talisman.strict_transport_security = hsts
 
     CORS(app)
     app.config["PROPAGATE_EXCEPTIONS"] = True

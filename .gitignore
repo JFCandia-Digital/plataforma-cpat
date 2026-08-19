@@ -23,3 +23,5 @@ ENV/
 node_modules/
 package-lock.json
 package.json
+~$*.xlsx
+~$*.xls
