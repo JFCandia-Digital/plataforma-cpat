@@ -6,7 +6,8 @@ import pytz
 from datetime import datetime
 from pypika import Schema
 from pypika import PostgreSQLQuery as Query
-from utils.db import DbConnector
+from db_connector.connector import DbConnector
+#from utils.db import DbConnector
 from .errors import Duplicated, IdNotFound
 
 cpat = Schema('cpat')

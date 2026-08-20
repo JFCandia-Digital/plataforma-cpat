@@ -835,7 +835,7 @@ def send_auto_notification(send_notification_data):
 @app.route('/envio_notificacion', methods=['GET'])
 @logger_decorator
 def envio_notificaciones_programadas():
-    from app.scripts.code_generator import enviar_notificacion_programada
+    from scripts.code_generator import enviar_notificacion_programada
     try:
         data_cuerpo = request.json
         mes = data_cuerpo['mes']
@@ -899,7 +899,7 @@ def crea_task_historico(headers):
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def obtener_detalle_tareas_programadas(headers):
-    from app.utils.create_cron_job import mostrar_tareas_programadas
+    from utils.create_cron_job import mostrar_tareas_programadas
     tareas = mostrar_tareas_programadas()
     return jsonify(tareas), 200
 
@@ -908,7 +908,7 @@ def obtener_detalle_tareas_programadas(headers):
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def eliminar_tarea_programada_por_id(headers, id_tarea=None):
-    from app.utils.create_cron_job import eliminar_tarea_programada_por_id
+    from utils.create_cron_job import eliminar_tarea_programada_por_id
     if id_tarea:
         tareas = eliminar_tarea_programada_por_id(id_tarea)
         status = tareas.pop('status')

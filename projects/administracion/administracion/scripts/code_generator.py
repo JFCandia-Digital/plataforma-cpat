@@ -8,7 +8,7 @@ from psycopg2.extras import execute_values
 from pypika import Schema, functions as fn, PostgreSQLQuery as Query
 from pypika import Order, Query, Table, Field
 
-from utils.db import DbConnector
+from db_connector.connector import DbConnector
 from scripts.gestor_codigo import GestorCodigos
 from scripts.exception import ExceptionProcedure
 from utils.correo_template import *
@@ -569,7 +569,7 @@ def update_estado_modificacion_registro_pa():
 
 
 def gestion_tarea_programada_historico():
-    from app.utils.create_cron_job import agregar_tarea_programada_historico
+    from utils.create_cron_job import agregar_tarea_programada_historico
     with DbConnector() as cursor:
         query = "Select count(1) from cpat.tareas_programadas"
         cursor.execute(query)
@@ -617,7 +617,7 @@ def hilo_historico_cpat():
 
 
 def tarea_programada_historico():
-    from app.utils.create_cron_job import agregar_tarea_programada_historico
+    from utils.create_cron_job import agregar_tarea_programada_historico
 
     fecha_actualizacion = datetime.now(pytz.timezone('Chile/Continental'))
     fecha_verificacion = fecha_actualizacion.date().isoformat()

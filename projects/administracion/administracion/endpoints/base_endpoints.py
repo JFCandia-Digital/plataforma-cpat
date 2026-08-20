@@ -1,4 +1,4 @@
-from utils.db import DbConnector
+from db_connector.connector import DbConnector
 from utils.logger import logger_decorator
 
 

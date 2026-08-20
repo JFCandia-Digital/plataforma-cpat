@@ -400,7 +400,7 @@ class DBPeriodsManager(BaseDBMaganer):
 
     @logger_decorator
     def actualiza_periodo_job_id(self, periodo, job_id, job_id_cierre) -> tuple:
-        from app.utils.db import DbConnector
+        from db_connector.connector import DbConnector
         with DbConnector() as cursor:
             query = self.queries.update_query(
                 table=self.queries.periods,
@@ -414,7 +414,7 @@ class DBPeriodsManager(BaseDBMaganer):
         return resultado, 200
 
     def obtiene_periodo_por_id(self, periodo_id):
-        from app.utils.db import DbConnector
+        from db_connector.connector import DbConnector
         with DbConnector() as cursor:
             cursor.execute(self.queries.select_query(
                 table=self.queries.periods,
@@ -428,7 +428,7 @@ class DBPeriodsManager(BaseDBMaganer):
         fecha_actual = datetime.now(pytz.timezone(self.tzone)).strftime(self.dateformat_specific)
         fecha_actual = datetime.strptime(fecha_actual, self.dateformat_specific)
 
-        from app.utils.db import DbConnector
+        from db_connector.connector import DbConnector
         with DbConnector() as cursor:
             cursor.execute(self.queries.select_query(
                 table=self.queries.periods,
