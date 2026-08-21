@@ -203,22 +203,22 @@ services:
     networks:
       - microservices_network
 
-  cpat-reporte-worker:
-    container_name: cpat-reporte-worker
-    build:
-      context: .
-      dockerfile: ./projects/reporte/docker/Dockerfile
-    command: poetry run python worker.py
-    working_dir: /service
-    depends_on:
-      - cpat-reporte
-      - cpat-redis
-    volumes:
-      - ./projects/reporte:/service
-    env_file:
-      - ./projects/reporte/reporte/.env
-    networks:
-      - microservices_network   
+  #cpat-reporte-worker:
+  #  container_name: cpat-reporte-worker
+  #  build:
+  #    context: .
+  #    dockerfile: ./projects/reporte/docker/Dockerfile
+  #  command: poetry run python worker.py
+  #  working_dir: /service
+  #  depends_on:
+  #    - cpat-reporte
+  #    - cpat-redis
+  #  volumes:
+  #    - ./projects/reporte:/service
+  #  env_file:
+  #    - ./projects/reporte/reporte/.env
+  #  networks:
+  #    - microservices_network
 
 networks:
   microservices_network:
