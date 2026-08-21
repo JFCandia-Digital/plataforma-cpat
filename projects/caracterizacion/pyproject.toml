@@ -1,10 +1,8 @@
 [tool.poetry]
-name = "administracion"
+name = "caracterizacion"
 version = "0.1.0"
 description = ""
-authors = ["administracion"]
-readme = "README.md"
-packages = [{include = "administracion"}]
+authors = ["caracterizacion"]
 
 [tool.poetry.dependencies]
 python = "^3.10"
@@ -30,6 +28,7 @@ ed25519 = "^1.5"
 waitress = "^3.0.2"
 cpat-audit = "^1.4.1"
 tabulate = "^0.10.0"
+db-connector = {path = "../../libs/db-connector"}
 
 
 [tool.poetry.group.dev.dependencies]

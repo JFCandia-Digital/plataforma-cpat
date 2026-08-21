@@ -6,14 +6,13 @@ from flask_smorest import Api
 from flask_talisman import Talisman
 from flask_jwt_extended import JWTManager
 from dotenv import load_dotenv
-from config import cache
-from routes.administracion import app as administracion_blueprint
+from routes.administracion import blp as administracion_blueprint
 
 
 def create_app(db_url=None):
     app = Flask(__name__)
+    app.url_map.strict_slashes = False
     load_dotenv()
-
     CORS(app, origins='*', methods=['DELETE', 'GET', 'PATCH', 'POST', 'PUT'])
 
     #CONFIGURACION TALISMAN
@@ -56,7 +55,7 @@ def create_app(db_url=None):
     app.config["OPENAPI_URL_PREFIX"] = "/"
     app.config["OPENAPI_SWAGGER_UI_PATH"] = "/docs"
     app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
-    cache.init_app(app)
+
     api = Api(app)
 
     #app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")

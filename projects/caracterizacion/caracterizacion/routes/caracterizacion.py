@@ -66,7 +66,7 @@ import logging
 logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
-app = Blueprint("Caracterizacion", __name__, description="Operaciones de reporte")
+blp = Blueprint("Caracterizacion", __name__, description="Operaciones de reporte")
 
 redis = Redis(
     host=os.getenv('REDIS_HOST','localhost'),
@@ -83,57 +83,57 @@ TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 TIME_ZONE = os.getenv('TIME_ZONE','Chile/Continental')
 santiagoTz = pytz.timezone(TIME_ZONE)
 
-@app.route("/")
+@blp.route("/")
 def get():
     message = "Hello World, Caracterizacion"
     return message, 200
 
 
-@app.errorhandler(Exception)
+@blp.errorhandler(Exception)
 def error_servicio(e):
     logging.exception('Error interno del servicio ')
     return str(e), 500
 
 
-@app.errorhandler(IntegrityException)
+@blp.errorhandler(IntegrityException)
 def integrity_handler(e):
     logger.error(str(e))
     return f"Error de integridad: {str(e)}", 409
 
 
-@app.errorhandler(IncompatibleData)
+@blp.errorhandler(IncompatibleData)
 def bad_request(e):
     return {"message": f"Error de datos {str(e)}"}, 400
 
 
-@app.errorhandler(NotAdminError)
+@blp.errorhandler(NotAdminError)
 def not_admin(e):
     logger.debug(f'ERROR 403: {str(e)}')
     return {"message": "El usuario no tiene permisos para realizar esta acción"}, 403
 
 
-@app.errorhandler(NotFoundDataException)
+@blp.errorhandler(NotFoundDataException)
 def not_found(e):
     return {"message": str(e)}, 404
 
 
-@app.errorhandler(UnprocessableEntity)
+@blp.errorhandler(UnprocessableEntity)
 def error_datos(e):
     logger.debug('ERROR: UnprecessableEntity')
     return {"message": str(e)}, 422
 
 
-@app.errorhandler(ValidationError)
+@blp.errorhandler(ValidationError)
 def error_datos2(e):
     return {"message": str(e)}, 422
 
 
-@app.errorhandler(ProcessClosedException)
+@blp.errorhandler(ProcessClosedException)
 def closed_period(e):
     return {"message": str(e)}, 503
 
 
-@app.errorhandler(HTTPException)
+@blp.errorhandler(HTTPException)
 def handle_exception(e):
     """Return JSON instead of HTML for HTTP errors."""
     # start with the correct headers and status code from the error
@@ -195,7 +195,7 @@ def load_data(request, schema):
 
 ###################
 
-@app.before_request
+@blp.before_request
 def before_request_func():
     '''
     Used for saving the Period ID in the Audit module.
@@ -235,9 +235,9 @@ def before_request_func():
 
 #############################################
 
-@app.route('/caracterizacion', methods=['GET'], defaults={"oae_id": None, "ca_id": None})
-@app.route('/caracterizacion/<int:oae_id>', methods=['GET'], defaults={"ca_id": None})
-@app.route('/caracterizacion/<int:oae_id>/<string:ca_id>', methods=['GET'])
+@blp.route('/caracterizacion', methods=['GET'], defaults={"oae_id": None, "ca_id": None})
+@blp.route('/caracterizacion/<int:oae_id>', methods=['GET'], defaults={"ca_id": None})
+@blp.route('/caracterizacion/<int:oae_id>/<string:ca_id>', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 def list_all_forms(headers, oae_id, ca_id):
     """
@@ -258,7 +258,7 @@ def list_all_forms(headers, oae_id, ca_id):
         return [], 204
 
 
-@app.route('/caracterizacion/<int:oae_id>', methods=['POST'])
+@blp.route('/caracterizacion/<int:oae_id>', methods=['POST'])
 @use_args(FormularioPA(), location='json')
 @use_args(SecurityHeaders(), location='headers')
 #@audit.web_audit(seccion='caracterizacion/registro')
@@ -310,7 +310,7 @@ def create_crear_form(data, headers, oae_id):
         return make_response(jsonify({"message": "Ha ocurrido un error en verificación pa"}), 500)
 
 
-@app.route('/caracterizacion/<int:oae_id>/<string:pa_id>', methods=['DELETE'])
+@blp.route('/caracterizacion/<int:oae_id>/<string:pa_id>', methods=['DELETE'])
 @use_args(SecurityHeaders(), location='headers')
 #@audit.web_audit(seccion='caracterizacion/registro')
 def listone_delete_update(headers, oae_id, pa_id):
@@ -327,7 +327,7 @@ def listone_delete_update(headers, oae_id, pa_id):
     return jsonify({"error": error, "codigo_procedimiento": codigo, "status": 200})
 
 
-@app.route('/caracterizacion/<int:oae_id>/<string:pa_id>', methods=['PATCH'])
+@blp.route('/caracterizacion/<int:oae_id>/<string:pa_id>', methods=['PATCH'])
 @use_args(FormularioPA(), location='json')
 #@audit.web_audit(seccion='caracterizacion/registro-tipo')
 def pa_type_patch(data, oae_id, pa_id):
@@ -339,7 +339,7 @@ def pa_type_patch(data, oae_id, pa_id):
     return make_response(jsonify({"message": "Se actualizó el tipo de registro correctamente"}), 200)
 
 
-@app.route('/caracterizacion/change_pa_status', methods=['PUT'])
+@blp.route('/caracterizacion/change_pa_status', methods=['PUT'])
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"pa_id": fields.Integer(required=True)}, location='json')
 #@audit.web_audit(seccion='caracterizacion/registro-estado', check_http_codes_per_path={"path": "/caracterizacion/change_pa_status", "http_codes": [200]})
@@ -358,7 +358,7 @@ def change_pa_status(headers, args):
     return make_response(jsonify({"message": result}), 200)
 
 
-@app.route('/caracterizacion/filtro-pa', methods=['GET'])
+@blp.route('/caracterizacion/filtro-pa', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 def list_pas_filter(headers):
     """
@@ -384,7 +384,7 @@ def list_pas_filter(headers):
 
 ########################
 
-@app.route('/integracion/tramites', methods=['POST'])
+@blp.route('/integracion/tramites', methods=['POST'])
 def integracion_rnt():
     """
     Genera un job asincrono para cargar los tramites desde RNT
@@ -398,7 +398,7 @@ def integracion_rnt():
     return {"task_id": task.id}, 202
 
 
-@app.route('/integracion/tramites/<task_id>', methods=['DELETE'])
+@blp.route('/integracion/tramites/<task_id>', methods=['DELETE'])
 def remove_job(task_id):
     try:
         logger.info(f'Cancelando job: {task_id}')
@@ -414,7 +414,7 @@ def remove_job(task_id):
         return {'message': str(e)}, 304
 
 
-@app.route('/integracion/tramites/<task_id>/status', methods=['GET'])
+@blp.route('/integracion/tramites/<task_id>/status', methods=['GET'])
 def task_status(task_id):
     '''
     Job para integracion
@@ -450,7 +450,7 @@ def task_status(task_id):
         return {'message': f'La tarea con id: {task_id} no se encuentra registrada.'}, 404
 
 
-@app.route('/integracion/data/<service>', methods=['GET'])
+@blp.route('/integracion/data/<service>', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"id_inst": fields.Int(), "seleccion": fields.String(load_default=None)}, location='query')
 @use_args({"institucion_code": fields.String(required=False, load_default=None)}, location='query')
@@ -511,8 +511,8 @@ def integration_data_services(headers, qry_str, institucion_code, service):
 
 #######################
 
-@app.route('/caracterizacion/formulario/pregunta', defaults={"cod_pa": None}, methods=['GET'])
-@app.route('/caracterizacion/formulario/pregunta/<cod_pa>', methods=['GET'])
+@blp.route('/caracterizacion/formulario/pregunta', defaults={"cod_pa": None}, methods=['GET'])
+@blp.route('/caracterizacion/formulario/pregunta/<cod_pa>', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"oae_id_admin": fields.Int(missing=None, required=False)}, location='query')
 def get_pregunta_by_pa(headers_args, args, cod_pa):
@@ -546,7 +546,7 @@ def get_pregunta_by_pa(headers_args, args, cod_pa):
     return result, 200
 
 
-@app.route('/caracterizacion/formulario/respuesta/<pa_id>', methods=['GET'])
+@blp.route('/caracterizacion/formulario/respuesta/<pa_id>', methods=['GET'])
 def handle_respuestas_get(pa_id):
     """"
     Obtener todas las respuestas por tipo de caracterización
@@ -564,7 +564,7 @@ def handle_respuestas_get(pa_id):
         return make_response(jsonify({"error": str(e)}), 500)
 
 
-@app.route('/caracterizacion/formulario/respuesta/<pa_id>', methods=['PUT'])
+@blp.route('/caracterizacion/formulario/respuesta/<pa_id>', methods=['PUT'])
 @use_args(FormularioPreguntas(many=True), location="array_object")
 @use_args(SecurityHeaders(), location='headers')
 #@audit.web_audit(seccion='caracterizacion/registro')
@@ -637,7 +637,7 @@ def handle_respuestas_put(formulario, headers, pa_id):
 ###############################
 
 
-@app.route('/caracterizacion/create-backup', methods=['POST'])
+@blp.route('/caracterizacion/create-backup', methods=['POST'])
 def handle_create_backup():
     try:
         # Usa la función create_backup para crear el backup
@@ -651,7 +651,7 @@ def handle_create_backup():
         return make_response(jsonify({"error": str(e)}), 500)
 
 
-@app.route('/caracterizacion/verificar-registros', methods=['GET'])
+@blp.route('/caracterizacion/verificar-registros', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 def handle_verificar_registros(headers):
     '''
@@ -665,7 +665,7 @@ def handle_verificar_registros(headers):
 
 # @app.route('/caracterizacion/notificador', methods=['GET'])
 # @use_args(SecurityHeaders(),location='headers')
-@app.route('/caracterizacion/procedimientos/codigo/notificador', methods=['GET'])
+@blp.route('/caracterizacion/procedimientos/codigo/notificador', methods=['GET'])
 @use_args(ValidateQueryStringAPINotificador(), location='query')
 def handle_api_notificador(params):
     '''API que retorna las notificaciones asociadas a los procedimientos de una instititución'''
@@ -678,7 +678,7 @@ def handle_api_notificador(params):
     return resultado
 
 
-@app.route('/caracterizacion/procedimientos/id/notificador', methods=['GET'])
+@blp.route('/caracterizacion/procedimientos/id/notificador', methods=['GET'])
 # @use_args(SecurityHeaders(),location='headers')
 @use_args(ValidateQueryStringIdAPINotificador(), location='query')
 def obtener_notificaciones_pa_id(params):
@@ -690,16 +690,16 @@ def obtener_notificaciones_pa_id(params):
         return jsonify({"message": resultado}), 404
     return resultado
 
-
+"""
 def create_app():
-    """
-    Esta función se usa solo para entorno productivo. No eliminar por que
-    es llamada por el servicio waitress.
-    """
+
+    #Esta función se usa solo para entorno productivo. No eliminar por que
+    #es llamada por el servicio waitress.
+
     return app
+"""
 
-
-@app.route('/superset', methods=['POST'])
+@blp.route('/superset', methods=['POST'])
 @use_args(SecurityHeaders(), location='headers')
 def integracion_ctd(headers):
     """ Genera un job asincrono para cargar de data instituciones obtenida en ctd """
@@ -712,7 +712,7 @@ def integracion_ctd(headers):
     return {"tarea_id": tarea.id}, 202
 
 
-@app.route('/superset/<tarea_id>/status', methods=['GET'])
+@blp.route('/superset/<tarea_id>/status', methods=['GET'])
 def integracion_ctd_estatus(tarea_id):
     ''' Job para integracion ctd '''
     try:
@@ -735,7 +735,7 @@ def integracion_ctd_estatus(tarea_id):
         return {'estado': f'Error: {tarea_id} no se encuentra registrada.', "avance": 0, "resultado": {}}, 404
 
 
-@app.route('/caracterizacion/notificador-etapa', methods=['POST'])
+@blp.route('/caracterizacion/notificador-etapa', methods=['POST'])
 @use_args(SecurityHeaders(), location='headers')
 def integracion_notificador_etapa(headers):
     """ Genera un job asincrono para cargar de data de etapas """
@@ -746,7 +746,7 @@ def integracion_notificador_etapa(headers):
     return {"tarea_id": tarea.id}, 202
 
 
-@app.route('/caracterizacion/notificador-etapa/<tarea_id>/status', methods=['GET'])
+@blp.route('/caracterizacion/notificador-etapa/<tarea_id>/status', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 def integracion_notificador_etapa_status(headers, tarea_id):
     ''' status de integracion notificador etapa por id '''
@@ -770,7 +770,7 @@ def integracion_notificador_etapa_status(headers, tarea_id):
         return {'estado': f'Error: {tarea_id} no se encuentra registrada.', "avance": 0, "resultado": {}}, 404
 
 
-@app.route('/caracterizacion/transacciones/status', methods=['PUT'])
+@blp.route('/caracterizacion/transacciones/status', methods=['PUT'])
 @use_args(SecurityHeaders(), location='headers')
 def integracion_notificador_etapa_status(headers, tarea_id):
     ''' status de integracion notificador etapa por id '''

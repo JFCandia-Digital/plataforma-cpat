@@ -4,15 +4,16 @@ import psycopg2.extras
 from pypika import Query, Table
 import os, redis, json
 from redis.exceptions import DataError
+from db_connector.connector import DbConnector
 
 logger = logging.getLogger(__name__)
 
-from psycopg2 import OperationalError,ProgrammingError
+from psycopg2 import OperationalError, ProgrammingError
 
 class DBConnectorException(Exception):
     pass
 
-
+"""
 class DbConnector(object):
 
     key_values = [ 'HOST', 'PASSWORD', 'DATABASE','USERNAME']
@@ -86,7 +87,7 @@ class DbConnector(object):
                 logger.warning('')
         except OperationalError:
             logger.exception('Error al cerrar la conexion de base de datos')
-
+"""
 
 def execute_query(query ,many=False):
     if query is None or type(query) is str:

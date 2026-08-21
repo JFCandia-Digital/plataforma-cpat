@@ -2,11 +2,9 @@ import os
 import datetime
 from flask import redirect, request, Flask, Response, jsonify, g, make_response, send_file
 from flask_smorest import Blueprint, abort
-from flask_jwt_extended import create_access_token, create_refresh_token
-
+#from flask_jwt_extended import create_access_token, create_refresh_token
 import json
 import logging
-import os
 from datetime import datetime
 from exceptions.custom_exceptions import S3ObjectNotFound, S3ActionsException
 from endpoints import bulk_load_endpoints, groups_endpoints, institutions_endpoints, periods_endpoints, \
@@ -40,18 +38,28 @@ from notificaciones.models import Notification
 from notificaciones.encryptors import Base64NotificationEncryptor
 from notificaciones.services import DGDEmailNotificationService
 
-
-import logging
 logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 
-app = Blueprint("Administracion", __name__, description="Operaciones de reporte")
+blp = Blueprint("Administracion", __name__, description="Operaciones de reporte")
+application_json = 'application/json'
+CONTENIDOS_URL = os.getenv('CONTENIDOS_URL')
+CARACTERIZACION_URL = os.getenv('CARACTERIZACION_URL')
 
-"""
-@blp.route("/")
-def get():
-    message = "Hello World, administracion"
-    return message, 200
-"""
+# Hashmap for names of months in english into spanish
+MONTHS_MAP = {
+    'January': 'enero',
+    'February': 'febrero',
+    'March': 'marzo',
+    'April': 'abril',
+    'May': 'mayo',
+    'June': 'junio',
+    'July': 'julio',
+    'August': 'agosto',
+    'September': 'septiembre',
+    'October': 'octubre',
+    'November': 'noviembre',
+    'December': 'diciembre'
+}
 
 def build_response(response: dict, status_code: int):
     '''
@@ -91,10 +99,7 @@ def convert_sets_to_lists(obj):
         return obj
 
 
-application_json = 'application/json'
-
-
-@app.errorhandler(UnprocessableEntity)
+@blp.errorhandler(UnprocessableEntity)
 @logger_decorator
 def handle_exception(e):
     error = str(e.description).replace('\'', '"')
@@ -103,13 +108,13 @@ def handle_exception(e):
     return response, 422
 
 
-@app.errorhandler(S3ObjectNotFound)
+@blp.errorhandler(S3ObjectNotFound)
 @logger_decorator
 def handle_s3_object_not_found(e):
     return build_response({'archivo': [str(e)]}, 404)
 
 
-@app.errorhandler(S3ActionsException)
+@blp.errorhandler(S3ActionsException)
 @logger_decorator
 def handle_s3_action_error(e):
     return build_response({'s3': [str(e)]}, 500)
@@ -135,7 +140,7 @@ def handle_request_parsing_error(err, req, schema, *, error_status_code, error_h
 
 ###################
 
-@app.before_request
+@blp.before_request
 @use_args(audit_period.AuditPeriod(), location='query')
 def before_request_function(args):
     '''
@@ -186,15 +191,15 @@ def before_request_function(args):
 #######################
 
 
-@app.route("/")
+@blp.route("/")
 def health():
     return "Aplicacion funcionando."
 
 
-@app.route('/instituciones', defaults={'oae_id': None}, methods=['GET', 'POST'])
-@app.route('/instituciones/<oae_id>', methods=['GET', 'PUT'])
+@blp.route('/instituciones', defaults={'oae_id': None}, methods=['GET', 'POST'])
+@blp.route('/instituciones/<oae_id>', methods=['GET', 'PUT'])
 @use_args(security_validations.SecurityValidations(), location='headers')
-# @logger_decorator
+@logger_decorator
 def institutions(headers, oae_id):
     """
     Funcion que se encarga de manejar las peticiones relacionadas a las instituciones
@@ -218,8 +223,8 @@ def institutions(headers, oae_id):
     return build_response(response, status_code)
 
 
-@app.route('/perfiles', defaults={'perfil_id': None}, methods=['GET'])
-@app.route('/perfiles/<perfil_id>', methods=['GET', 'PUT'])
+@blp.route('/perfiles', defaults={'perfil_id': None}, methods=['GET'])
+@blp.route('/perfiles/<perfil_id>', methods=['GET', 'PUT'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def profiles(headers, perfil_id):
@@ -242,9 +247,6 @@ def profiles(headers, perfil_id):
     return build_response(response, status_code)
 
 
-CONTENIDOS_URL = os.getenv('CONTENIDOS_URL')
-
-
 @logger_decorator
 def connect_to_content_services(json_notification):
     try:
@@ -264,23 +266,6 @@ def connect_to_content_services(json_notification):
     except Exception as e:
         logging.error(f"ha ocurrido un error {e}")
         return 503
-
-
-# Hashmap for names of months in english into spanish
-MONTHS_MAP = {
-    'January': 'enero',
-    'February': 'febrero',
-    'March': 'marzo',
-    'April': 'abril',
-    'May': 'mayo',
-    'June': 'junio',
-    'July': 'julio',
-    'August': 'agosto',
-    'September': 'septiembre',
-    'October': 'octubre',
-    'November': 'noviembre',
-    'December': 'diciembre'
-}
 
 
 @logger_decorator
@@ -328,8 +313,8 @@ def send_data_to_notificator(notification_id: int, subject_parameters: dict, sta
     connect_to_content_services(json_notification)
 
 
-@app.route('/usuarios', defaults={'user_id': None}, methods=['GET', 'POST'])
-@app.route('/usuarios/<user_id>', methods=['GET', 'DELETE', 'PUT', 'PATCH'])
+@blp.route('/usuarios', defaults={'user_id': None}, methods=['GET', 'POST'])
+@blp.route('/usuarios/<user_id>', methods=['GET', 'DELETE', 'PUT', 'PATCH'])
 @use_args(security_validations.UserSecurityValidations(), location='headers')
 #@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
 @logger_decorator
@@ -398,7 +383,7 @@ def users(headers, user_id):
         return build_response(response, status_code)
 
 
-@app.route('/usuarios/instituciones', methods=['POST'])
+@blp.route('/usuarios/instituciones', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def postUsersInstitutions(headers):
@@ -411,7 +396,7 @@ def postUsersInstitutions(headers):
     return build_response(response, status_code)
 
 
-@app.route('/grupos', methods=['GET', 'DELETE', 'PATCH'])
+@blp.route('/grupos', methods=['GET', 'DELETE', 'PATCH'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def groups(headers):
@@ -438,7 +423,7 @@ def groups(headers):
     return build_response(response, status_code)
 
 
-CARACTERIZACION_URL = os.getenv('CARACTERIZACION_URL')
+
 
 
 @logger_decorator
@@ -531,9 +516,9 @@ def notification_handler(body, endpoints):
         )
 
 
-@app.route('/periodos', defaults={'period_id': None}, methods=['GET', 'POST'])
-@app.route('/periodos/<period_id>', methods=['GET', 'DELETE', 'PUT'])
-@app.route('/periodos/<period_id>/oaes', methods=['GET', 'PATCH'])
+@blp.route('/periodos', defaults={'period_id': None}, methods=['GET', 'POST'])
+@blp.route('/periodos/<period_id>', methods=['GET', 'DELETE', 'PUT'])
+@blp.route('/periodos/<period_id>/oaes', methods=['GET', 'PATCH'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 #@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
 @logger_decorator
@@ -651,7 +636,7 @@ def periods(headers, period_id):
     return build_response(response, status_code)
 
 
-@app.route('/estado-periodo', methods=['GET'])
+@blp.route('/estado-periodo', methods=['GET'])
 @logger_decorator
 def period_status():
     """
@@ -670,7 +655,7 @@ def period_status():
     return build_response(response, status_code)
 
 
-@app.route('/estado-cumplimiento', methods=['GET'])
+@blp.route('/estado-cumplimiento', methods=['GET'])
 @logger_decorator
 def compliance_status():
     """
@@ -690,8 +675,8 @@ def compliance_status():
     return build_response(response, status_code)
 
 
-@app.route('/carga-masiva', methods=['GET'])
-@app.route('/carga-masiva/usuarios', methods=['POST'])
+@blp.route('/carga-masiva', methods=['GET'])
+@blp.route('/carga-masiva/usuarios', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 # @logger_decorator
 def bulk_load_users(headers):
@@ -711,7 +696,7 @@ def bulk_load_users(headers):
     return build_response(response, status_code)
 
 
-@app.route('/carga-masiva/carga-archivo/usuarios', methods=['GET'])
+@blp.route('/carga-masiva/carga-archivo/usuarios', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def load_file_users(headers):
@@ -730,7 +715,7 @@ def load_file_users(headers):
     return build_response(response, status_code)
 
 
-@app.route('/carga-masiva/plantillas/usuarios', methods=['GET'])
+@blp.route('/carga-masiva/plantillas/usuarios', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def get_user_template(headers):
@@ -746,7 +731,7 @@ def get_user_template(headers):
     return build_response(response, status_code)
 
 
-@app.route('/carga-masiva/caracterizacion', methods=['POST'])
+@blp.route('/carga-masiva/caracterizacion', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def bulk_load_pa(headers):
@@ -763,7 +748,7 @@ def bulk_load_pa(headers):
     return build_response(response, status_code)
 
 
-@app.route('/carga-masiva/carga-archivo/caracterizacion', methods=['GET'])
+@blp.route('/carga-masiva/carga-archivo/caracterizacion', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def load_file_pa(headers):
@@ -782,7 +767,7 @@ def load_file_pa(headers):
     return build_response(response, status_code)
 
 
-@app.route('/carga-masiva/plantillas/caracterizacion', methods=['GET'])
+@blp.route('/carga-masiva/plantillas/caracterizacion', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def get_pa_template(headers):
@@ -832,7 +817,7 @@ def send_auto_notification(send_notification_data):
     return {'message': 'La notificación fue enviada con éxito!'}, 200
 
 
-@app.route('/envio_notificacion', methods=['GET'])
+@blp.route('/envio_notificacion', methods=['GET'])
 @logger_decorator
 def envio_notificaciones_programadas():
     from scripts.code_generator import enviar_notificacion_programada
@@ -868,7 +853,7 @@ def envio_notificaciones_programadas():
     return {"message": mensaje}, estado
 
 
-@app.route('/proceso/periodos/<period_id>/oaes/<oae_id>', methods=['PATCH'])
+@blp.route('/proceso/periodos/<period_id>/oaes/<oae_id>', methods=['PATCH'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def process(headers, period_id, oae_id):
@@ -883,7 +868,7 @@ def process(headers, period_id, oae_id):
     return build_response(response, status_code)
 
 
-@app.route('/tareas-programadas/tareas/historico', methods=['POST'])
+@blp.route('/tareas-programadas/tareas/historico', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def crea_task_historico(headers):
@@ -895,7 +880,7 @@ def crea_task_historico(headers):
     return {"message": mensaje}, 200
 
 
-@app.route('/tareas-programadas/tareas', methods=['GET'])
+@blp.route('/tareas-programadas/tareas', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def obtener_detalle_tareas_programadas(headers):
@@ -904,7 +889,7 @@ def obtener_detalle_tareas_programadas(headers):
     return jsonify(tareas), 200
 
 
-@app.route('/tareas-programadas/tareas/<id_tarea>', methods=['DELETE'])
+@blp.route('/tareas-programadas/tareas/<id_tarea>', methods=['DELETE'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def eliminar_tarea_programada_por_id(headers, id_tarea=None):
@@ -917,7 +902,7 @@ def eliminar_tarea_programada_por_id(headers, id_tarea=None):
         return jsonify({"message": "Falta id para eliminar tarea", "id": None}), 422
 
 
-@app.route('/tareas-programadas/tareas/historico/estado', methods=['GET'])
+@blp.route('/tareas-programadas/tareas/historico/estado', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 def verificar_existencia_tareas_programadas_historico(headers):
