@@ -8,10 +8,6 @@ from config import check_permission
 #from flask_talisman import Talisman
 from routes.contenido import app as ContenidoBlueprint
 
-warnings.filterwarnings(
-    "ignore",
-    message="Multiple schemas resolved to the name "
-)
 
 def create_app(db_url=None):
     load_dotenv()
@@ -46,7 +42,6 @@ def create_app(db_url=None):
     app.config["OPENAPI_URL_PREFIX"] = "/contenido"
     app.config["OPENAPI_SWAGGER_UI_PATH"] = "/docs"
     app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
-
     app.config["SQLALCHEMY_DATABASE_URI"] = db_url or os.getenv("DATABASE_URL", "sqlite:///data.db")
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
@@ -54,16 +49,5 @@ def create_app(db_url=None):
     check_permission.init_app(app)    
     api.register_blueprint(ContenidoBlueprint, url_prefix=os.getenv("PREFIX"))
 
-    '''CORS(
-        app, 
-        origins='*', 
-        methods=['GET', 'OPTIONS', 'POST', 'DELETE', 'PATCH'], 
-        allow_headers=['Content-Type', 'Authorization', 'Rut', 'Oae', 'Perfil', 'Referer'],
-        expose_headers=["X-OAE-ID", "X-ROLE-ID"]
-        )'''
-
     CORS(app,origins='*',methods=['GET', 'OPTIONS', 'POST', 'DELETE', 'PATCH', 'PUT'])
-
-
-    
     return app

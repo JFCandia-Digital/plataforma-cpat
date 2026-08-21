@@ -1,3 +1,3 @@
-from config.cache import cache
-from config.db import db
+from .cache import cache
+from .db import db
 

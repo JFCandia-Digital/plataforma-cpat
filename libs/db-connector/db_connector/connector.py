@@ -47,8 +47,20 @@ class DbConnector():
             raise
         else:
             logger.debug('Retornando conexión')
-            return self._cursor
+            return self
 
+    def execute(self, query, vars=None):
+        self._cursor.execute(query, vars)
+        return self  
+
+    def fetchall(self):
+        return self._cursor.fetchall()
+
+    def fetchone(self):
+        return self._cursor.fetchone()
+        
+    def cursor(self):
+        return self._cursor
 
     def __exit__(self, type, value, traceback):
         try:

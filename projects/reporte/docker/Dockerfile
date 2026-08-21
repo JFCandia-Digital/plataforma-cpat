@@ -39,6 +39,5 @@ COPY projects/reporte/reporte ./reporte
 EXPOSE 8007
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
-CMD cd ./reporte && python -m debugpy --listen 0.0.0.0:5687  -m flask run -h 0.0.0.0 -p 8007
-
+CMD cd ./reporte && flask run -h 0.0.0.0 -p 8007 
 

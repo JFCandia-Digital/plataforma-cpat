@@ -96,8 +96,6 @@ services:
       - cpat-redis
     volumes:
       - ./projects/contenido:/home/src/contenido/
-      - ./libs/check_permission/check_permission:/opt/pysetup/.venv/lib/python3.10/site-packages/check_permission
-      - ./libs/auditoria-service/auditoria-service:/opt/pysetup/.venv/lib/python3.10/site-packages/auditoria-service
     networks:
       - microservices_network
 
@@ -200,7 +198,8 @@ services:
     depends_on:
       - cpat-redis
     volumes:
-      - ./projects/reporte/reporte:/service/reporte
+      - ./projects/reporte:/home/src/reporte/
+      - ./libs/db-connector/db_connector:/home/src/reporte/db_connector
     networks:
       - microservices_network
 

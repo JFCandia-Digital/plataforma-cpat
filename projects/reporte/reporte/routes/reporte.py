@@ -1,15 +1,68 @@
 import logging
-from flask import jsonify
+from config.extensions import queue
+from flask import jsonify, request
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
+from service.report_api import ReportDetail, ReportList
+from service.report_file_api import ReportFileContent
+from service.report_file_api_custom import ReportFileContentCustom
+from service.statistic import StatisticDetail, StatisticGeneral
+from utils.queries import get_estadisticas, get_statictis_general
 
-blp = Blueprint("Reporte", __name__, description="Reporte")
+blp = Blueprint("Reporte", __name__, description="Servicion de Reporte")
 
-@blp.route("/")
-class Reporte(MethodView):
-    def get(self):
-        try:
-            return jsonify('Servicio de Reporte!'), 200            
-        except Exception as e:
-            logging.error(e)
-            return jsonify({"error": str(e)}), 500
+@blp.route('/')
+def hello():
+    return 'Servicio de Reportes"!'
+
+@blp.route('/reports/jobs/<string:job_id>', methods=['GET'])
+def get_job_status(job_id):
+    job = queue.fetch_job(job_id)
+    if job is None:
+        response_object = {'status': 'error'}
+    else:
+        response_object = {
+            'status': job.get_status(),
+            'result': job.result
+        }
+    return response_object, 200
+
+"""
+@blp.route('/reports/estadisticas/<int:statistic_id>', methods=['GET'])
+def get_statistics(statistic_id=None):
+    headers = request.headers
+    result = get_estadisticas(id_institucion=statistic_id)
+    if result:
+        return result, 200
+    else:
+        return {}, 404
+
+
+@blp.route('/reports/estadisticas/generales/<int:oae_id>', methods=['GET'])
+def get_statistics_general(oae_id=None):
+    headers = request.headers
+    result = get_statictis_general(oae_id)
+    if result:
+        return result, 200
+    else:
+        return {}, 404
+"""
+
+# Reports
+blp.route('/reports')(ReportList)
+# Report Detail
+blp.route('/reports/<int:report_id>')(ReportDetail)
+# Report File Content
+#blp.route('/reports/<int:report_id>/content')(ReportFileContent) old->api.add_resource(ReportFileContent, '/reports/<int:report_id>/content')
+blp.route('/reports/<int:report_id>/content')(ReportFileContentCustom)
+# Statistic
+blp.route('/reports/statistics')(StatisticDetail)
+blp.route('/reports/statistics/<int:statistic_id>')(StatisticDetail)
+blp.route('/reports/statistics/general/<int:oae_id>')(StatisticGeneral)
+# Report File Content
+#blp.route('/reports/<int:report_id>/file/content')(ReportFileContentCustom) old->api.add_resource(ReportFileContentCustom, '/reports/<int:report_id>/file/content')
+
+
+
+
+
