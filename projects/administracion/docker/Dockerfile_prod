@@ -28,7 +28,7 @@ ENV PATH="${PATH}:${POETRY_VENV}/bin"
 
 WORKDIR /
 
-COPY libs ./libs
+COPY libs /libs
 # We copy our Python requirements here to cache them
 # and install only runtime deps using poetry
 WORKDIR $PYSETUP_PATH

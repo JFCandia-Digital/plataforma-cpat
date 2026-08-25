@@ -14,7 +14,7 @@ import json
 import os
 import uuid
 
-from utils.db import DbConnector
+from db_connector.connector import DbConnector
 from functions import generals
 from functions import s3_actions
 

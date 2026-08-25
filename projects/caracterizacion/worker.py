@@ -1,8 +1,10 @@
 import os
+import sys
 import redis
 import logging
 from dotenv import load_dotenv
 from rq import Worker, Queue
+sys.path.append("../../libs")
 
 logger = logging.getLogger(__name__)
 load_dotenv()

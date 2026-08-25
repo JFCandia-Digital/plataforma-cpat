@@ -6,8 +6,7 @@ from flask_smorest import Api
 from flask_talisman import Talisman
 from flask_jwt_extended import JWTManager
 from dotenv import load_dotenv
-from config import db, cache
-from routes.transaccion import app as transaccion_blueprint
+from routes.transaccion import blp as transaccion_blueprint
 
 
 def create_app(db_url=None):
@@ -55,11 +54,6 @@ def create_app(db_url=None):
     app.config["OPENAPI_URL_PREFIX"] = "/"
     app.config["OPENAPI_SWAGGER_UI_PATH"] = "/docs"
     app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
-    app.config["SQLALCHEMY_DATABASE_URI"] = db_url or os.getenv("DATABASE_URL", "")
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-
-    cache.init_app(app)
-    db.init_app(app)
 
     api = Api(app)
 

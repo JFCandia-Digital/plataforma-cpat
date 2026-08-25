@@ -8,7 +8,7 @@ import pandas as pd
 from tabulate import tabulate
 from unidecode import unidecode
 from functions import s3_actions
-from functions.transactions import Transactions
+from .transactions import Transactions
 
 logger = logging.getLogger(__name__)
 

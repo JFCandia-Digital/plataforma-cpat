@@ -156,12 +156,12 @@ services:
       context: .
       dockerfile: ./projects/administracion/docker/Dockerfile
     command: poetry run python worker.py
-    working_dir: /home/src/administracion
+    working_dir: /service
     depends_on:
       cpat-redis:
         condition: service_healthy
     volumes:
-      - ./projects/administracion:/home/src/administracion/
+      - ./projects/administracion:/service
     env_file:
       - projects/administracion/administracion/.env
     networks:
@@ -173,12 +173,12 @@ services:
       context: .
       dockerfile: ./projects/caracterizacion/docker/Dockerfile
     command: poetry run python worker.py
-    working_dir: /home/src/caracterizacion
+    working_dir: /service
     depends_on:
       cpat-redis:
         condition: service_healthy
     volumes:
-      - ./projects/caracterizacion:/home/src/caracterizacion/
+      - ./projects/caracterizacion:/service
     env_file:
       - projects/caracterizacion/caracterizacion/.env
     networks:

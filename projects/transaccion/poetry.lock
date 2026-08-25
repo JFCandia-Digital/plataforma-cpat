@@ -424,6 +424,24 @@ files = [
 python-dateutil = "*"
 
 [[package]]
+name = "db-connector"
+version = "0.1.0"
+description = "Librería común para conexiones a base de datos y caché"
+optional = false
+python-versions = "^3.10"
+groups = ["main"]
+files = []
+develop = false
+
+[package.dependencies]
+psycopg2-binary = "^2.9.0"
+redis = ">=4.0.0,<6.0.0"
+
+[package.source]
+type = "directory"
+url = "../../libs/db-connector"
+
+[[package]]
 name = "debugpy"
 version = "1.6.6"
 description = "An implementation of the Debug Adapter Protocol for Python"
@@ -1255,7 +1273,6 @@ description = "psycopg2 - Python-PostgreSQL Database Adapter"
 optional = false
 python-versions = ">=3.9"
 groups = ["main"]
-markers = "sys_platform == \"darwin\""
 files = [
     {file = "psycopg2_binary-2.9.12-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:9b818ceff717f98851a64bffd4c5eb5b3059ae280276dcecc52ac658dcf006a4"},
     {file = "psycopg2_binary-2.9.12-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:d2fa0d7caca8635c56e373055094eeda3208d901d55dd0ff5abc1d4e47f82b56"},
@@ -1852,4 +1869,4 @@ watchdog = ["watchdog"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.10"
-content-hash = "54840a4a3ba44ed66aeb75aec4752dec9a292d3d91581e903a01113aae7c4a82"
+content-hash = "0fe194fdf008b9b13de408b7eb18d35c0a523b7e5ab7eb5b500bbf696959b557"

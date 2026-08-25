@@ -1,8 +1,7 @@
 import os
 import datetime
-from flask import redirect, request, Response, g, make_response
+from flask import redirect, request, Response, g, make_response, jsonify
 from flask_smorest import Blueprint, abort
-from flask_jwt_extended import create_access_token, create_refresh_token
 from waitress import serve
 import os, logging, uuid, json, requests
 from functions import s3_actions
@@ -16,22 +15,20 @@ from models.validate_transactions import SecurityHeaders
 from webargs.flaskparser import use_args, parser
 from webargs import fields
 from werkzeug.exceptions import UnprocessableEntity, Forbidden, NotFound, MethodNotAllowed
-from flask_talisman import Talisman
 from business.periodos_service import fetch_preguntas_habilitadas
 from cpataudit.collector import AuditContext
-
-
 import logging
+
 logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 
-app = Blueprint("Transaccion", __name__, description="Operaciones de reporte")
+blp = Blueprint("Transaccion", __name__, description="Operaciones de reporte")
 
 logger = logging.getLogger(__name__)
 logger.info('Activado nivel INFO')
 logger.debug('Activado nivel DEBUG')
 logger.error('Activado nivel ERROR')
 
-@app.route("/")
+@blp.route("/")
 def get():
     message = "Hello World, reporte"
     return message, 200
@@ -57,19 +54,19 @@ ERROR_PERMISOS = 'No cuenta con los permisos para realizar esta acción'
 
 
 
-@app.errorhandler(TransactionException)
+@blp.errorhandler(TransactionException)
 def handle_duplicated(e):
     response = json.dumps({'message': ["Error de ejecución interna"]})
     response.content_type = CONTENT_TYPE
     return response, 500
 
 
-@app.errorhandler(NotFound)
+@blp.errorhandler(NotFound)
 def handle_not_found_error(e):
     return json.dumps({'message': ["Página no encontrada"]}), 404
 
 
-@app.errorhandler(S3ObjectNotFound)
+@blp.errorhandler(S3ObjectNotFound)
 def handle_notfound(e):
     logger.error(e)
     response_data = {"message": "Error: no se encuentra el archivo indicado."}
@@ -77,7 +74,7 @@ def handle_notfound(e):
     return response
 
 
-@app.errorhandler(NotZipFile)
+@blp.errorhandler(NotZipFile)
 def handle_notfound(e):
     logger.error(e)
     response_data = {"message": "Error: el archivo no tiene formato xlsx"}
@@ -85,19 +82,19 @@ def handle_notfound(e):
     return response
 
 
-@app.errorhandler(UnprocessableEntity)
+@blp.errorhandler(UnprocessableEntity)
 def handle_not_found_error(e):
     Response.content_type = CONTENT_TYPE
     response = json.dumps({'message': [str(e)]})
     return response, 422
 
 
-@app.errorhandler(OAENotFoundException)
+@blp.errorhandler(OAENotFoundException)
 def handle_not_found_error(e):
     return json.dumps({'message': ["Institución no existe"]}), 404
 
 
-@app.errorhandler(Exception)
+@blp.errorhandler(Exception)
 def all_exeptions(e):
     logger.exception(f'Error en handler:')
     logger.exception(f'Error - {str(e)}')
@@ -106,14 +103,14 @@ def all_exeptions(e):
     return response, 500
 
 
-@app.errorhandler(MethodNotAllowed)
+@blp.errorhandler(MethodNotAllowed)
 def handle_method_not_allowed(e):
     response = jsonify({'Error': 'Método HTTP no permitido'})
     response.status_code = e.code
     return response, 405
 
 
-@app.errorhandler(UserPermissions)
+@blp.errorhandler(UserPermissions)
 def handle_permissions_user(e):
     """
     Este handler valida los headers del usuario con respecto a lo que existe en BD.
@@ -159,7 +156,7 @@ def check_query_oae(oae_id_header, oae_query_string, perfil):
 
 ###################
 
-@app.before_request
+@blp.before_request
 def before_request_func():
     '''
     Used for saving the Period ID in the Audit module.
@@ -186,7 +183,7 @@ def before_request_func():
         g.data["id_record"] = oae_id
 
 
-@app.route('/transacciones/filtro', methods=['GET'])
+@blp.route('/transacciones/filtro', methods=['GET'])
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 def validate_user_filter(headers, querystr):
@@ -213,7 +210,7 @@ def validate_user_filter(headers, querystr):
         return [{}]
 
 
-@app.route('/transacciones/descargas/template_transaccion', methods=['GET'])
+@blp.route('/transacciones/descargas/template_transaccion', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 def download_template_transaction(headers, querystr):
@@ -260,7 +257,7 @@ def download_template_transaction(headers, querystr):
         return {'message': ['No existen datos para la institución']}, 200
 
 
-@app.route('/transacciones/uploadurl', methods=['GET'])
+@blp.route('/transacciones/uploadurl', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"nombre_original": fields.Str(required=True), "oae_id": fields.Int(required=True)}, location='query')
 def get_upload_url(headers, querystr):
@@ -336,10 +333,10 @@ def get_upload_url(headers, querystr):
         return {'message': 'Error en el sistema, ya existe un registro para la institución'}, 500
 
 
-@app.route('/transacciones/validacion', methods=['GET'])
+@blp.route('/transacciones/validacion', methods=['GET'])
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"nombre_archivo": fields.UUID(required=True), "oae_id": fields.Int(required=True)}, location="query")
-@audit.web_audit(seccion='transacciones/archivo')
+#@audit.web_audit(seccion='transacciones/archivo')
 def validate_file_transactions(headers, querystr):
     """
     Servicio que realiza la validación del archivo xlsx de transacciones que sube el usuario a la plataforma
@@ -400,7 +397,7 @@ def validate_file_transactions(headers, querystr):
             return response
 
 
-@app.route('/transacciones/datos', methods=['GET'])
+@blp.route('/transacciones/datos', methods=['GET'])
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 def get_total_transactions(headers, querystr):
@@ -435,7 +432,7 @@ def get_total_transactions(headers, querystr):
     return total_transacciones
 
 
-@app.route('/transacciones/archivo', methods=['GET'])
+@blp.route('/transacciones/archivo', methods=['GET'])
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 def validate_transaction_file_exists(headers, querystr):
@@ -511,7 +508,7 @@ def validate_transaction_file_exists(headers, querystr):
             'graphical_mode': 'activo'}, 200
 
 
-@app.route('/transacciones/archivo', methods=['DELETE'])
+@blp.route('/transacciones/archivo', methods=['DELETE'])
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 @audit.web_audit(seccion='transacciones/archivo')

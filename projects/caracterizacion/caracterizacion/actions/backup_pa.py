@@ -25,12 +25,13 @@ def backup_to_s3(backup, bucket_name, prefix):
     # Crear el nombre del archivo, incluyendo la fecha de actualización
     file_name =  f"{fecha_actualizacion_str}/backup_procedimientos.json"
 
+    region_name = os.getenv('AWS_REGION')
 
     # Guardar el respaldo JSON en S3
-    put_s3_object(backup_json_bytes, bucket_name, prefix, file_name)
+    put_s3_object(backup_json_bytes, bucket_name, prefix, file_name, region_name)
     
     # Obtener la URL prefirmada del objeto S3
-    url = get_s3_url('get_object', bucket_name, prefix, file_name)
+    url = get_s3_url('get_object', bucket_name, prefix, file_name, region_name)
 
     return url
                 
