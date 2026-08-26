@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 class S3ActionsException(Exception):
     logger.info(f'Excepcion {Exception}')
 
+
 # Función que genera una presigned url para descarga y carga de archivos
 def get_s3_url(action:str, bucket_name:str, prefix:str, file_name:str):
     logger.info(f'Entering "get_s3_url" function.')
@@ -23,7 +24,7 @@ def get_s3_url(action:str, bucket_name:str, prefix:str, file_name:str):
     logger.info(f'Param "bucket_name" value: {bucket_name}')
     logger.info(f'Param "prefix" value: {prefix}')
     logger.info(f'Param "file_name" value: {file_name}')
-    s3 = boto3.client('s3', config=Config(signature_version='s3v4'))
+    s3 = boto3.client('s3', config=Config(signature_version='s3v4'), region_name=os.getenv('AWS_REGION'))
     try: 
         url = s3.generate_presigned_url(
                 ClientMethod=action,
@@ -78,7 +79,6 @@ def read_s3_object(bucket_name:str, prefix:str,file_name:str):
         else:
             raise S3ActionsException(e)
 
-
 def delete_s3_object(bucket_name, prefix, file_name):
     logger.info('Ingresando a la funcion que elimina un archivo xlsx de S3')
     logger.info(f'Variables recibidas: {bucket_name} {prefix} {file_name}')
@@ -91,7 +91,6 @@ def delete_s3_object(bucket_name, prefix, file_name):
         return True
     except ClientError as e:
         raise S3ActionsException(e)
-
 
 def extract_transactions_file(archivo_excel):
     
