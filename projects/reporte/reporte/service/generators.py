@@ -10,8 +10,7 @@ import pandas as pd
 from abc import ABC, abstractmethod
 from config.common import BaseConfig
 from service.data_providers import DTIDataProvider, IDataProvider
-from utils.helpers import build_report_filepath, clean_temporary, get_current_year, ruta_archivo_zipindicadores, \
-     ruta_archivo_zip
+from utils.helpers import build_report_filepath, clean_temporary, get_current_year
 from utils.queries import (get_dti_institutions, get_institutions_indicador_vigente,
                                get_mes_anio_brecha_instituciones)
 import uuid

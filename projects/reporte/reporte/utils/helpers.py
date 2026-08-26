@@ -32,30 +32,6 @@ def build_report_filepath(filename: str, fmt: str) -> str:
     filepath = f'reports/{filename} {timestamp}.{fmt}'
     return sanitize_filename(filepath)
 
-def ruta_archivo_zipindicadores(codigo_seguimiento: str, fmt: str) -> str:
-    date_now = datetime.now(ZoneInfo(BaseConfig.TIME_ZONE))
-    anio = date_now.year
-    filepath = f'reports/{codigo_seguimiento}_Reporte_ITD_{anio}.{fmt}'
-    return sanitize_filename(filepath)
-
-def ruta_archivo_zip(nombre: str, fmt: str) -> str:
-    date_now = datetime.now(ZoneInfo(BaseConfig.TIME_ZONE))
-    anio = date_now.year
-    filepath = f'reports/{nombre}.{fmt}'
-    return sanitize_filename(filepath)
-
-def ruta_archivo_indicadores(codigo_seguimiento: str, fmt: str) -> str:
-    uuid_str = str(uuid.uuid4())
-    date_now = datetime.now(ZoneInfo(BaseConfig.TIME_ZONE))
-    anio = date_now.year
-    filepath = f'reports/{codigo_seguimiento}_Reporte_ITD_{anio}_{uuid_str}.{fmt}'
-    return sanitize_filename(filepath)
-
-
-def ruta_archivo_brechas(codigo_seguimiento: str, fecha, fmt: str) -> str:
-    uuid_str = str(uuid.uuid4())
-    filepath = f'reports/{codigo_seguimiento}_DIAGNOSTICO_CPAT_{fecha}_{uuid_str[0:8]}.{fmt}'
-    return sanitize_filename(filepath)
 
 def clean_temporary(fp: str) -> None:
     """

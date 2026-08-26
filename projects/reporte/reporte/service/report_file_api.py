@@ -2,7 +2,7 @@ import logging
 from flask import current_app
 from webargs.flaskparser import use_args
 from config.common import BaseConfig
-from config.extensions import db, queue
+from config.extensions import queue
 from models.report import Report
 from service import REPORT_FILE_FORMATS
 from service.data_providers import CAPFDataProvider, CTDataProvider, DTIDataProvider, PSDataProvider

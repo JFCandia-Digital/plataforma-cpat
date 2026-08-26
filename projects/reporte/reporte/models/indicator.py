@@ -1,6 +1,6 @@
 import logging
 from typing import List
-from config.extensions import db
+from config import db
 from models.base import AuditModel
 from utils.helpers import rejoin_sql_by_clause
 from utils.queries import get_institutions_counter, get_total_pa_counter, total_pa, resume_institution

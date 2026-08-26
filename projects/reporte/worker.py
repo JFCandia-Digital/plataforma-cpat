@@ -2,7 +2,7 @@ import os
 import logging
 from redis import Redis
 from rq import Worker, Queue, Connection
-from reporte.app import create_app
+from app import create_app
 
 logger = logging.getLogger(__name__)
 

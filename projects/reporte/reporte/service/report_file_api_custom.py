@@ -1,8 +1,8 @@
 import logging
-from flask import current_app, abort
+from flask import current_app, request, abort
 from webargs.flaskparser import use_args
 from config.common import BaseConfig
-from config.extensions import db, queue
+from config.extensions import queue
 from models.report import Report
 from service import REPORT_FILE_FORMATS
 from service.data_providers import (CAPFDataProviderCustom, PSDataProviderCustom, CDUDataProviderCustom, PERFIL,
@@ -13,9 +13,10 @@ from service.generators import XLSXCustom, CSVCustom, ZIPCustom, PDFCustom
 from schemas.extra import ReportFileAPIQueryParameters, UserScopeHeaders
 from schemas.report_schema import ReportFileSchema
 from utils.s3 import generate_presigned_url, upload_file
-from utils.helpers import build_report_filepath, clean_temporary, get_current_year, ruta_archivo_brechas
+from utils.helpers import build_report_filepath, clean_temporary, get_current_year
 from utils.queries import get_instituciones_por_id, get_mes_anio_brecha_instituciones
 from flask.views import MethodView
+from config import db
 
 logger = logging.getLogger(__name__)
 
@@ -32,13 +33,10 @@ class ReportFileContentCustom(MethodView):
     schema_class = ReportFileSchema
 
     @use_args(ReportFileAPIQueryParameters(), location='query')
-    @use_args(UserScopeHeaders(), location='headers')
-    def get(self, query_params: dict, headers: dict, report_id: int):
-
+    def get(self, query_params: dict, report_id: int):
         report = db.get_or_404(Report, report_id)
-        oae = headers['oae']
-        profile = headers['perfil']
-
+        oae      = request.headers.get('oae')
+        profile  = request.headers.get('perfil') 
         file_format = str(query_params.get('_format', 'csv')).upper()
         filter_by = query_params.get('filters', '')
         year = query_params.get('year', get_current_year())
@@ -77,20 +75,20 @@ class ReportFileContentCustom(MethodView):
             data_provider_class = self.data_provider_classes.get(report.acronym)
 
             if data_provider_class is None:
-                abort(400, message=f'No se encontró un proveedor de datos '
+                abort(400, description=f'No se encontró un proveedor de datos '
                                    f'para el reporte {report.acronym}.')
 
             if perfil in [PERFIL.ADMINISTRADOR.value, PERFIL.COORDINADOR.value] \
                 and reporte_acronimo == 'capf'\
                 and institucion not in ["municipalidad", "nivel central"]:
-                abort(400, message=f'Filtro no valido para el perfil actual')
+                abort(400, description=f'Filtro no valido para el perfil actual')
 
             if reporte_acronimo in ['ps', 'cdu'] and perfil != PERFIL.ADMINISTRADOR.value:
-                abort(400, message=f'Filtro no valido para el perfil actual')
+                abort(400, description=f'Filtro no valido para el perfil actual')
 
             generator_class = self.generator_classes.get(file_format)
             if generator_class is None or file_format.lower() not in supported_formats:
-                abort(412, message=f'Formato {file_format} no soportado.')
+                abort(412, description=f'Formato {file_format} no soportado.')
 
             data_provider = data_provider_class(filters=data_provider_filters)
             try:
@@ -98,7 +96,7 @@ class ReportFileContentCustom(MethodView):
             except Exception as e:
                 logger.exception(f'Exception: {e}')
                 logger.exception(f'Error al generar el reporte {report.name} con formato {file_format}.')
-                abort(500, message=f'Error al generar el reporte {report.name} con formato '
+                abort(500, description=f'Error al generar el reporte {report.name} con formato '
                                    f'{file_format}.')
 
             try:
@@ -115,7 +113,7 @@ class ReportFileContentCustom(MethodView):
             except Exception as e:
                 logger.exception(f'Exception: {e}')
                 logger.exception(f'Error mientras se genera url pre firmada para reporte {report.name}.')
-                abort(500, message=f'Error al generar el link para el reporte {report.name}.')
+                abort(500, description=f'Error al generar el link para el reporte {report.name}.')
             else:
                 return presigned_url
             finally:

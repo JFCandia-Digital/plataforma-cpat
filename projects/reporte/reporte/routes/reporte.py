@@ -15,17 +15,22 @@ blp = Blueprint("Reporte", __name__, description="Servicion de Reporte")
 def hello():
     return 'Servicio de Reportes"!'
 
+
 @blp.route('/reports/jobs/<string:job_id>', methods=['GET'])
 def get_job_status(job_id):
     job = queue.fetch_job(job_id)
     if job is None:
         response_object = {'status': 'error'}
     else:
+        #logging.info(str(job.exc_info))
+        #'error': str(job.exc_info) if job.get_status() == 'failed' else None
         response_object = {
             'status': job.get_status(),
             'result': job.result
         }
     return response_object, 200
+
+
 
 """
 @blp.route('/reports/estadisticas/<int:statistic_id>', methods=['GET'])

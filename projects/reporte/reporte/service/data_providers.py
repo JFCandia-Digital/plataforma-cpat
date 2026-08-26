@@ -159,7 +159,7 @@ class CAPFDataProvider(IDataProvider):
         of each column.
         """
         # logger.info("Processing CAPF data...")
-        db = DBConnector()
+        db = DbConnector
 
         # SQL
         procedures_query, sql_data = self.__build_procedures_query()
@@ -174,7 +174,7 @@ class CAPFDataProvider(IDataProvider):
             where pa.id = any(%s) and r.id_pregunta = any(%s) 
             order by r.id_procedimiento asc, pr.secuencia asc;
         """
-        with db.get_conn() as con:
+        with db as con:
 
             # Get a list of question IDs excluding those less than or equal to 1
             question_ids = list(filter(lambda qid: qid > 1, get_question_ids()))
@@ -402,9 +402,9 @@ class CTDataProvider(IDataProvider):
         of each column.
         """
         data = []
-        db = DBConnector()
+        db = DbConnector
         transactions_query, sql_data = self.__build_transactions_query()
-        with db.get_conn() as con:
+        with db as con:
             grouped_transactions_iter = groupby(
                 con.execute(transactions_query, sql_data).fetchall() or [],
                 key=lambda row: (row[PA_CODE], row["Canal"]),
@@ -487,7 +487,7 @@ class PSDataProvider(IDataProvider):
         of each column.
         """
         data = []
-        db = DBConnector()
+        db = DbConnector
 
         # SQL
         institutions_query, sql_data = self.__build_institutions_query()
@@ -499,7 +499,7 @@ class PSDataProvider(IDataProvider):
         group by pa.id_institucion, pa.tipo_procedimiento 
         order by pa.id_institucion, pa.tipo_procedimiento;
         """
-        with db.get_conn() as con:
+        with db as con:
             institutions = con.execute(institutions_query, sql_data).fetchall() or []
             institution_ids_iter = map(lambda item: item["OAE"], institutions)
             if institutions:
@@ -635,7 +635,7 @@ class DTIDataProvider(IDataProvider):
         where pa.id = any(%s)
         order by r.id_procedimiento asc, pr.secuencia  asc;
         """
-        with db.get_conn() as con:
+        with db as con:
             # logger.info(procedures_query % oae)
             procedures = con.execute(procedures_query, (oae,)).fetchall() or []
             # logger.info(f"procedures: {procedures}")
@@ -725,7 +725,7 @@ class DTIDataProvider(IDataProvider):
         group by r.id_procedimiento
         ) as sq where sq.count = 5
         """
-        with db.get_conn() as con:
+        with db as con:
             institution = con.execute(institutions_query, (oae,)).fetchone() or {}
             if institution:
                 oae_id = institution.pop("ID")
@@ -769,7 +769,7 @@ class DTIDataProvider(IDataProvider):
         return sheet_data
 
     def _get_from_db(self):
-        db = DBConnector()
+        db = DbConnector
         return [self._get_summary_sheet_data(db), self._get_payroll_sheet_data(db)]
 
 
@@ -1044,7 +1044,7 @@ class CAPFDataProviderCustom(IDataProvider):
 
     def _get_data_from_db(self):
         data_df = []
-        db = DBConnector()
+        db = DbConnector()
         administrador = False
         if int(self.perfil) == PERFIL.ADMINISTRADOR.value or int(self.perfil) == PERFIL.COORDINADOR.value:
             if self.institucion.lower() == "Municipalidad".lower():
@@ -1057,7 +1057,7 @@ class CAPFDataProviderCustom(IDataProvider):
             parametro = ["", str(self.id)]
 
         for item in self.__queries:
-            with db.get_conn() as con:
+            with db as con:
                 with con.cursor() as cur:
                     query = item["query"]
                     if item["nombre_hoja"] == "Pagos":
@@ -1135,11 +1135,11 @@ class PSDataProviderCustom(IDataProvider):
 
     def _get_data_from_db(self):
         data_df = []
-        db = DBConnector()
+        db = DbConnector()
 
         parametro = [str(self.year)]
         for item in self.__queries:
-            with db.get_conn() as con:
+            with db as con:
                 with con.cursor() as cur:
                     query = item["query"]
                     cur.execute(query, (parametro,))
@@ -1261,9 +1261,9 @@ class CDUDataProviderCustom(IDataProvider):
 
     def _get_data_from_db(self):
         data_df = []
-        db = DBConnector()
+        db = DbConnector()
 
-        with db.get_conn() as con:
+        with db as con:
             data = con.execute(self.__query,).fetchall()
 
             data_df.append({"data": data, "nombre_hoja": self.__queries["nombre_hoja"],
@@ -1343,7 +1343,7 @@ class CTDataProviderCustom(IDataProvider):
 
     def _get_data_from_db(self):
         data_df = []
-        db = DBConnector()
+        db = DbConnector()
         administrador = False
         if int(self.perfil) == PERFIL.ADMINISTRADOR.value or int(self.perfil) == PERFIL.COORDINADOR.value:
             if self.institucion.lower() == "Municipalidad".lower():
@@ -1355,7 +1355,7 @@ class CTDataProviderCustom(IDataProvider):
             parametro = (0, int(self.id), int(self.year))
 
         for item in self.__queries:
-            with db.get_conn() as con:
+            with db as con:
                 with con.cursor() as cur:
                     query = item["query"]
                     columnas_eliminar = item["columna_no_cosideradas"]["administrador"] if administrador is True \
@@ -1486,11 +1486,11 @@ class CBDataProviderCustom(IDataProvider):
 
     def _get_data_from_db(self):
         data_df = []
-        db = DBConnector()
+        db = DbConnector()
         parametro = (int(self.periodo), int(self.institucion))
 
         for item in self.__queries:
-            with db.get_conn() as con:
+            with db as con:
                 with con.cursor() as cur:
                     query = item["query"]
                     try:
@@ -1912,7 +1912,7 @@ class HAPFDataProviderCustom(IDataProvider):
         return data
 
     def _get_data_from_db(self):
-        db = DBConnector()
+        db = DbConnector()
         data_df = []
         data_nomina = []
         data_marco = []
@@ -1923,7 +1923,7 @@ class HAPFDataProviderCustom(IDataProvider):
         else:
             self.__query += " and LOWER(inst.tipo) not in ('mun','municipalidad')"
 
-        with db.get_conn() as con:
+        with db as con:
             with con.cursor() as cur:
                 cur.execute(self.__query, (self.anio, self.mes))
                 for item in cur:
@@ -2103,10 +2103,10 @@ class CNADDataProviderCustom(IDataProvider):
 
     def _get_data_from_db(self):
         data_df = []
-        db = DBConnector()
+        db = DbConnector()
         parametro = ["", "", ""]
 
-        with db.get_conn() as con:
+        with db as con:
             data = data = con.execute(self.__query, (parametro,)).fetchall()
             data_df.append({"data": data, "nombre_hoja": self.__queries["nombre_hoja"],
                             "orden": self.__queries["orden"],
@@ -2168,7 +2168,7 @@ class CMNADataProviderCustom(IDataProvider):
         db = DBConnector()
         parametro = ["", "", ""]
 
-        with db.get_conn() as con:
+        with db as con:
             data = con.execute(self.__query, (parametro,)).fetchall()
 
             data_df.append({"data": data, "nombre_hoja": self.__queries["nombre_hoja"],
@@ -2243,10 +2243,10 @@ class CDRADataProviderCustom(IDataProvider):
 
     def _get_data_from_db(self):
         data_df = []
-        db = DBConnector()
+        db = DbConnector()
         parametro = ["", "", ""]
 
-        with db.get_conn() as con:
+        with db as con:
             data = con.execute(self.__query, (parametro,)).fetchall()
 
             data_df.append({"data": data, "nombre_hoja": self.__queries["nombre_hoja"],
@@ -2305,10 +2305,10 @@ class CPADDataProviderCustom(IDataProvider):
 
     def _get_data_from_db(self):
         data_df = []
-        db = DBConnector()
+        db = DbConnector()
         parametro = ["", "", ""]
 
-        with db.get_conn() as con:
+        with db as con:
             data = con.execute(self.__query, (parametro,)).fetchall()
 
             data_df.append({"data": data, "nombre_hoja": self.__queries["nombre_hoja"],
@@ -2369,9 +2369,9 @@ class INSTDataProviderCustom(IDataProvider):
 
     def get_data(self) -> List[Dict]:
         data_df = []
-        db = DBConnector()
+        db = DbConnector()
 
-        with db.get_conn() as con:
+        with db as con:
             data = con.execute(self.__query,).fetchall()
 
             data_df.append({"data": data, "nombre_hoja": self.__queries["nombre_hoja"],

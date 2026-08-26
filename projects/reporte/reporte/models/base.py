@@ -1,5 +1,5 @@
 from datetime import datetime
-from config.extensions import db
+from config import db
 
 
 class AuditModel(db.Model):

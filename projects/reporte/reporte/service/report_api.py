@@ -1,7 +1,6 @@
 import logging
 import os
 import json
-from db_connector.connector import DbConnector, Cache
 from sqlalchemy import or_
 from typing import Dict, List
 from webargs.flaskparser import use_args
@@ -10,6 +9,7 @@ from schemas.report_schema import ReportDetailSchema, ReportDocumentSchema
 from schemas.extra import ReportAPIQueryParameters, UserScopeHeaders
 from utils.helpers import period_transactions_enabled
 from utils.queries import get_available_periods_brecha,is_dti_institution,get_institutions_by_profile,get_status_institution,get_available_month,get_available_years
+from db_connector.connector import DbConnector, Cache
 from flask.views import MethodView
 from config.db import db
 from flask import request
@@ -135,10 +135,6 @@ class ReportList(MethodView):
         reports_stmt = db.select(Report).join(ReportProfile, Report.id == ReportProfile.id_report)\
             .where(Report.is_document.is_(is_document)).order_by(Report.order)
         # reports_stmt = db.select(Report).where(Report.is_document.is_(is_document)).order_by(Report.order)
-
-        # logger.info(f'Es admin--> {isResume}' )
-        # logger.info(f'reports_stmt--> {reports_stmt}' )
-        # logger.info(f'reports_stmt_test--> {reports_stmt_test}' )
 
         if isResume:
            indicator_instance = Indicator()

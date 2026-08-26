@@ -4,7 +4,6 @@ import redis
 from rq import Queue
 import os
 
-db = SQLAlchemy()
 ma = Marshmallow()
 
 redis_url = f"redis://{os.getenv('REDIS_HOST', 'cpat-redis')}:{os.getenv('REDIS_PORT', 6379)}"

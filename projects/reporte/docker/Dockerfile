@@ -35,7 +35,6 @@ COPY projects/reporte/docker/docker-entrypoint.sh /docker/docker-entrypoint.sh
 
 WORKDIR /home/src/reporte
 COPY projects/reporte/reporte ./reporte
-
 EXPOSE 8007
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 

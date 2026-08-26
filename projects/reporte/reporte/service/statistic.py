@@ -4,7 +4,7 @@ import json
 from sqlalchemy import or_
 from typing import Dict, List
 from webargs.flaskparser import use_args
-from config.extensions import db
+from config import db
 from models import Indicator, Report
 from schemas.report_schema import ReportDetailSchema, ReportDocumentSchema
 from schemas.extra import ReportAPIQueryParameters, UserScopeHeaders
