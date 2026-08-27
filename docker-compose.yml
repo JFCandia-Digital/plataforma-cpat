@@ -78,6 +78,8 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./projects/transaccion:/home/src/transaccion/
+    env_file:
+      - ./projects/transaccion/transaccion/.env
     networks:
       - microservices_network
 

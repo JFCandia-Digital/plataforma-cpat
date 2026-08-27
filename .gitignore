@@ -23,5 +23,11 @@ ENV/
 node_modules/
 package-lock.json
 package.json
-~$*.xlsx
-~$*.xls
+
+# Archivos de registro (Logs)
+*.log
+**/*.log
+
+# Reportes y hojas de cálculo de Excel
+*.xlsx
+**/*.xlsx

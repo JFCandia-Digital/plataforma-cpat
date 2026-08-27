@@ -22,17 +22,25 @@ def create_app(db_url=None):
     talisman = Talisman(app, force_https=force_https_config)
 
     # Content Security Policy (CSP) Header
-    csp = {
-        'default-src': [
-            '\'self\'',
-            '*.digital.gob.cl',
-            *(["http://localhost:*", "http://127.0.0.1:*"] if not force_https else []),
-        ],
-        'frame-ancestors': [
-            '\'self\'',
-            '*.digital.gob.cl'
-        ]
+    csp_desarrollo = {
+        'default-src': ["'self'",'*.digital.gob.cl'],
+        'frame-ancestors': ["'self'",'*.digital.gob.cl'],
+        'script-src': ["'self'",'https://cdn.jsdelivr.net',"'unsafe-inline'","'unsafe-eval'"],
+        'style-src': ["'self'",'https://cdn.jsdelivr.net',"'unsafe-inline'"],
+        'img-src': ["'self'",'data:','https://cdn.jsdelivr.net'],
+        'connect-src': ["'self'",'https://cdn.jsdelivr.net']
     }
+
+    csp_produccion = {
+        'default-src': ["'self'", "*.digital.gob.cl"],
+        'frame-ancestors': ["'self'", "*.digital.gob.cl"],
+        'script-src': ["'self'", "https://cdn.jsdelivr.net"],
+        'style-src': ["'self'", "https://cdn.jsdelivr.net"],
+        'img-src': ["'self'", "data:", "https://cdn.jsdelivr.net"],
+        'connect-src': ["'self'", "https://cdn.jsdelivr.net"]
+    }
+
+    csp = csp_produccion if force_https_config else csp_desarrollo
 
     # HTTP Strict Transport Security (HSTS) Header
     hsts = {
@@ -48,19 +56,16 @@ def create_app(db_url=None):
 
     CORS(app)
     app.config["PROPAGATE_EXCEPTIONS"] = True
-    app.config["API_TITLE"] = "Flask Sample REST API"
+    app.config["API_TITLE"] = "Documentacion cpat-transaccion"
     app.config["API_VERSION"] = "v1"
     app.config["OPENAPI_VERSION"] = "3.0.3"
     app.config["OPENAPI_URL_PREFIX"] = "/"
+    app.config["OPENAPI_JSON_PATH"] = "openapi.json"
     app.config["OPENAPI_SWAGGER_UI_PATH"] = "/docs"
+    #app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/3.24.2/"
     app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
 
     api = Api(app)
-
-    #app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
-    #app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)
-    #jwt = JWTManager(app)
-
     api.register_blueprint(transaccion_blueprint, url_prefix=os.getenv("PREFIX"))
 
     return app
