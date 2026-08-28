@@ -1,54 +1,32 @@
 import os
-import warnings
+from config import db
 from flask import Flask
-from flask_cors import CORS
-from smorest_crud import CRUD
 from flask_smorest import Api
 from dotenv import load_dotenv
 from flask_migrate import Migrate
-from flask_seeder import FlaskSeeder
-from config import db, cache
 from routes.migracion import blp as MigracionBlueprint
 
 
-warnings.filterwarnings(
-    "ignore",
-    message="Multiple schemas resolved to the name "
-)
-
-def create_app(db_url=None):
+def create_app():
     app = Flask(__name__)
+
     load_dotenv()
 
-    """ Exeptions """
     app.config["PROPAGATE_EXCEPTIONS"] = True
-
-    """ Swagger """
     app.config["API_TITLE"] = "Migracion API Services"
     app.config["API_VERSION"] = "v1"
     app.config["OPENAPI_VERSION"] = "3.0.3"
     app.config["OPENAPI_URL_PREFIX"] = "/migracion"
     app.config["OPENAPI_SWAGGER_UI_PATH"] = "/docs"
     app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
-
-    """ Database """
-    app.config["SQLALCHEMY_DATABASE_URI"] = db_url or os.getenv(
-        "DATABASE_URL", "sqlite:///data.db")
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-
-    """ Cache """
-    cache.init_app(app)
+    app.config["SQLALCHEMY_DATABASE_URI"] = (
+        f"postgresql+psycopg2://{os.getenv('DB_USER')}:{os.getenv('DB_PASS')}@"
+        f"{os.getenv('DB_HOST')}:{os.getenv('DB_PORT', '5432')}/{os.getenv('DB_DATABASE')}"
+        "?options=-csearch_path%%3Dcpat"
+    )
 
     db.init_app(app)
-
-    """ Seeder """
-    seeder = FlaskSeeder()
-    seeder.init_app(app, db)
-
     Migrate(app, db)
-    CRUD(app)
     api = Api(app)
-    prefix ="/migracion"
     api.register_blueprint(MigracionBlueprint, url_prefix=os.getenv("PREFIX"))
-    CORS(app)
     return app

@@ -11,5 +11,4 @@ class Migracion(MethodView):
         try:
             return jsonify('Servicio de Migración!'), 200            
         except Exception as e:
-            logging.error(e)
             return jsonify({"error": str(e)}), 500

@@ -1,4 +1,5 @@
 import os
+from flask import current_app
 from sqlalchemy import pool
 from alembic import context
 from sqlalchemy import MetaData
@@ -35,8 +36,8 @@ target_metadata = None
 TARGET_SCHEMA=os.getenv("TARGET_SCHEMA",'cpat')
 
 #config.set_main_option('sqlalchemy.url',f"postgresql://{username}:{password}@{host}:{port}/{database}")
-database_url = os.getenv('DATABASE_URL')
-config.set_main_option('sqlalchemy.url', database_url)
+database_url = current_app.config.get("SQLALCHEMY_DATABASE_URI")
+config.set_main_option('sqlalchemy.url', str(database_url))
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
