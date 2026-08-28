@@ -36,7 +36,6 @@ class Auditoria:
             try:
                 cursor.execute(query.get_sql())
                 logging.debug("Registro guardado")
-                cursor.close()
             except UniqueViolation:
                 logging.error('Error al almacenar el registro de auditoria por duplicidad de datos')
                 raise AuditException('Registro duplicado')

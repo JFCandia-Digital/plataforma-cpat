@@ -1,20 +1,20 @@
 import os
-import warnings
 from flask import Flask
 from flask_cors import CORS
 from flask_smorest import Api
 from dotenv import load_dotenv
 from config import check_permission
-#from flask_talisman import Talisman
+from flask_talisman import Talisman
 from routes.contenido import app as ContenidoBlueprint
 
 
-def create_app(db_url=None):
-    load_dotenv()
+def create_app():
     app = Flask(__name__)
+    load_dotenv()
+
     app.url_map.strict_slashes = False
 
-    '''force_https_config = False if os.getenv('FORCE_HTTPS') == 'false' else True
+    force_https_config = False if os.getenv('FORCE_HTTPS') == 'false' else True
     
     csp = {
         'default-src': ['\'self\'', '*.arkho.io', '*.digital.gob.cl'],
@@ -33,7 +33,8 @@ def create_app(db_url=None):
         content_security_policy=csp,
         x_xss_protection=True,
         session_cookie_secure=force_https_config
-    )'''
+    )
+
 
     app.config["PROPAGATE_EXCEPTIONS"] = True
     app.config["API_TITLE"] = "Contenido API Services"
@@ -42,8 +43,6 @@ def create_app(db_url=None):
     app.config["OPENAPI_URL_PREFIX"] = "/contenido"
     app.config["OPENAPI_SWAGGER_UI_PATH"] = "/docs"
     app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
-    app.config["SQLALCHEMY_DATABASE_URI"] = db_url or os.getenv("DATABASE_URL", "sqlite:///data.db")
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
     api = Api(app)
     check_permission.init_app(app)    

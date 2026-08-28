@@ -3,15 +3,36 @@ from flask import Flask
 from flask_cors import CORS
 from flask_smorest import Api
 from dotenv import load_dotenv
-from datetime import timedelta
-from dotenv import load_dotenv
-from flask_jwt_extended import JWTManager
+from flask_talisman import Talisman
 from routes.reporte import blp as ReporteBlueprint
-from config.extensions import ma
-from config import cache, db
+from config import db 
 
-def create_app(db_url=None):
+def create_app():
     app = Flask(__name__)
+    load_dotenv()
+
+    app.url_map.strict_slashes = False
+
+    force_https_config = False if os.getenv('FORCE_HTTPS') == 'false' else True
+    
+    csp = {
+        'default-src': ['\'self\'', '*.arkho.io', '*.digital.gob.cl'],
+        'frame-ancestors': ['\'self\'', '*.arkho.io', '*.digital.gob.cl']
+    }
+
+    hsts = {
+        'max-age': 31536000,
+        'includeSubDomains': True
+    }
+    
+    talisman = Talisman(
+        app,
+        force_https=force_https_config,   
+        strict_transport_security=hsts if force_https_config else False,
+        content_security_policy=csp,
+        x_xss_protection=True,
+        session_cookie_secure=force_https_config
+    )
 
     if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
         try:
@@ -20,9 +41,6 @@ def create_app(db_url=None):
         except Exception:
             pass
 
-
-    load_dotenv()
-    
     CORS(
         app,
         resources={r"/*": {"origins": "*"}},
@@ -37,17 +55,11 @@ def create_app(db_url=None):
     app.config["OPENAPI_URL_PREFIX"] = "/reporte"
     app.config["OPENAPI_SWAGGER_UI_PATH"] = "/docs"
     app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
-    app.config["SQLALCHEMY_DATABASE_URI"] = db_url or os.getenv("DATABASE_URL", "")
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
 
-    cache.init_app(app)
-    db.init_app(app)
-    ma.init_app(app)
     api = Api(app)
+    db.init_app(app)
     api.register_blueprint(ReporteBlueprint, url_prefix=os.getenv("PREFIX"))
 
-    #CORS(app,origins='*',methods=['GET', 'OPTIONS', 'POST', 'DELETE', 'PATCH', 'PUT'])
-    #CORS(app, resources={r'/*': {'origins': app.config['ALLOWED_HOSTS'], 'send_wildcard': 'False', 'methods': ['GET', 'OPTIONS']}})
-    #CORS(app,origins='*', methods=['GET', 'OPTIONS'])
     return app
     

@@ -11,7 +11,7 @@ from utils.helpers import period_transactions_enabled
 from utils.queries import get_available_periods_brecha,is_dti_institution,get_institutions_by_profile,get_status_institution,get_available_month,get_available_years
 from db_connector.connector import DbConnector, Cache
 from flask.views import MethodView
-from config.db import db
+from config import db
 from flask import request
 
 logger = logging.getLogger(__name__)
