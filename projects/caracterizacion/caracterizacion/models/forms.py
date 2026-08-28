@@ -1,4 +1,4 @@
-from marshmallow import Schema, fields, EXCLUDE, INCLUDE
+from marshmallow import Schema, fields, EXCLUDE, INCLUDE, pre_load
 from datetime import datetime
 import os, pytz
 
@@ -55,8 +55,8 @@ class TramiteRnt(Schema):
         required=True,
         error_messages={'required': MSG_FIELD_REQUIRED}
     )
-    descripcion = fields.String(allow_none=True, missing=None)
-    nombre_proceso_administrativo = fields.String(allow_none=True, missing=None)
+    descripcion = fields.String(allow_none=True, load_default=None)
+    nombre_proceso_administrativo = fields.String(allow_none=True, load_default=None)
 
 
 class FiltroProcedimientos(Schema):
@@ -106,13 +106,22 @@ class Pregunta(Schema):
     tooltip_descripcion = fields.String()
     etiqueta_pregunta= fields.Raw() #Puede que sea ingteger o string
     id_pregunta = fields.Integer(required=True)
-    id_pregunta_padre=fields.Integer(required=False,allow_empty=True,missing=None, missing_values={None, 0})
+    id_pregunta_padre=fields.Integer(required=False, allow_none=True, load_default=None)
     indice = fields.Integer(required=False)
     pregunta=fields.String(required=True)
     seccion=fields.String()
     tipo_respuesta_render=fields.String(required=True)
     tipo_validacion = fields.String()
     habilitada = fields.Boolean()
+
+    @pre_load
+    def limpiar_valores_padre(self, data, **kwargs):
+        # Si el JSON trae la llave "padre"
+        if "id_pregunta_padre" in data:
+            # Si el valor enviado es 0, un texto vacío "" o null, lo convertimos a None
+            if data["id_pregunta_padre"] in (0, "0", "", None):
+                data["id_pregunta_padre"] = None
+        return data
 
 class SchemaPreguntas(Schema):
     id_procedimiento = fields.Integer()

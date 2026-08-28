@@ -4,6 +4,6 @@ set -e
 
 . /opt/pysetup/.venv/bin/activate
 
-pip install newrelic
+#pip install newrelic
 
 exec "$@"

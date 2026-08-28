@@ -44,10 +44,10 @@ services:
       - "5681:5681"
     volumes:
       - ./projects/administracion:/home/src/administracion/
+    env_file:
+      - ./projects/administracion/administracion/.env
     networks:
       - microservices_network
-    environment:
-      - PYTHONUNBUFFERED=1
 
   cpat-caracterizacion:
     hostname: cpat-caracterizacion
@@ -62,6 +62,8 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./projects/caracterizacion:/home/src/caracterizacion/
+    env_file:
+      - ./projects/caracterizacion/caracterizacion/.env
     networks:
       - microservices_network
 

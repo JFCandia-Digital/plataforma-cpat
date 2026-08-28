@@ -1,6 +1,7 @@
 import logging, requests
-import hashlib
-import ed25519
+#import hashlib
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+#import ed25519
 
 
 class GestorCodigos(object):
@@ -21,11 +22,17 @@ class GestorCodigos(object):
         """
         data: Dato a encriptar
         """
+        """
         logging.info(data)
         signing_key = ed25519.SigningKey(self._priv_key)
         m = hashlib.sha256()
         m.update(data.encode('utf-8'))
         signature = signing_key.sign(m.digest())
+        logging.debug(signature.hex())
+        """
+        signing_key = Ed25519PrivateKey.from_private_bytes(self._priv_key)
+        message_bytes = data.encode("utf-8")
+        signature = signing_key.sign(message_bytes)
         logging.debug(signature.hex())
         return signature.hex()
     

@@ -56,7 +56,7 @@ def create_app(db_url=None):
 
     CORS(app)
     app.config["PROPAGATE_EXCEPTIONS"] = True
-    app.config["API_TITLE"] = "Documentacion cpat-transaccion"
+    app.config["API_TITLE"] = "Documentacion api transaccion"
     app.config["API_VERSION"] = "v1"
     app.config["OPENAPI_VERSION"] = "3.0.3"
     app.config["OPENAPI_URL_PREFIX"] = "/"

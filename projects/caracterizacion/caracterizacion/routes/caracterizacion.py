@@ -514,7 +514,7 @@ def integration_data_services(headers, qry_str, institucion_code, service):
 @blp.route('/caracterizacion/formulario/pregunta', defaults={"cod_pa": None}, methods=['GET'])
 @blp.route('/caracterizacion/formulario/pregunta/<cod_pa>', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
-@use_args({"oae_id_admin": fields.Int(missing=None, required=False)}, location='query')
+@use_args({"oae_id_admin": fields.Int(load_default=None, required=False)}, location='query')
 def get_pregunta_by_pa(headers_args, args, cod_pa):
     """
     Servicio que retorna las preguntas para el formulario de un PA.
