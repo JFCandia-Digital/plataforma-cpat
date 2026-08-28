@@ -12,8 +12,7 @@ from claveunica import oauth2_claveunica
 import logging
 logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 
-blp = Blueprint("IdentityProvider", __name__,
-                description="Identity Provider Operations")
+blp = Blueprint("IdentityProvider", __name__, description="Identity Provider Operations")
 
 
 @blp.route("/")
@@ -80,7 +79,7 @@ class UserOAuthCallback(MethodView):
             )
 
             logging.info(f"USER: {user}")
-            logging.info(f"URL: {os.getenv('BASE_URL')}auth/?token={access_token}&rut={rut}")
+            logging.info(f"URL: {os.getenv('BASE_URL')}auth/callback?token={access_token}&rut={rut}")
             return redirect(f"{os.getenv('BASE_URL')}auth/callback?token={access_token}&rut={rut}")
 
         except Exception as e:

@@ -28,6 +28,8 @@ services:
       - "5680:5680"
     volumes:
       - ./projects/autenticacion:/home/src/autenticacion/
+    env_file:
+      - ./projects/autenticacion/autenticacion/.env
     networks:
       - microservices_network
     environment:
