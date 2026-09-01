@@ -395,8 +395,6 @@ def delete_doc_ayuda(id):
 @app.route('/contenidos/ayuda/<id>',methods=['GET'])
 @check_permission()
 def get_doc_ayuda(id):
-    logger.info(f'obteniendo contenido de ayuda por id: {id}')
-    
     params = {}
     params.update({ 'id' : id})
     document = get_help_document(**params)
