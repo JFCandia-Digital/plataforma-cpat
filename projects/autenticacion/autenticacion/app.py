@@ -4,7 +4,8 @@ from flask import Flask
 from flask_smorest import Api
 from flask_jwt_extended import JWTManager
 from dotenv import load_dotenv
-from config import db, cache, jwtConfigs
+from config.cache import cache
+from config.jwt import jwtConfigs
 from flask_cors import CORS
 from flask_talisman import Talisman
 from routes.autenticacion import blp as autenticacion_blueprint
@@ -67,7 +68,7 @@ def create_app(db_url=None):
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
     cache.init_app(app)
-    db.init_app(app)
+    #db.init_app(app)
 
     api = Api(app)
 

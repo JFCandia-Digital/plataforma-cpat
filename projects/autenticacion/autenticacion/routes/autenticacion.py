@@ -5,6 +5,7 @@ from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 from flask_jwt_extended import create_access_token, create_refresh_token
 
+#from db_connector.connector import Cache
 from config import cache
 from repositorio.usuarios import UsuariosRepositorio
 from claveunica import oauth2_claveunica

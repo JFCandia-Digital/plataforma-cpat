@@ -358,7 +358,8 @@ def read_procedimiento(perfil_id: int, oae_id: int = None, id_procedimiento: int
 
     logger.info(f"Query para Leer Procedimiento/s:\n{query.get_sql()}")
     try:
-        with DbConnector(return_cursor=True) as cursor:
+        #with DbConnector(return_cursor=True) as cursor:
+        with DbConnector() as cursor:
             cursor.execute(query.get_sql())
             result = cursor.fetchall()
             result_dict = []
