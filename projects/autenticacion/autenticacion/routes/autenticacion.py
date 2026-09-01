@@ -1,11 +1,9 @@
 import os
 import datetime
-from flask import redirect, request
+from flask import redirect, request, jsonify
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
-from flask_jwt_extended import create_access_token, create_refresh_token
-
-#from db_connector.connector import Cache
+from flask_jwt_extended import create_access_token, create_refresh_token, get_jwt_identity, jwt_required
 from config import cache
 from repositorio.usuarios import UsuariosRepositorio
 from claveunica import oauth2_claveunica
@@ -65,7 +63,6 @@ class UserOAuthCallback(MethodView):
         info_run = user_claveunica['RolUnico']
         try:
             user = UsuariosRepositorio.verificar_usuario(info_run['numero'])
-            #user = UserModel.query.filter(UserModel.rut_numero == info_run['numero']).first()
             if user is None:
                 return redirect(f"{os.getenv('BASE_URL')}auth/error")
             """
@@ -73,16 +70,23 @@ class UserOAuthCallback(MethodView):
                 user.touch()
             """
             rut = user["rut"]
-            access_token = create_access_token(
-                identity=rut,
-                fresh=True,
-                expires_delta=datetime.timedelta(hours=10)
-            )
+            access_token = create_access_token(identity=str(rut), fresh=True)
+            refresh_token = create_refresh_token(identity=str(rut))
 
             logging.info(f"USER: {user}")
-            logging.info(f"URL: {os.getenv('BASE_URL')}auth/callback?token={access_token}&rut={rut}")
+            logging.info(f"TOKEN: {access_token}")
+            logging.info(f"REFRESH: {refresh_token}")
+            logging.info(f"URL: {os.getenv('BASE_URL')}auth/callback?token={access_token}&refresh_token={refresh_token}&rut={rut}")
             return redirect(f"{os.getenv('BASE_URL')}auth/callback?token={access_token}&rut={rut}")
 
         except Exception as e:
             logging.error(e)
             abort(500, message="A problem ocurred.")
+
+@blp.route("/refresh", methods=["POST"])
+@jwt_required(refresh=True)
+def refresh():
+    # La librería buscará automáticamente el refresh_token en el JSON enviado (en la clave 'refresh_token' por defecto)
+    current_user_id = get_jwt_identity()
+    new_access_token = create_access_token(identity=current_user_id, fresh=False)
+    return jsonify({"access_token": new_access_token}), 200

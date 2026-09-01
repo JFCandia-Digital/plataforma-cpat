@@ -18,6 +18,7 @@ from werkzeug.exceptions import UnprocessableEntity, Forbidden, NotFound, Method
 from business.periodos_service import fetch_preguntas_habilitadas
 from cpataudit.collector import AuditContext
 import logging
+from flask_jwt_extended import jwt_required
 
 logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 
@@ -29,6 +30,7 @@ logger.debug('Activado nivel DEBUG')
 logger.error('Activado nivel ERROR')
 
 @blp.route("/")
+@jwt_required()
 def get():
     message = "Hello World, reporte"
     return message, 200
@@ -186,6 +188,7 @@ def before_request_func():
 @blp.route('/transacciones/filtro', methods=['GET'])
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
+@jwt_required()
 def validate_user_filter(headers, querystr):
     """
     Servicio que verifica si un usuario es administrador (ID 1), invitado ministerial (ID 7) o
@@ -213,6 +216,7 @@ def validate_user_filter(headers, querystr):
 @blp.route('/transacciones/descargas/template_transaccion', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
+@jwt_required()
 def download_template_transaction(headers, querystr):
     """
     Servicio para descargar una plantilla de transaccion de una institucion (OAE)
@@ -260,6 +264,7 @@ def download_template_transaction(headers, querystr):
 @blp.route('/transacciones/uploadurl', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"nombre_original": fields.Str(required=True), "oae_id": fields.Int(required=True)}, location='query')
+@jwt_required()
 def get_upload_url(headers, querystr):
     """
     Servicio que genera una URL para cargar una plantilla de transaccion en S3 asociado a una institucion
@@ -336,6 +341,7 @@ def get_upload_url(headers, querystr):
 @blp.route('/transacciones/validacion', methods=['GET'])
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"nombre_archivo": fields.UUID(required=True), "oae_id": fields.Int(required=True)}, location="query")
+@jwt_required()
 #@audit.web_audit(seccion='transacciones/archivo')
 def validate_file_transactions(headers, querystr):
     """
@@ -400,6 +406,7 @@ def validate_file_transactions(headers, querystr):
 @blp.route('/transacciones/datos', methods=['GET'])
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
+@jwt_required()
 def get_total_transactions(headers, querystr):
     """
     Servicio para generar el total de las transacciones de una institucion.
@@ -435,6 +442,7 @@ def get_total_transactions(headers, querystr):
 @blp.route('/transacciones/archivo', methods=['GET'])
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
+@jwt_required()
 def validate_transaction_file_exists(headers, querystr):
     """
     Servicio que verifica que un exista un archivo para la OAE
@@ -511,6 +519,7 @@ def validate_transaction_file_exists(headers, querystr):
 @blp.route('/transacciones/archivo', methods=['DELETE'])
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
+@jwt_required()
 @audit.web_audit(seccion='transacciones/archivo')
 def delete_transaction_file(headers, querystr):
     """

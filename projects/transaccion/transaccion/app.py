@@ -1,12 +1,13 @@
 from datetime import timedelta
 import os
-from flask import Flask
+from flask import Flask, jsonify
 from flask_cors import CORS
 from flask_smorest import Api
 from flask_talisman import Talisman
-from flask_jwt_extended import JWTManager
+from flask_jwt_extended import JWTManager, jwt_required
 from dotenv import load_dotenv
 from routes.transaccion import blp as transaccion_blueprint
+from jwt_connector.connector import jwtConfigs
 
 
 def create_app(db_url=None):
@@ -62,8 +63,11 @@ def create_app(db_url=None):
     app.config["OPENAPI_URL_PREFIX"] = "/"
     app.config["OPENAPI_JSON_PATH"] = "openapi.json"
     app.config["OPENAPI_SWAGGER_UI_PATH"] = "/docs"
-    #app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/3.24.2/"
     app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
+
+    app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
+    jwt = JWTManager(app)
+    jwtConfigs(jwt)
 
     api = Api(app)
     api.register_blueprint(transaccion_blueprint, url_prefix=os.getenv("PREFIX"))

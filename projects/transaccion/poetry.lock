@@ -945,6 +945,20 @@ files = [
 ]
 
 [[package]]
+name = "jwt-connector"
+version = "0.1.0"
+description = "Librería común para validar token"
+optional = false
+python-versions = "^3.13"
+groups = ["main"]
+files = []
+develop = false
+
+[package.source]
+type = "directory"
+url = "../../libs/jwt-connector"
+
+[[package]]
 name = "license-expression"
 version = "30.4.4"
 description = "license-expression is a comprehensive utility library to parse, compare, simplify and normalize license expressions (such as SPDX license expressions) using boolean logic."
@@ -2275,4 +2289,4 @@ watchdog = ["watchdog (>=2.3)"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.13"
-content-hash = "28762f00f1afc40291a1de988ac35573bcbaf8ad68d63f49d4c223c9cde7eba2"
+content-hash = "4cb72582121c64030ed74486afd40f18b9b69c740cf992daca51a449620cff6c"

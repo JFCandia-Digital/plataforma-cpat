@@ -1,16 +1,17 @@
 from flask import jsonify
-from models import UserModel
+#from models import UserModel
 # from config import BLOCKLIST
 
 
 def jwtConfigs(jwt):
+    """
     # here define callback function which returns current user model
     @jwt.user_lookup_loader
     def user_lookup_callback(_jwt_header, jwt_data):
         #  callback for fetching authenticated user from db
         identity = jwt_data["sub"]
         return UserModel.query.filter_by(id=identity).one_or_none()
-
+    """
     # @jwt.token_in_blocklist_loader
     # def check_if_token_in_blocklist(jwt_header, jwt_payload):
     #     return jwt_payload["jti"] in BLOCKLIST
