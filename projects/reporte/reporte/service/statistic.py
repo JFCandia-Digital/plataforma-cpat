@@ -4,7 +4,6 @@ import json
 from sqlalchemy import or_
 from typing import Dict, List
 from webargs.flaskparser import use_args
-from config import db
 from models import Indicator, Report
 from schemas.report_schema import ReportDetailSchema, ReportDocumentSchema
 from schemas.extra import ReportAPIQueryParameters, UserScopeHeaders
@@ -17,7 +16,7 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 #Coneccion con cache
-logger.info(f'Conectando con redis: {os.getenv("REDIS_HOST","localhost")}:{os.getenv("REDIS_PORT",6379)}')
+logger.info(f'Conectando con redis: {os.getenv("REDIS_HOST","cpat-redis")}:{os.getenv("REDIS_PORT",6379)}')
 redis_cache = Cache(os.getenv('REDIS_HOST'),os.getenv('REDIS_PORT'))
 
 

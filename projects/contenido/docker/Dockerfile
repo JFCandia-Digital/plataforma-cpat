@@ -40,6 +40,7 @@ COPY projects/contenido/contenido ./contenido
 EXPOSE 8004
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
-CMD cd ./contenido && python -m debugpy --listen 0.0.0.0:5684  -m flask run -h 0.0.0.0 -p 8004
+CMD cd ./contenido && python -m debugpy --listen 0.0.0.0:5684  -m flask run -h 0.0.0.0 -p 8004 --reload
+#CMD cd ./contenido && python -m debugpy --listen 0.0.0.0:5684  -m flask run -h 0.0.0.0 -p 8004 --reload
 
 
