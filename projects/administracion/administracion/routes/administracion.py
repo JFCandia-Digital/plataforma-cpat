@@ -37,6 +37,7 @@ from notificaciones.notificacion import find_auto_notifications
 from notificaciones.models import Notification
 from notificaciones.encryptors import Base64NotificationEncryptor
 from notificaciones.services import DGDEmailNotificationService
+from flask_jwt_extended import jwt_required
 
 logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 
@@ -192,6 +193,7 @@ def before_request_function(args):
 
 
 @blp.route("/")
+@jwt_required()
 def health():
     return "Aplicacion funcionando."
 
@@ -200,6 +202,7 @@ def health():
 @blp.route('/instituciones/<oae_id>', methods=['GET', 'PUT'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
+@jwt_required()
 def institutions(headers, oae_id):
     """
     Funcion que se encarga de manejar las peticiones relacionadas a las instituciones
@@ -226,6 +229,7 @@ def institutions(headers, oae_id):
 @blp.route('/perfiles', defaults={'perfil_id': None}, methods=['GET'])
 @blp.route('/perfiles/<perfil_id>', methods=['GET', 'PUT'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def profiles(headers, perfil_id):
     """
@@ -316,6 +320,7 @@ def send_data_to_notificator(notification_id: int, subject_parameters: dict, sta
 @blp.route('/usuarios', defaults={'user_id': None}, methods=['GET', 'POST'])
 @blp.route('/usuarios/<user_id>', methods=['GET', 'DELETE', 'PUT', 'PATCH'])
 @use_args(security_validations.UserSecurityValidations(), location='headers')
+@jwt_required()
 #@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
 @logger_decorator
 def users(headers, user_id):
@@ -385,6 +390,7 @@ def users(headers, user_id):
 
 @blp.route('/usuarios/instituciones', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def postUsersInstitutions(headers):
     """
@@ -398,6 +404,7 @@ def postUsersInstitutions(headers):
 
 @blp.route('/grupos', methods=['GET', 'DELETE', 'PATCH'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def groups(headers):
     """
@@ -520,6 +527,7 @@ def notification_handler(body, endpoints):
 @blp.route('/periodos/<period_id>', methods=['GET', 'DELETE', 'PUT'])
 @blp.route('/periodos/<period_id>/oaes', methods=['GET', 'PATCH'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 #@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
 @logger_decorator
 def periods(headers, period_id):
@@ -637,6 +645,7 @@ def periods(headers, period_id):
 
 
 @blp.route('/estado-periodo', methods=['GET'])
+@jwt_required()
 @logger_decorator
 def period_status():
     """
@@ -656,6 +665,7 @@ def period_status():
 
 
 @blp.route('/estado-cumplimiento', methods=['GET'])
+@jwt_required()
 @logger_decorator
 def compliance_status():
     """
@@ -678,6 +688,7 @@ def compliance_status():
 @blp.route('/carga-masiva', methods=['GET'])
 @blp.route('/carga-masiva/usuarios', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 # @logger_decorator
 def bulk_load_users(headers):
     endpoints = bulk_load_endpoints.BulkLoadEndpointsUsers(db_manager_bulk_load.DBBulkLoadUsers)
@@ -698,6 +709,7 @@ def bulk_load_users(headers):
 
 @blp.route('/carga-masiva/carga-archivo/usuarios', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def load_file_users(headers):
     errors = validate_bulk_load.ValidateBulkLoad().validate(request.args)
@@ -717,6 +729,7 @@ def load_file_users(headers):
 
 @blp.route('/carga-masiva/plantillas/usuarios', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def get_user_template(headers):
     try:
@@ -733,6 +746,7 @@ def get_user_template(headers):
 
 @blp.route('/carga-masiva/caracterizacion', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def bulk_load_pa(headers):
     errors = validate_bulk_load.ValidateBulkLoadPA().validate(request.json)
@@ -750,6 +764,7 @@ def bulk_load_pa(headers):
 
 @blp.route('/carga-masiva/carga-archivo/caracterizacion', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def load_file_pa(headers):
     errors = validate_bulk_load.ValidateBulkLoad().validate(request.args)
@@ -769,6 +784,7 @@ def load_file_pa(headers):
 
 @blp.route('/carga-masiva/plantillas/caracterizacion', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def get_pa_template(headers):
     try:
@@ -818,6 +834,7 @@ def send_auto_notification(send_notification_data):
 
 
 @blp.route('/envio_notificacion', methods=['GET'])
+@jwt_required()
 @logger_decorator
 def envio_notificaciones_programadas():
     from scripts.code_generator import enviar_notificacion_programada
@@ -855,6 +872,7 @@ def envio_notificaciones_programadas():
 
 @blp.route('/proceso/periodos/<period_id>/oaes/<oae_id>', methods=['PATCH'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def process(headers, period_id, oae_id):
     if headers['perfil'] != 1:
@@ -870,6 +888,7 @@ def process(headers, period_id, oae_id):
 
 @blp.route('/tareas-programadas/tareas/historico', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def crea_task_historico(headers):
     if headers['perfil'] != 1:
@@ -882,6 +901,7 @@ def crea_task_historico(headers):
 
 @blp.route('/tareas-programadas/tareas', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def obtener_detalle_tareas_programadas(headers):
     from utils.create_cron_job import mostrar_tareas_programadas
@@ -891,6 +911,7 @@ def obtener_detalle_tareas_programadas(headers):
 
 @blp.route('/tareas-programadas/tareas/<id_tarea>', methods=['DELETE'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def eliminar_tarea_programada_por_id(headers, id_tarea=None):
     from utils.create_cron_job import eliminar_tarea_programada_por_id
@@ -904,6 +925,7 @@ def eliminar_tarea_programada_por_id(headers, id_tarea=None):
 
 @blp.route('/tareas-programadas/tareas/historico/estado', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
 @logger_decorator
 def verificar_existencia_tareas_programadas_historico(headers):
     existe, status = obtener_estado_tarea_programada_historico()
