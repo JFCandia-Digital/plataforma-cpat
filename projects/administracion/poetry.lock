@@ -973,7 +973,7 @@ optional = false
 python-versions = "^3.13"
 groups = ["main"]
 files = []
-develop = false
+develop = true
 
 [package.source]
 type = "directory"
@@ -2095,4 +2095,4 @@ watchdog = ["watchdog (>=2.3)"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.13"
-content-hash = "75a0454500c1f1d7279a964dd495085f2841e5c52dae68226133389a7296de65"
+content-hash = "87949dfd92d7480add34388702e3cd05306c8d3500b8fe75014012a0f4df5b9c"

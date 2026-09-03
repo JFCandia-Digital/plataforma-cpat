@@ -19,6 +19,7 @@ from business.periodos_service import fetch_preguntas_habilitadas
 from cpataudit.collector import AuditContext
 import logging
 from flask_jwt_extended import jwt_required
+from jwt_connector.connector import verificar_token_en_before_request
 
 logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 
@@ -168,6 +169,12 @@ def before_request_func():
     Finally, it sets the Period ID in the app context for the Audit module.
 
     '''
+    #validacion del token para que no genere error cuando expira
+    error_response = verificar_token_en_before_request()
+    if error_response:
+        #evitamos el error 500
+        return error_response
+
     metodo = request.method
     uri = request.url
     logger.info(f'Ingresando a before_request_func desde : {metodo} - {uri}')
@@ -186,9 +193,9 @@ def before_request_func():
 
 
 @blp.route('/transacciones/filtro', methods=['GET'])
+@jwt_required()
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
-@jwt_required()
 def validate_user_filter(headers, querystr):
     """
     Servicio que verifica si un usuario es administrador (ID 1), invitado ministerial (ID 7) o
@@ -214,9 +221,9 @@ def validate_user_filter(headers, querystr):
 
 
 @blp.route('/transacciones/descargas/template_transaccion', methods=['GET'])
+@jwt_required()
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
-@jwt_required()
 def download_template_transaction(headers, querystr):
     """
     Servicio para descargar una plantilla de transaccion de una institucion (OAE)
@@ -262,9 +269,9 @@ def download_template_transaction(headers, querystr):
 
 
 @blp.route('/transacciones/uploadurl', methods=['GET'])
+@jwt_required()
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"nombre_original": fields.Str(required=True), "oae_id": fields.Int(required=True)}, location='query')
-@jwt_required()
 def get_upload_url(headers, querystr):
     """
     Servicio que genera una URL para cargar una plantilla de transaccion en S3 asociado a una institucion
@@ -339,9 +346,9 @@ def get_upload_url(headers, querystr):
 
 
 @blp.route('/transacciones/validacion', methods=['GET'])
+@jwt_required()
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"nombre_archivo": fields.UUID(required=True), "oae_id": fields.Int(required=True)}, location="query")
-@jwt_required()
 #@audit.web_audit(seccion='transacciones/archivo')
 def validate_file_transactions(headers, querystr):
     """
@@ -404,9 +411,9 @@ def validate_file_transactions(headers, querystr):
 
 
 @blp.route('/transacciones/datos', methods=['GET'])
+@jwt_required()
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
-@jwt_required()
 def get_total_transactions(headers, querystr):
     """
     Servicio para generar el total de las transacciones de una institucion.
@@ -440,9 +447,9 @@ def get_total_transactions(headers, querystr):
 
 
 @blp.route('/transacciones/archivo', methods=['GET'])
+@jwt_required()
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
-@jwt_required()
 def validate_transaction_file_exists(headers, querystr):
     """
     Servicio que verifica que un exista un archivo para la OAE
@@ -480,8 +487,16 @@ def validate_transaction_file_exists(headers, querystr):
         logger.debug(f'El usuario que ha ingresado no es administrador, perfil: {perfil}')
 
         # Validacion de periodos para usuarios no administrador
-
-        response = requests.get(PERIODOS_SRV_URL, params={'modulo': 'transacciones', 'oae_id': headers['oae']},
+        autorization = request.headers['AUTHORIZATION']
+        cabecera = {
+            "Authorization": autorization,
+            "oae": str(headers['oae']),
+            "perfil": str(headers['perfil']),
+            "rut": str(headers['rut']),
+        }
+        response = requests.get(PERIODOS_SRV_URL,
+                                params={'modulo': 'transacciones', 'oae_id': headers['oae']},
+                                headers=cabecera,
                                 verify=verify_https_config)
         body = response.json()
         logger.debug(f'Respuesta de periodos: {body}')
@@ -517,9 +532,9 @@ def validate_transaction_file_exists(headers, querystr):
 
 
 @blp.route('/transacciones/archivo', methods=['DELETE'])
+@jwt_required()
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
-@jwt_required()
 @audit.web_audit(seccion='transacciones/archivo')
 def delete_transaction_file(headers, querystr):
     """

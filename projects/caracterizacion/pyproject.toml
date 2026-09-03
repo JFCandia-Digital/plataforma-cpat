@@ -28,7 +28,7 @@ cpat-audit = "^1.4.1"
 tabulate = "^0.10.0"
 db-connector = {path = "../../libs/db-connector"}
 cryptography = "^50.0.1"
-jwt-connector = {path = "../../libs/jwt-connector"}
+jwt-connector = {path = "../../libs/jwt-connector", develop = true}
 
 
 [tool.poetry.group.dev.dependencies]

@@ -31,7 +31,7 @@ cpat-audit = "^1.4.1"
 rq = "^2.11.0"
 pyyaml = "^6.0.3"
 db-connector = {path = "../../libs/db-connector"}
-jwt-connector = {path = "../../libs/jwt-connector"}
+jwt-connector = {path = "../../libs/jwt-connector", develop = true}
 
 
 [tool.poetry.group.dev.dependencies]

@@ -38,6 +38,7 @@ from notificaciones.models import Notification
 from notificaciones.encryptors import Base64NotificationEncryptor
 from notificaciones.services import DGDEmailNotificationService
 from flask_jwt_extended import jwt_required
+from jwt_connector.connector import verificar_token_en_before_request
 
 logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 
@@ -151,6 +152,11 @@ def before_request_function(args):
     Gets the current period ID from the query string. Finally,
     it sets the Period ID in the app context for the Audit module.
     '''
+    # validacion del token para que no genere error cuando expira
+    error_response = verificar_token_en_before_request()
+    if error_response:
+        # evitamos el error 500
+        return error_response
     logging.debug('Obteniendo datos para auditoria...')
     logging.debug(f'request.path: {request.path}')
     current_cpat_period_id = request.args.get('current_cpat_period', 0)

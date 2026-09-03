@@ -4,7 +4,7 @@ from flask import Flask, jsonify
 from flask_cors import CORS
 from flask_smorest import Api
 from flask_talisman import Talisman
-from flask_jwt_extended import JWTManager, jwt_required
+from flask_jwt_extended import JWTManager
 from dotenv import load_dotenv
 from routes.transaccion import blp as transaccion_blueprint
 from jwt_connector.connector import jwtConfigs

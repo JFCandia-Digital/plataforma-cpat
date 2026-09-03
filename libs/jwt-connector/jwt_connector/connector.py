@@ -1,4 +1,5 @@
 from flask import jsonify
+import jwt as pyjwt
 
 def jwtConfigs(jwt):
     @jwt.expired_token_loader
@@ -34,3 +35,20 @@ def jwtConfigs(jwt):
             }),
             401,
         )
+
+
+def verificar_token_en_before_request():
+    """
+    Solo atajamos la expiración, que es el único error que se mete
+    en el camino de webargs y provoca el error 500.
+    """
+    from flask_jwt_extended import verify_jwt_in_request
+
+    try:
+        # Forzamos la verificación al principio del before_request
+        verify_jwt_in_request()
+        return None  # Si el token está vigente (menos de 2 horas), no hace nada.
+
+    except pyjwt.exceptions.ExpiredSignatureError:
+        # Si el token expiró, evitamos el crash 500 y devolvemos tu 401 limpio
+        return jsonify({"message": "The token has expired.", "error": "token_expired"}), 401

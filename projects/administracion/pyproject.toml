@@ -26,7 +26,7 @@ waitress = "^3.0.2"
 cpat-audit = "1.4.1"
 db-connector = {path = "../../libs/db-connector"}
 cryptography = "^50.0.1"
-jwt-connector = {path = "../../libs/jwt-connector"}
+jwt-connector = {path = "../../libs/jwt-connector", develop = true}
 
 
 [tool.poetry.group.dev.dependencies]

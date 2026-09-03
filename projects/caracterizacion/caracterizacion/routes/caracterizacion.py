@@ -62,8 +62,9 @@ from bussines.instituciones import (
 from bussines.procedimientos_integracion import actualiza_procedimientos_integraciones
 from redis import Redis
 from flask_jwt_extended import jwt_required
-
+from jwt_connector.connector import verificar_token_en_before_request
 import logging
+
 logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
@@ -206,6 +207,11 @@ def before_request_func():
     Finally, it sets the Period ID in the app context for the Audit module.
 
     '''
+    # validacion del token para que no genere error cuando expira
+    error_response = verificar_token_en_before_request()
+    if error_response:
+        # evitamos el error 500
+        return error_response
     logger.info("before_request_func start")
     current_cpat_period_redis = get_period_id_redis()
     if current_cpat_period_redis:
