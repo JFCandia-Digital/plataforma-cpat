@@ -14,13 +14,13 @@ py
 │   │   │   ├── config # Configuracion de librerias cache, db, etc
 │   │   │   ├── consumers #  No utilizado
 │   │   │   ├── dto # Archivos dto aquí
-│   │   │   ├── migrations # No utilizado
+│   │   │   ├── migrations # Utilizado en proyecto migraciones
 │   │   │   ├── models # Models aquí
 │   │   │   ├── routes # Endpoints go here
 │   │   │   ├── seeds # No utilizado
 │   │   │   ├── app.py # Punto de entrada de la app
-│   │   ├── thunder-tests/  # Files for Thunder Rest Client vscode Extension
-│   │   └── tests/
+│   │   ├── thunder-tests/  # No utilizado
+│   │   └── tests/ No utilizado
 │   └── project2...
 ├── libs  # Cada lib es un paquete python que puedes istalar usando poetry
 │   ├── lib1

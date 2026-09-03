@@ -1,5 +1,5 @@
 from db_connector.connector import DbConnector
-from config import db
+#from config import db
 from pypika import PostgreSQLQuery, Table
 from sqlalchemy import text
 import logging
