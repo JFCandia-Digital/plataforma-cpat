@@ -6,7 +6,7 @@ decorators that can be used on Flask endpoints
 from functools import wraps
 from flask import current_app, abort
 
-def check_permission(method='ver'):
+def check_permission(method):
     def decorator(func):  
         @wraps(func)
         def func_wrapper(*args, **kwargs):

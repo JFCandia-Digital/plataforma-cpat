@@ -48,6 +48,7 @@ from utils.help_section import get_faq, get_help_desk, get_manuals, insertar_faq
 
 from check_permission import check_permission
 from flask_smorest import Blueprint
+from constantes import PermissionEnum
 
 app = Blueprint("Contenido", __name__, description="Servicio de Contenido")
 
@@ -184,7 +185,7 @@ def before_request_func():
 
 
 @app.route('/contenidos/upload_file_url',methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def get_upload_signed_url():
     """
     Función que genera una presigned url y carga de archivos
@@ -217,7 +218,7 @@ def get_upload_signed_url():
 
 
 @app.route('/contenidos/download_file_url',methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 @use_args({"doc_title": fields.String(required=True), "document_type": fields.String(required=True), "id": fields.String(required=True)}, location="query")
 def get_download_signed_url(qry_string):
     """
@@ -263,7 +264,7 @@ def eliminar_documento(id_doc):
 
 
 @app.route('/contenidos/documentos', methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def listar_documentos():
     """
     Servicio para obtener uno o todos los documentos
@@ -366,7 +367,7 @@ def create_doc_ayuda(document):
 
 
 @app.route('/contenidos/ayuda',methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def get_all_docs_ayuda():
     """
     Obtiene informacion de los documentos de ayuda existentes
@@ -393,7 +394,7 @@ def delete_doc_ayuda(id):
 
 
 @app.route('/contenidos/ayuda/<id>',methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def get_doc_ayuda(id):
     params = {}
     params.update({ 'id' : id})
@@ -416,7 +417,7 @@ def get_doc_ayuda(id):
 
 
 @app.route('/contenidos/notificaciones', methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def get_all_notifications():
 
     logger.info(f"Obteniendo notificaciones")
@@ -428,7 +429,7 @@ def get_all_notifications():
 
 # Obtener un template específico por su ID
 @app.route('/contenidos/notificaciones/<template_id>', methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def get_notification_by_id(template_id):
     logger.info(f"Obteniendo notificaciones por id:{template_id}")
     
@@ -526,7 +527,7 @@ def create_automatic_notification(notification_data, headers):
 
 
 @app.route('/contenidos/notificaciones_automaticas', methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def get_all_automatic_notifications():
     """
     Servicio obtener todas las notificaciones automaticas del modulo Contenidos
@@ -621,7 +622,7 @@ Recursos:
 '''
 
 @app.route('/ayuda/preguntas_frecuentes', methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def get_all_faq():
     """
     Servicio obtener una o todas las preguntas frecuentes del modulo Ayuda
@@ -670,7 +671,7 @@ def crud_preguntas_frecuentes(id=None):
 '''
 
 @app.route('/ayuda/manuales', methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def get_all_manuals():
     """
     Servicio obtener una o todos los manuales del modulo Ayuda
@@ -686,7 +687,7 @@ def get_all_manuals():
 
 
 @app.route('/ayuda/mesa_ayuda', methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def get_all_help_docs():
     """
     Servicio obtener todos las ayudas del modulo Ayuda
@@ -706,7 +707,7 @@ def create_app():
 
 # Preguntas frecuentes
 @app.route('/ayuda/preguntas_frecuentes/<id>', methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def get_preguntas_frecuentes(id=None):
     """
     Servicio get de preguntas frecuentes
@@ -768,7 +769,7 @@ def delete_preguntas_frecuentes(id=None):
     return response, 200
 
 @app.route('/contenidos/diagnostico', methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def get_brechas_recomendaciones():
     """
     Servicio get de brechas_recomendaciones
@@ -781,7 +782,7 @@ def get_brechas_recomendaciones():
 
 
 @app.route('/contenidos/diagnostico/<id>', methods=['GET'])
-@check_permission()
+@check_permission(PermissionEnum.READ_ALL)
 def get_brechas_recomendaciones_by_id(id=None):
 
     logger.info("Proceso de get de brechas recomendaciones")

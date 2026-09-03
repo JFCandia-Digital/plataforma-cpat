@@ -1,5 +1,8 @@
 # Dockerfile
+# Uses multi-stage builds requiring Docker 17.05 or higher
+# See https://docs.docker.com/develop/develop-images/multistage-build/
 
+# Creating a python base with shared environment variables
 FROM python:3.10 as python-base
 
 ENV PYTHONUNBUFFERED=1 \
@@ -16,39 +19,37 @@ ENV PYTHONUNBUFFERED=1 \
     POETRY_VENV="/opt/poetry-venv" \
     POETRY_CACHE_DIR="/opt/.cache"
 
+# Install poetry separated from system interpreter
 RUN python3 -m venv $POETRY_VENV \
     && $POETRY_VENV/bin/pip install -U pip setuptools \
     && $POETRY_VENV/bin/pip install poetry==${POETRY_VERSION}
 
 ENV PATH="${PATH}:${POETRY_VENV}/bin"
 
+WORKDIR /
+
 COPY libs /libs
+# We copy our Python requirements here to cache them
+# and install only runtime deps using poetry
 WORKDIR $PYSETUP_PATH
 COPY projects/auditoria/poetry.lock ./
 COPY projects/auditoria/pyproject.toml ./
-RUN poetry install --no-root
+RUN poetry install --without dev --no-root
 
-ENV FLASK_DEBUG=true
+# 'production' stage uses the clean 'python-base' stage
+FROM python-base as production
+ARG CACHEBUST=1
+ENV FLASK_DEBUG=false
 
-COPY projects/auditoria/docker/docker-entrypoint.sh /docker/docker-entrypoint.sh
+RUN echo $CACHEBUST > /dev/null
 
-ENV DIR="/service"
+COPY projects/auditoria/docker/gunicorn_conf.py /gunicorn_conf.py
+
+COPY projects/auditoria/docker/docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
 
 WORKDIR /home/src/auditoria
-COPY projects/auditoria/auditoria ./auditoria
+COPY projects/auditoria/auditoria ./
 
-EXPOSE 8006
-ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
-
-CMD cd ./auditoria && python -m debugpy --listen 0.0.0.0:5686  -m flask run -h 0.0.0.0 -p 8006
-
-
-
-
-
-
-
-
-
-
-
+ENTRYPOINT ["sh", "/docker-entrypoint.sh"]
+CMD run-program gunicorn --bind 0.0.0.0:8006 "app:create_app()"

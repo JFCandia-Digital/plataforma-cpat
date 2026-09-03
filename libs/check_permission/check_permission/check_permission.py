@@ -17,7 +17,7 @@ class CheckPermission:
         self.app = app
         self.app.check_permission = self
 
-    def check(self, method='ver'):
+    def check(self, method):
         try:
             profile_id   = request.headers.get('Perfil')
             oae_id       = request.headers.get('Oae')

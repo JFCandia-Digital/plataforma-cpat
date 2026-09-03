@@ -1,5 +1,8 @@
 # Dockerfile
+# Uses multi-stage builds requiring Docker 17.05 or higher
+# See https://docs.docker.com/develop/develop-images/multistage-build/
 
+# Creating a python base with shared environment variables
 FROM python:3.10 as python-base
 
 ENV PYTHONUNBUFFERED=1 \
@@ -17,6 +20,7 @@ ENV PYTHONUNBUFFERED=1 \
     POETRY_CACHE_DIR="/opt/.cache"
 
 
+# Install poetry separated from system interpreter
 RUN python3 -m venv $POETRY_VENV \
     && $POETRY_VENV/bin/pip install -U pip setuptools \
     && $POETRY_VENV/bin/pip install poetry==${POETRY_VERSION}
@@ -24,14 +28,17 @@ RUN python3 -m venv $POETRY_VENV \
 ENV PATH="${PATH}:${POETRY_VENV}/bin"
 
 COPY libs /libs
-
+# We copy our Python requirements here to cache them
+# and install only runtime deps using poetry
 WORKDIR $PYSETUP_PATH
+
 COPY projects/contenido/poetry.lock ./
 COPY projects/contenido/pyproject.toml ./
 RUN poetry install --no-root
 
 ENV FLASK_DEBUG=true
 
+# Copying in our entrypoint
 COPY projects/contenido/docker/docker-entrypoint.sh /docker/docker-entrypoint.sh
 
 WORKDIR /home/src/contenido
@@ -40,7 +47,4 @@ COPY projects/contenido/contenido ./contenido
 EXPOSE 8004
 ENTRYPOINT ["sh", "/docker/docker-entrypoint.sh"]
 
-CMD cd ./contenido && python -m debugpy --listen 0.0.0.0:5684  -m flask run -h 0.0.0.0 -p 8004 --reload
-#CMD cd ./contenido && python -m debugpy --listen 0.0.0.0:5684  -m flask run -h 0.0.0.0 -p 8004 --reload
-
-
+CMD cd ./contenido && python -m debugpy --listen 0.0.0.0:5684  -m flask run -h 0.0.0.0 -p 8004

@@ -8,6 +8,7 @@ readme = "README.md"
 [tool.poetry.dependencies]
 python = "^3.10"
 flask = "^2.2.3"
+gunicorn = "^21.2.0"
 flask-smorest = "^0.40.0"
 python-dotenv = "^1.0.0"
 psycopg2 = "^2.9.5"
@@ -15,6 +16,7 @@ check-permission = {path = "../../libs/check_permission", develop = true}
 smorest-crud = {path = "../../libs/smorest-crud"}
 auditoria-service = { path = "../../libs/auditoria-service", develop = true }
 db-connector = { path = "../../libs/db-connector", develop = true }
+constantes = { path = "../../libs/constantes", develop = true }
 requests = "^2.30.0"
 flask-cors = "^3.0.10"
 boto3 = "^1.37.10"
