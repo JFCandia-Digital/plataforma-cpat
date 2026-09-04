@@ -49,7 +49,9 @@ COPY projects/reporte/docker/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
 WORKDIR /home/src/reporte
-COPY projects/reporte/reporte ./
+COPY projects/reporte/reporte ./reporte
 
 ENTRYPOINT ["sh", "/docker-entrypoint.sh"]
-CMD run-program gunicorn --bind 0.0.0.0:8007 "app:create_app()"
+#CMD run-program gunicorn --bind 0.0.0.0:8007 "app:create_app()"
+CMD ["gunicorn", "--chdir", "./reporte", "-c", "/gunicorn_conf.py", "app:create_app()"]
+

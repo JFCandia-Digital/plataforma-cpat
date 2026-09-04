@@ -20,6 +20,7 @@ apscheduler = "^3.11.1"
 flask-apscheduler = "^1.13.1"
 pypika = "0.48.9"
 alembic = "^1.19.1"
+gunicorn = "22.0.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "9.0.3"

@@ -49,7 +49,9 @@ COPY projects/auditoria/docker/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
 WORKDIR /home/src/auditoria
-COPY projects/auditoria/auditoria ./
+COPY projects/auditoria/auditoria ./auditoria
 
 ENTRYPOINT ["sh", "/docker-entrypoint.sh"]
-CMD run-program gunicorn --bind 0.0.0.0:8006 "app:create_app()"
+#CMD run-program gunicorn --bind 0.0.0.0:8006 "app:create_app()"
+CMD ["gunicorn", "--chdir", "./auditoria", "-c", "/gunicorn_conf.py", "app:create_app()"]
+

@@ -49,7 +49,9 @@ COPY projects/contenido/docker/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh
 
 WORKDIR /home/src/contenido
-COPY projects/contenido/contenido ./
+COPY projects/contenido/contenido ./contenido
 
 ENTRYPOINT ["sh", "/docker-entrypoint.sh"]
-CMD run-program gunicorn --bind 0.0.0.0:8004 "app:create_app()"
+#CMD run-program gunicorn --bind 0.0.0.0:8004 "app:create_app()"
+CMD ["gunicorn", "--chdir", "./contenido", "-c", "/gunicorn_conf.py", "app:create_app()"]
+

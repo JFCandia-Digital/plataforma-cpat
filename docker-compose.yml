@@ -96,6 +96,9 @@ services:
     ports:
       - "8004:8004"
       - "5684:5684"
+    #environment:
+    #  - REDIS_HOST=cpat-redis #dockerfile_prod da error sin esta declaración
+    #  - REDIS_PORT=6379 #dockerfile_prod da error sin esta declaración
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -205,6 +208,8 @@ services:
       - "host.docker.internal:host-gateway"
     depends_on:
       - cpat-redis
+    #env_file:
+    #  - ./projects/reporte/reporte/.env' #dockerfile_prod da error sin esta declaración
     volumes:
       - ./projects/reporte:/home/src/reporte/
     networks:
