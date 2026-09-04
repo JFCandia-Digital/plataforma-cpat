@@ -53,7 +53,7 @@ cd {new lib name}
 
 ## Instalar/agregar/Remover Dependencias
 
-Dentro de las carpetas de microservicio ejecutar: (More info: https://python-poetry.org/docs/)
+Dentro de las carpetas de microservicio ejecutar: (Más info: https://python-poetry.org/docs/)
 
 ```bash
 poetry install
@@ -80,7 +80,7 @@ code .
 
 ## Crear/Correr Migraciones
 
-Dentro de la carpeta de microservicios: (More info: https://flask-migrate.readthedocs.io/en/latest/)
+Dentro de la carpeta de microservicios: (Más info: https://flask-migrate.readthedocs.io/en/latest/)
 
 ```bash
 flask db init # init the migrations folter
@@ -90,7 +90,7 @@ flask db upgrade # Apply migration
 
 ## Run Seeders
 
-Dentro de la carpeta de microservicios: (More info: https://github.com/diddi-/flask-seeder)
+Dentro de la carpeta de microservicios: (Más info: https://github.com/diddi-/flask-seeder)
 
 ```bash
 flask seed run

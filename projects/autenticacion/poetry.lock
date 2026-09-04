@@ -24,20 +24,6 @@ tests = ["apispec[marshmallow,yaml]", "openapi-spec-validator (==0.8.4)", "pytes
 yaml = ["PyYAML (>=3.10)"]
 
 [[package]]
-name = "base-models"
-version = "0.1.0"
-description = ""
-optional = false
-python-versions = "^3.10"
-groups = ["main"]
-files = []
-develop = false
-
-[package.source]
-type = "directory"
-url = "../../libs/base-models"
-
-[[package]]
 name = "blinker"
 version = "1.9.0"
 description = "Fast, simple object-to-object and broadcast signaling"
@@ -1666,20 +1652,6 @@ pymysql = ["pymysql"]
 sqlcipher = ["sqlcipher3_binary"]
 
 [[package]]
-name = "sqlalchemy-softdelete"
-version = "0.1.0"
-description = ""
-optional = false
-python-versions = "^3.10"
-groups = ["main"]
-files = []
-develop = false
-
-[package.source]
-type = "directory"
-url = "../../libs/sqlalchemy-softdelete"
-
-[[package]]
 name = "tomli"
 version = "2.4.1"
 description = "A lil' TOML parser"
@@ -1821,4 +1793,4 @@ watchdog = ["watchdog (>=2.3)"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.13"
-content-hash = "d23aabceed1b2cfbebffac4804f31065e52f894682664f63a9c9c1869657527d"
+content-hash = "af3d30bc6dd1d813d72c7dd2c4094e5741c43e3bffa3fc80e3a8cb55ff24cfdd"
