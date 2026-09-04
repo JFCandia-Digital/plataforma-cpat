@@ -3,14 +3,13 @@ from flask import Flask
 from flask_cors import CORS
 from flask_smorest import Api
 from dotenv import load_dotenv
+load_dotenv()
 from flask_talisman import Talisman
 from routes.reporte import blp as ReporteBlueprint
 from config import db 
 
 def create_app():
     app = Flask(__name__)
-    load_dotenv()
-
     app.url_map.strict_slashes = False
 
     force_https_config = False if os.getenv('FORCE_HTTPS') == 'false' else True

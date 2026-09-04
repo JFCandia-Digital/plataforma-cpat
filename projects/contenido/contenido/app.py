@@ -3,6 +3,7 @@ from flask import Flask
 from flask_cors import CORS
 from flask_smorest import Api
 from dotenv import load_dotenv
+load_dotenv()
 from config import check_permission
 from flask_talisman import Talisman
 from routes.contenido import app as ContenidoBlueprint
@@ -10,7 +11,6 @@ from routes.contenido import app as ContenidoBlueprint
 
 def create_app():
     app = Flask(__name__)
-    load_dotenv()
 
     app.url_map.strict_slashes = False
 
