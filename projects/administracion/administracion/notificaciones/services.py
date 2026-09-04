@@ -30,9 +30,9 @@ class DGDEmailNotificationService(NotificationService):
     """
     Concrete class for DGD email notification service.
     """
-    email_api_key: str = os.getenv('EMAIL_API_KEY', 'm4dqXoU5EA1kRLm0eP7Zy4TXRJknmP5daBFP18a1')
-    email_api_url: str = os.getenv('EMAIL_API_URL', 'https://api2-ses.digital.gob.cl/v1/send-email')
-    sender_email: str = os.getenv('EMAIL_FROM_ADDRESS', 'no-reply@digital.gob.cl')
+    email_api_key: str = os.getenv('EMAIL_API_KEY')
+    email_api_url: str = os.getenv('EMAIL_API_URL')
+    sender_email: str = os.getenv('EMAIL_FROM_ADDRESS')
 
     def __init__(self, notification_encryptor: NotificationEncryptor):
         self.notification_encryptor = notification_encryptor

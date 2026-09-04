@@ -822,7 +822,7 @@ def send_auto_notification(send_notification_data):
         subject=str(desired_auto_notification['subject']).format(**send_notification_data['subjectParameters']),
         body=str(html_body).format(**send_notification_data['bodyParameters']),
     )
-    to = [os.getenv('DEFAULT_NOTIFICATION_EMAIL', 'tramites@digital.gob.cl')]
+    to = [os.getenv('DEFAULT_NOTIFICATION_EMAIL')]
     recipients = send_notification_data['recipients']
     if send_notification_data['notificationId'] in [1, 2]:
         # Se solicita enviar como 'to' a los receptores de las notificaciones
