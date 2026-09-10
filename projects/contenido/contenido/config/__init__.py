@@ -1,1 +1,0 @@
-from config.check_permission import check_permission

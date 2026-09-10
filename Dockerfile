@@ -1,0 +1,37 @@
+FROM python:3.13 as python-base
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=off \
+    PIP_DISABLE_PIP_VERSION_CHECK=on \
+    POETRY_VIRTUALENVS_IN_PROJECT=true \
+    POETRY_NO_INTERACTION=1 \
+    PYSETUP_PATH="/opt/pysetup" \
+    VENV_PATH="/opt/pysetup/.venv" \
+    POETRY_VERSION=1.3.2 \
+    POETRY_VENV="/opt/poetry-venv" \
+    PYTHONPATH="/opt/cpat" \
+    FORCE_HTTPS=false
+
+RUN python3 -m venv $POETRY_VENV \
+    && $POETRY_VENV/bin/pip install -U pip setuptools \
+    && $POETRY_VENV/bin/pip install poetry==${POETRY_VERSION}
+
+ENV PATH="${PATH}:${POETRY_VENV}/bin"
+
+WORKDIR $PYSETUP_PATH
+COPY libs /opt/cpat/libs
+COPY pyproject.toml ./
+# poetry path deps esperan libs/ relativo al pyproject
+RUN mkdir -p /opt/cpat && ln -s /opt/cpat/libs /opt/pysetup/libs \
+    && poetry install --no-root --no-ansi
+
+COPY docker/docker-entrypoint.sh /docker-entrypoint.sh
+COPY docker/gunicorn_conf.py /gunicorn_conf.py
+COPY cpat_api /opt/cpat/cpat_api
+RUN chmod +x /docker-entrypoint.sh
+
+WORKDIR /opt/cpat
+EXPOSE 8000
+ENTRYPOINT ["sh", "/docker-entrypoint.sh"]
+CMD gunicorn --config /gunicorn_conf.py cpat_api.wsgi:application

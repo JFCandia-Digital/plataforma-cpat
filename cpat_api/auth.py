@@ -1,0 +1,222 @@
+"""Auth del monolito — contratos de cpat-ms-auth-service (deprecado)."""
+
+from __future__ import annotations
+
+import logging
+import os
+import urllib.parse
+
+import psycopg2
+import psycopg2.extras
+import requests
+from flask import Blueprint, jsonify, request
+
+logger = logging.getLogger(__name__)
+
+bp = Blueprint("cpat_auth", __name__)
+
+_BASE_PERMISSIONS = [
+    {"path": "/estado-periodo", "permissions": ["r"]},
+    {"path": "/contenidos/ayuda", "permissions": ["r"]},
+]
+
+
+def _env(*names: str, default: str = "") -> str:
+    for name in names:
+        value = os.getenv(name)
+        if value:
+            return value
+    return default
+
+
+def _db_conn():
+    return psycopg2.connect(
+        host=_env("DB_HOST", default="localhost"),
+        port=int(_env("DB_PORT", default="5432") or "5432"),
+        dbname=_env("DB_DATABASE", default="cpat"),
+        user=_env("DB_USER", default="cpat"),
+        password=_env("DB_PASS", "DB_PASSWORD"),
+        cursor_factory=psycopg2.extras.RealDictCursor,
+    )
+
+
+class TokenManager:
+    def __init__(self) -> None:
+        self.token = None
+        self.rut = None
+        self.oae_id = None
+        self.perfil_id = None
+        self.user_data = None
+
+    def load_from_headers(self, headers) -> None:
+        auth = headers.get("Authorization") or headers.get("authorization")
+        if not auth:
+            raise PermissionError("Unauthorized: falta header authorization")
+        rut = headers.get("rut") or headers.get("Rut")
+        if not rut:
+            raise PermissionError("Unauthorized: falta header rut")
+        self.token = auth.replace("Bearer ", "").strip()
+        self.rut = rut
+        self.oae_id = headers.get("oae") or headers.get("Oae") or ""
+        self.perfil_id = headers.get("perfil") or headers.get("Perfil") or ""
+
+    def fetch_userinfo(self) -> None:
+        url = _env(
+            "CLAVE_UNICA_USERINFO_URL",
+            "CU_USERINFO_URL",
+            default="https://accounts.claveunica.gob.cl/openid/userinfo/",
+        )
+        resp = requests.post(
+            url, headers={"Authorization": f"Bearer {self.token}"}, timeout=10
+        )
+        if resp.status_code != 200:
+            raise PermissionError("Unauthorized: token inválido o expirado")
+        self.user_data = resp.json()
+
+    def get_permissions(self):
+        cu_rut = str(self.user_data["RolUnico"]["numero"])
+        if cu_rut != str(self.rut):
+            raise PermissionError("Unauthorized: RUT no coincide con el token")
+        conn = _db_conn()
+        try:
+            cur = conn.cursor()
+            use_full = bool(self.oae_id and self.perfil_id)
+            if use_full:
+                cur.execute(
+                    """
+                    SELECT rutas.ruta,
+                           accesos.ver AS r, accesos.agregar AS w,
+                           accesos.editar AS p, accesos.editar AS m,
+                           accesos.borrar AS b, accesos.eliminar AS d,
+                           accesos.validar_enviar AS ve, accesos.descargar AS dl
+                    FROM cpat.usuarios
+                    LEFT JOIN cpat.usuarios_instituciones_perfiles
+                      ON usuarios.rut = usuarios_instituciones_perfiles.rut
+                    LEFT JOIN cpat.perfiles
+                      ON usuarios_instituciones_perfiles.perfil_id = perfiles.id
+                    LEFT JOIN cpat.instituciones
+                      ON usuarios_instituciones_perfiles.oae_id = instituciones.id
+                    LEFT JOIN cpat.accesos ON perfiles.id = accesos.perfil_id
+                    LEFT JOIN cpat.modulos ON accesos.modulo_id = modulos.id
+                    LEFT JOIN cpat.rutas ON modulos.id = rutas.modulo_id
+                    WHERE usuarios.rut = %s AND instituciones.id = %s
+                      AND perfiles.id = %s AND usuarios.estado = TRUE
+                    """,
+                    (self.rut, self.oae_id, self.perfil_id),
+                )
+            else:
+                cur.execute(
+                    "SELECT * FROM cpat.usuarios WHERE rut = %s AND estado = TRUE",
+                    (self.rut,),
+                )
+            results = cur.fetchall()
+        finally:
+            conn.close()
+        if not results:
+            raise PermissionError("Unauthorized: usuario no encontrado o inactivo")
+        base = [{"path": f"/usuarios/{self.rut}", "permissions": ["r"]}] + _BASE_PERMISSIONS
+        if not self.oae_id:
+            return self.rut, base
+        oae = "*" if self.perfil_id == "1" else self.oae_id
+        permissions = []
+        for row in results:
+            ruta = row.get("ruta") if use_full else None
+            if not ruta:
+                continue
+            ruta = ruta.replace("<rut>", self.rut).replace("<oae_id>", oae)
+            all_access = row.get("r") and row.get("w") and row.get("m") and row.get("d")
+            perms = (
+                ["*"]
+                if all_access
+                else [k for k in ("r", "w", "p", "m", "b", "d", "ve", "dl") if row.get(k)]
+            )
+            if perms:
+                permissions.append({"path": ruta, "permissions": perms})
+        permissions.extend(base)
+        return self.rut, permissions
+
+
+@bp.post("/auth/login")
+def login():
+    body = request.get_json(silent=True) or {}
+    code, state = body.get("code"), body.get("state")
+    if not code or not state:
+        return jsonify(detail="code y state requeridos"), 400
+    token_url = _env(
+        "CLAVE_UNICA_TOKEN_URL",
+        "CU_TOKEN_URL",
+        default="https://accounts.claveunica.gob.cl/openid/token",
+    )
+    resp = requests.post(
+        token_url,
+        data={
+            "client_id": _env("CU_CLIENT_ID", "CLAVE_UNICA_CLIENT_ID"),
+            "client_secret": _env("CU_CLIENT_SECRET", "CLAVE_UNICA_CLIENT_SECRET"),
+            "redirect_uri": urllib.parse.quote(
+                _env("REDIRECT_URL", "CLAVE_UNICA_REDIRECT_URI"), safe=""
+            ),
+            "grant_type": "authorization_code",
+            "code": code,
+            "state": state,
+        },
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        timeout=15,
+    )
+    if resp.status_code != 200:
+        return jsonify(detail=resp.json() if resp.content else "token error"), resp.status_code
+    access_token = resp.json()["access_token"]
+    info = requests.post(
+        _env(
+            "CLAVE_UNICA_USERINFO_URL",
+            default="https://accounts.claveunica.gob.cl/openid/userinfo/",
+        ),
+        headers={"Authorization": f"Bearer {access_token}"},
+        timeout=10,
+    )
+    if info.status_code != 200:
+        return jsonify(detail="Error obteniendo datos del usuario"), 502
+    return jsonify(token=access_token, rut=info.json()["RolUnico"]["numero"])
+
+
+@bp.post("/auth/refresh")
+def refresh():
+    body = request.get_json(silent=True) or {}
+    token = body.get("token")
+    if not token:
+        return jsonify(detail="token requerido"), 400
+    resp = requests.post(
+        _env("CLAVE_UNICA_TOKEN_URL", default="https://accounts.claveunica.gob.cl/openid/token"),
+        data={
+            "client_id": _env("CU_CLIENT_ID", "CLAVE_UNICA_CLIENT_ID"),
+            "client_secret": _env("CU_CLIENT_SECRET", "CLAVE_UNICA_CLIENT_SECRET"),
+            "redirect_uri": urllib.parse.quote(
+                _env("REDIRECT_URL", "CLAVE_UNICA_REDIRECT_URI"), safe=""
+            ),
+            "grant_type": "refresh_token",
+            "refresh_token": token,
+        },
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        timeout=15,
+    )
+    if resp.status_code != 200:
+        return jsonify(detail="El token venció o no es válido"), 403
+    return jsonify(token=resp.json()["access_token"])
+
+
+@bp.post("/auth/verify")
+def verify():
+    tm = TokenManager()
+    try:
+        tm.load_from_headers(request.headers)
+        tm.fetch_userinfo()
+        rut, permissions = tm.get_permissions()
+    except PermissionError as exc:
+        return jsonify(detail=str(exc)), 403
+    except Exception:
+        logger.exception("verify error")
+        return jsonify(detail="Unauthorized"), 403
+    resp = jsonify(rut=rut, permissions=permissions)
+    resp.headers["x-rut"] = str(rut)
+    resp.headers["x-oae"] = tm.oae_id or ""
+    resp.headers["x-perfil"] = tm.perfil_id or ""
+    return resp, 200

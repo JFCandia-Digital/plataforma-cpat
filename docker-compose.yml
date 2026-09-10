@@ -1,236 +1,80 @@
-name: "dgd-cpat"
+name: "cpat-api"
 services:
   cpat-redis:
     image: redis
-    hostname: cpat-redis
     container_name: cpat-redis
-    restart: always
-    networks:
-      - microservices_network
-    volumes:
-      - ./redis-data:/data
     ports:
       - "6379:6379"
     healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
 
-  cpat-autenticacion:
-    hostname: cpat-autenticacion
-    container_name: cpat-autenticacion
-    build:
-      context: .
-      dockerfile: ./projects/autenticacion/docker/Dockerfile
+  cpat-api:
+    image: cpat-api:local
+    build: .
+    container_name: cpat-api
     ports:
       - "8000:8000"
-      - "5680:5680"
-    volumes:
-      - ./projects/autenticacion:/home/src/autenticacion/
     env_file:
-      - ./projects/autenticacion/autenticacion/.env
-    networks:
-      - microservices_network
+      - .env
     environment:
-      - PYTHONUNBUFFERED=1
-
-  cpat-administracion:
-    hostname: cpat-administracion
-    container_name: cpat-administracion
-    build:
-      context: .
-      dockerfile: ./projects/administracion/docker/Dockerfile
-    ports:
-      - "8001:8001"
-      - "5681:5681"
-    volumes:
-      - ./projects/administracion:/home/src/administracion/
-    env_file:
-      - ./projects/administracion/administracion/.env
-    networks:
-      - microservices_network
-
-  cpat-caracterizacion:
-    hostname: cpat-caracterizacion
-    container_name: cpat-caracterizacion
-    build:
-      context: .
-      dockerfile: ./projects/caracterizacion/docker/Dockerfile
-    ports:
-      - "8002:8002"
-      - "5682:5682"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    volumes:
-      - ./projects/caracterizacion:/home/src/caracterizacion/
-    env_file:
-      - ./projects/caracterizacion/caracterizacion/.env
-    networks:
-      - microservices_network
-
-  cpat-transaccion:
-    hostname: cpat-transaccion
-    container_name: cpat-transaccion
-    build:
-      context: .
-      dockerfile: ./projects/transaccion/docker/Dockerfile
-    ports:
-      - "8003:8003"
-      - "5683:5683"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    volumes:
-      - ./projects/transaccion:/home/src/transaccion/
-    env_file:
-      - ./projects/transaccion/transaccion/.env
-    networks:
-      - microservices_network
-
-  cpat-contenido:
-    hostname: cpat-contenido
-    container_name: cpat-contenido
-    build:
-      context: .
-      dockerfile: ./projects/contenido/docker/Dockerfile
-    ports:
-      - "8004:8004"
-      - "5684:5684"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    depends_on:
-      - cpat-redis
-    volumes:
-      - ./projects/contenido:/home/src/contenido/
-      #- ./libs/check_permission/check_permission:/opt/pysetup/.venv/lib/python3.10/site-packages/check_permission
-    networks:
-      - microservices_network
-
-  cpat-migracion:
-    hostname: cpat-migracion
-    container_name: cpat-migracion
-    build:
-      context: .
-      dockerfile: ./projects/migracion/docker/Dockerfile
-    ports:
-      - "8005:8005"
-      - "5685:5685"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    volumes:
-      - ./projects/migracion:/home/src/migracion/
-    networks:
-      - microservices_network
-
-  cpat-auditoria:
-    hostname: cpat-auditoria
-    container_name: cpat-auditoria
-    build:
-      context: .
-      dockerfile: ./projects/auditoria/docker/Dockerfile
-    ports:
-      - "8006:8006"
-      - "5686:5686"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    depends_on:
-      - cpat-redis
-    volumes:
-      - ./projects/auditoria:/home/src/auditoria/
-    networks:
-      - microservices_network
-
-  cpat-auditoria-worker:
-    container_name: cpat-auditoria-worker
-    build:
-      context: .
-      dockerfile: ./projects/auditoria/docker/Dockerfile
-    command: poetry run python worker.py
-    working_dir: /service
-    depends_on:
-      - cpat-auditoria
-      - cpat-redis
-    volumes:
-      - ./projects/auditoria:/service
-    env_file:
-      - ./projects/auditoria/auditoria/.env
-    networks:
-      - microservices_network
-
-  cpat-administracion-worker:
-    container_name: cpat-administracion-worker
-    build:
-      context: .
-      dockerfile: ./projects/administracion/docker/Dockerfile
-    command: poetry run python worker.py
-    working_dir: /service
+      FORCE_HTTPS: "false"
+      PYTHONPATH: /opt/cpat
+      CARACTERIZACION_URL: http://cpat-api:8000
+      CONTENIDOS_URL: http://cpat-api:8000
+      TRANSACCIONES_URL: http://cpat-api:8000
+      REPORTES_URL: http://cpat-api:8000
+      PERIODOS_SRV_URL: http://cpat-api:8000
     depends_on:
       cpat-redis:
         condition: service_healthy
-    volumes:
-      - ./projects/administracion:/service
-    env_file:
-      - projects/administracion/administracion/.env
-    networks:
-      - microservices_network
 
-  cpat-caracterizacion-worker:
-    container_name: cpat-caracterizacion-worker
-    build:
-      context: .
-      dockerfile: ./projects/caracterizacion/docker/Dockerfile
-    command: poetry run python worker.py
-    working_dir: /service
+  cpat-worker-administracion:
+    image: cpat-api:local
+    command: python -m cpat_api.worker
+    env_file: [.env]
+    environment:
+      WORKER_MODULE: administracion
+      QUEUE_NAME: administracion_process
     depends_on:
       cpat-redis:
         condition: service_healthy
-    volumes:
-      - ./projects/caracterizacion:/service
-    env_file:
-      - projects/caracterizacion/caracterizacion/.env
-    networks:
-      - microservices_network
+    profiles: ["workers"]
 
-
-  cpat-reporte:
-    hostname: cpat-reporte
-    container_name: cpat-reporte
-    build:
-      context: .
-      dockerfile: ./projects/reporte/docker/Dockerfile
-    ports:
-      - "8007:8007"
-      - "5687:5687"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    depends_on:
-      - cpat-redis
-    volumes:
-      - ./projects/reporte:/home/src/reporte/
-    networks:
-      - microservices_network
-
-  cpat-reporte-worker:
-    container_name: cpat-reporte-worker
-    build:
-      context: .
-      dockerfile: ./projects/reporte/docker/Dockerfile
-    command: poetry run python -m worker
+  cpat-worker-auditoria:
+    image: cpat-api:local
+    command: python -m cpat_api.worker
+    env_file: [.env]
     environment:
-      - PYTHONPATH=reporte
-    working_dir: /service
+      WORKER_MODULE: auditoria
+      QUEUE_NAME: auditoria
     depends_on:
-      - cpat-reporte
-      - cpat-redis
-    volumes:
-      - ./projects/reporte:/service
-    env_file:
-      - ./projects/reporte/reporte/.env
-    networks:
-      - microservices_network
+      cpat-redis:
+        condition: service_healthy
+    profiles: ["workers"]
 
-networks:
-  microservices_network:
-    name: microservices_network_example1_net
-volumes:
-  dgd_data_storage:
+  cpat-worker-caracterizacion:
+    image: cpat-api:local
+    command: python -m cpat_api.worker
+    env_file: [.env]
+    environment:
+      WORKER_MODULE: caracterizacion
+      QUEUE_NAME: rnt_integracion
+    depends_on:
+      cpat-redis:
+        condition: service_healthy
+    profiles: ["workers"]
+
+  cpat-worker-reporte:
+    image: cpat-api:local
+    command: python -m cpat_api.worker
+    env_file: [.env]
+    environment:
+      WORKER_MODULE: reporte
+      QUEUE_NAME: reportes
+    depends_on:
+      cpat-redis:
+        condition: service_healthy
+    profiles: ["workers"]

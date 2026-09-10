@@ -1,4 +1,5 @@
 .env
+.env.example.bak
 .venv
 .vscode
 __pycache__
@@ -28,6 +29,7 @@ package.json
 *.log
 **/*.log
 
-# Reportes y hojas de cálculo de Excel
+# Reportes generados (no plantillas del paquete)
 *.xlsx
 **/*.xlsx
+!cpat_api/**/templates/*.xlsx
