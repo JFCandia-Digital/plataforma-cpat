@@ -1,14 +1,13 @@
 import logging, yaml, os, logging.config
 from pathlib import Path
 
-# 1. Leer la variable del entorno
-log_config_env = os.getenv('LOG_CONFIG', '')
+_default_log = Path(__file__).resolve().parent / "config" / "log_config.yaml"
+log_config_env = os.getenv("LOG_CONFIG", "")
+if not log_config_env:
+    log_config_env = str(_default_log)
+elif not log_config_env.startswith("/"):
+    log_config_env = "/" + log_config_env
 
-# 2. SI NO EMPIEZA CON '/', SE LA AGREGAMOS A LA FUERZA
-if log_config_env and not log_config_env.startswith('/'):
-    log_config_env = '/' + log_config_env
-
-# 3. Convertir a un objeto Path absoluto corregido
 LOG_CONFIG = Path(log_config_env).resolve()
 
 with open(LOG_CONFIG, 'r') as stream:

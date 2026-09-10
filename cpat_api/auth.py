@@ -203,6 +203,33 @@ def refresh():
     return jsonify(token=resp.json()["access_token"])
 
 
+@bp.post("/auth/local")
+def local_login():
+    """Solo ENVIRONMENT=local|dev|devel. Emite JWT de Flask para un RUT de la DB."""
+    if os.getenv("ENVIRONMENT", "").lower() not in ("local", "dev", "devel"):
+        return jsonify(detail="disabled"), 404
+    body = request.get_json(silent=True) or {}
+    rut = "".join(ch for ch in str(body.get("rut") or "") if ch.isdigit())
+    if not rut:
+        return jsonify(detail="rut requerido"), 400
+    conn = _db_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT rut FROM cpat.usuarios WHERE rut::text = %s AND estado = TRUE",
+            (rut,),
+        )
+        row = cur.fetchone()
+    finally:
+        conn.close()
+    if not row:
+        return jsonify(detail="usuario no encontrado o inactivo"), 404
+    from flask_jwt_extended import create_access_token
+
+    token = create_access_token(identity=str(row["rut"]))
+    return jsonify(token=token, rut=str(row["rut"]))
+
+
 @bp.post("/auth/verify")
 def verify():
     tm = TokenManager()

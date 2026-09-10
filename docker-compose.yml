@@ -1,10 +1,27 @@
 name: "cpat-api"
 services:
+  cpat-postgres:
+    image: postgres:15.13
+    container_name: cpat-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: cpat
+      POSTGRES_PASSWORD: cpat_local
+      POSTGRES_DB: cpat
+    volumes:
+      - cpat_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cpat -d cpat"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   cpat-redis:
     image: redis
     container_name: cpat-redis
     ports:
-      - "6379:6379"
+      - "6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -16,18 +33,21 @@ services:
     build: .
     container_name: cpat-api
     ports:
-      - "8000:8000"
+      - "8010:8000"
     env_file:
       - .env
     environment:
       FORCE_HTTPS: "false"
       PYTHONPATH: /opt/cpat
-      CARACTERIZACION_URL: http://cpat-api:8000
+      LOG_CONFIG: /opt/cpat/cpat_api/modules/transaccion/config/log_config.yaml
+      CARACTERIZACION_URL: http://cpat-api:8000/caracterizacion/verificar-registros
       CONTENIDOS_URL: http://cpat-api:8000
       TRANSACCIONES_URL: http://cpat-api:8000
       REPORTES_URL: http://cpat-api:8000
-      PERIODOS_SRV_URL: http://cpat-api:8000
+      PERIODOS_SRV_URL: http://cpat-api:8000/estado-periodo
     depends_on:
+      cpat-postgres:
+        condition: service_healthy
       cpat-redis:
         condition: service_healthy
 
@@ -39,6 +59,8 @@ services:
       WORKER_MODULE: administracion
       QUEUE_NAME: administracion_process
     depends_on:
+      cpat-postgres:
+        condition: service_healthy
       cpat-redis:
         condition: service_healthy
     profiles: ["workers"]
@@ -51,6 +73,8 @@ services:
       WORKER_MODULE: auditoria
       QUEUE_NAME: auditoria
     depends_on:
+      cpat-postgres:
+        condition: service_healthy
       cpat-redis:
         condition: service_healthy
     profiles: ["workers"]
@@ -63,6 +87,8 @@ services:
       WORKER_MODULE: caracterizacion
       QUEUE_NAME: rnt_integracion
     depends_on:
+      cpat-postgres:
+        condition: service_healthy
       cpat-redis:
         condition: service_healthy
     profiles: ["workers"]
@@ -75,6 +101,11 @@ services:
       WORKER_MODULE: reporte
       QUEUE_NAME: reportes
     depends_on:
+      cpat-postgres:
+        condition: service_healthy
       cpat-redis:
         condition: service_healthy
     profiles: ["workers"]
+
+volumes:
+  cpat_pgdata:
