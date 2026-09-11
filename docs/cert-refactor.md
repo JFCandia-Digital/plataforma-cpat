@@ -76,6 +76,7 @@ Mismo `group.name` (`cpat-cert`). Gana el `group.order` más bajo si dos Prefix 
 
 | | order | paths |
 |---|---|---|
+| Smoke | 15 | `/_smoke` (informe visual del contrato) |
 | API | 20 | `/health`, `/ready`, `/docs`, `/auth/login|refresh|verify|local`, negocio (`/usuarios`, `/transacciones`, `/auditoria`, `/grupos`, `/carga-masiva`, `/tareas-programadas`, `/integracion`, `/superset`, `/proceso`, `/estado-cumplimiento`, `/envio_notificacion`, …) |
 | Front | 100 | `/` (incluye `/callback/claveunica`) |
 
@@ -146,9 +147,11 @@ Borrar el pod no arregla un ConfigMap mal: el Deployment crea otro igual. Si Hel
 
 ## Contrato (`cpat-smoke`)
 
-Release persistente `cpat-smoke` (misma imagen, `python -m cpat_api.smoke --idle`). El workflow hace `kubectl exec` in-cluster (API interna, Redis, workers, S3) y luego `--public-only` contra el ALB.
+Informe: https://cpat.cert.digital.gob.cl/_smoke
 
-Re-correr: `kubectl -n cpat-cert exec deploy/cpat-smoke -- /opt/pysetup/.venv/bin/python -m cpat_api.smoke`
+Release persistente `cpat-smoke` (misma imagen, `python -m cpat_api.smoke --idle`). El workflow hace `kubectl exec` in-cluster y `--public-only` contra el ALB. La página corre el contrato in-cluster y muestra OK/fallo.
+
+Re-correr CLI: `kubectl -n cpat-cert exec deploy/cpat-smoke -- /opt/pysetup/.venv/bin/python -m cpat_api.smoke``
 
 S3: prefijos `cargas/ documentos/ errores/ plantillas/ reports/ transacciones/ versiones/` más canario `_smoke/` (se borra).
 

@@ -5,22 +5,27 @@ funcional es el mismo catalogo de paths, colas y prefijos.
 
   python -m cpat_api.smoke            # in-cluster (default)
   python -m cpat_api.smoke --public-only
-  python -m cpat_api.smoke --idle
+  python -m cpat_api.smoke --idle     # HTTP en :8000  →  /_smoke
 """
 
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import signal
 import ssl
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 import uuid
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
+from urllib.parse import parse_qs, urlparse
 
 AUTHN = {401, 403, 405, 422, 500}
 
@@ -72,21 +77,32 @@ S3_PREFIXES = (
 
 WORKER_MIN = 4
 
+_LAST: dict | None = None
+_LOCK = threading.Lock()
+_RUNNING = False
+
 
 class Check:
     def __init__(self) -> None:
-        self.failed: list[str] = []
-        self.passed: list[str] = []
+        self.rows: list[tuple[bool, str, str]] = []
+
+    @property
+    def failed(self) -> list[str]:
+        return [name for ok, name, _ in self.rows if not ok]
+
+    @property
+    def passed(self) -> list[str]:
+        return [name for ok, name, _ in self.rows if ok]
 
     def ok(self, name: str, detail: str = "") -> None:
         msg = f"PASS  {name}" + (f"  {detail}" if detail else "")
         print(msg, flush=True)
-        self.passed.append(name)
+        self.rows.append((True, name, detail or ""))
 
     def fail(self, name: str, detail: str) -> None:
         msg = f"FAIL  {name}  {detail}"
         print(msg, flush=True)
-        self.failed.append(name)
+        self.rows.append((False, name, detail))
 
     def run(self, name: str, fn: Callable[[], str | None]) -> None:
         try:
@@ -171,11 +187,8 @@ def run_redis(chk: Check) -> None:
         missing = []
         lengths = []
         for q in QUEUES:
-            key = f"rq:queue:{q}"
-            n = conn.llen(key)
+            n = conn.llen(f"rq:queue:{q}")
             lengths.append(f"{q}={n}")
-            # la clave puede no existir si nunca encolaron; RQ igual atiende
-            _ = n
         workers = conn.keys("rq:worker:*")
         if len(workers) < WORKER_MIN:
             missing.append(f"workers={len(workers)}<{WORKER_MIN}")
@@ -245,17 +258,157 @@ def run_public(chk: Check) -> None:
     run_http_suite(public, "alb-spa", chk, spa=True)
 
 
+def execute_suite(*, public_only: bool) -> Check:
+    chk = Check()
+    print("cpat-cert smoke", flush=True)
+    if public_only:
+        run_public(chk)
+    else:
+        run_in_cluster(chk)
+    print(
+        json.dumps({"passed": len(chk.passed), "failed": len(chk.failed)}),
+        flush=True,
+    )
+    return chk
+
+
+def _store(chk: Check, elapsed_s: float) -> dict:
+    global _LAST
+    payload = {
+        "when": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "elapsed_s": round(elapsed_s, 1),
+        "passed": len(chk.passed),
+        "failed": len(chk.failed),
+        "ok": not chk.failed,
+        "rows": [{"ok": ok, "name": name, "detail": detail} for ok, name, detail in chk.rows],
+    }
+    _LAST = payload
+    return payload
+
+
+def run_and_store() -> dict:
+    global _RUNNING
+    with _LOCK:
+        if _RUNNING:
+            return _LAST or {}
+        _RUNNING = True
+    try:
+        started = time.time()
+        chk = execute_suite(public_only=False)
+        return _store(chk, time.time() - started)
+    finally:
+        _RUNNING = False
+
+
+def _page(result: dict | None) -> bytes:
+    running = _RUNNING
+    if not result:
+        body = (
+            "<p>Todavía no hay una corrida. Pulsa el botón o espera unos segundos.</p>"
+        )
+        tone = "#666"
+        summary = "sin datos"
+    else:
+        tone = "#0d6b3a" if result["ok"] else "#a32020"
+        summary = f"{result['passed']} ok · {result['failed']} fallos · {result['elapsed_s']}s"
+        rows_html = []
+        for row in result["rows"]:
+            mark = "OK" if row["ok"] else "FALLO"
+            color = "#0d6b3a" if row["ok"] else "#a32020"
+            rows_html.append(
+                "<tr>"
+                f"<td style=\"color:{color};font-weight:600;width:5rem\">{mark}</td>"
+                f"<td>{html.escape(row['name'])}</td>"
+                f"<td style=\"color:#555\">{html.escape(row['detail'])}</td>"
+                "</tr>"
+            )
+        body = (
+            f"<p style=\"color:{tone};font-size:1.1rem\">{html.escape(summary)}</p>"
+            f"<p style=\"color:#666\">Última corrida: {html.escape(result['when'])}</p>"
+            "<table><thead><tr><th></th><th>Chequeo</th><th>Detalle</th></tr></thead>"
+            f"<tbody>{''.join(rows_html)}</tbody></table>"
+        )
+    wait = "<p>Ejecutando el contrato… recarga en unos segundos.</p>" if running else ""
+    page = f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CPAT cert · contrato</title>
+  <style>
+    body {{ font-family: ui-sans-serif, system-ui, sans-serif; margin: 0; background: #f4f4f1; color: #1a1a1a; }}
+    main {{ max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }}
+    h1 {{ font-size: 1.35rem; font-weight: 650; margin: 0 0 .35rem; }}
+    .sub {{ color: #555; margin: 0 0 1.25rem; }}
+    a {{ color: #0b4f8a; }}
+    button {{ background: #1a1a1a; color: #fff; border: 0; padding: .55rem 1rem; cursor: pointer; }}
+    button:disabled {{ opacity: .5; cursor: wait; }}
+    table {{ width: 100%; border-collapse: collapse; background: #fff; margin-top: 1rem; }}
+    th, td {{ text-align: left; padding: .55rem .7rem; border-bottom: 1px solid #ddd; vertical-align: top; font-size: .92rem; }}
+    th {{ font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #666; }}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Contrato CPAT cert</h1>
+    <p class="sub">API interna, front, Redis, workers RQ y S3 (mismos prefijos que devel, un bucket).</p>
+    <form method="get" action="/_smoke">
+      <input type="hidden" name="run" value="1">
+      <button type="submit" {"disabled" if running else ""}>Correr ahora</button>
+      <a href="https://cpat.cert.digital.gob.cl/" style="margin-left:1rem">Ir a la app</a>
+    </form>
+    {wait}
+    {body}
+  </main>
+</body>
+</html>
+"""
+    return page.encode("utf-8")
+
+
+class SmokeHandler(BaseHTTPRequestHandler):
+    def log_message(self, fmt: str, *args) -> None:
+        sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
+
+    def _send(self, code: int, body: bytes, content_type: str) -> None:
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/") or "/"
+        if path in ("/health", "/ready", "/_smoke/health"):
+            body = json.dumps({"status": "ok", "app": "cpat-smoke"}).encode()
+            self._send(200, body, "application/json")
+            return
+        if path in ("/", "/_smoke"):
+            qs = parse_qs(parsed.query)
+            if qs.get("run") == ["1"]:
+                threading.Thread(target=run_and_store, daemon=True).start()
+                self.send_response(303)
+                self.send_header("Location", "/_smoke")
+                self.end_headers()
+                return
+            self._send(200, _page(_LAST), "text/html; charset=utf-8")
+            return
+        self._send(404, b'{"status":"not found"}', "application/json")
+
+
 def idle() -> None:
-    stop = False
+    server = ThreadingHTTPServer(("0.0.0.0", 8000), SmokeHandler)
 
     def _stop(*_args) -> None:
-        nonlocal stop
-        stop = True
+        threading.Thread(target=server.shutdown, daemon=True).start()
 
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
-    while not stop:
-        time.sleep(30)
+    threading.Thread(target=run_and_store, daemon=True).start()
+    print("cpat-smoke http://0.0.0.0:8000/_smoke", flush=True)
+    server.serve_forever()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -266,16 +419,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.idle:
         idle()
         return 0
-    chk = Check()
-    print("cpat-cert smoke", flush=True)
-    if args.public_only:
-        run_public(chk)
-    else:
-        run_in_cluster(chk)
-    print(
-        json.dumps({"passed": len(chk.passed), "failed": len(chk.failed)}),
-        flush=True,
-    )
+    chk = execute_suite(public_only=args.public_only)
     return 1 if chk.failed else 0
 
 

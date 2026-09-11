@@ -1,6 +1,5 @@
 # Contrato persistente cert — misma imagen que el API.
-# Idle en el cluster; el workflow (y kubectl exec) corre python -m cpat_api.smoke.
-# Reusa el ServiceAccount cpat-api (IRSA S3). Chart: worker-chart, no el aplanado.
+# Sirve el informe en /_smoke (Ingress order 15). Reusa SA cpat-api (IRSA S3).
 
 fullnameOverride: cpat-smoke
 
@@ -36,20 +35,24 @@ resources:
     memory: 256Mi
 
 startupProbe:
-  exec:
-    command: ["true"]
-  periodSeconds: 10
-  failureThreshold: 3
+  httpGet:
+    path: /_smoke/health
+    port: 8000
+  initialDelaySeconds: 3
+  periodSeconds: 5
+  failureThreshold: 12
 
 readinessProbe:
-  exec:
-    command: ["true"]
+  httpGet:
+    path: /_smoke/health
+    port: 8000
   periodSeconds: 10
   failureThreshold: 3
 
 livenessProbe:
-  exec:
-    command: ["true"]
+  httpGet:
+    path: /_smoke/health
+    port: 8000
   periodSeconds: 30
   failureThreshold: 3
 
@@ -64,7 +67,27 @@ podAnnotations: {}
 imagePullSecrets: []
 
 ingress:
-  enabled: false
+  enabled: true
+  className: "#{INGRESS_CLASS_NAME}#"
+  https: true
+  commonAnnotations:
+    alb.ingress.kubernetes.io/scheme: "#{ALB_INGRESS_SCHEME}#"
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/group.name: "#{ALB_INGRESS_GROUP_NAME}#"
+    alb.ingress.kubernetes.io/group.order: "15"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80},{"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /_smoke/health
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "30"
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+  httpsAnnotations:
+    alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:us-west-2:#{AWS_ACCOUNT_ID}#:certificate/#{API_INGRESS_ACM_CERT}#"
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-3-2021-06
+  hosts:
+  - host: "#{API_INGRESS_HOST}#"
+    paths:
+    - path: /_smoke
+      pathType: Prefix
+  tls: []
 
 common_vars:
   enabled: false
