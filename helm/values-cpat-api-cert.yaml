@@ -140,7 +140,7 @@ vars:
   map:
     PYTHONPATH: /opt/cpat
     ENVIRONMENT: cert
-    FORCE_HTTPS: "true"
+    FORCE_HTTPS: "false"
     TIME_ZONE: America/Santiago
     DATE_TIME_FORMAT: "%Y-%m-%d %H:%M:%S"
     TIME_FORMAT: "%H:%M:%S"
