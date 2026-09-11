@@ -1,16 +1,19 @@
 # Cómo quedó cert (y por qué)
 
-Esta guía es para quien abre la rama `cert` y necesita **entender el ajuste sin adivinar**.  
-No es un ADR frío: explica el cambio como se lo contarías a un compañero que entra al repo hoy.
+Guía de la rama `cert`: qué se cambió, por qué y cómo tocarlo sin deshacer un fix.
 
-Al final de cada sección hay un recuadro **Si te toca cambiar esto** — ahí está lo práctico.
+Describe **este ambiente**, no un veredicto sobre devel o prod. Allá el diseño (microservicios, Envoy) puede seguir siendo el correcto. Aquí se eligió menos piezas para levantar un cert nuevo.
+
+En los diagramas no aparece la sintaxis `#{TOKEN}#`: en Mermaid el `#` corta el gráfico. En el texto y en los YAML sí se usa tal cual.
+
+Al final de varias secciones: **Si te toca cambiar esto**.
 
 ---
 
 ## En una frase
 
-Antes CPAT era **varios microservicios detrás de Envoy**.  
-En cert es **una sola API Flask**, un **solo host público**, y **cuatro workers** que usan la **misma imagen**. El login de ClaveÚnica termina en el **front**, no en gunicorn.
+En cert la app es **un paquete Flask** (`cpat_api`), **una imagen**, **un host** (`cpat.cert.digital.gob.cl`) y **cuatro workers RQ** con esa misma imagen.  
+ClaveÚnica devuelve al **front** (`/auth/callback`); el canje del `code` lo hace la API (`POST /auth/login`).
 
 ---
 
@@ -22,28 +25,28 @@ En cert es **una sola API Flask**, un **solo host público**, y **cuatro workers
 | ¿Qué rama? | **`cert`** |
 | ¿Dónde corre? | Cluster `eks-cpat-cert-2026`, namespace **`cpat-cert`** |
 | ¿URL? | [https://cpat.cert.digital.gob.cl](https://cpat.cert.digital.gob.cl) |
-| ¿Quién crea servidores, RDS, ECR? | Otro repo: `infra-ctw-cpat`. **Este repo solo despliega la app** (Helm + workflow). |
-| ¿Dónde están las contraseñas? | GitHub → Environment **`cert`**. Nunca en git. El archivo local `.github/github-env-cpat-api-cert.env` es tu cheat-sheet: **no lo subas**. |
+| ¿Quién crea servidores, RDS, ECR? | `infra-ctw-cpat` (`ctw-cpat-cert/`). Este repo **instala la app** (imagen, Helm, DNS del host). |
+| ¿Dónde están las contraseñas? | GitHub → Environment **`cert`**. No van a git. `.github/github-env-cpat-api-cert.env` es inventario local (está en `.gitignore`). |
 
-Si vienes de devel/prod, no copies Envoy, WAF ni CloudFront. Cert se diseñó **más simple a propósito**.
+Si vienes de devel/prod: el Ingress y el workflow de **esta** rama no asumen Envoy, WAF ni CloudFront. No los reintroduzcas en cert “para igualar” sin un pedido explícito.
 
 ---
 
-## 1. El problema que veníamos arrastrando
+## 1. Qué había que resolver en cert
 
-Tres cosas se pisaban entre sí:
+Tres frentes, distintos:
 
-1. **El código** vivía en varios proyectos (`projects/…`). Cada uno era una imagen, un Helm y una URL. El front, en la práctica, ya hablaba con “un solo backend”.
-2. **La plataforma** (Envoy + WAF + CloudFront) agregaba DNS y TLS de más. Para cert no aportaban y sí oscurecían los errores.
-3. **El deploy** usaba un chart inventado acá. El resto del ecosistema (Datos, etc.) ya usa `common-helm-chart`. Íbamos a pelear contra la herramienta en cada pipeline.
+1. **Código.** En este repo el negocio estaba partido en `projects/` (un Poetry / imagen por dominio). El front de cert se configuró contra **un** host. Mantener N backends solo para cert no daba aislamiento real: misma cuenta, mismo cluster, más superficie de deploy.
+2. **Plataforma.** Envoy, WAF y CloudFront son el modelo de otros ambientes. En cert el TLS y el ruteo los hace el ALB del Ingress (`cpat-cert-external`). Sumarlos aquí no era requisito del go-live; sí sumaban DNS y fallos más opacos.
+3. **Deploy.** El primer chart vivía en este repo. El runner ya instala con `common-helm-chart` + `install-chart` (mismo patrón que Datos). Un chart paralelo se iba a desviar en cada fix.
 
-La apuesta de cert:
+Objetivo de cert (no de todo CPAT):
 
-> **Un paquete, una imagen Docker, un host, un namespace, un workflow.**
+> Un paquete, una imagen, un host, un namespace, un workflow.
 
 ```mermaid
 flowchart LR
-  subgraph antes["Cómo se pensaba antes"]
+  subgraph antes["devel / prod simplificado"]
     F1[Front] --> E[Envoy]
     E --> A1[auth-service]
     E --> A2[admin]
@@ -65,23 +68,21 @@ flowchart LR
 
 ---
 
-## 2. Decisiones, en cristiano
+## 2. Decisiones (qué, por qué, qué se rompe si se deshace)
 
-Lee esta tabla si solo tienes 2 minutos.
-
-| Qué decidimos | En simple | Si lo revertimos, pasa esto |
+| Decisión | Por qué en cert | Si se deshace, el efecto concreto |
 |---|---|---|
-| Todo el negocio en el paquete `cpat_api` | Un Flask, varios módulos adentro. El front pega a un solo host. | Otra vez N imágenes y URLs que se desincronizan. |
-| Login en la misma API (`/auth/login`, etc.) | Ya no hay un microservicio solo para auth. | Volver a Envoy + `auth-service` solo para el callback. |
-| Sin Envoy, WAF ni CloudFront | El ALB de Kubernetes termina HTTPS y reparte rutas. | Capas que cert no necesita y que ya nos rompieron el DNS. |
-| Namespace `cpat-cert` (no `cpat`) | Casa limpia. Redis y API se ven entre ellos por el nombre `redis`. | Workers que no encuentran Redis o pisan restos de otro ambiente. |
-| Helm del ecosistema (`common-helm-chart`) | Este repo **solo escribe values**. El chart lo trae el pipeline. | Un chart “nuestro” que nadie más mantiene. |
-| En Helm, secreto sí / URL no | Lo que cambia por cuenta AWS o password va `#{ASI}#`. Lo estable (callback, S3, Redis) va **escrito**. | Un token sin Variable en GitHub → el pod arranca con el campo **vacío**. |
-| Workers con `__NOMBRE__` y `sed` | Esos huecos **no** los llena GitHub. Los llena el loop del workflow. | `WORKER_MODULE` vacío → el worker muere al toque. |
-| Chart aparte para workers | El paso que instala la API **aplana** el chart y le pone probes HTTP. Los workers no pueden usar esa carpeta. | Helm se niega: “más de un tipo de probe”. |
-| Callback `…/auth/callback` | Es una **página del front**. Las tres puntas (front, ClaveÚnica, API) deben decir **el mismo texto**. | Login que vuelve a un 404 o `invalid_grant`. |
-| `FORCE_HTTPS=false` en el pod | El ALB ya pone HTTPS. Adentro el proceso habla HTTP. | El probe `/health` se redirige a HTTPS, el pod nunca queda Ready. |
-| El pipeline actualiza el DNS | Cada deploy deja el dominio apuntando al ALB **de ahora**. | El usuario abre una URL que apunta a un balanceador viejo. |
+| Negocio en el paquete `cpat_api` | Un Flask, módulos adentro. El front de cert pega a un host. | Otra vez N imágenes y N values que hay que alinear a mano. |
+| Login en la misma API (`/auth/login`, etc.) | El contrato de `cpat-ms-auth-service` se reimplementó en `cpat_api/auth.py`. En cert no hay sidecar de auth. | Hay que volver a un servicio (y probablemente un proxy) solo para el login. |
+| Sin Envoy, WAF ni CloudFront | El ALB del Ingress termina TLS y parte rutas. | Más capas. El Terraform de `7_route53` aún describe el NLB de Envoy: un apply a ciegas **puede pisar** el alias del ALB. |
+| Namespace `cpat-cert` (no `cpat`) | Evita leftovers del ns viejo. API y Redis se resuelven por nombre (`redis`). | Workers que no resuelven Redis, o se mezclan con recursos de otro uso del ns `cpat`. |
+| Values aquí + `common-helm-chart` en el pipeline | Misma acción `install-chart` que el resto del ecosistema. | Un chart local que hay que mantener en paralelo. |
+| Tokens `#{…}#` solo para secretos e IDs de cuenta | `replace-tokens` **deja el valor vacío** si la Variable de GitHub no existe. URLs estables van escritas en el YAML. | Un campo vacío en el ConfigMap (el job puede haber “pasado”). |
+| Huecos `__WORKER_*__` + `sed` | Esos nombres **no** son Variables de GitHub. El loop del workflow los sustituye. | `WORKER_MODULE` vacío: el proceso sale con *módulo inválido* y Kubernetes lo reinicia. |
+| Copia `worker-chart` | `install-chart` aplana el chart y le copia los values del API (sondas HTTP). | Helm: *may not specify more than 1 handler type* (HTTP + exec). |
+| Callback `https://cpat.cert.digital.gob.cl/auth/callback` | Página Vue. Front, ClaveÚnica y `redirect_uri` del token deben ser **el mismo string**. | 404 de gunicorn en la vuelta, o `invalid_grant` si la URI no coincide. |
+| `FORCE_HTTPS=false` en el pod | Gunicorn no termina TLS. Talisman redirigía `/health` a HTTPS. | El pod no llega a Ready; un Helm `--atomic` puede revertir el release. |
+| UPSERT de DNS en el workflow | El hostname del ALB puede cambiar entre deploys. | El dominio puede quedar apuntando a un balancer que ya no sirve el Ingress. |
 
 ---
 
@@ -135,8 +136,8 @@ flowchart TB
   W4 --> PG
 ```
 
-**Lo bueno:** API y colas salen del mismo tag. No existe “el worker se quedó en la imagen de ayer”.  
-**El precio:** un bug grave en el proceso HTTP pega a todos los módulos. Por eso hay **2 réplicas** de API y **un Deployment por cola** (si se cae reportes, gunicorn sigue).
+**Efecto buscado:** el mismo tag de ECR lo usan API y workers *si* el pipeline termina el paso de workers.  
+**Costo:** un bug en el proceso HTTP afecta todos los módulos de esa imagen. Se mitiga con 2 réplicas de API y un Deployment por cola (un crash de reportes no tumba gunicorn). No elimina el riesgo de un bug compartido en `libs/` o en el Dockerfile.
 
 ### En tu máquina
 
@@ -146,7 +147,7 @@ docker compose up          # API en localhost:8010
 docker compose --profile workers up   # las 4 colas
 ```
 
-`/auth/local` (login sin ClaveÚnica) **solo** responde si `ENVIRONMENT` es `local`, `dev` o `devel`. En cert da 404. Así no se escapa un bypass a internet.
+`/auth/local` emite un JWT de Flask **solo** si `ENVIRONMENT` es `local`, `dev` o `devel`. En cert responde 404. El path existe en el Ingress por si alguien prueba; no es un login de producción.
 
 > **Si te toca cambiar esto**  
 > - Código de negocio → `cpat_api/modules/<modulo>/`  
@@ -177,16 +178,16 @@ sequenceDiagram
   participant CU as ClaveÚnica
   participant API as API
 
-  U->>SPA: Quiere entrar
-  SPA->>CU: “después devuélvelo a /auth/callback”
-  CU->>U: Pide clave
-  CU->>ALB: GET /auth/callback?code=…
-  Note over ALB: Esa ruta la atiende el front,<br/>no la API
-  ALB->>SPA: La página Vue
+  U->>SPA: Entra a la app
+  SPA->>CU: authorize, redirect_uri /auth/callback
+  CU->>U: Login ClaveUnica
+  CU->>ALB: GET /auth/callback con code y state
+  Note over ALB: Esa ruta la atiende el front, no la API
+  ALB->>SPA: Pagina Vue
   SPA->>API: POST /auth/login
-  API->>CU: Cambio el code (misma URL, sin recodificar)
-  CU-->>API: token
-  API-->>SPA: token + rut
+  API->>CU: Canje del code, mismo redirect_uri
+  CU-->>API: access_token
+  API-->>SPA: token y rut
 ```
 
 ### Por qué el Ingress de la API no lleva `/auth` completo
@@ -203,7 +204,7 @@ Por eso la API solo expone lo que realmente implementa:
 - `/auth/login`
 - `/auth/refresh`
 - `/auth/verify`
-- `/auth/local` (inútil en cert, no molesta)
+- `/auth/local` (404 en cert; el handler está desactivado)
 
 `/auth/callback` se lo queda nginx del front.
 
@@ -247,16 +248,16 @@ Corre en el runner `ctw-cpat-cert`. Usa el Environment de GitHub `cert`.
 
 ```mermaid
 flowchart TD
-  P[Push a cert] --> V[¿Están las Variables?]
+  P[Push a cert] --> V[Valida Variables del Environment]
   V --> B[Construye la imagen y la sube a ECR]
-  B --> T[Rellena los #{TOKEN}# de Helm]
-  T --> L[¿Quedó algún #{...}# sin llenar? falla]
-  L --> C[Baja el chart común]
+  B --> T[Rellena tokens de interpolacion en Helm]
+  T --> L[Si queda un token sin llenar, el job falla]
+  L --> C[Baja el chart comun]
   C --> CP[Copia el chart para workers]
   CP --> R[Instala o actualiza Redis]
   R --> I[Instala la API]
-  I --> D[Apunta el DNS al ALB]
-  D --> U[Si un worker quedó trabado, lo suelta]
+  I --> D[UPSERT del DNS hacia el ALB]
+  D --> U[Libera workers en pending]
   U --> W[Instala los 4 workers]
 ```
 
@@ -275,8 +276,8 @@ Además hay un **Secret del repo** (no Variable): `CTW_INFRA_GITHUB_ACTIONS_TOKE
 
 ### Redis
 
-El pipeline instala Redis **antes** que la API, en el **mismo** namespace, con su propio values (`helm/values-cpat-redis-cert.yaml`).  
-Si lo borras “para probar”, las colas y el cache se caen. El workflow lo puede recrear, pero no hace falta tentarlo.
+El pipeline instala Redis **antes** que la API, en el mismo namespace, con `helm/values-cpat-redis-cert.yaml` (no pasa por `install-chart`, no se aplana).  
+Si se borra a mano, caen cache y colas en curso. El próximo workflow puede volver a hacer `upgrade --install`; no restaura jobs que ya se perdieron.
 
 > **Si te toca cambiar esto**  
 > ¿Nueva Variable sensible? Agrégala al Environment `cert`, al `require` del workflow, al `replace-tokens` y al values como `#{NOMBRE}#`.  
@@ -288,14 +289,14 @@ Si lo borras “para probar”, las colas y el cache se caen. El workflow lo pue
 
 Queremos **cuatro** releases Helm, misma imagen, comando `python -m cpat_api.worker`.
 
-Nos rompimos tres veces. Las tres por **mezclar el instalador de la API** con el de las colas, o por **dejar que GitHub “rellene” un hueco que no existe**.
+En el primer tramo de cert hubo **tres fallos reales** del pipeline/Helm (no de negocio). Causa común: reutilizar el chart ya aplanado de la API, o dejar un hueco que `replace-tokens` vacía.
 
 ```mermaid
 flowchart TB
   subgraph uno["1. Token de GitHub"]
-    A1["Ponemos #{WORKER_MODULE}#"] --> B1["Esa Variable no existe"]
-    B1 --> C1["El campo queda vacío"]
-    C1 --> D1["El worker se cae en bucle"]
+    A1["Hueco de interpolacion para WORKER_MODULE"] --> B1["No hay Variable con ese nombre"]
+    B1 --> C1["El campo queda vacio"]
+    C1 --> D1["El worker reinicia en bucle"]
   end
 
   subgraph dos["2. El chart de la API"]
@@ -304,8 +305,8 @@ flowchart TB
   end
 
   subgraph tres["3. Un grep demasiado ansioso"]
-    A3["Un comentario decía __WORKER_*__"] --> B3["El job creyó que faltaba sustituir"]
-    B3 --> C3["Pipeline rojo · la API ya estaba bien"]
+    A3["Un comentario mencionaba el placeholder"] --> B3["El grep del job dio falso positivo"]
+    B3 --> C3["Pipeline rojo, API ya deployed"]
   end
 ```
 
@@ -332,32 +333,33 @@ flowchart TB
 
 ---
 
-## 8. Qué ganamos
+## 8. Qué cambió en la práctica (y qué no)
 
 ```mermaid
 flowchart LR
-  subgraph old["Antes"]
-    O1["Varias imágenes"]
+  subgraph old["Otros ambientes tipico"]
+    O1["Varias imagenes de app"]
     O2["Varias URLs internas"]
-    O3["Envoy + WAF + CloudFront"]
+    O3["Proxy extra Envoy"]
     O4["Auth en otro servicio"]
   end
-  subgraph now["Cert ahora"]
-    N1["Una imagen"]
-    N2["Un host público"]
-    N3["Solo el ALB"]
-    N4["Auth en la misma API"]
+  subgraph now["Solo cert"]
+    N1["Una imagen de app"]
+    N2["Un host publico"]
+    N3["ALB del Ingress"]
+    N4["Auth en cpat_api"]
   end
-  old --> now
 ```
 
-En el día a día:
+En cert, hoy:
 
-- El front apunta **API y web al mismo dominio**.
-- El login es una sola historia: una URL, un POST `/auth/login`.
-- `git push` a `cert` (en las carpetas que vigila el workflow) construye, pone Redis, API, DNS y workers.
-- Hay **menos Variables** en GitHub, así el pipeline no “pasa verde” con un pod vacío.
-- En local haces lo mismo: una imagen, `WORKER_MODULE` para cada cola.
+- Front y API se publican en el **mismo dominio**; el ALB parte por path y `group.order`.
+- El login SPA usa **una** URI de callback y `POST /auth/login` en esta API.
+- Un push a `cert` (si toca los `paths` del workflow) construye la imagen e intenta Redis → API → DNS → 4 workers. Si el job muere a mitad, lo anterior puede haber quedado instalado (pasó: API verde, workers no).
+- Menos tokens de interpolación: baja la chance de un ConfigMap vacío. El costo es editar el YAML si cambia una URL “fija”.
+- Local replica la idea (una imagen, `WORKER_MODULE` por cola). No replica el ALB ni ClaveÚnica.
+
+No afirma que el monolito sea el destino de prod, ni que Envoy esté “mal”. Es el recorte de **este** ambiente.
 
 ---
 
@@ -381,20 +383,20 @@ En el día a día:
 
 ---
 
-## 10. Por favor, no desarmes esto
+## 10. Detalles que ya se pagaron y conviene no “limpiar”
 
-Cosas que ya nos costaron y no hay que “limpiar”:
+No son dogmas de arquitectura; son efectos medidos en este deploy:
 
-- No vuelvas a levantar Envoy, WAF o CloudFront en cert.
-- No apliques el Terraform de DNS del NLB viejo: te pisa el alias bueno.
-- No borres Redis ni el namespace `cpat-cert` “para dejar limpio”.
-- No pongas otra vez el path `/auth` entero en el Ingress de la API.
-- No uses `#{WORKER_MODULE}#`. GitHub lo deja vacío.
-- No instales workers con el chart **después** de instalar la API: esa carpeta ya no es el chart limpio.
-- No subas `.env` ni `github-env-*.env`.
-- Un pod en CrashLoop se recrea solo. Arregla Helm o el ConfigMap.
+- Envoy / WAF / CloudFront no están en el camino de apply de cert. Reponerlos implica DNS, TLS y Helm de nuevo.
+- Un `terraform apply` de `7_route53` con el alias del NLB puede **sobrescribir** el A-record que el workflow apunta al ALB.
+- Redis y el ns `cpat-cert` los usa la app en caliente. Borrarlos tira colas y cache; no hay restore mágico.
+- Path Ingress `/auth` (Prefix) en la API vuelve a mandar `/auth/callback` a gunicorn.
+- `#{WORKER_MODULE}#` (token de GitHub) no tiene Variable: el valor queda vacío.
+- Después de `install-chart`, el directorio del chart **ya no** es el común: servir workers desde ahí mezcla sondas.
+- `.env` y `github-env-*.env` no se commitean.
+- Borrar un pod en CrashLoop no cambia el Deployment ni el ConfigMap.
 
-Para redesplegar: push a `cert` (si tocas `cpat_api/`, `helm/`, `Dockerfile`, el workflow, etc.) o dispara el workflow a mano.
+Redesplegar: push a `cert` si el cambio entra en los `paths` del workflow (`cpat_api/`, `helm/`, `Dockerfile`, el yaml del job, etc.), o `workflow_dispatch`. Un cambio solo en `docs/` **no** dispara el deploy.
 
 ---
 
