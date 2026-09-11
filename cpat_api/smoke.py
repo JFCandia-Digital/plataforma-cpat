@@ -5,13 +5,12 @@ funcional es el mismo catalogo de paths, colas y prefijos.
 
   python -m cpat_api.smoke            # in-cluster (default)
   python -m cpat_api.smoke --public-only
-  python -m cpat_api.smoke --idle     # HTTP en :8000  →  /_smoke
+  python -m cpat_api.smoke --idle     # HTTP en :8000  →  /_smoke (panel + contrato)
 """
 
 from __future__ import annotations
 
 import argparse
-import html
 import json
 import os
 import signal
@@ -26,6 +25,8 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
 from urllib.parse import parse_qs, urlparse
+
+from cpat_api.smoke_ui import render_page
 
 AUTHN = {401, 403, 405, 422, 500}
 
@@ -301,69 +302,7 @@ def run_and_store() -> dict:
 
 
 def _page(result: dict | None) -> bytes:
-    running = _RUNNING
-    if not result:
-        body = (
-            "<p>Todavía no hay una corrida. Pulsa el botón o espera unos segundos.</p>"
-        )
-        tone = "#666"
-        summary = "sin datos"
-    else:
-        tone = "#0d6b3a" if result["ok"] else "#a32020"
-        summary = f"{result['passed']} ok · {result['failed']} fallos · {result['elapsed_s']}s"
-        rows_html = []
-        for row in result["rows"]:
-            mark = "OK" if row["ok"] else "FALLO"
-            color = "#0d6b3a" if row["ok"] else "#a32020"
-            rows_html.append(
-                "<tr>"
-                f"<td style=\"color:{color};font-weight:600;width:5rem\">{mark}</td>"
-                f"<td>{html.escape(row['name'])}</td>"
-                f"<td style=\"color:#555\">{html.escape(row['detail'])}</td>"
-                "</tr>"
-            )
-        body = (
-            f"<p style=\"color:{tone};font-size:1.1rem\">{html.escape(summary)}</p>"
-            f"<p style=\"color:#666\">Última corrida: {html.escape(result['when'])}</p>"
-            "<table><thead><tr><th></th><th>Chequeo</th><th>Detalle</th></tr></thead>"
-            f"<tbody>{''.join(rows_html)}</tbody></table>"
-        )
-    wait = "<p>Ejecutando el contrato… recarga en unos segundos.</p>" if running else ""
-    page = f"""<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CPAT cert · contrato</title>
-  <style>
-    body {{ font-family: ui-sans-serif, system-ui, sans-serif; margin: 0; background: #f4f4f1; color: #1a1a1a; }}
-    main {{ max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }}
-    h1 {{ font-size: 1.35rem; font-weight: 650; margin: 0 0 .35rem; }}
-    .sub {{ color: #555; margin: 0 0 1.25rem; }}
-    a {{ color: #0b4f8a; }}
-    button {{ background: #1a1a1a; color: #fff; border: 0; padding: .55rem 1rem; cursor: pointer; }}
-    button:disabled {{ opacity: .5; cursor: wait; }}
-    table {{ width: 100%; border-collapse: collapse; background: #fff; margin-top: 1rem; }}
-    th, td {{ text-align: left; padding: .55rem .7rem; border-bottom: 1px solid #ddd; vertical-align: top; font-size: .92rem; }}
-    th {{ font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #666; }}
-  </style>
-</head>
-<body>
-  <main>
-    <h1>Contrato CPAT cert</h1>
-    <p class="sub">API interna, front, Redis, workers RQ y S3 (mismos prefijos que devel, un bucket).</p>
-    <form method="get" action="/_smoke">
-      <input type="hidden" name="run" value="1">
-      <button type="submit" {"disabled" if running else ""}>Correr ahora</button>
-      <a href="https://cpat.cert.digital.gob.cl/" style="margin-left:1rem">Ir a la app</a>
-    </form>
-    {wait}
-    {body}
-  </main>
-</body>
-</html>
-"""
-    return page.encode("utf-8")
+    return render_page(result, _RUNNING)
 
 
 class SmokeHandler(BaseHTTPRequestHandler):
@@ -377,6 +316,24 @@ class SmokeHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def do_HEAD(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/") or "/"
+        if path in ("/health", "/ready", "/_smoke/health"):
+            body = json.dumps({"status": "ok", "app": "cpat-smoke"}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return
+        page = _page(_LAST)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(page)))
+        self.end_headers()
 
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
