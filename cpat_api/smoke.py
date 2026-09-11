@@ -25,7 +25,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
-from cpat_api.smoke_catalog import Probe, SESSION_PROBES, evaluate, probe_by_id, probes_for
+from cpat_api.smoke_catalog import (
+    Probe,
+    SESSION_PROBES,
+    TUTORIAL_STEPS,
+    evaluate,
+    probe_by_id,
+    probes_for,
+)
 from cpat_api.smoke_ui import render_page
 
 QUEUES = (
@@ -50,6 +57,7 @@ WORKER_MIN = 4
 _LAST: dict | None = None
 _LOCK = threading.Lock()
 _RUNNING = False
+_FOCUS = "#guia"
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -316,6 +324,47 @@ def run_http_suite(chk: Check, scope: str) -> None:
         run_session_suite(chk, api, front)
 
 
+def summarize_session(rows: list[dict] | None = None) -> dict:
+    """Estado de la sesión de prueba. Nunca incluye el JWT (el panel es público)."""
+    ctx = session_ctx()
+    jwt = ctx.get("jwt") or ""
+    who = next((r for r in (rows or []) if r.get("id") == "ses-whoami"), None)
+    oae = ctx["oae"]
+    if who and who.get("body"):
+        oae = _oae_from_whoami(who.get("body") or "", oae)
+    status = who.get("status") if who else None
+    who_ok = status == 200
+    if not jwt:
+        verdict = "Falta JWT_SECRET_KEY en el pod smoke. Sin secret no se firma la sesión."
+    elif who_ok:
+        verdict = (
+            f"Sesión lista · RUT {ctx['rut']} · institución {oae} · perfil {ctx['perfil']}. "
+            "El JWT vive en el pod (15 min) y no se imprime aquí."
+        )
+    elif who:
+        verdict = (
+            f"Se firmó el JWT pero GET /usuarios/{ctx['rut']} respondió {status}. "
+            f"{who.get('verdict') or who.get('detail') or ''}"
+        )
+    else:
+        verdict = (
+            "Hay secret. Pulsa «Crear sesión de prueba» o «Hacer la guía» "
+            "para firmar y pegar /usuarios."
+        )
+    return {
+        "secret_present": bool(os.getenv("JWT_SECRET_KEY")),
+        "minted": bool(jwt),
+        "rut": ctx["rut"],
+        "perfil": ctx["perfil"],
+        "oae": oae,
+        "ttl_min": 15,
+        "whoami_status": status,
+        "whoami_ok": who_ok,
+        "verdict": verdict,
+        "token_printed": False,
+    }
+
+
 def run_session_suite(chk: Check, api: str, front: str) -> None:
     ctx = session_ctx()
     if not ctx["jwt"]:
@@ -334,15 +383,47 @@ def run_session_suite(chk: Check, api: str, front: str) -> None:
             }
         )
         return
-    who = None
     for probe in SESSION_PROBES:
         if probe.id == "ses-whoami":
             who = run_http_probe(probe, api, front, ctx)
             chk.add(who)
-            if who.get("ok"):
+            if who.get("status") == 200:
                 ctx["oae"] = _oae_from_whoami(who.get("body") or "", ctx["oae"])
             continue
         chk.add(run_http_probe(probe, api, front, ctx))
+
+
+def execute_tutorial() -> Check:
+    """Guía corta: health, SPA, sesión, home, usuarios, transacciones, reportes, refresh."""
+    chk = Check()
+    api, front = _bases("incluster")
+    ctx = session_ctx()
+    if not ctx["jwt"]:
+        chk.add(
+            {
+                "ok": False,
+                "warn": False,
+                "id": "ses-whoami",
+                "group": "Guía",
+                "name": "Crear sesión de prueba",
+                "title": "Crear sesión de prueba",
+                "detail": "Falta JWT_SECRET_KEY en el pod smoke",
+                "verdict": "Sin secret no se firma el JWT de prueba.",
+                "flow": TUTORIAL_STEPS[2]["do"],
+                "why": TUTORIAL_STEPS[2]["ok"],
+            }
+        )
+    for step in TUTORIAL_STEPS:
+        probe = probe_by_id(step["id"])
+        if probe is None:
+            continue
+        if probe.id == "ses-whoami" and not ctx["jwt"]:
+            continue
+        row = run_http_probe(probe, api, front, ctx if probe.kind == "session200" else {})
+        chk.add(row)
+        if probe.id == "ses-whoami" and row.get("status") == 200:
+            ctx["oae"] = _oae_from_whoami(row.get("body") or "", ctx["oae"])
+    return chk
 
 
 def run_redis(chk: Check) -> None:
@@ -491,6 +572,10 @@ def execute_one(probe_id: str) -> dict:
         return {"ok": False, "id": probe_id, "verdict": "probe desconocido"}
     api, front = _bases("incluster")
     ctx = session_ctx() if probe.kind == "session200" else {}
+    if ctx:
+        prev = ((_LAST or {}).get("session") or {}).get("oae")
+        if prev:
+            ctx["oae"] = str(prev)
     return run_http_probe(probe, api, front, ctx)
 
 
@@ -504,6 +589,7 @@ def _store(chk: Check, elapsed_s: float) -> dict:
         "failed": len(chk.failed),
         "ok": not chk.failed,
         "rows": chk.rows,
+        "session": summarize_session(chk.rows),
     }
     _LAST = payload
     return payload
@@ -535,16 +621,18 @@ def _upsert_row(row: dict) -> dict:
         "failed": len(failed),
         "ok": not failed,
         "when": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "session": summarize_session(rows),
     }
     return _LAST
 
 
 def run_and_store() -> dict:
-    global _RUNNING
+    global _RUNNING, _FOCUS
     with _LOCK:
         if _RUNNING:
             return _LAST or {}
         _RUNNING = True
+        _FOCUS = "#contrato"
     try:
         started = time.time()
         chk = execute_suite(public_only=False)
@@ -553,8 +641,23 @@ def run_and_store() -> dict:
         _RUNNING = False
 
 
+def run_tutorial_and_store() -> dict:
+    global _RUNNING, _FOCUS
+    with _LOCK:
+        if _RUNNING:
+            return _LAST or {}
+        _RUNNING = True
+        _FOCUS = "#guia"
+    try:
+        started = time.time()
+        chk = execute_tutorial()
+        return _store(chk, time.time() - started)
+    finally:
+        _RUNNING = False
+
+
 def _page(result: dict | None) -> bytes:
-    return render_page(result, _RUNNING)
+    return render_page(result, _RUNNING, focus=_FOCUS)
 
 
 def _json_payload() -> bytes:
@@ -600,6 +703,14 @@ class SmokeHandler(BaseHTTPRequestHandler):
         if path in ("/_smoke.json", "/_smoke/json"):
             self._send(200, _json_payload(), "application/json; charset=utf-8")
             return
+        if path in ("/_smoke/sesion.json", "/_smoke/session.json"):
+            rows = (_LAST or {}).get("rows") or []
+            self._send(
+                200,
+                json.dumps(summarize_session(rows), ensure_ascii=False, indent=2).encode(),
+                "application/json; charset=utf-8",
+            )
+            return
         if path.startswith("/_smoke/probe/"):
             probe_id = path.rsplit("/", 1)[-1]
             if probe_id.endswith(".json"):
@@ -618,6 +729,19 @@ class SmokeHandler(BaseHTTPRequestHandler):
                 threading.Thread(target=run_and_store, daemon=True).start()
                 self.send_response(303)
                 self.send_header("Location", "/_smoke#contrato")
+                self.end_headers()
+                return
+            if qs.get("guia") == ["1"]:
+                threading.Thread(target=run_tutorial_and_store, daemon=True).start()
+                self.send_response(303)
+                self.send_header("Location", "/_smoke#guia")
+                self.end_headers()
+                return
+            if qs.get("sesion") == ["1"]:
+                row = execute_one("ses-whoami")
+                _upsert_row(row)
+                self.send_response(303)
+                self.send_header("Location", "/_smoke#guia")
                 self.end_headers()
                 return
             if qs.get("check"):
@@ -658,10 +782,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--idle", action="store_true")
     parser.add_argument("--public-only", action="store_true")
+    parser.add_argument("--guia", action="store_true", help="Solo la guía de 8 pasos")
     args = parser.parse_args(argv)
     if args.idle:
         idle()
         return 0
+    if args.guia:
+        chk = execute_tutorial()
+        return 1 if chk.failed else 0
     chk = execute_suite(public_only=args.public_only)
     return 1 if chk.failed else 0
 

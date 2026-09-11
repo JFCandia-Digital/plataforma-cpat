@@ -149,7 +149,23 @@ Borrar el pod no arregla un ConfigMap mal: el Deployment crea otro igual. Si Hel
 
 Informe: https://cpat.cert.digital.gob.cl/_smoke
 
-Release persistente `cpat-smoke` (misma imagen, `python -m cpat_api.smoke --idle`). El workflow hace `kubectl exec` in-cluster y `--public-only` contra el ALB. La página es el panel del ambiente: contrato vivo (puerta + **sesión emulada** con JWT de prueba), mapa devel/prod vs cert, y el árbol de rutas. Cada prueba se puede repetir (`/_smoke?check=<id>` o `/_smoke/probe/<id>.json`) con curl, headers y cuerpo. El token no se imprime.
+Release persistente `cpat-smoke` (misma imagen, `python -m cpat_api.smoke --idle`). El workflow hace `kubectl exec` in-cluster y `--public-only` contra el ALB.
+
+La página abre con una **guía de 8 pasos**. El paso 3 firma un JWT Flask (RUT `44444444`) con el mismo `JWT_SECRET_KEY` del API. El token **no** se imprime en el HTML (el panel es público). Acciones:
+
+- `/_smoke?guia=1` — corre solo la guía
+- `/_smoke?sesion=1` — solo `GET /usuarios/44444444` con el JWT de prueba
+- `/_smoke?check=<id>` o `/_smoke/probe/<id>.json` — un flujo
+- `/_smoke/sesion.json` — estado de la sesión (sin el token)
+
+Para sacar el JWT en tu terminal (no en el navegador):
+
+```
+kubectl -n cpat-cert exec deploy/cpat-smoke -- \
+  /opt/pysetup/.venv/bin/python -c "from cpat_api.smoke import mint_access_token; print(mint_access_token('44444444'))"
+```
+
+El login real del SPA sigue siendo ClaveÚnica. `POST /auth/local` es 404 en cert.
 
 Re-correr CLI: `kubectl -n cpat-cert exec deploy/cpat-smoke -- /opt/pysetup/.venv/bin/python -m cpat_api.smoke``
 

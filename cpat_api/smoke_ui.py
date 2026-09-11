@@ -5,6 +5,14 @@ from __future__ import annotations
 import html
 from collections import defaultdict
 
+from cpat_api.smoke_catalog import TUTORIAL_STEPS
+
+KUBECTL_TOKEN = (
+    "kubectl -n cpat-cert exec deploy/cpat-smoke -- "
+    "/opt/pysetup/.venv/bin/python -c "
+    "\"from cpat_api.smoke import mint_access_token; print(mint_access_token('44444444'))\""
+)
+
 CSS = """
 :root {
   --ink: #1a1a1a;
@@ -105,12 +113,29 @@ section { margin: 2.25rem 0 0; scroll-margin-top: 4.2rem; }
 .caption, .note { color: var(--muted); font-size: .82rem; margin: .75rem 0 0; }
 .legend { display: flex; flex-wrap: wrap; gap: .6rem 1rem; font-size: .8rem; color: var(--muted); margin: 0 0 1rem; }
 .swatch { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
-.cmp { width: 100%; border-collapse: collapse; background: var(--paper); font-size: .88rem; }
-.cmp th, .cmp td { text-align: left; padding: .6rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-.cmp th {
-  font-size: .72rem; text-transform: uppercase; letter-spacing: .04em;
-  color: var(--muted); background: #fafaf8;
+.cmp-wrap { overflow-x: auto; margin-top: 1.25rem; }
+.cmp {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--paper);
+  font-size: .88rem;
 }
+.cmp th, .cmp td { text-align: left; padding: .65rem .75rem; vertical-align: top; }
+.cmp th {
+  position: static;
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: var(--ink);
+  -webkit-text-fill-color: var(--ink);
+  background: #e4e2dc;
+  border-bottom: 2px solid var(--navy);
+  white-space: nowrap;
+}
+.cmp td { border-bottom: 1px solid var(--line); color: var(--ink); }
+.cmp td:first-child { font-weight: 600; }
 .cmp td.drop { color: var(--drop); }
 .cmp td.now { color: var(--navy); font-weight: 600; }
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
@@ -160,8 +185,45 @@ section { margin: 2.25rem 0 0; scroll-margin-top: 4.2rem; }
 .meter { height: 8px; background: #e8e6e0; border-radius: 99px; overflow: hidden; margin: .4rem 0 1rem; max-width: 22rem; }
 .meter i { display: block; height: 100%; background: var(--ok); }
 .meter.fail i { background: var(--fail); }
+.session, .guide-step, .recipe {
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.session { padding: 1rem 1.1rem; margin: 0 0 1rem; }
+.session.ok { box-shadow: inset 3px 0 0 var(--ok); }
+.session.warn { box-shadow: inset 3px 0 0 var(--warn); }
+.session.fail { box-shadow: inset 3px 0 0 var(--fail); }
+.session h3 { margin: 0 0 .35rem; }
+.session p { margin: .35rem 0 0; color: var(--muted); font-size: .9rem; }
+.session .facts { display: flex; flex-wrap: wrap; gap: .45rem .7rem; margin-top: .7rem; font-size: .86rem; }
+.session .facts span { background: #f0eee8; padding: .2rem .55rem; border-radius: 6px; }
+.guide-list { display: flex; flex-direction: column; gap: .65rem; margin: 0 0 1.25rem; }
+.guide-step {
+  display: grid; grid-template-columns: 2.2rem 1fr auto; gap: .75rem 1rem;
+  align-items: start; padding: .85rem 1rem;
+}
+.guide-step .num {
+  width: 2.2rem; height: 2.2rem; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; background: #e8e6e0; color: var(--navy);
+}
+.guide-step.ok .num { background: #e3f3ea; color: var(--ok); }
+.guide-step.warn .num { background: #f8eedc; color: var(--warn); }
+.guide-step.fail .num { background: #f8e4e4; color: var(--fail); }
+.guide-step h3 { margin: 0 0 .25rem; font-size: .98rem; }
+.guide-step p { margin: 0; color: var(--muted); font-size: .86rem; }
+.guide-step .actions { display: flex; flex-direction: column; gap: .35rem; align-items: flex-end; }
+.guide-step a.ghost {
+  display: inline-flex; align-items: center; height: 2.1rem;
+  padding: 0 .75rem; background: #e8e6e0; color: var(--ink);
+  text-decoration: none; border-radius: var(--radius); font-size: .86rem;
+}
+.recipe { padding: 1rem 1.1rem; margin: 0 0 1.25rem; }
+.recipe h3 { margin: 0 0 .4rem; }
+.recipe p { margin: 0 0 .55rem; color: var(--muted); font-size: .88rem; }
 @media (max-width: 860px) {
   .grid-2, .cards, .split, .steps, .card .pair, .probe summary { grid-template-columns: 1fr; }
+  .guide-step { grid-template-columns: 2.2rem 1fr; }
+  .guide-step .actions { grid-column: 1 / -1; align-items: stretch; }
 }
 """
 
@@ -237,7 +299,98 @@ def _probes_html(result: dict) -> str:
     return "".join(chunks)
 
 
-def render_page(result: dict | None, running: bool) -> bytes:
+def _tutorial_html(result: dict | None) -> str:
+    rows = {r.get("id"): r for r in (result or {}).get("rows") or []}
+    session = (result or {}).get("session") or {}
+    if session.get("whoami_ok"):
+        sess_cls = "ok"
+    elif session.get("minted") is False or (session and not session.get("secret_present")):
+        sess_cls = "fail"
+    elif session.get("whoami_status"):
+        sess_cls = "fail"
+    else:
+        sess_cls = "warn"
+    verdict = session.get("verdict") or (
+        "Todavía no se firmó la sesión de prueba. Pulsa «Crear sesión de prueba» o «Hacer la guía»."
+    )
+    facts = ""
+    if session:
+        facts = (
+            "<div class=\"facts\">"
+            f"<span>RUT {_esc(session.get('rut') or '44444444')}</span>"
+            f"<span>perfil {_esc(session.get('perfil') or '1')}</span>"
+            f"<span>institución {_esc(session.get('oae') or '—')}</span>"
+            f"<span>JWT {('firmado' if session.get('minted') else 'sin firmar')}</span>"
+            "<span>no se imprime</span>"
+            "</div>"
+        )
+    steps = []
+    for step in TUTORIAL_STEPS:
+        row = rows.get(step["id"])
+        if row:
+            klass, label = _mark(row)
+            status = "" if row.get("status") in (None, "") else str(row.get("status"))
+            extra = f"{label} {status}".strip()
+        else:
+            klass, extra = "", "sin correr"
+        pid = step["id"]
+        steps.append(
+            f'<article class="guide-step {klass}">'
+            f'<div class="num">{step["n"]}</div>'
+            f"<div><h3>{_esc(step['title'])}</h3>"
+            f"<p>{_esc(step['do'])}</p>"
+            f"<p><strong>Listo si.</strong> {_esc(step['ok'])}</p>"
+            f"<p>{_esc(extra)}"
+            + (f" · {_esc(row.get('verdict'))}" if row and row.get("verdict") else "")
+            + "</p></div>"
+            f'<div class="actions">'
+            f'<a class="ghost" href="/_smoke?check={_esc(pid)}">Probar este paso</a>'
+            f'<a href="/_smoke/probe/{_esc(pid)}.json">Log JSON</a>'
+            f"</div></article>"
+        )
+    curl_public = (
+        "TOKEN=$(kubectl -n cpat-cert exec deploy/cpat-smoke -- "
+        "/opt/pysetup/.venv/bin/python -c "
+        "\"from cpat_api.smoke import mint_access_token; print(mint_access_token('44444444'))\")\n"
+        "curl -sS -H \"Authorization: Bearer $TOKEN\" "
+        "-H \"rut: 44444444\" -H \"oae: 1\" -H \"perfil: 1\" "
+        "https://cpat.cert.digital.gob.cl/usuarios/44444444"
+    )
+    return (
+        f'<div class="session {sess_cls}">'
+        "<h3>Sesión de prueba</h3>"
+        f"<p>{_esc(verdict)}</p>"
+        f"{facts}"
+        "<p>No uses <code>POST /auth/local</code> en cert (es 404). "
+        "Esta guía firma el token en el pod smoke, igual que el login real, sin ClaveÚnica.</p>"
+        '<div class="btn-row" style="margin-top:.75rem">'
+        '<form method="get" action="/_smoke"><input type="hidden" name="sesion" value="1">'
+        '<button type="submit">Crear sesión de prueba</button></form>'
+        '<form method="get" action="/_smoke"><input type="hidden" name="guia" value="1">'
+        '<button type="submit" class="ghost">Hacer los 8 pasos</button></form>'
+        '<a href="/_smoke/sesion.json">Estado JSON</a>'
+        "</div></div>"
+        f'<div class="guide-list">{"".join(steps)}</div>'
+        '<details class="recipe lead"><summary>¿Quieres el JWT en tu terminal?</summary>'
+        "<p>Solo en kubectl, nunca en el navegador. Caduca en 15 minutos. "
+        "Sirve para pegar el API a mano. No lo pegues en chats ni en tickets.</p>"
+        f"<pre>{_esc(KUBECTL_TOKEN)}</pre>"
+        f'<p><button type="button" class="ghost" data-copy="{_esc(KUBECTL_TOKEN)}">Copiar comando</button></p>'
+        "<p>Después:</p>"
+        f"<pre>{_esc(curl_public)}</pre>"
+        "</details>"
+        '<div class="recipe">'
+        "<h3>Probar la app con ClaveÚnica</h3>"
+        "<p>La guía de arriba no entra al Vue. Para recorrer pantallas como usuario: "
+        "abre la app, entra con el RUT de prueba <code>44444444</code>, "
+        "vuelve a <code>/callback/claveunica</code> y el SPA canjea el code. "
+        "Eso es el único login real. Esta página no lo sustituye.</p>"
+        '<p><a href="https://cpat.cert.digital.gob.cl/">Abrir la app</a></p>'
+        "</div>"
+    )
+
+
+def render_page(result: dict | None, running: bool, focus: str = "#guia") -> bytes:
     passed = (result or {}).get("passed") or 0
     warned = (result or {}).get("warned") or 0
     failed = (result or {}).get("failed") or 0
@@ -260,17 +413,20 @@ def render_page(result: dict | None, running: bool) -> bytes:
         pct = int(100 * passed / total)
         table = _probes_html(result)
 
+    guide = _tutorial_html(result)
     wait = (
-        "<p>Ejecutando el contrato… la página se recarga sola en unos segundos.</p>"
+        "<p>Ejecutando la guía… la página se recarga sola en unos segundos.</p>"
         if running
         else ""
     )
-    refresh = '<meta http-equiv="refresh" content="4">' if running else ""
+    dest = focus if (focus or "").startswith("#") else "#guia"
+    refresh = f'<meta http-equiv="refresh" content="4;url=/_smoke{dest}">' if running else ""
     api_cls = _node_cls(result, "administr", "auth", "salud", "transacc", "caract")
     front_cls = _node_cls(result, "spa")
     redis_cls = _node_cls(result, "redis")
     s3_cls = _node_cls(result, "s3")
     meter_cls = "meter fail" if failed else "meter"
+    disabled = "disabled" if running else ""
 
     page = f"""<!DOCTYPE html>
 <html lang="es">
@@ -286,6 +442,7 @@ def render_page(result: dict | None, running: bool) -> bytes:
     <div class="top-inner">
       <div class="brand">CPAT cert · guía para desarrollo</div>
       <nav class="nav" aria-label="Secciones">
+        <a href="#guia">Guía</a>
         <a href="#contrato">Flujos vivos</a>
         <a href="#arquitectura">Arquitectura</a>
         <a href="#refactor">Qué se unificó</a>
@@ -297,14 +454,22 @@ def render_page(result: dict | None, running: bool) -> bytes:
   <main>
     <h1>Cert, tal como corre hoy</h1>
     <p class="sub">
-      Esta página es la referencia del ambiente para desarrolladores y el líder técnico:
-      un host, un ALB, un proceso de API, el front en el clúster, Redis, cuatro workers
-      y un bucket. Cada chequeo se puede abrir, copiar el curl y repetir.
+      Empieza por la guía: crea una sesión de prueba y recorre ocho llamadas reales.
+      No hace falta entrar a ClaveÚnica para esta página. El JWT se firma en el pod
+      y no se muestra (el panel es público).
     </p>
     <div class="btn-row">
       <form method="get" action="/_smoke">
+        <input type="hidden" name="guia" value="1">
+        <button type="submit" {disabled}>Hacer la guía</button>
+      </form>
+      <form method="get" action="/_smoke">
+        <input type="hidden" name="sesion" value="1">
+        <button type="submit" class="ghost" {disabled}>Crear sesión de prueba</button>
+      </form>
+      <form method="get" action="/_smoke">
         <input type="hidden" name="run" value="1">
-        <button type="submit" {"disabled" if running else ""}>Correr todo</button>
+        <button type="submit" class="ghost" {disabled}>Correr todo</button>
       </form>
       <a href="https://cpat.cert.digital.gob.cl/">Ir a la app</a>
       <a href="/_smoke.json">JSON de la corrida</a>
@@ -312,6 +477,15 @@ def render_page(result: dict | None, running: bool) -> bytes:
     </div>
     {wait}
     <div class="{meter_cls}" aria-hidden="true"><i style="width:{pct}%"></i></div>
+
+    <section id="guia">
+      <h2>Cómo probarlo</h2>
+      <p class="sub">
+        Ocho pasos. El 3 genera el token de prueba. Un 200 en esos pasos
+        sí significa que el flujo se puede ejercer, no solo que el candado existe.
+      </p>
+      {guide}
+    </section>
 
     <section id="contrato">
       <h2>Flujos vivos</h2>
@@ -425,9 +599,17 @@ def render_page(result: dict | None, running: bool) -> bytes:
           <p class="caption">El borde de color sigue el resultado de la última corrida.</p>
         </article>
       </div>
-      <div style="overflow-x:auto;margin-top:1.25rem">
+      <h3 style="margin-top:1.5rem">Qué pieza cambió</h3>
+      <div class="cmp-wrap">
         <table class="cmp">
-          <thead><tr><th>Pieza</th><th>Devel / prod</th><th>Cert</th><th>Qué implica para desarrollo</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">Pieza</th>
+              <th scope="col">Devel / prod</th>
+              <th scope="col">Cert (este ambiente)</th>
+              <th scope="col">Por qué</th>
+            </tr>
+          </thead>
           <tbody>
             <tr><td>Host</td><td>cpat.devel.digital.gob.cl · cpat.gob.cl</td><td class="now">cpat.cert.digital.gob.cl</td><td>Un origen. Sin subdominio de API.</td></tr>
             <tr><td>Borde</td><td class="drop">CDN → API Gateway → 6 NLB</td><td class="now">ALB + tres Ingress (15 / 20 / 100)</td><td>El path decide. /reports es API, no la página Vue.</td></tr>
@@ -513,7 +695,7 @@ def render_page(result: dict | None, running: bool) -> bytes:
     (function () {{
       const links = document.querySelectorAll(".nav a");
       function mark() {{
-        const id = (location.hash || "#contrato").slice(1);
+        const id = (location.hash || "#guia").slice(1);
         links.forEach((a) => {{
           a.setAttribute("aria-current", a.getAttribute("href") === "#" + id ? "location" : "false");
         }});

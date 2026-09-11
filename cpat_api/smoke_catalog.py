@@ -617,24 +617,109 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "401/403/200.",
     ),
     _p(
-        "rep-lista",
+        "rep-lista-puerta",
         "Reportes",
-        "Listar reportes",
+        "Listar reportes (sin JWT)",
         "GET",
         "/reports",
-        "jwt",
-        "Cuidado: /reports está en el Ingress del API (order 20), no es la página Vue. El front de reportes no puede vivir en esa URL pública.",
-        "401/200 JSON. HTML Nuxt aquí es un fallo de Ingress.",
+        "public_legacy",
+        "ReportList.get no exige JWT. El listado puede ser público. /reports está en el Ingress del API.",
+        "200 JSON es el legado. Aviso: no se cerró en el monolito. HTML Nuxt = Ingress mal.",
     ),
     _p(
         "rep-stats",
         "Reportes",
-        "Estadísticas",
+        "Estadísticas (sin headers)",
         "GET",
         "/reports/statistics",
+        "headers",
+        "StatisticDetail exige UserScopeHeaders. Home Statistics pega esto con sesión.",
+        "422 sin rut/oae/perfil. No es 401 de JWT.",
+    ),
+    _p(
+        "rep-detalle",
+        "Reportes",
+        "Detalle de un reporte",
+        "GET",
+        "/reports/1",
+        "headers",
+        "UserScopeHeaders. Sin rut/oae/perfil: 422.",
+        "422 sin headers.",
+    ),
+    _p(
+        "rep-content",
+        "Reportes",
+        "Encolar archivo de reporte (GET)",
+        "GET",
+        "/reports/1/content",
+        "gap_write",
+        "GET encola un job RQ. El código no exige JWT. Un 202 sin sesión es un agujero.",
+        "401/403 cerrado. 202/200 = se encoló sin sesión.",
+    ),
+    _p(
+        "rep-job",
+        "Reportes",
+        "Estado de job RQ",
+        "GET",
+        "/reports/jobs/00000000-0000-0000-0000-000000000000",
+        "public_legacy",
+        "Consulta de job sin JWT. Si no existe suele 200 {status:error}.",
+        "200 con error de job, o 404. No debe ser SPA.",
+    ),
+    _p(
+        "cnt-doc-post",
+        "Contenidos y ayuda",
+        "Alta de documento sin JWT",
+        "POST",
+        "/contenidos/documentos",
+        "gap_write",
+        "crear_registro_documento no tiene jwt_required. El refactor no añadió el candado.",
+        "401/403 = cerrado. 422/400/200 = se procesó sin sesión (aviso o fallo).",
+        json_body={},
+    ),
+    _p(
+        "cnt-faq-post",
+        "Contenidos y ayuda",
+        "Alta de FAQ sin JWT",
+        "POST",
+        "/ayuda/preguntas_frecuentes",
+        "gap_write",
+        "Hay handlers de FAQ sin check_permission. POST no debería crear nada anónimo.",
+        "401/403 cerrado. Otro 2xx/4xx de validación = gap.",
+        json_body={},
+    ),
+    _p(
+        "auth-refresh-legacy",
+        "Auth y ClaveÚnica",
+        "POST /refresh (blueprint autenticacion)",
+        "POST",
+        "/refresh",
         "jwt",
-        "Home Statistics / estadisticas. Worker reporte usa cola reportes.",
-        "401/422/200 JSON, nunca SPA.",
+        "Ruta legado jwt_required(refresh=True). El SPA cert usa /auth/refresh, no esta.",
+        "401 sin refresh token.",
+        json_body={},
+    ),
+    _p(
+        "adm-proceso",
+        "Administración",
+        "PATCH proceso periodo/OAE",
+        "PATCH",
+        "/proceso/periodos/1/oaes/1",
+        "jwt",
+        "pages/management/periods: patchPeriodService.",
+        "401 sin JWT.",
+        json_body={},
+    ),
+    _p(
+        "tx-delete",
+        "Transacciones",
+        "Borrar archivo de transacción",
+        "DELETE",
+        "/transacciones/archivo",
+        "jwt",
+        "DELETE con JWT + headers + oae_id. before_request de transacciones.",
+        "401 sin JWT.",
+        query="?oae_id=1",
     ),
 )
 
@@ -759,8 +844,9 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "GET",
         "/auditoria/registros",
         "session200",
-        "Pantalla de auditoría. Headers rut/oae/perfil + JWT.",
+        "Pantalla de auditoría. Headers rut/oae/perfil + JWT. regs_pagina es obligatorio.",
         "200 JSON (puede ser lista vacía).",
+        query="?regs_pagina=10",
         scopes=("incluster",),
     ),
     _p(
@@ -839,8 +925,9 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "GET",
         "/estado-cumplimiento",
         "session200",
-        "Home / estadísticas de avance. El SPA pide este GET con la misma sesión.",
+        "Home / estadísticas de avance. El SPA pide GET /estado-cumplimiento?oae_id=&modulo=caracterizacion.",
         "200 JSON con la OAE de la sesión.",
+        query="?oae_id={oae}&modulo=caracterizacion",
         scopes=("incluster",),
     ),
     _p(
@@ -944,6 +1031,72 @@ SESSION_PROBES: tuple[Probe, ...] = (
         scopes=("incluster",),
     ),
 )
+
+
+# Guía corta: lo mínimo para afirmar “se puede probar”.
+# El paso 3 firma el JWT de prueba. El token no se imprime en el HTML público.
+TUTORIAL_STEPS: tuple[dict, ...] = (
+    {
+        "id": "salud-health",
+        "n": 1,
+        "title": "¿Responde el API?",
+        "do": "Sin login. Si /health no es 200, el resto no cuenta.",
+        "ok": "200 y {\"status\":\"ok\",\"app\":\"cpat-api\"}.",
+    },
+    {
+        "id": "spa-home",
+        "n": 2,
+        "title": "¿Pinta el front?",
+        "do": "El HTML del Nuxt es público. Todavía no hay sesión de negocio.",
+        "ok": "200 HTML con __nuxt. Si ves JSON de Flask, el Ingress del API se comió /.",
+    },
+    {
+        "id": "ses-whoami",
+        "n": 3,
+        "title": "Crear sesión de prueba",
+        "do": "El pod firma un JWT Flask (mismo secret que Gunicorn) para el RUT 44444444, perfil admin. Es el mismo tipo de token que deja POST /auth/login después de ClaveÚnica, sin pasar por OAuth. El valor del token no se muestra: esta página es pública.",
+        "ok": "200 JSON con rut y roles. Ahí sale la institución (oae) que usan los pasos siguientes.",
+    },
+    {
+        "id": "ses-estado-periodo",
+        "n": 4,
+        "title": "Home: estado del periodo",
+        "do": "La misma llamada que pages/home. Lleva Bearer + rut/oae/perfil y ?oae_id=&modulo=caracterizacion.",
+        "ok": "200 JSON. Si 401, la sesión del paso 3 no vale. Si 400, faltó la query.",
+    },
+    {
+        "id": "ses-usuarios",
+        "n": 5,
+        "title": "Gestión: listar usuarios",
+        "do": "Prueba que el JWT entra a administración de verdad.",
+        "ok": "200 JSON con Items.",
+    },
+    {
+        "id": "ses-tx-datos",
+        "n": 6,
+        "title": "Transacciones de la institución",
+        "do": "GET /transacciones/datos?oae_id= de la sesión.",
+        "ok": "200 JSON (datasets/labels). Un 500 aquí es bug de negocio, no de puerta.",
+    },
+    {
+        "id": "ses-reports",
+        "n": 7,
+        "title": "Listar reportes",
+        "do": "/reports es API (Ingress 20), no la página Vue.",
+        "ok": "200 JSON.",
+    },
+    {
+        "id": "ses-refresh",
+        "n": 8,
+        "title": "Reemitir el JWT",
+        "do": "POST /auth/refresh con el token de prueba. El SPA hace esto cuando el access vence.",
+        "ok": "200 {token: …}. El nuevo valor tampoco se imprime.",
+    },
+)
+
+
+def tutorial_probe_ids() -> tuple[str, ...]:
+    return tuple(step["id"] for step in TUTORIAL_STEPS)
 
 
 def probes_for(scope: str) -> list[Probe]:
@@ -1063,6 +1216,16 @@ def auth_meta(probe: Probe) -> dict:
             False,
             "No se bypasea. Esta prueba es la que demuestra que el flujo opera. El token no se imprime.",
         ),
+        "public_legacy": (
+            "El código no exige JWT (legado del módulo).",
+            True,
+            "Sí es pegable sin sesión. El monolito no cerró este path. Tratarlo como aviso, no como éxito de negocio.",
+        ),
+        "gap_write": (
+            "Debería exigir JWT. El handler legado a veces no lo tiene.",
+            False,
+            "Si responde 2xx o 422 de body sin 401, se puede escribir sin sesión. No es bypass intencional.",
+        ),
     }
     auth, public, bypass = table.get(
         kind,
@@ -1162,6 +1325,39 @@ def evaluate(probe: Probe, status: int, ctype: str, body: bytes) -> dict:
             "warn": False,
             "verdict": f"con JWT de prueba status={status} (se esperaba 200 de negocio)",
         }
+    if kind == "public_legacy":
+        if spa:
+            return {**base, "ok": False, "warn": False, "verdict": "SPA en ruta de API"}
+        if status == 200:
+            return {
+                **base,
+                "ok": True,
+                "warn": True,
+                "verdict": "200 sin JWT: legado público. El refactor no cerró este GET.",
+            }
+        if status in {401, 403, 422, 404}:
+            return {**base, "ok": True, "warn": False, "verdict": _label(status, kind) if status != 404 else "no hay recurso"}
+        return {**base, "ok": False, "warn": False, "verdict": f"status {status}"}
+    if kind == "gap_write":
+        if spa:
+            return {**base, "ok": False, "warn": False, "verdict": "SPA en ruta de API"}
+        if status in {401, 403}:
+            return {**base, "ok": True, "warn": False, "verdict": "escritura cerrada (pide sesión)"}
+        if status in {200, 201, 202}:
+            return {
+                **base,
+                "ok": False,
+                "warn": False,
+                "verdict": f"{status} sin JWT: se aceptó una escritura/encolado anónimo.",
+            }
+        if status in {400, 404, 405, 415, 422}:
+            return {
+                **base,
+                "ok": True,
+                "warn": True,
+                "verdict": f"{status} de validación/método, no de auth. El handler no exigió JWT.",
+            }
+        return {**base, "ok": False, "warn": False, "verdict": f"status {status}"}
     if kind in {"jwt", "headers", "perm"}:
         expected = {401, 403} if kind != "headers" else {401, 403, 422}
         if kind == "perm":
