@@ -35,6 +35,8 @@ Front: `API_BASE=http://127.0.0.1:8000` y `API_AUTH` al mismo host.
 
 ## Cert
 
+**Historia, decisiones y diagramas:** [docs/cert-refactor.md](docs/cert-refactor.md).
+
 Push a `cert` → `.github/workflows/cpat-api-cert.yaml` (runner `ctw-cpat-cert`, `common-helm-chart`, ECR `cpat-cert-api`, namespace `cpat-cert`).
 
 Values: `helm/values-cpat-api-cert.yaml` y `helm/values-cpat-api-worker-cert.yaml`.  
