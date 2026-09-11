@@ -149,7 +149,7 @@ Borrar el pod no arregla un ConfigMap mal: el Deployment crea otro igual. Si Hel
 
 Informe: https://cpat.cert.digital.gob.cl/_smoke
 
-Release persistente `cpat-smoke` (misma imagen, `python -m cpat_api.smoke --idle`). El workflow hace `kubectl exec` in-cluster y `--public-only` contra el ALB. La página es el panel del ambiente: contrato vivo, mapa devel/prod vs cert, detalle del refactor y el árbol de rutas del ALB.
+Release persistente `cpat-smoke` (misma imagen, `python -m cpat_api.smoke --idle`). El workflow hace `kubectl exec` in-cluster y `--public-only` contra el ALB. La página es el panel del ambiente: contrato vivo (puerta + **sesión emulada** con JWT de prueba), mapa devel/prod vs cert, y el árbol de rutas. Cada prueba se puede repetir (`/_smoke?check=<id>` o `/_smoke/probe/<id>.json`) con curl, headers y cuerpo. El token no se imprime.
 
 Re-correr CLI: `kubectl -n cpat-cert exec deploy/cpat-smoke -- /opt/pysetup/.venv/bin/python -m cpat_api.smoke``
 

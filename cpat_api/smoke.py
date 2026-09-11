@@ -1,11 +1,8 @@
-"""Contrato cert: API interna, front, workers, S3, y ALB publico.
+"""Contrato cert: flujos del monolito, front, workers, S3 y ALB.
 
-Devel tenia un MS por host + IRSA a S3. Cert es un host; el contrato
-funcional es el mismo catalogo de paths, colas y prefijos.
-
-  python -m cpat_api.smoke            # in-cluster (default)
+  python -m cpat_api.smoke
   python -m cpat_api.smoke --public-only
-  python -m cpat_api.smoke --idle     # HTTP en :8000  →  /_smoke (panel + contrato)
+  python -m cpat_api.smoke --idle     # HTTP :8000  →  /_smoke
 """
 
 from __future__ import annotations
@@ -13,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import signal
 import ssl
 import sys
@@ -21,43 +19,14 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from dataclasses import replace
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
 from urllib.parse import parse_qs, urlparse
 
+from cpat_api.smoke_catalog import Probe, SESSION_PROBES, evaluate, probe_by_id, probes_for
 from cpat_api.smoke_ui import render_page
-
-AUTHN = {401, 403, 405, 422, 500}
-
-API_PROBES = [
-    ("GET", "/health", {200}),
-    ("GET", "/ready", {200}),
-    ("POST", "/auth/login", {400, 415}),
-    ("GET", "/usuarios", AUTHN),
-    ("GET", "/instituciones", AUTHN),
-    ("GET", "/perfiles", AUTHN),
-    ("GET", "/periodos", AUTHN),
-    ("GET", "/estado-periodo", AUTHN),
-    ("GET", "/estado-cumplimiento", AUTHN),
-    ("GET", "/grupos", AUTHN),
-    ("GET", "/carga-masiva", AUTHN),
-    ("GET", "/tareas-programadas/tareas", AUTHN),
-    ("GET", "/transacciones/datos", AUTHN),
-    ("GET", "/auditoria/registros", AUTHN),
-    ("GET", "/caracterizacion", AUTHN),
-    ("GET", "/integracion/tramites", AUTHN),
-    ("GET", "/superset", AUTHN | {404}),
-    ("GET", "/contenidos", AUTHN | {404}),
-    ("GET", "/ayuda/preguntas_frecuentes", AUTHN | {404}),
-    ("GET", "/reports", {200} | AUTHN),
-    ("GET", "/envio_notificacion", AUTHN),
-]
-
-SPA_PROBES = [
-    ("GET", "/", {200}),
-    ("GET", "/callback/claveunica", {200}),
-]
 
 QUEUES = (
     "administracion_process",
@@ -83,88 +52,297 @@ _LOCK = threading.Lock()
 _RUNNING = False
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def http_error_302(self, req, fp, code, msg, headers):
+        raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
+
+
+_OPENER = urllib.request.build_opener(
+    _NoRedirect,
+    urllib.request.HTTPSHandler(context=ssl.create_default_context()),
+    urllib.request.HTTPHandler(),
+)
+
+
 class Check:
     def __init__(self) -> None:
-        self.rows: list[tuple[bool, str, str]] = []
+        self.rows: list[dict] = []
 
     @property
     def failed(self) -> list[str]:
-        return [name for ok, name, _ in self.rows if not ok]
+        return [r["name"] for r in self.rows if not r.get("ok")]
 
     @property
     def passed(self) -> list[str]:
-        return [name for ok, name, _ in self.rows if ok]
+        return [r["name"] for r in self.rows if r.get("ok") and not r.get("warn")]
 
-    def ok(self, name: str, detail: str = "") -> None:
-        msg = f"PASS  {name}" + (f"  {detail}" if detail else "")
-        print(msg, flush=True)
-        self.rows.append((True, name, detail or ""))
+    @property
+    def warned(self) -> list[str]:
+        return [r["name"] for r in self.rows if r.get("ok") and r.get("warn")]
 
-    def fail(self, name: str, detail: str) -> None:
-        msg = f"FAIL  {name}  {detail}"
-        print(msg, flush=True)
-        self.rows.append((False, name, detail))
+    def add(self, row: dict) -> None:
+        name = row.get("name") or row.get("title") or row.get("id") or "?"
+        row["name"] = name
+        mark = "FAIL" if not row.get("ok") else ("WARN" if row.get("warn") else "PASS")
+        print(f"{mark}  {name}  {row.get('detail') or row.get('verdict') or ''}", flush=True)
+        self.rows.append(row)
 
-    def run(self, name: str, fn: Callable[[], str | None]) -> None:
+    def run(self, name: str, fn: Callable[[], str | None], **meta) -> None:
         try:
-            detail = fn()
-            self.ok(name, detail or "")
+            detail = fn() or ""
+            self.add({"ok": True, "warn": False, "name": name, "title": name, "detail": detail, **meta})
         except Exception as exc:
-            self.fail(name, str(exc)[:300])
+            self.add(
+                {
+                    "ok": False,
+                    "warn": False,
+                    "name": name,
+                    "title": name,
+                    "detail": str(exc)[:400],
+                    "verdict": str(exc)[:400],
+                    **meta,
+                }
+            )
 
 
-def _is_html(content_type: str, body: bytes) -> bool:
-    del content_type
-    head = body[:120].lstrip().lower()
-    return head.startswith(b"<!doctype html") or head.startswith(b"<html")
+def mint_access_token(rut: str) -> str:
+    secret = os.getenv("JWT_SECRET_KEY") or ""
+    if not secret:
+        return ""
+    import jwt as pyjwt
+
+    now = int(time.time())
+    payload = {
+        "fresh": False,
+        "iat": now,
+        "nbf": now,
+        "exp": now + 15 * 60,
+        "jti": uuid.uuid4().hex,
+        "type": "access",
+        "sub": str(rut),
+    }
+    token = pyjwt.encode(payload, secret, algorithm="HS256")
+    return token if isinstance(token, str) else token.decode("utf-8")
 
 
-def _fetch(url: str, method: str = "GET", timeout: int = 20):
-    ctx = ssl.create_default_context()
-    req = urllib.request.Request(url, method=method)
-    req.add_header("Accept", "*/*")
+def session_ctx() -> dict:
+    rut = os.getenv("SMOKE_RUT") or "44444444"
+    return {
+        "rut": rut,
+        "oae": os.getenv("SMOKE_OAE") or "1",
+        "perfil": os.getenv("SMOKE_PERFIL") or "1",
+        "jwt": mint_access_token(rut),
+    }
+
+
+def _bind(probe: Probe, ctx: dict) -> Probe:
+    fmt = {"rut": ctx.get("rut", ""), "oae": ctx.get("oae", ""), "perfil": ctx.get("perfil", ""), "jwt": ctx.get("jwt", "")}
+    path = probe.path.format(**fmt)
+    query = (probe.query or "").format(**fmt)
+    body = probe.json_body
+    if isinstance(body, dict):
+        body = {
+            key: (val.format(**fmt) if isinstance(val, str) else val) for key, val in body.items()
+        }
+    headers = dict(probe.extra_headers)
+    if probe.kind == "session200" and ctx.get("jwt"):
+        headers.update(
+            {
+                "Authorization": f"Bearer {ctx['jwt']}",
+                "rut": str(ctx["rut"]),
+                "oae": str(ctx["oae"]),
+                "perfil": str(ctx["perfil"]),
+            }
+        )
+    return replace(probe, path=path, query=query, json_body=body, extra_headers=headers)
+
+
+def _oae_from_whoami(body: str, fallback: str) -> str:
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-            body = resp.read(4096)
-            return resp.status, resp.headers.get("Content-Type", ""), body
+        data = json.loads(body)
+    except Exception:
+        return fallback
+    roles = data.get("roles") or []
+    if roles and isinstance(roles[0], dict) and roles[0].get("oae_id") is not None:
+        return str(roles[0]["oae_id"])
+    return fallback
+
+
+def json_summary(body: str) -> str:
+    try:
+        data = json.loads(body)
+    except Exception:
+        return body[:180].replace("\n", " ")
+    if isinstance(data, dict):
+        extra = []
+        for key in ("Items", "items", "roles", "data"):
+            if isinstance(data.get(key), list):
+                extra.append(f"{key}={len(data[key])}")
+        keys = ",".join(list(data.keys())[:6])
+        return f"keys={keys}" + ((" " + " ".join(extra)) if extra else "")
+    if isinstance(data, list):
+        return f"list[{len(data)}]"
+    return type(data).__name__
+
+
+def _redact_json_secrets(text: str) -> str:
+    try:
+        data = json.loads(text)
+    except Exception:
+        return text
+    if not isinstance(data, dict):
+        return text
+    for key in ("token", "access_token", "refresh_token", "client_secret"):
+        if isinstance(data.get(key), str) and len(data[key]) > 12:
+            data[key] = "<redacted>"
+    return json.dumps(data, ensure_ascii=False)
+
+
+def _fetch(
+    url: str,
+    method: str = "GET",
+    timeout: int = 20,
+    json_body: dict | None = None,
+    headers: dict | None = None,
+):
+    data = None
+    req_headers = {"Accept": "*/*"}
+    if json_body is not None:
+        data = json.dumps(json_body).encode("utf-8")
+        req_headers["Content-Type"] = "application/json"
+    if headers:
+        req_headers.update(headers)
+    req = urllib.request.Request(url, data=data, method=method, headers=req_headers)
+    try:
+        with _OPENER.open(req, timeout=timeout) as resp:
+            body = resp.read(16384)
+            hdrs = {k: v for k, v in resp.headers.items()}
+            return resp.status, resp.headers.get("Content-Type", ""), body, hdrs
     except urllib.error.HTTPError as err:
-        body = err.read(4096)
-        return err.code, err.headers.get("Content-Type", ""), body
+        body = err.read(16384)
+        hdrs = {k: v for k, v in (err.headers.items() if err.headers else [])}
+        return err.code, err.headers.get("Content-Type", "") if err.headers else "", body, hdrs
 
 
-def _must_be_api(name: str, url: str, method: str, allowed: set[int], chk: Check) -> None:
-    def _inner() -> str:
-        status, ctype, body = _fetch(url, method)
-        if _is_html(ctype, body):
-            raise RuntimeError(f"HTML (ALB/SPA) status={status} type={ctype}")
-        if status not in allowed:
-            snippet = body[:80].decode("utf-8", "replace").replace("\n", " ")
-            raise RuntimeError(f"status={status} allowed={sorted(allowed)} body={snippet}")
-        return f"status={status} type={ctype.split(';')[0]}"
-
-    chk.run(name, _inner)
-
-
-def _must_be_spa(name: str, url: str, chk: Check) -> None:
-    def _inner() -> str:
-        status, ctype, body = _fetch(url, "GET")
-        if status != 200:
-            raise RuntimeError(f"status={status}")
-        if not _is_html(ctype, body):
-            raise RuntimeError(f"no HTML type={ctype}")
-        return f"status={status}"
-
-    chk.run(name, _inner)
+def curl_for(url: str, method: str, json_body: dict | None, headers: dict | None) -> str:
+    parts = ["curl", "-sS", "-D-", "-o", "-", "-X", method]
+    hdrs = dict(headers or {})
+    if json_body is not None:
+        hdrs.setdefault("Content-Type", "application/json")
+    if hdrs.get("Authorization", "").startswith("Bearer "):
+        hdrs["Authorization"] = "Bearer <jwt de prueba, no se imprime>"
+    for key, value in hdrs.items():
+        parts.extend(["-H", f"{key}: {value}"])
+    if json_body is not None:
+        safe_body = dict(json_body)
+        if isinstance(safe_body.get("token"), str) and len(safe_body["token"]) > 20:
+            safe_body["token"] = "<jwt de prueba, no se imprime>"
+        parts.extend(["-d", json.dumps(safe_body, ensure_ascii=False)])
+    parts.append(url)
+    return " ".join(shlex.quote(p) for p in parts)
 
 
-def run_http_suite(base: str, label: str, chk: Check, *, spa: bool) -> None:
-    base = base.rstrip("/")
-    if spa:
-        for method, path, _allowed in SPA_PROBES:
-            _must_be_spa(f"{label} {path}", f"{base}{path}", chk)
+def _bases(scope: str) -> tuple[str, str]:
+    if scope == "public":
+        public = os.getenv("SMOKE_PUBLIC_BASE", "https://cpat.cert.digital.gob.cl").rstrip("/")
+        return public, public
+    api = os.getenv("SMOKE_API_INTERNAL", "http://cpat-api:8000").rstrip("/")
+    front = os.getenv("SMOKE_FRONT_INTERNAL", "http://frontend").rstrip("/")
+    return api, front
+
+
+def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) -> dict:
+    bound = _bind(probe, ctx or {})
+    base = front if bound.target == "front" else api
+    url = f"{base}{bound.path}{bound.query or ''}"
+    headers = dict(bound.extra_headers)
+    try:
+        status, ctype, body, resp_headers = _fetch(
+            url, bound.method, json_body=bound.json_body, headers=headers or None
+        )
+    except Exception as exc:
+        row = evaluate(bound, 0, "", str(exc).encode())
+        row.update(
+            {
+                "ok": False,
+                "warn": False,
+                "name": bound.title,
+                "detail": str(exc)[:300],
+                "curl": curl_for(url, bound.method, bound.json_body, headers),
+                "url": url,
+                "resp_headers": {},
+            }
+        )
+        return row
+    row = evaluate(bound, status, ctype, body)
+    snippet = body[:8000].decode("utf-8", "replace")
+    snippet = _redact_json_secrets(snippet)
+    if bound.kind == "session200" and status == 200:
+        row["verdict"] = f"200 · {json_summary(snippet)}"
+    interesting = {
+        k: v
+        for k, v in (resp_headers or {}).items()
+        if k.lower()
+        in {
+            "content-type",
+            "content-length",
+            "location",
+            "www-authenticate",
+            "x-rut",
+            "x-oae",
+            "x-perfil",
+        }
+    }
+    row.update(
+        {
+            "name": bound.title,
+            "detail": f"{status} · {row.get('verdict')}",
+            "curl": curl_for(url, bound.method, bound.json_body, headers),
+            "url": url,
+            "body": snippet,
+            "resp_headers": interesting,
+        }
+    )
+    return row
+
+
+def run_http_suite(chk: Check, scope: str) -> None:
+    api, front = _bases(scope)
+    for probe in probes_for(scope if scope == "public" else "incluster"):
+        chk.add(run_http_probe(probe, api, front))
+    if scope != "public":
+        run_session_suite(chk, api, front)
+
+
+def run_session_suite(chk: Check, api: str, front: str) -> None:
+    ctx = session_ctx()
+    if not ctx["jwt"]:
+        chk.add(
+            {
+                "ok": False,
+                "warn": False,
+                "id": "ses-mint",
+                "group": "Sesión · el negocio opera",
+                "name": "JWT de prueba",
+                "title": "JWT de prueba",
+                "detail": "Falta JWT_SECRET_KEY en el pod smoke",
+                "verdict": "Sin secret no se puede firmar un token igual al del API.",
+                "flow": "El smoke firma un access token con el mismo JWT_SECRET_KEY que gunicorn.",
+                "why": "Hay que interpolar JWT_SECRET_KEY en values-cpat-smoke-cert.yaml.",
+            }
+        )
         return
-    for method, path, allowed in API_PROBES:
-        _must_be_api(f"{label} {method} {path}", f"{base}{path}", method, allowed, chk)
+    who = None
+    for probe in SESSION_PROBES:
+        if probe.id == "ses-whoami":
+            who = run_http_probe(probe, api, front, ctx)
+            chk.add(who)
+            if who.get("ok"):
+                ctx["oae"] = _oae_from_whoami(who.get("body") or "", ctx["oae"])
+            continue
+        chk.add(run_http_probe(probe, api, front, ctx))
 
 
 def run_redis(chk: Check) -> None:
@@ -179,25 +357,39 @@ def run_redis(chk: Check) -> None:
             raise RuntimeError("PING no PONG")
         return f"{host}:{port}"
 
-    chk.run("redis ping", _ping)
+    chk.run(
+        "Redis PING",
+        _ping,
+        group="Redis y workers",
+        id="infra-redis",
+        flow="Los cuatro workers RQ y el API comparten este Redis.",
+        why="Sin PONG no hay colas ni cache de documentos.",
+        method="PING",
+        path=f"{host}:{port}",
+    )
 
     def _queues() -> str:
         import redis
 
         conn = redis.Redis(host=host, port=port, socket_timeout=5)
-        missing = []
         lengths = []
         for q in QUEUES:
-            n = conn.llen(f"rq:queue:{q}")
-            lengths.append(f"{q}={n}")
+            lengths.append(f"{q}={conn.llen(f'rq:queue:{q}')}")
         workers = conn.keys("rq:worker:*")
         if len(workers) < WORKER_MIN:
-            missing.append(f"workers={len(workers)}<{WORKER_MIN}")
-        if missing:
-            raise RuntimeError(" ".join(missing) + " " + " ".join(lengths))
+            raise RuntimeError(f"workers={len(workers)}<{WORKER_MIN} " + " ".join(lengths))
         return f"workers={len(workers)} " + " ".join(lengths)
 
-    chk.run("redis workers+queues", _queues)
+    chk.run(
+        "Workers RQ y colas",
+        _queues,
+        group="Redis y workers",
+        id="infra-workers",
+        flow="administracion_process, auditoria, rnt_integracion, reportes. Misma imagen cpat-cert-api.",
+        why="Tiene que haber al menos 4 workers RQ registrados.",
+        method="KEYS",
+        path="rq:worker:*",
+    )
 
 
 def run_s3(chk: Check) -> None:
@@ -213,7 +405,16 @@ def run_s3(chk: Check) -> None:
             raise RuntimeError(f"no IRSA cpat-cert-api-s3 arn={arn[:120]}")
         return arn[:100]
 
-    chk.run("sts identity", _creds)
+    chk.run(
+        "IRSA S3",
+        _creds,
+        group="S3 e identidad",
+        id="infra-sts",
+        flow="ServiceAccount cpat-api asume el rol cpat-cert-api-s3. API, workers y este smoke reusan la SA.",
+        why="Sin eso boto3 falla con NoCredentialsError en cargas y plantillas.",
+        method="STS",
+        path="GetCallerIdentity",
+    )
 
     def _prefixes() -> str:
         import boto3
@@ -226,7 +427,16 @@ def run_s3(chk: Check) -> None:
             raise RuntimeError(f"faltan prefijos {missing} hay={sorted(found)}")
         return ",".join(sorted(found))
 
-    chk.run("s3 prefixes", _prefixes)
+    chk.run(
+        "Prefijos del bucket",
+        _prefixes,
+        group="S3 e identidad",
+        id="infra-s3-prefix",
+        flow="Un bucket bucket-cpat-cert. Devel tenía varios.",
+        why="cargas documentos errores plantillas reports transacciones versiones",
+        method="S3",
+        path=bucket,
+    )
 
     def _canary() -> str:
         import boto3
@@ -241,36 +451,47 @@ def run_s3(chk: Check) -> None:
         s3.delete_object(Bucket=bucket, Key=key)
         return key
 
-    chk.run("s3 canary put/get/delete", _canary)
-
-
-def run_in_cluster(chk: Check) -> None:
-    api = os.getenv("SMOKE_API_INTERNAL", "http://cpat-api:8000")
-    front = os.getenv("SMOKE_FRONT_INTERNAL", "http://frontend")
-    run_http_suite(api, "api-int", chk, spa=False)
-    run_http_suite(front, "front-int", chk, spa=True)
-    run_redis(chk)
-    run_s3(chk)
-
-
-def run_public(chk: Check) -> None:
-    public = os.getenv("SMOKE_PUBLIC_BASE", "https://cpat.cert.digital.gob.cl")
-    run_http_suite(public, "alb-api", chk, spa=False)
-    run_http_suite(public, "alb-spa", chk, spa=True)
+    chk.run(
+        "Canario put/get/delete",
+        _canary,
+        group="S3 e identidad",
+        id="infra-s3-canary",
+        flow="Escribe _smoke/<uuid>.txt y lo borra. No deja basura.",
+        why="Put+Get+Delete con el rol IRSA.",
+        method="S3",
+        path="_smoke/",
+    )
 
 
 def execute_suite(*, public_only: bool) -> Check:
     chk = Check()
     print("cpat-cert smoke", flush=True)
     if public_only:
-        run_public(chk)
+        run_http_suite(chk, "public")
     else:
-        run_in_cluster(chk)
+        run_http_suite(chk, "incluster")
+        run_redis(chk)
+        run_s3(chk)
     print(
-        json.dumps({"passed": len(chk.passed), "failed": len(chk.failed)}),
+        json.dumps(
+            {
+                "passed": len(chk.passed),
+                "warned": len(chk.warned),
+                "failed": len(chk.failed),
+            }
+        ),
         flush=True,
     )
     return chk
+
+
+def execute_one(probe_id: str) -> dict:
+    probe = probe_by_id(probe_id)
+    if probe is None:
+        return {"ok": False, "id": probe_id, "verdict": "probe desconocido"}
+    api, front = _bases("incluster")
+    ctx = session_ctx() if probe.kind == "session200" else {}
+    return run_http_probe(probe, api, front, ctx)
 
 
 def _store(chk: Check, elapsed_s: float) -> dict:
@@ -279,12 +500,43 @@ def _store(chk: Check, elapsed_s: float) -> dict:
         "when": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
         "elapsed_s": round(elapsed_s, 1),
         "passed": len(chk.passed),
+        "warned": len(chk.warned),
         "failed": len(chk.failed),
         "ok": not chk.failed,
-        "rows": [{"ok": ok, "name": name, "detail": detail} for ok, name, detail in chk.rows],
+        "rows": chk.rows,
     }
     _LAST = payload
     return payload
+
+
+def _upsert_row(row: dict) -> dict:
+    global _LAST
+    if not _LAST:
+        chk = Check()
+        chk.add(row)
+        return _store(chk, 0)
+    rows = list(_LAST.get("rows") or [])
+    replaced = False
+    for i, old in enumerate(rows):
+        if old.get("id") == row.get("id"):
+            rows[i] = row
+            replaced = True
+            break
+    if not replaced:
+        rows.append(row)
+    failed = [r for r in rows if not r.get("ok")]
+    warned = [r for r in rows if r.get("ok") and r.get("warn")]
+    passed = [r for r in rows if r.get("ok") and not r.get("warn")]
+    _LAST = {
+        **_LAST,
+        "rows": rows,
+        "passed": len(passed),
+        "warned": len(warned),
+        "failed": len(failed),
+        "ok": not failed,
+        "when": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+    }
+    return _LAST
 
 
 def run_and_store() -> dict:
@@ -303,6 +555,10 @@ def run_and_store() -> dict:
 
 def _page(result: dict | None) -> bytes:
     return render_page(result, _RUNNING)
+
+
+def _json_payload() -> bytes:
+    return json.dumps(_LAST or {"ok": False, "rows": []}, ensure_ascii=False, indent=2).encode()
 
 
 class SmokeHandler(BaseHTTPRequestHandler):
@@ -339,15 +595,45 @@ class SmokeHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/") or "/"
         if path in ("/health", "/ready", "/_smoke/health"):
-            body = json.dumps({"status": "ok", "app": "cpat-smoke"}).encode()
-            self._send(200, body, "application/json")
+            self._send(200, json.dumps({"status": "ok", "app": "cpat-smoke"}).encode(), "application/json")
+            return
+        if path in ("/_smoke.json", "/_smoke/json"):
+            self._send(200, _json_payload(), "application/json; charset=utf-8")
+            return
+        if path.startswith("/_smoke/probe/"):
+            probe_id = path.rsplit("/", 1)[-1]
+            if probe_id.endswith(".json"):
+                probe_id = probe_id[: -len(".json")]
+            row = execute_one(probe_id)
+            _upsert_row(row)
+            self._send(
+                200,
+                json.dumps(row, ensure_ascii=False, indent=2).encode(),
+                "application/json; charset=utf-8",
+            )
             return
         if path in ("/", "/_smoke"):
             qs = parse_qs(parsed.query)
             if qs.get("run") == ["1"]:
                 threading.Thread(target=run_and_store, daemon=True).start()
                 self.send_response(303)
-                self.send_header("Location", "/_smoke")
+                self.send_header("Location", "/_smoke#contrato")
+                self.end_headers()
+                return
+            if qs.get("check"):
+                probe_id = qs["check"][0]
+                row = execute_one(probe_id)
+                _upsert_row(row)
+                if qs.get("format") == ["json"]:
+                    self._send(
+                        200,
+                        json.dumps(row, ensure_ascii=False, indent=2).encode(),
+                        "application/json; charset=utf-8",
+                    )
+                    return
+                loc = "/_smoke#probe-" + probe_id
+                self.send_response(303)
+                self.send_header("Location", loc)
                 self.end_headers()
                 return
             self._send(200, _page(_LAST), "text/html; charset=utf-8")

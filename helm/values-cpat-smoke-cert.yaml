@@ -115,4 +115,7 @@ vars:
     SMOKE_API_INTERNAL: http://cpat-api:8000
     SMOKE_FRONT_INTERNAL: http://frontend
     SMOKE_PUBLIC_BASE: https://cpat.cert.digital.gob.cl
+    JWT_SECRET_KEY: "#{JWT_SECRET_KEY}#"
+    SMOKE_RUT: "44444444"
+    SMOKE_PERFIL: "1"
     PERFIL_ADMIN_ID: "1"
