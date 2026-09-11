@@ -1,6 +1,0 @@
-apiVersion: v2
-name: cpat-api
-description: Monolito CPAT (API + workers RQ)
-type: application
-version: 0.1.0
-appVersion: "1.0.0"

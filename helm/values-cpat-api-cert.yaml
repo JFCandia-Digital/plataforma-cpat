@@ -1,0 +1,227 @@
+# CPAT API cert — values para common-helm-chart
+# Tokens #{...}# solo para Variables de GitHub Environment `cert`
+# (AWS/cluster/ingress, postgres, JWT y client ClaveÚnica).
+# El resto va en duro. `""` = vacío a propósito; el desarrollador lo completa si el módulo lo usa.
+
+fullnameOverride: cpat-api
+
+image:
+  repository: ""
+  tag: ""
+  pullPolicy: Always
+
+replicaCount: 2
+
+service:
+  type: NodePort
+  port: 8000
+  targetPort: 8000
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+startupProbe:
+  httpGet:
+    path: /health
+    port: 8000
+  initialDelaySeconds: 20
+  periodSeconds: 10
+  failureThreshold: 18
+  timeoutSeconds: 5
+
+readinessProbe:
+  httpGet:
+    path: /ready
+    port: 8000
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  failureThreshold: 3
+  timeoutSeconds: 5
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8000
+  initialDelaySeconds: 30
+  periodSeconds: 30
+  failureThreshold: 3
+  timeoutSeconds: 5
+
+serviceAccount:
+  create: false
+  name: ""
+
+podAnnotations: {}
+imagePullSecrets: []
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+common_vars:
+  enabled: false
+  name: ""
+  map: {}
+
+common_secrets:
+  enabled: false
+  name: ""
+  map: {}
+
+secrets:
+  enabled: false
+  map: {}
+
+ingress:
+  enabled: true
+  className: "#{INGRESS_CLASS_NAME}#"
+  https: true
+  commonAnnotations:
+    alb.ingress.kubernetes.io/scheme: "#{ALB_INGRESS_SCHEME}#"
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/group.name: "#{ALB_INGRESS_GROUP_NAME}#"
+    alb.ingress.kubernetes.io/group.order: "20"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80},{"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "30"
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+  httpsAnnotations:
+    alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:us-west-2:#{AWS_ACCOUNT_ID}#:certificate/#{API_INGRESS_ACM_CERT}#"
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-3-2021-06
+  hosts:
+  - host: "#{API_INGRESS_HOST}#"
+    paths:
+    - path: /health
+      pathType: Prefix
+    - path: /ready
+      pathType: Prefix
+    - path: /docs
+      pathType: Prefix
+    - path: /docs-spec
+      pathType: Prefix
+    - path: /auth
+      pathType: Prefix
+    - path: /token
+      pathType: Prefix
+    - path: /oauth
+      pathType: Prefix
+    - path: /instituciones
+      pathType: Prefix
+    - path: /usuarios
+      pathType: Prefix
+    - path: /perfiles
+      pathType: Prefix
+    - path: /periodos
+      pathType: Prefix
+    - path: /estado-periodo
+      pathType: Prefix
+    - path: /contenidos
+      pathType: Prefix
+    - path: /caracterizacion
+      pathType: Prefix
+    - path: /ayuda
+      pathType: Prefix
+    - path: /reports
+      pathType: Prefix
+  tls: []
+
+vars:
+  enabled: true
+  map:
+    PYTHONPATH: /opt/cpat
+    ENVIRONMENT: cert
+    FORCE_HTTPS: "true"
+    TIME_ZONE: America/Santiago
+    DATE_TIME_FORMAT: "%Y-%m-%d %H:%M:%S"
+    TIME_FORMAT: "%H:%M:%S"
+    AWS_REGION: "#{AWS_REGION}#"
+    LOG_CONFIG: /opt/cpat/cpat_api/modules/transaccion/config/log_config.yaml
+    DB_HOST: "#{DB_HOST}#"
+    DB_PORT: "#{DB_PORT}#"
+    DB_USER: "#{DB_USER}#"
+    DB_DATABASE: "#{DB_DATABASE}#"
+    DB_PASS: "#{DB_PASS}#"
+    DB_TARGET_SESSION_ATTRS: "#{DB_TARGET_SESSION_ATTRS}#"
+    REDIS_HOST: redis.cpat.svc.cluster.local
+    REDIS_PORT: "6379"
+    REDIS_URL: redis://redis.cpat.svc.cluster.local:6379/0
+    JWT_SECRET_KEY: "#{JWT_SECRET_KEY}#"
+    CU_CLIENT_ID: "#{CLAVE_UNICA_CLIENT_ID}#"
+    CU_CLIENT_SECRET: "#{CLAVE_UNICA_CLIENT_SECRET}#"
+    REDIRECT: https://cpat.cert.digital.gob.cl/callback/claveunica
+    REDIRECT_URL: https://cpat.cert.digital.gob.cl/callback/claveunica
+    CLAVE_UNICA_CLIENT_ID: "#{CLAVE_UNICA_CLIENT_ID}#"
+    CLAVE_UNICA_CLIENT_SECRET: "#{CLAVE_UNICA_CLIENT_SECRET}#"
+    CLAVE_UNICA_REDIRECT_URI: https://cpat.cert.digital.gob.cl/callback/claveunica
+    CLAVE_UNICA_AUTH_ENDPOINT: https://accounts.claveunica.gob.cl/openid/authorize
+    CLAVEUNICA_AUTH_ENDPOINT: https://accounts.claveunica.gob.cl/openid/authorize
+    CLAVE_UNICA_OPENID_TOKEN: https://accounts.claveunica.gob.cl/openid/token/
+    CLAVE_UNICA_TOKEN_URL: https://accounts.claveunica.gob.cl/openid/token
+    CLAVE_UNICA_OPENID_USER_INFO: https://accounts.claveunica.gob.cl/openid/userinfo/
+    CLAVE_UNICA_USERINFO_URL: https://accounts.claveunica.gob.cl/openid/userinfo/
+    DOMAIN_API: https://cpat.cert.digital.gob.cl
+    BASE_URL: https://cpat.cert.digital.gob.cl
+    CARACTERIZACION_URL: http://cpat-api:8000
+    CONTENIDOS_URL: http://cpat-api:8000
+    TRANSACCIONES_URL: http://cpat-api:8000
+    REPORTES_URL: http://cpat-api:8000
+    PERIODOS_SRV_URL: http://cpat-api:8000
+    PERIODS_SRV_URL: http://cpat-api:8000
+    CPAT_TRX_ELIMINAR_ARCHIVO: http://cpat-api:8000
+    NOTIFICADOR_SRV_URL: http://cpat-api:8000
+    URL_CTD: https://cpat.cert.digital.gob.cl
+    S3_UPLOAD_BUCKET: bucket-cpat-cert
+    S3_UPLOAD_BUCKET_PA: bucket-cpat-cert
+    S3_UPLOAD_BUCKET_CARACTERIZACION: bucket-cpat-cert
+    S3_BUCKET_NAME: bucket-cpat-cert
+    S3_BUCKET_PREFIX: ""
+    S3_UPLOAD_PATH_PA: ""
+    S3_BUCKET_REPORTS: bucket-cpat-cert
+    S3_REPORTS_BUCKET: bucket-cpat-cert
+    S3_BUCKET_TRANSACCIONES: bucket-cpat-cert
+    URL_GESTOR_CODIGO: https://codificador.digital.gob.cl
+    KEY_GESTOR_CODIGO: ""
+    JOB_GESTOR_CODIGO_TIMEOUT: "30"
+    JOB_TIME_OUT: "30"
+    EMAIL_API_URL: ""
+    EMAIL_FROM_ADDRESS: ""
+    EMAIL_API_KEY: ""
+    DEFAULT_NOTIFICATION_EMAIL: ""
+    RNT_LOGIN_URL: https://test.digital.gob.cl
+    RNT_URL: https://test.digital.gob.cl
+    RNT_TIMEOUT: "30"
+    RNT_LOGIN: ""
+    RNT_PASSWORD: ""
+    RUT_CREADOR_RNT: ""
+    ORG_CERTIFICATES_INTEGRATION_ENDPOINT: ""
+    PERFIL_ADMIN_ID: ""
+    PERFIL_AI_ID: ""
+    PERFIL_CTD_ID: ""
+    PERFIL_EDITOR_ID: ""
+    INVITADO_GENERAL_ID: ""
+    INVITADO_MINISTERIAL_ID: ""
+    ID_NIVEL_0: ""
+    ID_NIVEL_DIGITALIZACION: ""
+    TTL_MLS_PERIOD_ID: ""
+    PERIODOS_TIMEOUT: "30"
+    CACHE_DOC_KEY_PREFIX: ""
+    CACHE_TTL: "3600"
+    DOC_KEY_NAME: ""
+    DOC_SEARCH_FIELDS: ""
+    DOC_UPDATE_FIELDS: ""
+    HELP_DOC_KEY_NAME: ""
+    MANUAL_KEY_NAME: ""
+    NOTIFICATION_UPDATE_FIELDS: ""
+    ELIMIMINAR_ARCHIVO_TRX: ""
+    TARGET_SCHEMA: cpat
+    SW_AGENT_NAME: cpat-cert-api

@@ -21,6 +21,7 @@ venv/
 ENV/
 .env/
 **/.env
+.github/github-env-*.env
 node_modules/
 package-lock.json
 package.json

@@ -1,0 +1,168 @@
+name: cpat-api-cert
+
+env:
+  HELM_RELEASE_NAME: cpat-api
+  NAMESPACE: ${{ vars.NAMESPACE }}
+
+on:
+  push:
+    branches:
+      - cert
+    paths:
+      - "cpat_api/**"
+      - "docker/**"
+      - "libs/**"
+      - "helm/**"
+      - "Dockerfile"
+      - "pyproject.toml"
+      - ".github/workflows/cpat-api-cert.yaml"
+  workflow_dispatch:
+
+jobs:
+
+  deployment:
+    runs-on: [ctw-cpat-cert]
+    environment: cert
+    steps:
+
+    - name: checkout
+      uses: actions/checkout@v4
+      with:
+        path: app_code
+
+    - name: set job env
+      run: |
+        echo "SHORT_SHA=$(echo ${GITHUB_SHA} | cut -c 1-8)" >> $GITHUB_ENV
+        echo "IMAGE_REPOSITORY=${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ vars.REPOSITORY }}" >> $GITHUB_ENV
+
+    - name: build and push to ecr
+      uses: digital-gob-cl/infra-ctw-github-actions/build-and-push-to-ecr@main
+      env:
+        AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+        AWS_REGION: ${{ vars.AWS_REGION }}
+        REPOSITORY: ${{ vars.REPOSITORY }}
+        WORKING_DIRECTORY: ./app_code
+
+    - name: validate required environment vars
+      run: |
+        set -euo pipefail
+        missing=0
+        require() {
+          local name="$1"
+          local value="$2"
+          if [ -z "${value}" ]; then
+            echo "Falta Variable de Environment cert: ${name}" >&2
+            missing=1
+          fi
+        }
+        require AWS_ACCOUNT_ID "${{ vars.AWS_ACCOUNT_ID }}"
+        require AWS_REGION "${{ vars.AWS_REGION }}"
+        require REPOSITORY "${{ vars.REPOSITORY }}"
+        require CLUSTER_NAME "${{ vars.CLUSTER_NAME }}"
+        require NAMESPACE "${{ vars.NAMESPACE }}"
+        require INGRESS_CLASS_NAME "${{ vars.INGRESS_CLASS_NAME }}"
+        require ALB_INGRESS_SCHEME "${{ vars.ALB_INGRESS_SCHEME }}"
+        require ALB_INGRESS_GROUP_NAME "${{ vars.ALB_INGRESS_GROUP_NAME }}"
+        require API_INGRESS_HOST "${{ vars.API_INGRESS_HOST }}"
+        require API_INGRESS_ACM_CERT "${{ vars.API_INGRESS_ACM_CERT }}"
+        require DB_HOST "${{ vars.DB_HOST }}"
+        require DB_PORT "${{ vars.DB_PORT }}"
+        require DB_USER "${{ vars.DB_USER }}"
+        require DB_DATABASE "${{ vars.DB_DATABASE }}"
+        require DB_PASS "${{ vars.DB_PASS }}"
+        require DB_TARGET_SESSION_ATTRS "${{ vars.DB_TARGET_SESSION_ATTRS }}"
+        require JWT_SECRET_KEY "${{ vars.JWT_SECRET_KEY }}"
+        require CLAVE_UNICA_CLIENT_ID "${{ vars.CLAVE_UNICA_CLIENT_ID }}"
+        require CLAVE_UNICA_CLIENT_SECRET "${{ vars.CLAVE_UNICA_CLIENT_SECRET }}"
+        if [ "${missing}" -ne 0 ]; then
+          echo "Completa las Variables en Settings → Environments → cert (secciones sin 'en duro')." >&2
+          exit 1
+        fi
+
+    - name: select values file
+      run: |
+        cp ./app_code/helm/values-cpat-api-cert.yaml ./app_code/helm/values.yaml
+
+    - uses: cschleiden/replace-tokens@v1
+      with:
+        files: '["./app_code/helm/values.yaml", "./app_code/helm/values-cpat-api-worker-cert.yaml"]'
+      env:
+        AWS_ACCOUNT_ID: "${{ vars.AWS_ACCOUNT_ID }}"
+        AWS_REGION: "${{ vars.AWS_REGION }}"
+        INGRESS_CLASS_NAME: "${{ vars.INGRESS_CLASS_NAME }}"
+        ALB_INGRESS_SCHEME: "${{ vars.ALB_INGRESS_SCHEME }}"
+        ALB_INGRESS_GROUP_NAME: "${{ vars.ALB_INGRESS_GROUP_NAME }}"
+        API_INGRESS_HOST: "${{ vars.API_INGRESS_HOST }}"
+        API_INGRESS_ACM_CERT: "${{ vars.API_INGRESS_ACM_CERT }}"
+        DB_HOST: "${{ vars.DB_HOST }}"
+        DB_PORT: "${{ vars.DB_PORT }}"
+        DB_USER: "${{ vars.DB_USER }}"
+        DB_DATABASE: "${{ vars.DB_DATABASE }}"
+        DB_PASS: "${{ vars.DB_PASS }}"
+        DB_TARGET_SESSION_ATTRS: "${{ vars.DB_TARGET_SESSION_ATTRS }}"
+        JWT_SECRET_KEY: "${{ vars.JWT_SECRET_KEY }}"
+        CLAVE_UNICA_CLIENT_ID: "${{ vars.CLAVE_UNICA_CLIENT_ID }}"
+        CLAVE_UNICA_CLIENT_SECRET: "${{ vars.CLAVE_UNICA_CLIENT_SECRET }}"
+
+    - name: reject leftover interpolation tokens
+      run: |
+        set -euo pipefail
+        leftover_api="$(grep -oE '#\{[A-Z0-9_]+\}#' ./app_code/helm/values.yaml || true)"
+        if [ -n "${leftover_api}" ]; then
+          echo "Tokens sin reemplazar en helm/values.yaml:" >&2
+          echo "${leftover_api}" >&2
+          exit 1
+        fi
+        leftover_worker="$(grep -oE '#\{[A-Z0-9_]+\}#' ./app_code/helm/values-cpat-api-worker-cert.yaml \
+          | grep -vE '#\{(WORKER_NAME|WORKER_MODULE|QUEUE_NAME)\}#' || true)"
+        if [ -n "${leftover_worker}" ]; then
+          echo "Tokens sin reemplazar en helm/values-cpat-api-worker-cert.yaml:" >&2
+          echo "${leftover_worker}" >&2
+          exit 1
+        fi
+
+    - name: download helm chart
+      uses: actions/checkout@v4
+      with:
+        repository: digital-gob-cl/infra-ctw-github-actions
+        ref: main
+        path: helm_chart
+        sparse-checkout: common-helm-chart
+        sparse-checkout-cone-mode: false
+        token: ${{ secrets.CTW_INFRA_GITHUB_ACTIONS_TOKEN }}
+
+    - name: install chart
+      uses: digital-gob-cl/infra-ctw-github-actions/install-chart@main
+      with:
+        timeout: 10m
+      env:
+        WORKING_DIRECTORY: ./helm_chart
+        CLUSTER_NAME: ${{ vars.CLUSTER_NAME }}
+        AWS_REGION: ${{ vars.AWS_REGION }}
+        NAMESPACE: ${{ vars.NAMESPACE }}
+        HELM_RELEASE_NAME: ${{ env.HELM_RELEASE_NAME }}
+        IMAGE_REPOSITORY: ${{ env.IMAGE_REPOSITORY }}
+
+    - name: install workers
+      run: |
+        set -euo pipefail
+        aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
+        while read -r NAME MODULE QUEUE; do
+          [ -z "${NAME}" ] && continue
+          sed \
+            -e "s/#{WORKER_NAME}#/${NAME}/g" \
+            -e "s/#{WORKER_MODULE}#/${MODULE}/g" \
+            -e "s/#{QUEUE_NAME}#/${QUEUE}/g" \
+            ./app_code/helm/values-cpat-api-worker-cert.yaml > ./helm_chart/values-worker.yaml
+          helm upgrade --install --timeout=8m --atomic \
+            --namespace=${{ vars.NAMESPACE }} \
+            --set image.tag=${SHORT_SHA} \
+            --set image.repository=${IMAGE_REPOSITORY} \
+            --values=./helm_chart/values-worker.yaml \
+            "cpat-api-worker-${NAME}" ./helm_chart
+        done <<'WORKERS'
+administracion administracion administracion_process
+auditoria auditoria auditoria
+caracterizacion caracterizacion rnt_integracion
+reporte reporte reportes
+WORKERS

@@ -35,6 +35,8 @@ Front: `API_BASE=http://127.0.0.1:8000` y `API_AUTH` al mismo host.
 
 ## Cert
 
-Push a `cert` → `.github/workflows/cert.yml` (runner `cpat-cert-runner`, OIDC, ECR `cpat-api-cert`, Helm `helm/cpat-api`).
+Push a `cert` → `.github/workflows/cpat-api-cert.yaml` (runner `ctw-cpat-cert`, `common-helm-chart`, ECR `cpat-cert-api`, namespace `cpat-cert`).
 
-Variables en GitHub Environment `cert` (no secretos). Secretos en un Secret de K8s (`EXISTING_SECRET`, p. ej. `cpat-api-secrets`) que monta el pod.
+Values: `helm/values-cpat-api-cert.yaml` y `helm/values-cpat-api-worker-cert.yaml`.  
+Variables de Environment `cert`: AWS/cluster/ingress, `DB_*`, `JWT_SECRET_KEY`, `CLAVE_UNICA_CLIENT_ID`, `CLAVE_UNICA_CLIENT_SECRET`.  
+Secret de repo: `CTW_INFRA_GITHUB_ACTIONS_TOKEN`.
