@@ -173,13 +173,23 @@ def merge_ctx(override: dict | None) -> dict:
     return ctx
 
 
-def ctx_from_headers(headers) -> dict:
+AUTH_KINDS = {"session200", "jwt", "headers", "perm", "gap_write", "public_legacy", "flask400"}
+
+
+def ctx_from_headers(headers) -> dict | None:
+    """Solo el JWT que pegó el operador. Sin Bearer no se fabrica uno aquí."""
     auth = headers.get("Authorization") or headers.get("authorization") or ""
     token = auth.split(" ", 1)[1].strip() if auth.lower().startswith("bearer ") else ""
-    rut = (headers.get("X-Smoke-Rut") or "").strip()
-    oae = (headers.get("X-Smoke-Oae") or "").strip()
-    perfil = (headers.get("X-Smoke-Perfil") or "").strip()
-    return merge_ctx({"jwt": token, "rut": rut, "oae": oae, "perfil": perfil} if token or rut or oae or perfil else None)
+    if not token:
+        return None
+    return merge_ctx(
+        {
+            "jwt": token,
+            "rut": (headers.get("X-Smoke-Rut") or "").strip(),
+            "oae": (headers.get("X-Smoke-Oae") or "").strip(),
+            "perfil": (headers.get("X-Smoke-Perfil") or "").strip(),
+        }
+    )
 
 
 def _bind(probe: Probe, ctx: dict) -> Probe:
@@ -192,7 +202,7 @@ def _bind(probe: Probe, ctx: dict) -> Probe:
             key: (val.format(**fmt) if isinstance(val, str) else val) for key, val in body.items()
         }
     headers = dict(probe.extra_headers)
-    if probe.kind == "session200" and ctx.get("jwt"):
+    if ctx.get("jwt") and probe.kind in AUTH_KINDS:
         headers.update(
             {
                 "Authorization": f"Bearer {ctx['jwt']}",
@@ -319,12 +329,13 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
     base = front if bound.target == "front" else api
     url = f"{base}{bound.path}{bound.query or ''}"
     headers = dict(bound.extra_headers)
+    authed = bool((ctx or {}).get("jwt") and bound.kind in AUTH_KINDS)
     try:
         status, ctype, body, resp_headers = _fetch(
             url, bound.method, json_body=bound.json_body, headers=headers or None
         )
     except Exception as exc:
-        row = evaluate(bound, 0, "", str(exc).encode())
+        row = evaluate(bound, 0, "", str(exc).encode(), authed=authed)
         row.update(
             {
                 "ok": False,
@@ -337,7 +348,7 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
             }
         )
         return row
-    row = evaluate(bound, status, ctype, body)
+    row = evaluate(bound, status, ctype, body, authed=authed)
     full_text = body.decode("utf-8", "replace")
     snippet = _redact_json_secrets(full_text[:8000])
     if bound.kind == "session200" and status == 200:
@@ -634,12 +645,14 @@ def execute_one(probe_id: str, ctx: dict | None = None) -> dict:
     if probe is None:
         return {"ok": False, "id": probe_id, "verdict": "probe desconocido"}
     api, front = _bases("incluster")
-    bound = {}
+    bound: dict = {}
     if probe.kind == "session200":
         bound = merge_ctx(ctx)
         prev = ((_LAST or {}).get("session") or {}).get("oae")
         if prev and not (ctx or {}).get("oae"):
             bound["oae"] = str(prev)
+    elif ctx and ctx.get("jwt") and probe.kind in AUTH_KINDS:
+        bound = merge_ctx(ctx)
     return run_http_probe(probe, api, front, bound)
 
 

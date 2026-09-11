@@ -1235,7 +1235,7 @@ def auth_meta(probe: Probe) -> dict:
     return {"auth": auth, "public": public, "bypass": bypass}
 
 
-def evaluate(probe: Probe, status: int, ctype: str, body: bytes) -> dict:
+def evaluate(probe: Probe, status: int, ctype: str, body: bytes, authed: bool = False) -> dict:
     spa = is_spa_html(body)
     snippet = body[:1500].decode("utf-8", "replace")
     base = {
@@ -1326,6 +1326,28 @@ def evaluate(probe: Probe, status: int, ctype: str, body: bytes) -> dict:
             "warn": False,
             "verdict": f"con JWT de prueba status={status} (se esperaba 200 de negocio)",
         }
+    if authed and kind in {"jwt", "headers", "perm", "gap_write", "public_legacy", "flask400"}:
+        if spa:
+            return {**base, "ok": False, "warn": False, "verdict": "SPA en ruta de API"}
+        if status == 200:
+            return {**base, "ok": True, "warn": False, "verdict": "200 con el token pegado · el flujo opera"}
+        if status == 401:
+            return {**base, "ok": False, "warn": False, "verdict": "401 con el token pegado: no fue aceptado"}
+        if status == 403:
+            return {
+                **base,
+                "ok": True,
+                "warn": True,
+                "verdict": "403 con el token: política/perfil, no falta de JWT",
+            }
+        if status in {400, 404, 405, 409, 415, 422}:
+            return {
+                **base,
+                "ok": True,
+                "warn": True,
+                "verdict": f"{status} con token: validación o recurso; la sesión sí llegó",
+            }
+        return {**base, "ok": False, "warn": False, "verdict": f"{status} con el token pegado"}
     if kind == "public_legacy":
         if spa:
             return {**base, "ok": False, "warn": False, "verdict": "SPA en ruta de API"}

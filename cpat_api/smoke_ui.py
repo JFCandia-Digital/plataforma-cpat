@@ -284,7 +284,8 @@ def _ctx_bar_html(result: dict | None) -> str:
         '<p class="note ctx-help">Pega aquí el JWT. Se queda en este navegador, completa los curl '
         "y viaja en las pruebas de negocio (no en la URL). Sin token, el pod sigue firmando uno. "
         'JSON de la corrida: <a href="/_smoke/json">/_smoke/json</a> '
-        "(no /_smoke.json: eso lo pinta el front).</p>"
+        "(no /_smoke.json: eso lo pinta el front). "
+        "Si hay token, Copiar y Repetir lo meten también en Puerta.</p>"
     )
 
 
@@ -349,8 +350,13 @@ def _probes_html(result: dict, tab: str | None = None) -> str:
             headers = row.get("resp_headers") or {}
             hdr_txt = "\n".join(f"{k}: {v}" for k, v in headers.items()) or "(sin headers destacados)"
             pub = "sí" if row.get("public") else "no"
+            kind = row.get("kind") or ""
+            needs = "1" if kind in {
+                "jwt", "headers", "perm", "session200", "gap_write", "public_legacy", "flask400",
+            } else "0"
             chunks.append(
-                f'<details class="probe" data-state="{klass}" id="probe-{_esc(pid)}">'
+                f'<details class="probe" data-state="{klass}" data-kind="{_esc(kind)}" '
+                f'data-needs-auth="{needs}" id="probe-{_esc(pid)}">'
                 f"<summary><span class=\"mark {klass}\">{label}</span>"
                 f"<span>{_esc(row.get('title') or row.get('name'))}</span>"
                 f"<span class=\"st\">{_esc(status_txt)}</span>"
@@ -367,7 +373,7 @@ def _probes_html(result: dict, tab: str | None = None) -> str:
                 f'<button type="button" class="ghost" data-copy="{_esc(curl)}" data-copy-label="Copiar">Copiar</button> '
                 f'<a href="/_smoke?check={_esc(pid)}" data-run-probe="{_esc(pid)}">Repetir</a> · '
                 f'<a href="/_smoke/probe/{_esc(pid)}.json" data-probe-json="{_esc(pid)}">Log JSON</a></p>'
-                f"<pre data-curl=\"1\">{_esc(curl)}</pre>"
+                f"<pre data-curl=\"1\" data-needs-auth=\"{needs}\">{_esc(curl)}</pre>"
                 f"<p><strong>Headers de respuesta</strong></p><pre>{_esc(hdr_txt)}</pre>"
                 f"<p><strong>Cuerpo</strong></p><pre>{_esc(body)}</pre>"
                 f"</div></details>"
@@ -538,10 +544,33 @@ JS = r"""
       perfil: perfilEl.value,
     }));
   }
+  function shellH(name, value) {
+    return "-H '" + String(name + ": " + value).replace(/'/g, "'\\''") + "'";
+  }
+  function injectAuth(curl, force) {
+    const t = (tokenEl && tokenEl.value.trim()) || "";
+    if (!curl) return "";
+    let out = curl.split(PLACEHOLDER).join(t || PLACEHOLDER).split("$TOKEN").join(t || "$TOKEN");
+    if (!t) return out;
+    if (/Authorization:/i.test(out)) return out;
+    if (!force) return out;
+    const hdrs = [shellH("Authorization", "Bearer " + t)];
+    const rut = rutEl && rutEl.value.trim();
+    const oae = oaeEl && oaeEl.value.trim();
+    const perfil = perfilEl && perfilEl.value.trim();
+    if (rut && !/(^|[\s'"])rut:/i.test(out)) hdrs.push(shellH("rut", rut));
+    if (oae && !/(^|[\s'"])oae:/i.test(out)) hdrs.push(shellH("oae", oae));
+    if (perfil && !/(^|[\s'"])perfil:/i.test(out)) hdrs.push(shellH("perfil", perfil));
+    const m = out.match(/^(.*)(\s(?:'[^']+'|"[^"]+"|\S+))\s*$/);
+    if (m) return m[1] + " " + hdrs.join(" ") + m[2];
+    return out + " " + hdrs.join(" ");
+  }
   function paintCurls() {
     document.querySelectorAll("pre[data-curl]").forEach(function (pre) {
       if (!pre.getAttribute("data-src")) pre.setAttribute("data-src", pre.textContent || "");
-      pre.textContent = withToken(pre.getAttribute("data-src") || "");
+      const need = pre.getAttribute("data-needs-auth") === "1"
+        || !!(pre.closest(".probe") && pre.closest(".probe").getAttribute("data-needs-auth") === "1");
+      pre.textContent = injectAuth(pre.getAttribute("data-src") || "", need);
     });
   }
   function fillCtx() {
@@ -552,11 +581,6 @@ JS = r"""
     if (saved.oae) oaeEl.value = saved.oae;
     if (saved.perfil) perfilEl.value = saved.perfil;
     paintCurls();
-  }
-  function withToken(curl) {
-    const t = (tokenEl && tokenEl.value.trim()) || "";
-    if (!t || !curl) return curl || "";
-    return curl.split(PLACEHOLDER).join(t).split("$TOKEN").join(t);
   }
   function smokeHeaders() {
     const h = {};
@@ -597,7 +621,9 @@ JS = r"""
   }
   document.querySelectorAll("[data-copy]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      navigator.clipboard.writeText(withToken(btn.getAttribute("data-copy") || ""));
+      const probe = btn.closest(".probe");
+      const force = !!(probe && probe.getAttribute("data-needs-auth") === "1");
+      navigator.clipboard.writeText(injectAuth(btn.getAttribute("data-copy") || "", force));
       btn.textContent = "Copiado";
       setTimeout(function () {
         btn.textContent = btn.getAttribute("data-copy-label") || "Copiar";
@@ -772,11 +798,11 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     </section>
 
     <section class="panel" id="puerta">
-      <h2>Puerta (sin sesión)</h2>
+      <h2>Puerta</h2>
       <p class="sub">
-        Estas llamadas van <strong>sin JWT</strong>. 401 / 400 / 422 / 403
-        significan que el candado existe, no que el negocio falle.
-        No confundas esto con la pestaña Negocio.
+        La corrida automática va <strong>sin JWT</strong> (401 / 400 / 422 / 403 = el candado existe).
+        Si pegaste un token arriba, <strong>Copiar</strong> y <strong>Repetir</strong> lo inyectan
+        (Bearer + rut / oae / perfil) y un 200 pasa a significar que esa ruta opera con tu sesión.
       </p>
       <div class="codes">
         <table>
