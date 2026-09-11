@@ -135,6 +135,12 @@ jobs:
         sparse-checkout-cone-mode: false
         token: ${{ secrets.CTW_INFRA_GITHUB_ACTIONS_TOKEN }}
 
+    - name: keep worker chart
+      run: |
+        # install-chart aplana common-helm-chart y lo renombra a cpat-api.
+        # Los workers necesitan el chart original (como redis), no el values del API.
+        cp -a ./helm_chart/common-helm-chart ./helm_chart/worker-chart
+
     - name: install redis
       run: |
         set -euo pipefail
@@ -224,12 +230,10 @@ jobs:
             echo "WORKER_MODULE vacío o placeholder sin sustituir (${NAME})" >&2
             exit 1
           fi
-          # install-chart deja values.yaml del API (httpGet). Sin esto Helm mergea 2 handlers.
-          cp ./helm_chart/values-worker.yaml ./helm_chart/values.yaml
           helm upgrade --install --timeout=8m --atomic \
             --namespace=${{ env.NAMESPACE }} \
             --set image.tag=${SHORT_SHA} \
             --set image.repository=${IMAGE_REPOSITORY} \
             --values=./helm_chart/values-worker.yaml \
-            "cpat-api-worker-${NAME}" ./helm_chart
+            "cpat-api-worker-${NAME}" ./helm_chart/worker-chart
         done

@@ -1,6 +1,6 @@
-# Worker RQ cert — misma imagen, common-helm-chart.
-# #{...}# → replace-tokens (GH). __WORKER_*__ los rellena el workflow (sed);
-# replace-tokens vacía #{WORKER_MODULE}# si no hay Variable GH.
+# Worker RQ cert — misma imagen. El workflow instala desde worker-chart
+# (copia de common-helm-chart, no el chart aplanado del API).
+# #{...}# → replace-tokens (GH). __WORKER_*__ → sed del workflow.
 
 fullnameOverride: cpat-api-worker-__WORKER_NAME__
 
@@ -34,23 +34,19 @@ resources:
     cpu: 500m
     memory: 512Mi
 
-# httpGet: null — el chart aplana values del API (httpGet /health); sin esto Helm deja 2 handlers.
 startupProbe:
-  httpGet: null
   exec:
     command: ["true"]
   periodSeconds: 10
   failureThreshold: 3
 
 readinessProbe:
-  httpGet: null
   exec:
     command: ["true"]
   periodSeconds: 10
   failureThreshold: 3
 
 livenessProbe:
-  httpGet: null
   exec:
     command: ["true"]
   periodSeconds: 30
@@ -59,6 +55,11 @@ livenessProbe:
 serviceAccount:
   create: false
   name: ""
+
+podSecurityContext: {}
+securityContext: {}
+podAnnotations: {}
+imagePullSecrets: []
 
 ingress:
   enabled: false
