@@ -48,10 +48,26 @@ button.ghost { background: #e8e6e0; color: var(--ink); }
   backdrop-filter: blur(8px);
 }
 .top-inner {
-  max-width: 1120px; margin: 0 auto; padding: .7rem 1.25rem;
+  max-width: 1120px; margin: 0 auto; padding: .7rem 1.25rem .45rem;
   display: flex; flex-wrap: wrap; gap: .65rem 1rem;
   align-items: center; justify-content: space-between;
 }
+.ctx-bar {
+  max-width: 1120px; margin: 0 auto; padding: 0 1.25rem .7rem;
+  display: grid; grid-template-columns: minmax(12rem, 1fr) 9rem 8rem 6rem auto;
+  gap: .45rem .55rem; align-items: end;
+}
+.ctx-bar label {
+  display: flex; flex-direction: column; gap: .2rem;
+  font-size: .72rem; font-weight: 650; color: var(--muted); letter-spacing: .02em;
+}
+.ctx-bar input {
+  height: 2.35rem; border: 1px solid var(--line); border-radius: 6px;
+  padding: 0 .55rem; font: inherit; background: var(--paper); color: var(--ink);
+  min-width: 0;
+}
+.ctx-bar button { height: 2.35rem; white-space: nowrap; }
+.ctx-help { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem .65rem; }
 .brand { font-weight: 650; font-size: .95rem; }
 .nav { display: flex; flex-wrap: wrap; gap: .35rem; }
 .nav a {
@@ -71,7 +87,7 @@ h1 { font-size: 1.55rem; font-weight: 650; margin: 0 0 .35rem; }
 h2 { font-size: 1.2rem; margin: 0 0 .5rem; }
 h3 { font-size: 1rem; margin: 0 0 .45rem; }
 .sub { color: var(--muted); margin: 0 0 1.1rem; max-width: 78ch; }
-section { margin: 2.25rem 0 0; scroll-margin-top: 4.2rem; }
+section { margin: 2.25rem 0 0; scroll-margin-top: 9rem; }
 .lead, .codes, .stack-card, .card, .probe {
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
 }
@@ -240,7 +256,8 @@ section { margin: 2.25rem 0 0; scroll-margin-top: 4.2rem; }
 .panel > h2:first-child { margin-top: 0; }
 @media (max-width: 860px) {
   .grid-2, .cards, .split, .steps, .card .pair, .probe summary { grid-template-columns: 1fr; }
-  .guide-step { grid-template-columns: 2.2rem 1fr; }
+  .ctx-bar { grid-template-columns: 1fr 1fr; }
+  .ctx-bar label:first-child { grid-column: 1 / -1; }
   .guide-step .actions { grid-column: 1 / -1; align-items: stretch; }
 }
 """
@@ -248,6 +265,27 @@ section { margin: 2.25rem 0 0; scroll-margin-top: 4.2rem; }
 
 def _esc(value) -> str:
     return html.escape("" if value is None else str(value))
+
+
+def _ctx_bar_html(result: dict | None) -> str:
+    session = (result or {}).get("session") or {}
+    rut = _esc(session.get("rut") or "44444444")
+    oae = _esc(session.get("oae") or "578")
+    perfil = _esc(session.get("perfil") or "1")
+    return (
+        '<form class="ctx-bar" id="smoke-ctx" autocomplete="off">'
+        '<label>Token <input id="smoke-token" name="token" type="password" spellcheck="false" '
+        'placeholder="eyJ… pega el JWT de kubectl"></label>'
+        f'<label>RUT <input id="smoke-rut" name="rut" value="{rut}" inputmode="numeric"></label>'
+        f'<label>Institución <input id="smoke-oae" name="oae" value="{oae}" inputmode="numeric"></label>'
+        f'<label>Perfil <input id="smoke-perfil" name="perfil" value="{perfil}" inputmode="numeric"></label>'
+        '<button type="button" class="ghost" id="smoke-token-toggle">Ver token</button>'
+        "</form>"
+        '<p class="note ctx-help">Pega aquí el JWT. Se queda en este navegador, completa los curl '
+        "y viaja en las pruebas de negocio (no en la URL). Sin token, el pod sigue firmando uno. "
+        'JSON de la corrida: <a href="/_smoke/json">/_smoke/json</a> '
+        "(no /_smoke.json: eso lo pinta el front).</p>"
+    )
 
 
 def _node_cls(result: dict | None, *needles: str) -> str:
@@ -326,10 +364,10 @@ def _probes_html(result: dict, tab: str | None = None) -> str:
                 f" · {_esc(row.get('method'))} {_esc(row.get('url') or row.get('path') or '')}"
                 f" · {_esc(row.get('content_type'))}</p>"
                 f"<p><strong>Curl</strong> "
-                f'<button type="button" class="ghost" data-copy="{_esc(curl)}">Copiar</button> '
-                f'<a href="/_smoke?check={_esc(pid)}">Repetir</a> · '
-                f'<a href="/_smoke/probe/{_esc(pid)}.json">Log JSON</a></p>'
-                f"<pre>{_esc(curl)}</pre>"
+                f'<button type="button" class="ghost" data-copy="{_esc(curl)}" data-copy-label="Copiar">Copiar</button> '
+                f'<a href="/_smoke?check={_esc(pid)}" data-run-probe="{_esc(pid)}">Repetir</a> · '
+                f'<a href="/_smoke/probe/{_esc(pid)}.json" data-probe-json="{_esc(pid)}">Log JSON</a></p>'
+                f"<pre data-curl=\"1\">{_esc(curl)}</pre>"
                 f"<p><strong>Headers de respuesta</strong></p><pre>{_esc(hdr_txt)}</pre>"
                 f"<p><strong>Cuerpo</strong></p><pre>{_esc(body)}</pre>"
                 f"</div></details>"
@@ -386,24 +424,25 @@ def _session_html(result: dict | None) -> str:
         f"<p>{_esc(verdict)}</p>"
         f"{facts}"
         "<p>El JWT se firma aquí con el mismo <code>JWT_SECRET_KEY</code> que Gunicorn "
-        "(flask-jwt-extended, identidad = RUT). Después se manda "
+        "(flask-jwt-extended, identidad = RUT), o usas el que pegaste arriba. Después se manda "
         "<code>Authorization: Bearer</code> + headers <code>rut</code> / <code>oae</code> / "
         "<code>perfil</code> de la ficha. Un 401 en la pestaña <a href=\"#puerta\">Puerta</a> "
         "es el candado (sin token). Un 403 en <a href=\"#negocio\">Negocio</a> con sesión "
         "suele ser institución/perfil, no un token inválido.</p>"
         "<p>No uses <code>POST /auth/local</code> en cert (es 404).</p>"
         '<div class="btn-row" style="margin-top:.75rem">'
-        '<form method="get" action="/_smoke"><input type="hidden" name="sesion" value="1">'
+        '<form method="get" action="/_smoke" data-run="sesion"><input type="hidden" name="sesion" value="1">'
         '<button type="submit">Crear sesión de prueba</button></form>'
         '<a href="/_smoke/sesion.json">Estado JSON</a>'
         "</div></div>"
         '<details class="recipe lead" open><summary>JWT en tu terminal</summary>'
-        "<p>Solo kubectl, nunca el navegador. Caduca en 15 minutos. "
-        "Usa la institución que salió del whoami, no un 1 inventado.</p>"
+        "<p>Sácalo con kubectl (abajo), pégalo en <strong>Token</strong> arriba. "
+        "Caduca en 15 minutos. Usa la institución del whoami, no un 1 inventado. "
+        "Copiar un curl ya lleva el Bearer si el campo tiene valor.</p>"
         f"<pre>{_esc(KUBECTL_TOKEN)}</pre>"
         f'<p><button type="button" class="ghost" data-copy="{_esc(KUBECTL_TOKEN)}">Copiar comando</button></p>'
-        "<p>Después:</p>"
-        f"<pre>{_esc(curl_public)}</pre>"
+        "<p>Después (si pegaste el token arriba, Copiar ya lleva el Bearer):</p>"
+        f"<pre data-curl=\"1\">{_esc(curl_public)}</pre>"
         "</details>"
         '<div class="recipe">'
         "<h3>App Vue con ClaveÚnica</h3>"
@@ -438,8 +477,8 @@ def _tutorial_html(result: dict | None) -> str:
             + (f" · {_esc(row.get('verdict'))}" if row and row.get("verdict") else "")
             + "</p></div>"
             f'<div class="actions">'
-            f'<a class="ghost" href="/_smoke?check={_esc(pid)}">Probar este paso</a>'
-            f'<a href="/_smoke/probe/{_esc(pid)}.json">Log JSON</a>'
+            f'<a class="ghost" href="/_smoke?check={_esc(pid)}" data-run-probe="{_esc(pid)}">Probar este paso</a>'
+            f'<a href="/_smoke/probe/{_esc(pid)}.json" data-probe-json="{_esc(pid)}">Log JSON</a>'
             f"</div></article>"
         )
     return (
@@ -451,6 +490,166 @@ def _tutorial_html(result: dict | None) -> str:
         "</div>"
         f'<div class="guide-list">{"".join(steps)}</div>'
     )
+
+
+JS = r"""
+(function () {
+  const STORE = "cpat-smoke-ctx";
+  const PLACEHOLDER = "<jwt de prueba, no se imprime>";
+  const alias = {
+    contrato: "puerta",
+    arquitectura: "ambiente",
+    refactor: "ambiente",
+    trafico: "ambiente",
+  };
+  const tokenEl = document.getElementById("smoke-token");
+  const rutEl = document.getElementById("smoke-rut");
+  const oaeEl = document.getElementById("smoke-oae");
+  const perfilEl = document.getElementById("smoke-perfil");
+  const formEl = document.getElementById("smoke-ctx");
+  const toggleEl = document.getElementById("smoke-token-toggle");
+
+  function currentId() {
+    let id = (location.hash || "#guia").slice(1);
+    if (id.indexOf("probe-") === 0) id = "negocio";
+    return alias[id] || id;
+  }
+  function show() {
+    const id = currentId();
+    document.querySelectorAll(".panel").forEach(function (p) {
+      p.classList.toggle("is-on", p.id === id);
+    });
+    document.querySelectorAll(".nav a, .tabs a").forEach(function (a) {
+      const on = a.getAttribute("href") === "#" + id;
+      a.setAttribute("aria-current", on ? "location" : "false");
+      a.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+  function loadCtx() {
+    try { return JSON.parse(sessionStorage.getItem(STORE) || "{}"); }
+    catch (e) { return {}; }
+  }
+  function saveCtx() {
+    if (!tokenEl) return;
+    sessionStorage.setItem(STORE, JSON.stringify({
+      token: tokenEl.value,
+      rut: rutEl.value,
+      oae: oaeEl.value,
+      perfil: perfilEl.value,
+    }));
+  }
+  function paintCurls() {
+    document.querySelectorAll("pre[data-curl]").forEach(function (pre) {
+      if (!pre.getAttribute("data-src")) pre.setAttribute("data-src", pre.textContent || "");
+      pre.textContent = withToken(pre.getAttribute("data-src") || "");
+    });
+  }
+  function fillCtx() {
+    const saved = loadCtx();
+    if (!tokenEl) return;
+    if (saved.token) tokenEl.value = saved.token;
+    if (saved.rut) rutEl.value = saved.rut;
+    if (saved.oae) oaeEl.value = saved.oae;
+    if (saved.perfil) perfilEl.value = saved.perfil;
+    paintCurls();
+  }
+  function withToken(curl) {
+    const t = (tokenEl && tokenEl.value.trim()) || "";
+    if (!t || !curl) return curl || "";
+    return curl.split(PLACEHOLDER).join(t).split("$TOKEN").join(t);
+  }
+  function smokeHeaders() {
+    const h = {};
+    const t = tokenEl && tokenEl.value.trim();
+    if (t) h.Authorization = "Bearer " + t;
+    if (rutEl && rutEl.value.trim()) h["X-Smoke-Rut"] = rutEl.value.trim();
+    if (oaeEl && oaeEl.value.trim()) h["X-Smoke-Oae"] = oaeEl.value.trim();
+    if (perfilEl && perfilEl.value.trim()) h["X-Smoke-Perfil"] = perfilEl.value.trim();
+    return h;
+  }
+  function hasToken() {
+    return !!(tokenEl && tokenEl.value.trim());
+  }
+  async function postAndReload(url, hash) {
+    document.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+    try {
+      await fetch(url, { method: "POST", headers: smokeHeaders() });
+    } finally {
+      location.hash = hash || "";
+      location.reload();
+    }
+  }
+
+  fillCtx();
+  addEventListener("hashchange", show);
+  show();
+  if (formEl) {
+    formEl.addEventListener("input", function () { saveCtx(); paintCurls(); });
+    formEl.addEventListener("change", function () { saveCtx(); paintCurls(); });
+    formEl.addEventListener("submit", function (e) { e.preventDefault(); });
+  }
+  if (toggleEl && tokenEl) {
+    toggleEl.addEventListener("click", function () {
+      const hide = tokenEl.type === "password";
+      tokenEl.type = hide ? "text" : "password";
+      toggleEl.textContent = hide ? "Ocultar" : "Ver token";
+    });
+  }
+  document.querySelectorAll("[data-copy]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      navigator.clipboard.writeText(withToken(btn.getAttribute("data-copy") || ""));
+      btn.textContent = "Copiado";
+      setTimeout(function () {
+        btn.textContent = btn.getAttribute("data-copy-label") || "Copiar";
+      }, 1200);
+    });
+  });
+  document.querySelectorAll("[data-filter]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const want = btn.getAttribute("data-filter");
+      const root = btn.closest(".panel") || document;
+      root.querySelectorAll(".probe").forEach(function (el) {
+        el.hidden = want !== "all" && el.getAttribute("data-state") !== want;
+      });
+    });
+  });
+  document.querySelectorAll("form[data-run]").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      if (!hasToken()) return;
+      e.preventDefault();
+      const kind = form.getAttribute("data-run");
+      const map = {
+        guia: ["/_smoke/guia.json", "#guia"],
+        sesion: ["/_smoke/sesion", "#sesion"],
+        run: ["/_smoke/run.json", "#negocio"],
+      };
+      const pair = map[kind];
+      if (pair) postAndReload(pair[0], pair[1]);
+    });
+  });
+  document.querySelectorAll("[data-run-probe]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (!hasToken()) return;
+      e.preventDefault();
+      const id = a.getAttribute("data-run-probe");
+      postAndReload("/_smoke/probe/" + id + ".json", "#probe-" + id);
+    });
+  });
+  document.querySelectorAll("[data-probe-json]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (!hasToken()) return;
+      e.preventDefault();
+      const id = a.getAttribute("data-probe-json");
+      fetch("/_smoke/probe/" + id + ".json", { method: "POST", headers: smokeHeaders() })
+        .then(function (res) { return res.text(); })
+        .then(function (text) {
+          const blob = new Blob([text], { type: "application/json" });
+          window.open(URL.createObjectURL(blob), "_blank");
+        });
+    });
+  });
+})();
+"""
 
 
 def render_page(result: dict | None, running: bool, focus: str = "#guia") -> bytes:
@@ -518,29 +717,29 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
       </nav>
       <span class="pill {tone}">{html.escape(summary)}</span>
     </div>
+    {_ctx_bar_html(result)}
   </div>
   <main>
     <h1>Cert, tal como corre hoy</h1>
     <p class="sub">
-      Empieza por la guía: crea una sesión de prueba y recorre ocho llamadas reales.
-      No hace falta entrar a ClaveÚnica para esta página. El JWT se firma en el pod
-      y no se muestra (el panel es público).
+      Empieza por la guía: pega el JWT arriba (o deja que el pod firme uno) y recorre ocho llamadas reales.
+      El token no viaja en la URL. El JSON de la corrida es <a href="/_smoke/json">/_smoke/json</a>.
     </p>
     <div class="btn-row">
-      <form method="get" action="/_smoke">
+      <form method="get" action="/_smoke" data-run="guia">
         <input type="hidden" name="guia" value="1">
         <button type="submit" {disabled}>Hacer la guía</button>
       </form>
-      <form method="get" action="/_smoke">
+      <form method="get" action="/_smoke" data-run="sesion">
         <input type="hidden" name="sesion" value="1">
         <button type="submit" class="ghost" {disabled}>Crear sesión de prueba</button>
       </form>
-      <form method="get" action="/_smoke">
+      <form method="get" action="/_smoke" data-run="run">
         <input type="hidden" name="run" value="1">
         <button type="submit" class="ghost" {disabled}>Correr todo</button>
       </form>
       <a href="https://cpat.cert.digital.gob.cl/">Ir a la app</a>
-      <a href="/_smoke.json">JSON de la corrida</a>
+      <a href="/_smoke/json">JSON de la corrida</a>
       <span class="note" style="margin:0">Última corrida: {html.escape(when)}</span>
     </div>
     {wait}
@@ -557,8 +756,8 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     <section class="panel is-on" id="guia">
       <h2>Cómo probarlo</h2>
       <p class="sub">
-        Ocho pasos. El 3 genera el token de prueba. Un 200 aquí sí significa
-        que el flujo se puede ejercer. El JWT no se imprime.
+        Ocho pasos. El 3 usa el token de arriba (o uno firmado en el pod). Un 200 aquí sí significa
+        que el flujo se puede ejercer. El JWT no se imprime en la página.
       </p>
       {guide}
     </section>
@@ -765,7 +964,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
       <div class="tree">cpat.cert.digital.gob.cl
 │
 ├── 15  /_smoke*                         este panel
-├── 20  /health /ready /docs /auth/login|refresh|verify|local
+├── 20  /health /ready /docs-spec /auth/login|refresh|verify|local
 │       /usuarios /instituciones /perfiles /periodos
 │       /estado-periodo /estado-cumplimiento /grupos
 │       /carga-masiva /tareas-programadas /envio_notificacion
@@ -784,52 +983,11 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
         <div class="step"><b>4</b><p>El API canjea y emite JWT Flask.</p></div>
         <div class="step"><b>5</b><p>El SPA guarda token y rut; las llamadas llevan Bearer + rut/oae/perfil.</p></div>
       </div>
-      <p class="note">JSON crudo de la última corrida: <a href="/_smoke.json">/_smoke.json</a>. Redis interno: redis:6379.</p>
+      <p class="note">JSON crudo de la última corrida: <a href="/_smoke/json">/_smoke/json</a>. Redis interno: redis:6379.</p>
     </section>
   </main>
   <script>
-    (function () {{
-      const alias = {{
-        contrato: "puerta",
-        arquitectura: "ambiente",
-        refactor: "ambiente",
-        trafico: "ambiente",
-      }};
-      function currentId() {{
-        let id = (location.hash || "#guia").slice(1);
-        if (id.indexOf("probe-") === 0) id = "negocio";
-        return alias[id] || id;
-      }}
-      function show() {{
-        const id = currentId();
-        document.querySelectorAll(".panel").forEach((p) => {{
-          p.classList.toggle("is-on", p.id === id);
-        }});
-        document.querySelectorAll(".nav a, .tabs a").forEach((a) => {{
-          const on = a.getAttribute("href") === "#" + id;
-          a.setAttribute("aria-current", on ? "location" : "false");
-          a.setAttribute("aria-selected", on ? "true" : "false");
-        }});
-      }}
-      addEventListener("hashchange", show);
-      show();
-      document.querySelectorAll("[data-copy]").forEach((btn) => {{
-        btn.addEventListener("click", () => {{
-          navigator.clipboard.writeText(btn.getAttribute("data-copy") || "");
-          btn.textContent = "Copiado";
-          setTimeout(() => {{ btn.textContent = "Copiar"; }}, 1200);
-        }});
-      }});
-      document.querySelectorAll("[data-filter]").forEach((btn) => {{
-        btn.addEventListener("click", () => {{
-          const want = btn.getAttribute("data-filter");
-          const root = btn.closest(".panel") || document;
-          root.querySelectorAll(".probe").forEach((el) => {{
-            el.hidden = want !== "all" && el.getAttribute("data-state") !== want;
-          }});
-        }});
-      }});
-    }})();
+    {JS}
   </script>
 </body>
 </html>

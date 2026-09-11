@@ -87,6 +87,8 @@ ingress:
     paths:
     - path: /_smoke
       pathType: Prefix
+    - path: /_smoke.json
+      pathType: Exact
   tls: []
 
 common_vars:

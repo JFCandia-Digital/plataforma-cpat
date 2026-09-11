@@ -294,11 +294,14 @@ jobs:
     - name: run public ALB contract
       run: |
         set -euo pipefail
-        export PYTHONPATH=./app_code
-        export SMOKE_PUBLIC_BASE="https://${{ vars.API_INGRESS_HOST }}"
+        aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
+        kubectl -n ${{ env.NAMESPACE }} rollout status deploy/cpat-smoke --timeout=120s
+        # Mismo venv que --guia. El runner no tiene las deps ni el PYTHONPATH del paquete.
+        # SMOKE_PUBLIC_BASE ya viene en values-cpat-smoke-cert.yaml (pega al ALB).
         ok=0
         for i in $(seq 1 8); do
-          if python3 -m cpat_api.smoke --public-only; then
+          if kubectl -n ${{ env.NAMESPACE }} exec deploy/cpat-smoke -- \
+            /opt/pysetup/.venv/bin/python -m cpat_api.smoke --public-only; then
             ok=1
             break
           fi

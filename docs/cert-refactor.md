@@ -77,7 +77,7 @@ Mismo `group.name` (`cpat-cert`). Gana el `group.order` más bajo si dos Prefix 
 | | order | paths |
 |---|---|---|
 | Smoke | 15 | `/_smoke` (informe visual del contrato) |
-| API | 20 | `/health`, `/ready`, `/docs`, `/auth/login|refresh|verify|local`, negocio (`/usuarios`, `/transacciones`, `/auditoria`, `/grupos`, `/carga-masiva`, `/tareas-programadas`, `/integracion`, `/superset`, `/proceso`, `/estado-cumplimiento`, `/envio_notificacion`, …) |
+| API | 20 | `/health`, `/ready`, `/docs`, `/docs-spec` (Swagger UI en `/docs-spec/docs`), `/auth/login|refresh|verify|local`, negocio (`/usuarios`, `/transacciones`, `/auditoria`, `/grupos`, `/carga-masiva`, `/tareas-programadas`, `/integracion`, `/superset`, `/proceso`, `/estado-cumplimiento`, `/envio_notificacion`, …) |
 | Front | 100 | `/` (incluye `/callback/claveunica`) |
 
 No publicar `/callback` en el Ingress del API: ClaveÚnica debe caer en el SPA.
@@ -158,9 +158,12 @@ El whoami del RUT de prueba trae `oae_id` real (no usar `1` a ciegas). El cuerpo
 - `/_smoke?guia=1` — corre solo la guía
 - `/_smoke?sesion=1` — solo `GET /usuarios/44444444` con el JWT de prueba
 - `/_smoke?check=<id>` o `/_smoke/probe/<id>.json` — un flujo
+- `/_smoke/json` — JSON de la última corrida (no `/_smoke.json`: el front lo pinta 404)
 - `/_smoke/sesion.json` — estado de la sesión (sin el token)
 
-Para sacar el JWT en tu terminal (no en el navegador):
+En el panel hay un campo **Token** (más RUT / institución / perfil). Pegas el JWT ahí; se guarda en el navegador, completa los curl y se manda al correr las pruebas de negocio. No viaja en la URL.
+
+Para sacar el JWT en tu terminal:
 
 ```
 kubectl -n cpat-cert exec deploy/cpat-smoke -- \

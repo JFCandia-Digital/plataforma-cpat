@@ -159,6 +159,29 @@ def session_ctx() -> dict:
     }
 
 
+def merge_ctx(override: dict | None) -> dict:
+    """Sesión mint del pod, o JWT/RUT/OAE/perfil que mandó el operador (no va en la URL)."""
+    ctx = session_ctx()
+    if not override:
+        return ctx
+    for key in ("rut", "oae", "perfil"):
+        val = override.get(key)
+        if val:
+            ctx[key] = str(val)
+    if override.get("jwt"):
+        ctx["jwt"] = str(override["jwt"])
+    return ctx
+
+
+def ctx_from_headers(headers) -> dict:
+    auth = headers.get("Authorization") or headers.get("authorization") or ""
+    token = auth.split(" ", 1)[1].strip() if auth.lower().startswith("bearer ") else ""
+    rut = (headers.get("X-Smoke-Rut") or "").strip()
+    oae = (headers.get("X-Smoke-Oae") or "").strip()
+    perfil = (headers.get("X-Smoke-Perfil") or "").strip()
+    return merge_ctx({"jwt": token, "rut": rut, "oae": oae, "perfil": perfil} if token or rut or oae or perfil else None)
+
+
 def _bind(probe: Probe, ctx: dict) -> Probe:
     fmt = {"rut": ctx.get("rut", ""), "oae": ctx.get("oae", ""), "perfil": ctx.get("perfil", ""), "jwt": ctx.get("jwt", "")}
     path = probe.path.format(**fmt)
@@ -352,12 +375,12 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
     return row
 
 
-def run_http_suite(chk: Check, scope: str) -> None:
+def run_http_suite(chk: Check, scope: str, ctx: dict | None = None) -> None:
     api, front = _bases(scope)
     for probe in probes_for(scope if scope == "public" else "incluster"):
         chk.add(run_http_probe(probe, api, front))
     if scope != "public":
-        run_session_suite(chk, api, front)
+        run_session_suite(chk, api, front, ctx)
 
 
 def summarize_session(rows: list[dict] | None = None) -> dict:
@@ -401,8 +424,8 @@ def summarize_session(rows: list[dict] | None = None) -> dict:
     }
 
 
-def run_session_suite(chk: Check, api: str, front: str) -> None:
-    ctx = session_ctx()
+def run_session_suite(chk: Check, api: str, front: str, ctx: dict | None = None) -> None:
+    ctx = merge_ctx(ctx)
     if not ctx["jwt"]:
         chk.add(
             {
@@ -431,11 +454,11 @@ def run_session_suite(chk: Check, api: str, front: str) -> None:
         chk.add(run_http_probe(probe, api, front, ctx))
 
 
-def execute_tutorial() -> Check:
+def execute_tutorial(ctx: dict | None = None) -> Check:
     """Guía corta: health, SPA, sesión, home, usuarios, transacciones, reportes, refresh."""
     chk = Check()
     api, front = _bases("incluster")
-    ctx = session_ctx()
+    ctx = merge_ctx(ctx)
     if not ctx["jwt"]:
         chk.add(
             {
@@ -584,13 +607,13 @@ def run_s3(chk: Check) -> None:
     )
 
 
-def execute_suite(*, public_only: bool) -> Check:
+def execute_suite(*, public_only: bool, ctx: dict | None = None) -> Check:
     chk = Check()
     print("cpat-cert smoke", flush=True)
     if public_only:
         run_http_suite(chk, "public")
     else:
-        run_http_suite(chk, "incluster")
+        run_http_suite(chk, "incluster", ctx)
         run_redis(chk)
         run_s3(chk)
     print(
@@ -606,17 +629,18 @@ def execute_suite(*, public_only: bool) -> Check:
     return chk
 
 
-def execute_one(probe_id: str) -> dict:
+def execute_one(probe_id: str, ctx: dict | None = None) -> dict:
     probe = probe_by_id(probe_id)
     if probe is None:
         return {"ok": False, "id": probe_id, "verdict": "probe desconocido"}
     api, front = _bases("incluster")
-    ctx = session_ctx() if probe.kind == "session200" else {}
-    if ctx:
+    bound = {}
+    if probe.kind == "session200":
+        bound = merge_ctx(ctx)
         prev = ((_LAST or {}).get("session") or {}).get("oae")
-        if prev:
-            ctx["oae"] = str(prev)
-    return run_http_probe(probe, api, front, ctx)
+        if prev and not (ctx or {}).get("oae"):
+            bound["oae"] = str(prev)
+    return run_http_probe(probe, api, front, bound)
 
 
 def _store(chk: Check, elapsed_s: float) -> dict:
@@ -666,7 +690,7 @@ def _upsert_row(row: dict) -> dict:
     return _LAST
 
 
-def run_and_store() -> dict:
+def run_and_store(ctx: dict | None = None) -> dict:
     global _RUNNING, _FOCUS
     with _LOCK:
         if _RUNNING:
@@ -675,13 +699,13 @@ def run_and_store() -> dict:
         _FOCUS = "#negocio"
     try:
         started = time.time()
-        chk = execute_suite(public_only=False)
+        chk = execute_suite(public_only=False, ctx=ctx)
         return _store(chk, time.time() - started)
     finally:
         _RUNNING = False
 
 
-def run_tutorial_and_store() -> dict:
+def run_tutorial_and_store(ctx: dict | None = None) -> dict:
     global _RUNNING, _FOCUS
     with _LOCK:
         if _RUNNING:
@@ -690,7 +714,7 @@ def run_tutorial_and_store() -> dict:
         _FOCUS = "#guia"
     try:
         started = time.time()
-        chk = execute_tutorial()
+        chk = execute_tutorial(ctx)
         return _store(chk, time.time() - started)
     finally:
         _RUNNING = False
@@ -755,7 +779,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
             probe_id = path.rsplit("/", 1)[-1]
             if probe_id.endswith(".json"):
                 probe_id = probe_id[: -len(".json")]
-            row = execute_one(probe_id)
+            row = execute_one(probe_id, ctx_from_headers(self.headers))
             _upsert_row(row)
             self._send(
                 200,
@@ -778,7 +802,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             if qs.get("sesion") == ["1"]:
-                row = execute_one("ses-whoami")
+                row = execute_one("ses-whoami", ctx_from_headers(self.headers))
                 _upsert_row(row)
                 self.send_response(303)
                 self.send_header("Location", "/_smoke#sesion")
@@ -786,7 +810,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
                 return
             if qs.get("check"):
                 probe_id = qs["check"][0]
-                row = execute_one(probe_id)
+                row = execute_one(probe_id, ctx_from_headers(self.headers))
                 _upsert_row(row)
                 if qs.get("format") == ["json"]:
                     self._send(
@@ -801,6 +825,55 @@ class SmokeHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             self._send(200, _page(_LAST), "text/html; charset=utf-8")
+            return
+        self._send(404, b'{"status":"not found"}', "application/json")
+
+    def do_POST(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/") or "/"
+        length = int(self.headers.get("Content-Length") or "0")
+        if length:
+            self.rfile.read(length)
+        ctx = ctx_from_headers(self.headers)
+        if path in ("/_smoke/guia", "/_smoke/guia.json"):
+            payload = run_tutorial_and_store(ctx)
+            if path.endswith(".json"):
+                self._send(200, json.dumps(payload, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+                return
+            self.send_response(303)
+            self.send_header("Location", "/_smoke#guia")
+            self.end_headers()
+            return
+        if path in ("/_smoke/run", "/_smoke/run.json"):
+            payload = run_and_store(ctx)
+            if path.endswith(".json"):
+                self._send(200, json.dumps(payload, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+                return
+            self.send_response(303)
+            self.send_header("Location", "/_smoke#negocio")
+            self.end_headers()
+            return
+        if path in ("/_smoke/sesion", "/_smoke/sesion.json"):
+            row = execute_one("ses-whoami", ctx)
+            payload = _upsert_row(row)
+            if path.endswith(".json"):
+                self._send(200, json.dumps(row, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+                return
+            self.send_response(303)
+            self.send_header("Location", "/_smoke#sesion")
+            self.end_headers()
+            return
+        if path.startswith("/_smoke/probe/"):
+            probe_id = path.rsplit("/", 1)[-1]
+            if probe_id.endswith(".json"):
+                probe_id = probe_id[: -len(".json")]
+            row = execute_one(probe_id, ctx)
+            _upsert_row(row)
+            self._send(
+                200,
+                json.dumps(row, ensure_ascii=False, indent=2).encode(),
+                "application/json; charset=utf-8",
+            )
             return
         self._send(404, b'{"status":"not found"}', "application/json")
 
