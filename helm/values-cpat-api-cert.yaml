@@ -59,8 +59,11 @@ livenessProbe:
   timeoutSeconds: 5
 
 serviceAccount:
-  create: false
-  name: ""
+  create: true
+  name: cpat-api
+  automount: true
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::#{AWS_ACCOUNT_ID}#:role/cpat-cert-api-s3"
 
 podAnnotations: {}
 imagePullSecrets: []
@@ -98,6 +101,8 @@ ingress:
   httpsAnnotations:
     alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:us-west-2:#{AWS_ACCOUNT_ID}#:certificate/#{API_INGRESS_ACM_CERT}#"
     alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-3-2021-06
+  # /callback/claveunica queda en el Ingress del front (order 100).
+  # No agregar /callback aqui: el SPA debe atender el redirect de ClaveUnica.
   hosts:
   - host: "#{API_INGRESS_HOST}#"
     paths:
@@ -138,6 +143,26 @@ ingress:
     - path: /ayuda
       pathType: Prefix
     - path: /reports
+      pathType: Prefix
+    - path: /transacciones
+      pathType: Prefix
+    - path: /auditoria
+      pathType: Prefix
+    - path: /grupos
+      pathType: Prefix
+    - path: /carga-masiva
+      pathType: Prefix
+    - path: /tareas-programadas
+      pathType: Prefix
+    - path: /integracion
+      pathType: Prefix
+    - path: /superset
+      pathType: Prefix
+    - path: /proceso
+      pathType: Prefix
+    - path: /estado-cumplimiento
+      pathType: Prefix
+    - path: /envio_notificacion
       pathType: Prefix
   tls: []
 
@@ -190,8 +215,8 @@ vars:
     S3_UPLOAD_BUCKET_PA: bucket-cpat-cert
     S3_UPLOAD_BUCKET_CARACTERIZACION: bucket-cpat-cert
     S3_BUCKET_NAME: bucket-cpat-cert
-    S3_BUCKET_PREFIX: ""
-    S3_UPLOAD_PATH_PA: ""
+    S3_BUCKET_PREFIX: documentos
+    S3_UPLOAD_PATH_PA: respaldos
     S3_BUCKET_REPORTS: bucket-cpat-cert
     S3_REPORTS_BUCKET: bucket-cpat-cert
     S3_BUCKET_TRANSACCIONES: bucket-cpat-cert
@@ -210,24 +235,24 @@ vars:
     RNT_PASSWORD: ""
     RUT_CREADOR_RNT: ""
     ORG_CERTIFICATES_INTEGRATION_ENDPOINT: ""
-    PERFIL_ADMIN_ID: ""
-    PERFIL_AI_ID: ""
-    PERFIL_CTD_ID: ""
-    PERFIL_EDITOR_ID: ""
-    INVITADO_GENERAL_ID: ""
-    INVITADO_MINISTERIAL_ID: ""
-    ID_NIVEL_0: ""
-    ID_NIVEL_DIGITALIZACION: ""
-    TTL_MLS_PERIOD_ID: ""
+    PERFIL_ADMIN_ID: "1"
+    PERFIL_AI_ID: "3"
+    PERFIL_CTD_ID: "2"
+    PERFIL_EDITOR_ID: "4"
+    INVITADO_GENERAL_ID: "6"
+    INVITADO_MINISTERIAL_ID: "7"
+    ID_NIVEL_0: "83"
+    ID_NIVEL_DIGITALIZACION: "23"
+    TTL_MLS_PERIOD_ID: "86400000"
     PERIODOS_TIMEOUT: "30"
-    CACHE_DOC_KEY_PREFIX: ""
+    CACHE_DOC_KEY_PREFIX: documents_
     CACHE_TTL: "3600"
-    DOC_KEY_NAME: ""
-    DOC_SEARCH_FIELDS: ""
-    DOC_UPDATE_FIELDS: ""
-    HELP_DOC_KEY_NAME: ""
-    MANUAL_KEY_NAME: ""
-    NOTIFICATION_UPDATE_FIELDS: ""
-    ELIMIMINAR_ARCHIVO_TRX: ""
+    DOC_KEY_NAME: id
+    DOC_SEARCH_FIELDS: id,document_location,doc_title,doc_description,document_type,publication_date,document_size_mb,title,fecha_actualizacion,doc_type,url_resource
+    DOC_UPDATE_FIELDS: doc_title,document_location,doc_description,document_type,publication_date,document_size_mb,fecha_actualizacion,modificado_por,title,doc_type,url_resource
+    HELP_DOC_KEY_NAME: id
+    MANUAL_KEY_NAME: id
+    NOTIFICATION_UPDATE_FIELDS: subject,recipients,body,from_id,template_id,send_date,updated_by,updated_date
+    ELIMIMINAR_ARCHIVO_TRX: DROP_TRANSACCIONES
     TARGET_SCHEMA: cpat
     SW_AGENT_NAME: cpat-cert-api

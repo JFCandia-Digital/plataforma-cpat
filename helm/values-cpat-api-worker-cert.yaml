@@ -54,7 +54,8 @@ livenessProbe:
 
 serviceAccount:
   create: false
-  name: ""
+  name: cpat-api
+  automount: true
 
 podSecurityContext: {}
 securityContext: {}
@@ -96,8 +97,14 @@ vars:
     REDIS_URL: redis://redis:6379/0
     JWT_SECRET_KEY: "#{JWT_SECRET_KEY}#"
     S3_UPLOAD_BUCKET: bucket-cpat-cert
+    S3_UPLOAD_BUCKET_PA: bucket-cpat-cert
+    S3_UPLOAD_BUCKET_CARACTERIZACION: bucket-cpat-cert
     S3_BUCKET_NAME: bucket-cpat-cert
+    S3_BUCKET_PREFIX: documentos
+    S3_UPLOAD_PATH_PA: respaldos
+    S3_BUCKET_REPORTS: bucket-cpat-cert
     S3_REPORTS_BUCKET: bucket-cpat-cert
+    S3_BUCKET_TRANSACCIONES: bucket-cpat-cert
     URL_GESTOR_CODIGO: https://codificador.digital.gob.cl
     KEY_GESTOR_CODIGO: ""
     RNT_LOGIN_URL: https://test.digital.gob.cl

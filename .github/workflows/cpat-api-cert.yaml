@@ -84,7 +84,7 @@ jobs:
 
     - uses: cschleiden/replace-tokens@v1
       with:
-        files: '["./app_code/helm/values.yaml", "./app_code/helm/values-cpat-api-worker-cert.yaml"]'
+        files: '["./app_code/helm/values.yaml", "./app_code/helm/values-cpat-api-worker-cert.yaml", "./app_code/helm/values-cpat-smoke-cert.yaml"]'
       env:
         AWS_ACCOUNT_ID: "${{ vars.AWS_ACCOUNT_ID }}"
         AWS_REGION: "${{ vars.AWS_REGION }}"
@@ -116,6 +116,12 @@ jobs:
         if [ -n "${leftover_worker}" ]; then
           echo "Tokens sin reemplazar en helm/values-cpat-api-worker-cert.yaml:" >&2
           echo "${leftover_worker}" >&2
+          exit 1
+        fi
+        leftover_smoke="$(grep -oE '#\{[A-Z0-9_]+\}#' ./app_code/helm/values-cpat-smoke-cert.yaml || true)"
+        if [ -n "${leftover_smoke}" ]; then
+          echo "Tokens sin reemplazar en helm/values-cpat-smoke-cert.yaml:" >&2
+          echo "${leftover_smoke}" >&2
           exit 1
         fi
         for ph in __WORKER_NAME__ __WORKER_MODULE__ __QUEUE_NAME__; do
@@ -257,3 +263,38 @@ jobs:
             --values=./helm_chart/values-worker.yaml \
             "cpat-api-worker-${NAME}" ./helm_chart/worker-chart
         done
+
+    - name: install smoke
+      run: |
+        set -euo pipefail
+        aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
+        helm upgrade --install --timeout=5m --wait \
+          --namespace=${{ env.NAMESPACE }} \
+          --set image.tag=${SHORT_SHA} \
+          --set image.repository=${IMAGE_REPOSITORY} \
+          --values=./app_code/helm/values-cpat-smoke-cert.yaml \
+          cpat-smoke ./helm_chart/worker-chart
+
+    - name: run in-cluster contract
+      run: |
+        set -euo pipefail
+        aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
+        kubectl -n ${{ env.NAMESPACE }} rollout status deploy/cpat-smoke --timeout=120s
+        kubectl -n ${{ env.NAMESPACE }} exec deploy/cpat-smoke -- \
+          /opt/pysetup/.venv/bin/python -m cpat_api.smoke
+
+    - name: run public ALB contract
+      run: |
+        set -euo pipefail
+        export PYTHONPATH=./app_code
+        export SMOKE_PUBLIC_BASE="https://${{ vars.API_INGRESS_HOST }}"
+        ok=0
+        for i in $(seq 1 8); do
+          if python3 -m cpat_api.smoke --public-only; then
+            ok=1
+            break
+          fi
+          echo "ALB contract attempt ${i}/8 failed, 20s"
+          sleep 20
+        done
+        [ "${ok}" = 1 ]

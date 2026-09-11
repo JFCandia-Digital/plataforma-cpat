@@ -1,0 +1,95 @@
+# Contrato persistente cert — misma imagen que el API.
+# Idle en el cluster; el workflow (y kubectl exec) corre python -m cpat_api.smoke.
+# Reusa el ServiceAccount cpat-api (IRSA S3). Chart: worker-chart, no el aplanado.
+
+fullnameOverride: cpat-smoke
+
+image:
+  repository: ""
+  tag: ""
+  pullPolicy: Always
+
+replicaCount: 1
+
+args:
+  - python
+  - -m
+  - cpat_api.smoke
+  - --idle
+
+service:
+  type: ClusterIP
+  port: 8000
+  targetPort: 8000
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 1
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+startupProbe:
+  exec:
+    command: ["true"]
+  periodSeconds: 10
+  failureThreshold: 3
+
+readinessProbe:
+  exec:
+    command: ["true"]
+  periodSeconds: 10
+  failureThreshold: 3
+
+livenessProbe:
+  exec:
+    command: ["true"]
+  periodSeconds: 30
+  failureThreshold: 3
+
+serviceAccount:
+  create: false
+  name: cpat-api
+  automount: true
+
+podSecurityContext: {}
+securityContext: {}
+podAnnotations: {}
+imagePullSecrets: []
+
+ingress:
+  enabled: false
+
+common_vars:
+  enabled: false
+  map: {}
+
+common_secrets:
+  enabled: false
+  map: {}
+
+secrets:
+  enabled: false
+  map: {}
+
+vars:
+  enabled: true
+  map:
+    PYTHONPATH: /opt/cpat
+    ENVIRONMENT: cert
+    AWS_REGION: "#{AWS_REGION}#"
+    S3_BUCKET_NAME: bucket-cpat-cert
+    S3_BUCKET_PREFIX: documentos
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    REDIS_URL: redis://redis:6379/0
+    SMOKE_API_INTERNAL: http://cpat-api:8000
+    SMOKE_FRONT_INTERNAL: http://frontend
+    SMOKE_PUBLIC_BASE: https://cpat.cert.digital.gob.cl
+    PERFIL_ADMIN_ID: "1"

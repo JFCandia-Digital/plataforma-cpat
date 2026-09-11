@@ -76,8 +76,12 @@ Mismo `group.name` (`cpat-cert`). Gana el `group.order` más bajo si dos Prefix 
 
 | | order | paths |
 |---|---|---|
-| API | 20 | `/health`, `/ready`, `/docs`, rutas de negocio y los `/auth/*` de arriba |
-| Front | 100 | `/` |
+| API | 20 | `/health`, `/ready`, `/docs`, `/auth/login|refresh|verify|local`, negocio (`/usuarios`, `/transacciones`, `/auditoria`, `/grupos`, `/carga-masiva`, `/tareas-programadas`, `/integracion`, `/superset`, `/proceso`, `/estado-cumplimiento`, `/envio_notificacion`, …) |
+| Front | 100 | `/` (incluye `/callback/claveunica`) |
+
+No publicar `/callback` en el Ingress del API: ClaveÚnica debe caer en el SPA.
+
+IRSA: ServiceAccount `cpat-api` → rol `cpat-cert-api-s3` sobre `bucket-cpat-cert`. Workers y `cpat-smoke` reusan esa SA.
 
 El front no puede ir en order 10 con `/`: tapa `/health` y el callback.
 
@@ -100,6 +104,9 @@ flowchart TD
   E --> F[API]
   F --> G[DNS al ALB]
   G --> H[Cuatro workers]
+  H --> I[cpat-smoke]
+  I --> J[contrato in-cluster]
+  J --> K[contrato ALB]
 ```
 
 `install-chart` aplana el chart y le pone los values de la API. Redis y workers se instalan **antes** de eso / desde la copia `worker-chart`. Después del flatten esa carpeta ya no sirve para workers (mezcla sondas HTTP de gunicorn con `exec` de RQ; Helm lo rechaza).
@@ -137,13 +144,23 @@ Borrar el pod no arregla un ConfigMap mal: el Deployment crea otro igual. Si Hel
 
 ---
 
+## Contrato (`cpat-smoke`)
+
+Release persistente `cpat-smoke` (misma imagen, `python -m cpat_api.smoke --idle`). El workflow hace `kubectl exec` in-cluster (API interna, Redis, workers, S3) y luego `--public-only` contra el ALB.
+
+Re-correr: `kubectl -n cpat-cert exec deploy/cpat-smoke -- /opt/pysetup/.venv/bin/python -m cpat_api.smoke`
+
+S3: prefijos `cargas/ documentos/ errores/ plantillas/ reports/ transacciones/ versiones/` más canario `_smoke/` (se borra).
+
+---
+
 ## Archivos
 
 | | |
 |---|---|
 | Workflow | `.github/workflows/cpat-api-cert.yaml` |
-| Values API / worker / Redis | `helm/values-cpat-api-cert.yaml`, `values-cpat-api-worker-cert.yaml`, `values-cpat-redis-cert.yaml` |
-| App, auth, worker | `cpat_api/app.py`, `auth.py`, `worker.py` |
+| Values API / worker / Redis / smoke | `helm/values-cpat-api-cert.yaml`, `values-cpat-api-worker-cert.yaml`, `values-cpat-redis-cert.yaml`, `values-cpat-smoke-cert.yaml` |
+| App, auth, worker, contrato | `cpat_api/app.py`, `auth.py`, `worker.py`, `smoke.py` |
 | Imagen | `Dockerfile`, `docker-compose.yml` |
 
 `.env` y `.github/github-env-*.env` no se commitean. Un cambio solo en `docs/` no dispara el pipeline.
