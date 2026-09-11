@@ -109,7 +109,13 @@ ingress:
       pathType: Prefix
     - path: /docs-spec
       pathType: Prefix
-    - path: /auth
+    - path: /auth/login
+      pathType: Prefix
+    - path: /auth/refresh
+      pathType: Prefix
+    - path: /auth/verify
+      pathType: Prefix
+    - path: /auth/local
       pathType: Prefix
     - path: /token
       pathType: Prefix
@@ -158,11 +164,11 @@ vars:
     JWT_SECRET_KEY: "#{JWT_SECRET_KEY}#"
     CU_CLIENT_ID: "#{CLAVE_UNICA_CLIENT_ID}#"
     CU_CLIENT_SECRET: "#{CLAVE_UNICA_CLIENT_SECRET}#"
-    REDIRECT: https://cpat.cert.digital.gob.cl/callback/claveunica
-    REDIRECT_URL: https://cpat.cert.digital.gob.cl/callback/claveunica
+    REDIRECT: https://cpat.cert.digital.gob.cl/auth/callback
+    REDIRECT_URL: https://cpat.cert.digital.gob.cl/auth/callback
     CLAVE_UNICA_CLIENT_ID: "#{CLAVE_UNICA_CLIENT_ID}#"
     CLAVE_UNICA_CLIENT_SECRET: "#{CLAVE_UNICA_CLIENT_SECRET}#"
-    CLAVE_UNICA_REDIRECT_URI: https://cpat.cert.digital.gob.cl/callback/claveunica
+    CLAVE_UNICA_REDIRECT_URI: https://cpat.cert.digital.gob.cl/auth/callback
     CLAVE_UNICA_AUTH_ENDPOINT: https://accounts.claveunica.gob.cl/openid/authorize
     CLAVEUNICA_AUTH_ENDPOINT: https://accounts.claveunica.gob.cl/openid/authorize
     CLAVE_UNICA_OPENID_TOKEN: https://accounts.claveunica.gob.cl/openid/token/

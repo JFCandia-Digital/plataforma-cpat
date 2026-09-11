@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import os
-import urllib.parse
 
 import psycopg2
 import psycopg2.extras
@@ -152,9 +151,7 @@ def login():
         data={
             "client_id": _env("CU_CLIENT_ID", "CLAVE_UNICA_CLIENT_ID"),
             "client_secret": _env("CU_CLIENT_SECRET", "CLAVE_UNICA_CLIENT_SECRET"),
-            "redirect_uri": urllib.parse.quote(
-                _env("REDIRECT_URL", "CLAVE_UNICA_REDIRECT_URI"), safe=""
-            ),
+            "redirect_uri": _env("REDIRECT_URL", "CLAVE_UNICA_REDIRECT_URI"),
             "grant_type": "authorization_code",
             "code": code,
             "state": state,
@@ -189,9 +186,7 @@ def refresh():
         data={
             "client_id": _env("CU_CLIENT_ID", "CLAVE_UNICA_CLIENT_ID"),
             "client_secret": _env("CU_CLIENT_SECRET", "CLAVE_UNICA_CLIENT_SECRET"),
-            "redirect_uri": urllib.parse.quote(
-                _env("REDIRECT_URL", "CLAVE_UNICA_REDIRECT_URI"), safe=""
-            ),
+            "redirect_uri": _env("REDIRECT_URL", "CLAVE_UNICA_REDIRECT_URI"),
             "grant_type": "refresh_token",
             "refresh_token": token,
         },
