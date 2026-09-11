@@ -1,0 +1,46 @@
+{{- range .Values.workers }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cpat-api.name" $ }}-worker-{{ .name }}
+  namespace: {{ $.Values.namespace }}
+  labels:
+    {{- include "cpat-api.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: worker
+    cpat.worker: {{ .name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "cpat-api.name" $ }}
+      cpat.worker: {{ .name }}
+  template:
+    metadata:
+      labels:
+        {{- include "cpat-api.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: worker
+        cpat.worker: {{ .name }}
+    spec:
+      containers:
+        - name: worker
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: ["python", "-m", "cpat_api.worker"]
+          env:
+            - name: PYTHONPATH
+              value: /opt/cpat
+            - name: WORKER_MODULE
+              value: {{ .module | quote }}
+            - name: QUEUE_NAME
+              value: {{ .queue | quote }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "cpat-api.name" $ }}-config
+            {{- if $.Values.existingSecret }}
+            - secretRef:
+                name: {{ $.Values.existingSecret }}
+            {{- end }}
+          resources:
+            {{- toYaml $.Values.resources | nindent 12 }}
+{{- end }}

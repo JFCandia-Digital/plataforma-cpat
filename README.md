@@ -32,3 +32,9 @@ docker compose up
 ```
 
 Front: `API_BASE=http://127.0.0.1:8000` y `API_AUTH` al mismo host.
+
+## Cert
+
+Push a `cert` → `.github/workflows/cert.yml` (runner `cpat-cert-runner`, OIDC, ECR `cpat-api-cert`, Helm `helm/cpat-api`).
+
+Variables en GitHub Environment `cert` (no secretos). Secretos en un Secret de K8s (`EXISTING_SECRET`, p. ej. `cpat-api-secrets`) que monta el pod.
