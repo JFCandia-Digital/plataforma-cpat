@@ -147,7 +147,14 @@ jobs:
       run: |
         set -euo pipefail
         aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
-        while read -r NAME MODULE QUEUE; do
+        workers=(
+          "administracion administracion administracion_process"
+          "auditoria auditoria auditoria"
+          "caracterizacion caracterizacion rnt_integracion"
+          "reporte reporte reportes"
+        )
+        for spec in "${workers[@]}"; do
+          read -r NAME MODULE QUEUE <<< "${spec}"
           [ -z "${NAME}" ] && continue
           sed \
             -e "s/#{WORKER_NAME}#/${NAME}/g" \
@@ -160,9 +167,4 @@ jobs:
             --set image.repository=${IMAGE_REPOSITORY} \
             --values=./helm_chart/values-worker.yaml \
             "cpat-api-worker-${NAME}" ./helm_chart
-        done <<'WORKERS'
-administracion administracion administracion_process
-auditoria auditoria auditoria
-caracterizacion caracterizacion rnt_integracion
-reporte reporte reportes
-WORKERS
+        done
