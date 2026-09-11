@@ -95,11 +95,12 @@ class Check:
 
 
 def _is_html(content_type: str, body: bytes) -> bool:
-    ct = (content_type or "").lower()
-    if "text/html" in ct:
+    head = body[:120].lstrip().lower()
+    if head.startswith(b"<!doctype html") or head.startswith(b"<html"):
         return True
-    head = body[:80].lstrip().lower()
-    return head.startswith(b"<!doctype html") or head.startswith(b"<html")
+    if head.startswith(b"{") or head.startswith(b"["):
+        return False
+    return "text/html" in (content_type or "").lower()
 
 
 def _fetch(url: str, method: str = "GET", timeout: int = 20):
