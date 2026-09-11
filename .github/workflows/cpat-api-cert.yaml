@@ -218,6 +218,22 @@ jobs:
           "reporte reporte reportes"
         )
         helm uninstall cpat-api-worker --namespace=${{ env.NAMESPACE }} --wait --timeout 2m 2>/dev/null || true
+        # pending-* deja el release trabado: upgrade --install falla y
+        # borrar el pod no sirve (el Deployment lo recrea).
+        for NAME in administracion auditoria caracterizacion reporte; do
+          rel="cpat-api-worker-${NAME}"
+          st="$(helm status "${rel}" --namespace=${{ env.NAMESPACE }} -o json 2>/dev/null \
+            | python3 -c "import sys,json; print(json.load(sys.stdin).get('info',{}).get('status',''))" 2>/dev/null || true)"
+          case "${st}" in
+            pending-install|pending-upgrade|pending-rollback)
+              echo "Unlock ${rel} (${st})"
+              kubectl -n ${{ env.NAMESPACE }} delete secret -l "owner=helm,name=${rel}" --ignore-not-found
+              helm uninstall "${rel}" --namespace=${{ env.NAMESPACE }} --wait --timeout 2m 2>/dev/null || true
+              kubectl -n ${{ env.NAMESPACE }} delete deploy,svc,cm \
+                -l "app.kubernetes.io/instance=${rel}" --ignore-not-found
+              ;;
+          esac
+        done
         for spec in "${workers[@]}"; do
           read -r NAME MODULE QUEUE <<< "${spec}"
           [ -z "${NAME}" ] && continue
@@ -226,8 +242,12 @@ jobs:
             -e "s/__WORKER_MODULE__/${MODULE}/g" \
             -e "s/__QUEUE_NAME__/${QUEUE}/g" \
             ./app_code/helm/values-cpat-api-worker-cert.yaml > ./helm_chart/values-worker.yaml
-          if grep -qE '__WORKER_|WORKER_MODULE:[[:space:]]*$' ./helm_chart/values-worker.yaml; then
-            echo "WORKER_MODULE vacío o placeholder sin sustituir (${NAME})" >&2
+          module="$(awk '/^[[:space:]]*WORKER_MODULE:/{print $2; exit}' ./helm_chart/values-worker.yaml)"
+          queue="$(awk '/^[[:space:]]*QUEUE_NAME:/{print $2; exit}' ./helm_chart/values-worker.yaml)"
+          fname="$(awk '/^[[:space:]]*fullnameOverride:/{print $2; exit}' ./helm_chart/values-worker.yaml)"
+          if [ -z "${module}" ] || [ -z "${queue}" ] || [ -z "${fname}" ] \
+            || [[ "${module}" == *__* ]] || [[ "${queue}" == *__* ]] || [[ "${fname}" == *__* ]]; then
+            echo "WORKER_MODULE/QUEUE/nombre vacío o placeholder sin sustituir (${NAME}: module=${module} queue=${queue} name=${fname})" >&2
             exit 1
           fi
           helm upgrade --install --timeout=8m --atomic \

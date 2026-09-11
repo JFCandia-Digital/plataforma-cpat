@@ -1,6 +1,6 @@
 # Worker RQ cert — misma imagen. El workflow instala desde worker-chart
 # (copia de common-helm-chart, no el chart aplanado del API).
-# #{...}# → replace-tokens (GH). __WORKER_*__ → sed del workflow.
+# Tokens GH: #{VAR}#. El loop del workflow sustituye nombre, modulo y cola.
 
 fullnameOverride: cpat-api-worker-__WORKER_NAME__
 
