@@ -35,10 +35,7 @@ Front: `API_BASE=http://127.0.0.1:8000` y `API_AUTH` al mismo host.
 
 ## Cert
 
-**Historia, decisiones y diagramas:** [docs/cert-refactor.md](docs/cert-refactor.md).
+Si llegas a esta rama: lee **[docs/cert-refactor.md](docs/cert-refactor.md)**. Está escrito para adaptarse al monolito, al login y al pipeline sin adivinar.
 
-Push a `cert` → `.github/workflows/cpat-api-cert.yaml` (runner `ctw-cpat-cert`, `common-helm-chart`, ECR `cpat-cert-api`, namespace `cpat-cert`).
-
-Values: `helm/values-cpat-api-cert.yaml` y `helm/values-cpat-api-worker-cert.yaml`.  
-Variables de Environment `cert`: AWS/cluster/ingress, `DB_*`, `JWT_SECRET_KEY`, `CLAVE_UNICA_CLIENT_ID`, `CLAVE_UNICA_CLIENT_SECRET`.  
-Secret de repo: `CTW_INFRA_GITHUB_ACTIONS_TOKEN`.
+Push a `cert` dispara `.github/workflows/cpat-api-cert.yaml` (runner `ctw-cpat-cert`, namespace `cpat-cert`).  
+Values en `helm/`. Secretos solo en el Environment `cert` de GitHub (no en git).

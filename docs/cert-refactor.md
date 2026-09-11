@@ -1,111 +1,130 @@
-# Refactor cert · CPAT API
+# Cómo quedó cert (y por qué)
 
-Documenta **qué cambió en la rama `cert`**, **por qué** y **qué no hay que desarmar**.  
-Público: quien opere cert, revise un deploy o herede el monolito.
+Esta guía es para quien abre la rama `cert` y necesita **entender el ajuste sin adivinar**.  
+No es un ADR frío: explica el cambio como se lo contarías a un compañero que entra al repo hoy.
 
-| | |
-|---|---|
-| Repo | `cpat-ms-backend-api` · rama **`cert`** |
-| Ambiente | cuenta CPAT cert · cluster `eks-cpat-cert-2026` · ns **`cpat-cert`** |
-| URL | `https://cpat.cert.digital.gob.cl` |
-| Infra hermana | `infra-ctw-cpat` (`ctw-cpat-cert/`) — red, EKS, RDS, ECR, runner. **No** crea la app. |
-| Commits clave | `21c4d8a` → `696f6ce` |
-
-Secretos (`DB_PASS`, JWT, client ClaveÚnica) viven solo en GitHub Environment `cert`.  
-El inventario local `.github/github-env-cpat-api-cert.env` **no se commitea**.
+Al final de cada sección hay un recuadro **Si te toca cambiar esto** — ahí está lo práctico.
 
 ---
 
-## 1. Qué se buscaba
+## En una frase
 
-Cert no es una copia de devel/prod con Envoy. Es un **ambiente nuevo, más simple**, para validar el producto detrás de un solo host público.
+Antes CPAT era **varios microservicios detrás de Envoy**.  
+En cert es **una sola API Flask**, un **solo host público**, y **cuatro workers** que usan la **misma imagen**. El login de ClaveÚnica termina en el **front**, no en gunicorn.
 
-Tres problemas se atacaron a la vez:
+---
 
-1. **Código**: seis microservicios + `auth-service` implicaban N imágenes, N URLs y N Helm. El front ya hablaba “como si fuera uno”.
-2. **Plataforma**: Envoy, WAF y CloudFront no aportaban al go-live de cert y sí sumaban DNS, TLS y fallos opacos.
-3. **Deploy**: un chart casero no encajaba con el runner ni con `common-helm-chart` (el mismo patrón de Datos Abiertos).
+## Dónde estás parado
 
-La línea: **un paquete, una imagen, un host, un namespace, un workflow**.
+| Pregunta | Respuesta |
+|---|---|
+| ¿Qué repo? | Este: `cpat-ms-backend-api` |
+| ¿Qué rama? | **`cert`** |
+| ¿Dónde corre? | Cluster `eks-cpat-cert-2026`, namespace **`cpat-cert`** |
+| ¿URL? | [https://cpat.cert.digital.gob.cl](https://cpat.cert.digital.gob.cl) |
+| ¿Quién crea servidores, RDS, ECR? | Otro repo: `infra-ctw-cpat`. **Este repo solo despliega la app** (Helm + workflow). |
+| ¿Dónde están las contraseñas? | GitHub → Environment **`cert`**. Nunca en git. El archivo local `.github/github-env-cpat-api-cert.env` es tu cheat-sheet: **no lo subas**. |
+
+Si vienes de devel/prod, no copies Envoy, WAF ni CloudFront. Cert se diseñó **más simple a propósito**.
+
+---
+
+## 1. El problema que veníamos arrastrando
+
+Tres cosas se pisaban entre sí:
+
+1. **El código** vivía en varios proyectos (`projects/…`). Cada uno era una imagen, un Helm y una URL. El front, en la práctica, ya hablaba con “un solo backend”.
+2. **La plataforma** (Envoy + WAF + CloudFront) agregaba DNS y TLS de más. Para cert no aportaban y sí oscurecían los errores.
+3. **El deploy** usaba un chart inventado acá. El resto del ecosistema (Datos, etc.) ya usa `common-helm-chart`. Íbamos a pelear contra la herramienta en cada pipeline.
+
+La apuesta de cert:
+
+> **Un paquete, una imagen Docker, un host, un namespace, un workflow.**
 
 ```mermaid
 flowchart LR
-  subgraph antes["Antes · devel/prod"]
-    F1[Front] --> E[Envoy / NLB]
+  subgraph antes["Cómo se pensaba antes"]
+    F1[Front] --> E[Envoy]
     E --> A1[auth-service]
     E --> A2[admin]
-    E --> A3[otros MS]
-    A1 --> R1[(RDS)]
+    E --> A3[otros servicios]
+    A1 --> R1[(Base de datos)]
     A2 --> R1
   end
 
-  subgraph despues["Ahora · cert"]
-    F2[Front SPA] --> ALB[ALB Ingress]
-    ALB --> API[cpat-api monolito]
+  subgraph despues["Cómo es cert hoy"]
+    F2[Front] --> ALB[Balanceador ALB]
+    ALB --> API[Una sola API]
     ALB --> F2
-    API --> RDS[(RDS cert)]
-    API --> RD[Redis ns cpat-cert]
-    W[4 workers RQ] --> RD
+    API --> RDS[(Postgres cert)]
+    API --> RD[Redis]
+    W[4 workers de colas] --> RD
     W --> RDS
   end
 ```
 
 ---
 
-## 2. Decisiones (breve)
+## 2. Decisiones, en cristiano
 
-| Decisión | Por qué | Qué se evitó |
+Lee esta tabla si solo tienes 2 minutos.
+
+| Qué decidimos | En simple | Si lo revertimos, pasa esto |
 |---|---|---|
-| **Un paquete `cpat_api`** | El front ya apuntaba a un solo host; N repos/imágenes no daban aislamiento real en cert. | Seis charts, seis ECR, URLs cruzadas rotas. |
-| **Auth dentro del monolito** (`/auth/*`) | El contrato de `cpat-ms-auth-service` se replica en `cpat_api/auth.py`. Sin sidecar. | Envoy + servicio de auth solo para el login. |
-| **Sin Envoy / WAF / CloudFront** | TLS y routing los hace el ALB (`IngressClass cpat-cert-external`). | Capa extra que cert no necesita para el go-live. |
-| **Namespace fijo `cpat-cert`** | No reutilizar `cpat` (leftovers devel). Redis y API juntos. | Workers que no resuelven `redis` o pisan otro env. |
-| **`common-helm-chart`** | Misma acción `install-chart` que el resto del ecosistema. Este repo solo aporta **values**. | Chart casero que diverge en cada fix. |
-| **Tokens `#{VAR}#` solo para secretos/IDs AWS** | Lo estable (URL, S3, Redis, ClaveÚnica pública) va **en duro** en Helm. | Values vacíos porque faltó una Variable de GH. |
-| **Placeholders `__WORKER_*__` por `sed`** | `replace-tokens` **vacía** un `#{TOKEN}#` si no existe la Variable. `WORKER_MODULE` vacío tumba el proceso. | CrashLoop `WORKER_MODULE inválido:`. |
-| **Workers con `worker-chart` (copia)** | `install-chart` aplana el chart y le pone los values del API (probes HTTP). | Helm: *may not specify more than 1 handler type*. |
-| **Callback único `/auth/callback`** | Front, authorize y `redirect_uri` del token **deben ser el mismo string**. | `invalid_grant` / 404 de gunicorn en la vuelta de ClaveÚnica. |
-| **`FORCE_HTTPS=false` detrás del ALB** | Gunicorn no termina TLS. Talisman redirigía `/health` → el pod nunca Ready. | Rollout eterno / atomic uninstall. |
-| **UPSERT DNS en cada deploy** | El ALB del Ingress puede cambiar. Terraform de `7_route53` aún piensa en NLB legado. | Host público apuntando a un balancer muerto. |
+| Todo el negocio en el paquete `cpat_api` | Un Flask, varios módulos adentro. El front pega a un solo host. | Otra vez N imágenes y URLs que se desincronizan. |
+| Login en la misma API (`/auth/login`, etc.) | Ya no hay un microservicio solo para auth. | Volver a Envoy + `auth-service` solo para el callback. |
+| Sin Envoy, WAF ni CloudFront | El ALB de Kubernetes termina HTTPS y reparte rutas. | Capas que cert no necesita y que ya nos rompieron el DNS. |
+| Namespace `cpat-cert` (no `cpat`) | Casa limpia. Redis y API se ven entre ellos por el nombre `redis`. | Workers que no encuentran Redis o pisan restos de otro ambiente. |
+| Helm del ecosistema (`common-helm-chart`) | Este repo **solo escribe values**. El chart lo trae el pipeline. | Un chart “nuestro” que nadie más mantiene. |
+| En Helm, secreto sí / URL no | Lo que cambia por cuenta AWS o password va `#{ASI}#`. Lo estable (callback, S3, Redis) va **escrito**. | Un token sin Variable en GitHub → el pod arranca con el campo **vacío**. |
+| Workers con `__NOMBRE__` y `sed` | Esos huecos **no** los llena GitHub. Los llena el loop del workflow. | `WORKER_MODULE` vacío → el worker muere al toque. |
+| Chart aparte para workers | El paso que instala la API **aplana** el chart y le pone probes HTTP. Los workers no pueden usar esa carpeta. | Helm se niega: “más de un tipo de probe”. |
+| Callback `…/auth/callback` | Es una **página del front**. Las tres puntas (front, ClaveÚnica, API) deben decir **el mismo texto**. | Login que vuelve a un 404 o `invalid_grant`. |
+| `FORCE_HTTPS=false` en el pod | El ALB ya pone HTTPS. Adentro el proceso habla HTTP. | El probe `/health` se redirige a HTTPS, el pod nunca queda Ready. |
+| El pipeline actualiza el DNS | Cada deploy deja el dominio apuntando al ALB **de ahora**. | El usuario abre una URL que apunta a un balanceador viejo. |
 
 ---
 
-## 3. Código: de `projects/` a un monolito
+## 3. El código: de muchos proyectos a uno
 
-`21c4d8a` — *un proyecto `cpat_api`; se quitan los microservicios en `projects/`*.
-
-Antes cada dominio era un proyecto Poetry (imagen + entrypoint). Ahora:
+Antes cada dominio (admin, reportes, …) era su propio Poetry.  
+Ahora todo vive acá:
 
 ```
 cpat_api/
-  app.py          create_app — blueprints + /health /ready
-  auth.py         /auth/login /refresh /verify /local
-  wsgi.py         gunicorn
-  worker.py       RQ: WORKER_MODULE ∈ {administracion, auditoria, caracterizacion, reporte}
-  modules/        negocio (rutas que el front ya conocía)
-  workers/        consumidores RQ
-libs/             jwt, claveunica, db, …
+  app.py       ← arranca Flask y registra los módulos
+  auth.py      ← login / refresh / verify / login local
+  wsgi.py      ← lo que usa gunicorn en el cluster
+  worker.py    ← entra a la cola que diga WORKER_MODULE
+  modules/     ← el negocio (mismas rutas que ya conocía el front)
+  workers/     ← procesos que consumen Redis
+libs/          ← jwt, claveunica, db, …
 ```
 
-Misma imagen Docker (`python:3.13` + Poetry). El API arranca con gunicorn; el worker con:
+**Una imagen** (`Dockerfile`, Python 3.13). Cambia el *comando*:
 
-```text
-python -m cpat_api.worker
-```
+| Rol | Cómo arranca |
+|---|---|
+| API | `gunicorn … cpat_api.wsgi:application` (puerto 8000) |
+| Worker | `python -m cpat_api.worker` |
 
-`WORKER_MODULE` **tiene** que ser uno de los cuatro nombres. Si la variable existe vacía, el default de `getenv` **no aplica** — por eso el placeholder no puede quedar en blanco.
+El worker lee `WORKER_MODULE`. Solo acepta:
+
+`administracion` · `auditoria` · `caracterizacion` · `reporte`
+
+Ojo: si la variable **existe pero está vacía**, Python **no** usa el default. Por eso nunca debe quedar en blanco en el ConfigMap.
 
 ```mermaid
 flowchart TB
-  IMG["Imagen cpat-cert-api:SHORT_SHA"]
-  IMG --> API["Deployment cpat-api<br/>gunicorn :8000"]
-  IMG --> W1["worker-administracion<br/>cola administracion_process"]
-  IMG --> W2["worker-auditoria<br/>cola auditoria"]
-  IMG --> W3["worker-caracterizacion<br/>cola rnt_integracion"]
-  IMG --> W4["worker-reporte<br/>cola reportes"]
+  IMG["Misma imagen ECR"]
+  IMG --> API["API · gunicorn :8000"]
+  IMG --> W1["Worker administración<br/>cola administracion_process"]
+  IMG --> W2["Worker auditoría<br/>cola auditoria"]
+  IMG --> W3["Worker caracterización<br/>cola rnt_integracion"]
+  IMG --> W4["Worker reportes<br/>cola reportes"]
 
-  API --> PG[(RDS Postgres)]
-  API --> REDIS[(Redis :6379)]
+  API --> PG[(Postgres)]
+  API --> REDIS[(Redis)]
   W1 --> REDIS
   W2 --> REDIS
   W3 --> REDIS
@@ -116,247 +135,282 @@ flowchart TB
   W4 --> PG
 ```
 
-**Mejora:** un tag ECR alimenta API y colas. No hay “el worker quedó en la imagen vieja”.  
-**Costo aceptado:** un bug de runtime del monolito afecta todos los módulos; se mitiga con réplicas (API ×2) y workers separados (un crash de reportes no tumba gunicorn).
+**Lo bueno:** API y colas salen del mismo tag. No existe “el worker se quedó en la imagen de ayer”.  
+**El precio:** un bug grave en el proceso HTTP pega a todos los módulos. Por eso hay **2 réplicas** de API y **un Deployment por cola** (si se cae reportes, gunicorn sigue).
 
-Local (`a470542`): Compose levanta Postgres + Redis + API (`8010`). Workers con `--profile workers`. `/auth/local` emite JWT **solo** si `ENVIRONMENT` es `local|dev|devel`.
+### En tu máquina
+
+```bash
+cp .env.example .env
+docker compose up          # API en localhost:8010
+docker compose --profile workers up   # las 4 colas
+```
+
+`/auth/local` (login sin ClaveÚnica) **solo** responde si `ENVIRONMENT` es `local`, `dev` o `devel`. En cert da 404. Así no se escapa un bypass a internet.
+
+> **Si te toca cambiar esto**  
+> - Código de negocio → `cpat_api/modules/<modulo>/`  
+> - Login ClaveÚnica → `cpat_api/auth.py`  
+> - Nueva cola → agrega el nombre en `worker.py` (lista `allowed`), un servicio en `docker-compose.yml` y una fila en el loop del workflow.
 
 ---
 
-## 4. Auth y ClaveÚnica
+## 4. Login con ClaveÚnica (el flujo que hay que respetar)
 
-El SPA inicia authorize contra ClaveÚnica con `redirect_uri = LOGIN_URI` del front:
+Imagina tres papeles que tienen que decir **la misma dirección**:
+
+1. El **front**, cuando manda al usuario a ClaveÚnica (`LOGIN_URI`).
+2. **ClaveÚnica**, cuando lo devuelve.
+3. El **API**, cuando canjea el `code` por token (`REDIRECT_URL` / `CLAVE_UNICA_REDIRECT_URI`).
+
+Esa dirección en cert es:
 
 `https://cpat.cert.digital.gob.cl/auth/callback`
 
-Esa URL es **página Vue**, no un endpoint Flask. El callback hace POST `{code,state}` a `/auth/login`. El API intercambia el code con **exactamente** el mismo `redirect_uri` (`REDIRECT_URL` / `CLAVE_UNICA_REDIRECT_URI`).
+Eso **no es Flask**. Es una ruta Vue. El navegador carga el SPA, y el SPA hace `POST /auth/login` con `{ code, state }`.
 
 ```mermaid
 sequenceDiagram
   actor U as Usuario
-  participant SPA as Front SPA
-  participant ALB as ALB
+  participant SPA as Front
+  participant ALB as Balanceador
   participant CU as ClaveÚnica
-  participant API as cpat-api
+  participant API as API
 
-  U->>SPA: Entrar
-  SPA->>CU: /openid/authorize<br/>redirect_uri = .../auth/callback
-  CU->>U: Login
-  CU->>ALB: GET /auth/callback?code&state
-  Note over ALB: group.order front = 100<br/>API no publica /auth Prefix
-  ALB->>SPA: index.html
-  SPA->>ALB: POST /auth/login
-  ALB->>API: /auth/login
-  API->>CU: token (mismo redirect_uri, sin quote extra)
-  CU-->>API: access_token
-  API-->>SPA: {token, rut}
+  U->>SPA: Quiere entrar
+  SPA->>CU: “después devuélvelo a /auth/callback”
+  CU->>U: Pide clave
+  CU->>ALB: GET /auth/callback?code=…
+  Note over ALB: Esa ruta la atiende el front,<br/>no la API
+  ALB->>SPA: La página Vue
+  SPA->>API: POST /auth/login
+  API->>CU: Cambio el code (misma URL, sin recodificar)
+  CU-->>API: token
+  API-->>SPA: token + rut
 ```
 
-### Por qué se partió `/auth`
+### Por qué el Ingress de la API no lleva `/auth` completo
 
-El ALB, en un mismo `group.name`, gana el **`group.order` más bajo**. El front tiene `order: 100` y path `/`. El API tiene `order: 20`.
+El ALB junta front y API en el mismo grupo. Si dos rutas se pisan, gana la de **número más bajo**.
 
-Si el API publicaba **`/auth` Prefix**, `GET /auth/callback` iba a gunicorn → **404**. El usuario volvía de ClaveÚnica a una API, no al SPA.
+- API: orden `20` (pasa primero).
+- Front: orden `100` y path `/` (el “todo lo demás”).
 
-Quedaron solo rutas reales del monolito:
+Si la API publicaba `/auth` (todo lo que empiece así), **también se comía** `/auth/callback`. El usuario volvía de ClaveÚnica y gunicorn respondía **404**.
 
-- `/auth/login` · `/auth/refresh` · `/auth/verify` · `/auth/local`
+Por eso la API solo expone lo que realmente implementa:
 
-`/auth/callback` lo sirve nginx del front.
+- `/auth/login`
+- `/auth/refresh`
+- `/auth/verify`
+- `/auth/local` (inútil en cert, no molesta)
 
-### `redirect_uri` sin `urllib.parse.quote`
+`/auth/callback` se lo queda nginx del front.
 
-ClaveÚnica compara el string **tal cual**. Encodear de nuevo el URI ya registrado produce `invalid_grant`. `dbdae6e` lo dejó plano.
+### No recodificar la URL
 
-La URI legacy `/callback/claveunica` (módulo `autenticacion`) **no** se usa en el flujo SPA de cert.
+ClaveÚnica compara el `redirect_uri` **letra por letra**. Si el API le manda la URL “encodeada” otra vez, responde `invalid_grant`. En `auth.py` va **tal cual**, sin `urllib.parse.quote`.
+
+La ruta vieja `/callback/claveunica` (módulo `autenticacion`) **no** es el login del SPA. No la uses en cert.
+
+> **Si te toca cambiar esto**  
+> Cambia **las tres puntas** juntas: values del front (`LOGIN_URI`), values del API (`REDIRECT*` / `CLAVE_UNICA_REDIRECT_URI`) y lo registrado en ClaveÚnica. Si una queda distinta, el login se rompe aunque el código esté bien.
 
 ---
 
-## 5. Tráfico público: un host, dos Ingress
+## 5. Un dominio, dos Ingress
 
 ```mermaid
 flowchart TB
-  DNS["cpat.cert.digital.gob.cl<br/>A-alias Route53"] --> ALB["ALB internet-facing<br/>grupo cpat-cert · ACM"]
+  DNS["cpat.cert.digital.gob.cl"] --> ALB["ALB con certificado"]
 
-  ALB -->|"order 20 · paths de API"| API["Service cpat-api:8000"]
-  ALB -->|"order 100 · /"| FRONT["Service frontend:80 → 8080"]
-
-  API --> GUNI[gunicorn]
-  FRONT --> NGX[nginx SPA]
+  ALB -->|"rutas de API · orden 20"| API["cpat-api :8000"]
+  ALB -->|"todo lo demás / · orden 100"| FRONT["front nginx :8080"]
 ```
 
-Reglas que importan:
+Reglas fáciles de recordar:
 
-- **Más específico gana por path**; si dos Prefix pisan, gana el `group.order` menor.
-- `/` del front **no** puede ir en order 10: se come `/health` y el callback.
-- Probes del API son HTTP **dentro** del pod (`/health`, `/ready`). El ALB termina TLS; gunicorn habla HTTP. Por eso `FORCE_HTTPS=false` (`6cbd37e`).
+- El front **no** puede tener orden `10` con path `/`: se come `/health` y el callback.
+- Adentro del pod el API habla **HTTP**. El candado HTTPS lo pone el ALB. Por eso `FORCE_HTTPS=false`.
+- Cada deploy del workflow **reescribe el DNS** para que el dominio siga al ALB actual. No corras a ciegas el Terraform de `7_route53`: todavía describe el balanceador viejo de Envoy y te puede pisar el registro.
 
-Cada deploy del workflow hace **UPSERT** del A-alias al hostname del Ingress (`93c98f9`). No se aplica `7_route53` a ciegas: el state de Terraform todavía describe el NLB de Envoy.
+> **Si te toca cambiar esto**  
+> ¿Nueva ruta pública de API? Agrégala en `helm/values-cpat-api-cert.yaml` → `ingress.hosts[0].paths`.  
+> ¿Una página solo del front? No la pongas en el Ingress de la API.
 
 ---
 
-## 6. Pipeline cert
+## 6. Qué hace el pipeline cuando haces push a `cert`
 
-Workflow: `.github/workflows/cpat-api-cert.yaml`  
-Runner: `ctw-cpat-cert` · Environment GH: `cert`.
+Archivo: `.github/workflows/cpat-api-cert.yaml`  
+Corre en el runner `ctw-cpat-cert`. Usa el Environment de GitHub `cert`.
 
 ```mermaid
 flowchart TD
-  P[push a cert] --> V[Validar Variables GH]
-  V --> B[build-and-push-to-ecr]
-  B --> T["replace-tokens #{VAR}#"]
-  T --> L[Rechazar tokens huérfanos]
-  L --> C[Checkout common-helm-chart]
-  C --> CP[Copiar worker-chart]
-  CP --> R[helm upgrade redis]
-  R --> I["install-chart · release cpat-api<br/>aplana el chart"]
-  I --> D[UPSERT Route53 → ALB]
-  D --> U[Unlock workers pending-*]
-  U --> W["4 × helm upgrade worker-chart<br/>sed de nombre / módulo / cola"]
+  P[Push a cert] --> V[¿Están las Variables?]
+  V --> B[Construye la imagen y la sube a ECR]
+  B --> T[Rellena los #{TOKEN}# de Helm]
+  T --> L[¿Quedó algún #{...}# sin llenar? falla]
+  L --> C[Baja el chart común]
+  C --> CP[Copia el chart para workers]
+  CP --> R[Instala o actualiza Redis]
+  R --> I[Instala la API]
+  I --> D[Apunta el DNS al ALB]
+  D --> U[Si un worker quedó trabado, lo suelta]
+  U --> W[Instala los 4 workers]
 ```
 
-### Qué interpola GH y qué no
+### Qué sale de GitHub y qué ya está escrito en Helm
 
-| En Variables `cert` | En duro en Helm |
+| GitHub Environment `cert` (sensible o de cuenta) | Ya escrito en los values |
 |---|---|
-| Cuenta, región, ECR, cluster | `ENVIRONMENT`, timezone, `LOG_CONFIG` |
-| IngressClass, scheme, group, host, ACM | URLs ClaveÚnica públicas |
-| `DB_*` | Redis `redis:6379` |
-| `JWT_SECRET_KEY` | Buckets S3 `bucket-cpat-cert` |
-| `CLAVE_UNICA_CLIENT_ID` / `SECRET` | `REDIRECT*` = `…/auth/callback` |
-| | URLs internas `http://cpat-api:8000` |
+| Cuenta AWS, región, nombre de ECR, cluster | `ENVIRONMENT=cert`, timezone, `LOG_CONFIG` |
+| Clase de Ingress, host, certificado | URLs públicas de ClaveÚnica |
+| Usuario/clave/host de Postgres | Redis: host `redis`, puerto `6379` |
+| `JWT_SECRET_KEY` | Buckets `bucket-cpat-cert` |
+| Client id/secret de ClaveÚnica | Callback `…/auth/callback` |
+| | Llamadas internas: `http://cpat-api:8000` |
 
-Secret de **repo** (no Variable): `CTW_INFRA_GITHUB_ACTIONS_TOKEN` — clona `infra-ctw-github-actions`.
+Además hay un **Secret del repo** (no Variable): `CTW_INFRA_GITHUB_ACTIONS_TOKEN`. Sirve para clonar el repo de acciones/charts. Sin eso el job no baja `common-helm-chart`.
 
 ### Redis
 
-Release Helm `redis` en **el mismo ns**. El workflow lo instala **antes** del API, desde `common-helm-chart` + `values-cpat-redis-cert.yaml` (no se aplana). No destruir el Redis a mano “para probar”.
+El pipeline instala Redis **antes** que la API, en el **mismo** namespace, con su propio values (`helm/values-cpat-redis-cert.yaml`).  
+Si lo borras “para probar”, las colas y el cache se caen. El workflow lo puede recrear, pero no hace falta tentarlo.
+
+> **Si te toca cambiar esto**  
+> ¿Nueva Variable sensible? Agrégala al Environment `cert`, al `require` del workflow, al `replace-tokens` y al values como `#{NOMBRE}#`.  
+> ¿Una URL que no cambia por cuenta? Escríbela directo en el YAML. No inventes un token “por si acaso”.
 
 ---
 
-## 7. Workers: la parte que más se rompió (y por qué)
+## 7. Workers: dónde nos pegamos (para no repetirlo)
 
-Objetivo: cuatro releases (`cpat-api-worker-{modulo}`), misma imagen, `args: python -m cpat_api.worker`.
+Queremos **cuatro** releases Helm, misma imagen, comando `python -m cpat_api.worker`.
 
-Tres fallos reales, todos por **reusar el chart del API** o **el interpolador de GH**:
-
-```mermaid
-flowchart LR
-  subgraph bug1["1 · replace-tokens"]
-    A1["#{WORKER_MODULE}# sin Variable"] --> B1["value vacío"]
-    B1 --> C1["CrashLoop<br/>módulo inválido"]
-  end
-
-  subgraph bug2["2 · install-chart aplana"]
-    A2["values.yaml del API<br/>httpGet /health"] --> B2["+ exec true del worker"]
-    B2 --> C2["Helm: más de un handler"]
-  end
-
-  subgraph bug3["3 · grep del comentario"]
-    A3["comentario __WORKER_*__"] --> B3["grep __WORKER_"]
-    B3 --> C3["Job rojo · API ya deployed"]
-  end
-```
-
-| Fix | Qué hace |
-|---|---|
-| `413553c` | Placeholders `__WORKER_NAME__` / `__WORKER_MODULE__` / `__QUEUE_NAME__`. El loop hace `sed`. `replace-tokens` no los toca. |
-| `b5dce31` | Copia `common-helm-chart` → `worker-chart` **antes** de aplanar. Workers se instalan como Redis: chart limpio + values propios. |
-| `258d8ce` | Probes del worker son `exec: true` (proceso RQ, no HTTP). |
-| `696f6ce` | La validación mira **claves YAML**, no comentarios. Unlock de releases `pending-*` (borrar el pod no sirve: el Deployment lo recrea). |
+Nos rompimos tres veces. Las tres por **mezclar el instalador de la API** con el de las colas, o por **dejar que GitHub “rellene” un hueco que no existe**.
 
 ```mermaid
 flowchart TB
-  CH[common-helm-chart] --> COPY[cp → worker-chart]
-  CH --> FLAT["install-chart aplana<br/>+ values del API<br/>release cpat-api"]
-  COPY --> WA[cpat-api-worker-administracion]
-  COPY --> WB[cpat-api-worker-auditoria]
-  COPY --> WC[cpat-api-worker-caracterizacion]
-  COPY --> WR[cpat-api-worker-reporte]
+  subgraph uno["1. Token de GitHub"]
+    A1["Ponemos #{WORKER_MODULE}#"] --> B1["Esa Variable no existe"]
+    B1 --> C1["El campo queda vacío"]
+    C1 --> D1["El worker se cae en bucle"]
+  end
+
+  subgraph dos["2. El chart de la API"]
+    A2["La API sonda /health por HTTP"] --> B2["El worker no tiene HTTP"]
+    B2 --> C2["Helm no acepta dos tipos de sonda"]
+  end
+
+  subgraph tres["3. Un grep demasiado ansioso"]
+    A3["Un comentario decía __WORKER_*__"] --> B3["El job creyó que faltaba sustituir"]
+    B3 --> C3["Pipeline rojo · la API ya estaba bien"]
+  end
 ```
 
-Borrar un pod en CrashLoop **no** arregla nada. Hay que: (1) corregir ConfigMap/values, o (2) `helm uninstall` / unlock del secret `sh.helm.release.v1…` si quedó `pending-install`. El workflow ya intenta (2) antes del loop.
+Cómo quedó hoy:
+
+1. En el YAML de workers usamos `__WORKER_NAME__`, `__WORKER_MODULE__` y `__QUEUE_NAME__`. El workflow los cambia con `sed` **después** de GitHub.
+2. **Antes** de instalar la API, copiamos el chart a `worker-chart`. Los workers se instalan desde esa copia (igual que Redis). Así no heredan el `/health` de gunicorn.
+3. Las sondas del worker son un `exec` que solo dice “estoy vivo”. RQ no atiende HTTP.
+4. Si un release queda `pending-install`, el workflow lo desbloquea. **Borrar el pod no sirve**: Kubernetes crea otro igual de roto.
+
+```mermaid
+flowchart TB
+  CH[Chart común] --> COPY[Copia para workers]
+  CH --> API["Se aplana y se instala la API"]
+  COPY --> WA[worker administración]
+  COPY --> WB[worker auditoría]
+  COPY --> WC[worker caracterización]
+  COPY --> WR[worker reportes]
+```
+
+> **Si te toca cambiar esto**  
+> ¿Otro worker? Una línea en el array `workers=` del workflow: `"nombre modulo cola"`.  
+> ¿El pod entra en CrashLoop? No lo borres en loop. Mira el ConfigMap: `WORKER_MODULE` tiene que ser uno de los cuatro nombres. Si Helm dice `pending-*`, desinstala el release (o deja que el próximo pipeline lo limpie).
 
 ---
 
-## 8. Qué mejoró, en la práctica
+## 8. Qué ganamos
 
 ```mermaid
 flowchart LR
-  subgraph old["Mundo MS + Envoy"]
-    O1["~6 imágenes app"]
-    O2["N charts / N URLs"]
-    O3["Envoy + WAF + CF"]
-    O4["auth-service aparte"]
+  subgraph old["Antes"]
+    O1["Varias imágenes"]
+    O2["Varias URLs internas"]
+    O3["Envoy + WAF + CloudFront"]
+    O4["Auth en otro servicio"]
   end
-  subgraph now["Cert"]
-    N1["1 imagen"]
-    N2["API + Redis + 4 workers"]
-    N3["1 ALB / 1 host"]
-    N4["/auth en el monolito"]
+  subgraph now["Cert ahora"]
+    N1["Una imagen"]
+    N2["Un host público"]
+    N3["Solo el ALB"]
+    N4["Auth en la misma API"]
   end
   old --> now
 ```
 
-Bajan imágenes y proxies. Las releases Helm de ahora son **un propósito cada una** (API, cola, Redis), no seis APIs distintas.
+En el día a día:
 
-Mejoras concretas:
-
-- **Un contrato HTTP** para el front (`API_BASE` = mismo host que la web).
-- **Login predecible**: una URI registrada en ClaveÚnica, un path de Ingress, un POST `/auth/login`.
-- **Deploy repetible**: push a `cert` construye, instala Redis si falta, API, DNS, workers.
-- **Menos Variables GH**: menos “el pipeline pasó y el pod arrancó vacío”.
-- **Falla aislada de colas**: un worker no comparte probes HTTP con gunicorn.
-- **Local alineado**: Compose usa la misma idea (una imagen, `WORKER_MODULE`).
+- El front apunta **API y web al mismo dominio**.
+- El login es una sola historia: una URL, un POST `/auth/login`.
+- `git push` a `cert` (en las carpetas que vigila el workflow) construye, pone Redis, API, DNS y workers.
+- Hay **menos Variables** en GitHub, así el pipeline no “pasa verde” con un pod vacío.
+- En local haces lo mismo: una imagen, `WORKER_MODULE` para cada cola.
 
 ---
 
-## 9. Mapa de commits (`cert`)
+## 9. Historia corta del código (por si bisecas)
 
-| Commit | Qué |
+| Commit | En simple |
 |---|---|
-| `21c4d8a` | Monolito: se va `projects/`, nace `cpat_api`. |
-| `a470542` | Local: LOG_CONFIG, Compose, `/auth/local`. |
-| `6fe35ae` | Primer workflow + chart casero. |
-| `6e70a42` | Values + `common-helm-chart`; se tira el chart propio. |
-| `4fd6f22` | YAML del job de workers válido. |
-| `a7a037d` | ns `cpat-cert` + Redis en el workflow. |
-| `93c98f9` | UPSERT DNS al ALB. |
-| `6cbd37e` | `FORCE_HTTPS=false`. |
-| `dbdae6e` | Callback SPA + `redirect_uri` sin quote. |
-| `258d8ce` | Probes worker `exec`. |
-| `413553c` | Placeholders `__WORKER_*__`. |
-| `b5dce31` | `worker-chart` aislado. |
-| `696f6ce` | Validación de values (no comentarios) + unlock Helm. |
+| `21c4d8a` | Nace el monolito. Se va `projects/`. |
+| `a470542` | Compose usable y `/auth/local`. |
+| `6fe35ae` | Primer intento de workflow + chart propio. |
+| `6e70a42` | Nos pasamos al chart común. Este repo queda en values. |
+| `4fd6f22` | El YAML del job de workers era inválido. |
+| `a7a037d` | Namespace `cpat-cert` y Redis en el mismo pipeline. |
+| `93c98f9` | El deploy actualiza el DNS. |
+| `6cbd37e` | Apagamos el redirect HTTPS **dentro** del pod. |
+| `dbdae6e` | Callback en el SPA; `redirect_uri` sin recodificar. |
+| `258d8ce` | Sondas de worker sin HTTP. |
+| `413553c` | Huecos `__WORKER_*__` para que GitHub no los vacíe. |
+| `b5dce31` | Chart propio para workers. |
+| `696f6ce` | El chequeo mira valores de verdad, no comentarios. |
 
 ---
 
-## 10. Operación: no desarmar
+## 10. Por favor, no desarmes esto
 
-- **No** aplicar `7_waf` / `7_cloudfront` / Envoy.  
-- **No** aplicar `7_route53` con el alias viejo al NLB: pisa el UPSERT del workflow.  
-- **No** destruir Redis ni el ns `cpat-cert`.  
-- **No** volver a poner path Ingress `/auth` (Prefix) en el API.  
-- **No** usar `#{WORKER_MODULE}#`: `replace-tokens` lo deja vacío.  
-- **No** instalar workers desde el chart **después** de `install-chart` (ya está aplanado).  
-- **No** commitear `.env` ni `github-env-*.env`.  
-- Borrar un pod worker no desinstala el release. Usar Helm.
+Cosas que ya nos costaron y no hay que “limpiar”:
 
-Re-deploy: push a `cert` (paths del workflow) o `workflow_dispatch`.
+- No vuelvas a levantar Envoy, WAF o CloudFront en cert.
+- No apliques el Terraform de DNS del NLB viejo: te pisa el alias bueno.
+- No borres Redis ni el namespace `cpat-cert` “para dejar limpio”.
+- No pongas otra vez el path `/auth` entero en el Ingress de la API.
+- No uses `#{WORKER_MODULE}#`. GitHub lo deja vacío.
+- No instales workers con el chart **después** de instalar la API: esa carpeta ya no es el chart limpio.
+- No subas `.env` ni `github-env-*.env`.
+- Un pod en CrashLoop se recrea solo. Arregla Helm o el ConfigMap.
+
+Para redesplegar: push a `cert` (si tocas `cpat_api/`, `helm/`, `Dockerfile`, el workflow, etc.) o dispara el workflow a mano.
 
 ---
 
-## 11. Archivos de record
+## 11. Dónde mirar
 
-| Pieza | Path |
+| Quieres… | Abre… |
 |---|---|
-| Workflow | `.github/workflows/cpat-api-cert.yaml` |
-| Values API | `helm/values-cpat-api-cert.yaml` |
-| Values worker | `helm/values-cpat-api-worker-cert.yaml` |
-| Values Redis | `helm/values-cpat-redis-cert.yaml` |
-| Factory | `cpat_api/app.py` |
-| Auth | `cpat_api/auth.py` |
-| Worker entry | `cpat_api/worker.py` |
-| Imagen | `Dockerfile` · `docker-compose.yml` |
+| Entender el pipeline | `.github/workflows/cpat-api-cert.yaml` |
+| Rutas públicas y env de la API | `helm/values-cpat-api-cert.yaml` |
+| Colas | `helm/values-cpat-api-worker-cert.yaml` |
+| Redis | `helm/values-cpat-redis-cert.yaml` |
+| Arranque Flask | `cpat_api/app.py` |
+| Login | `cpat_api/auth.py` |
+| Entrada de workers | `cpat_api/worker.py` |
+| Imagen y local | `Dockerfile`, `docker-compose.yml` |
 
-IaC (otro repo): `infra-ctw-cpat/ctw-cpat-cert/README.md` — orden de layers. Este documento cubre **solo la app**.
+La infra (VPC, EKS, RDS) está documentada en `infra-ctw-cpat/ctw-cpat-cert/README.md`. Esta guía es **solo de la aplicación**.
+
+Si algo de este texto choca con el código, **gana el código** y hay que actualizar la guía. Mejor una corrección chica que un mito.
