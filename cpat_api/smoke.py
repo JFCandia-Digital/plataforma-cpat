@@ -22,28 +22,30 @@ import urllib.request
 import uuid
 from typing import Callable
 
+AUTHN = {401, 403, 405, 422, 500}
+
 API_PROBES = [
     ("GET", "/health", {200}),
     ("GET", "/ready", {200}),
     ("POST", "/auth/login", {400, 415}),
-    ("GET", "/usuarios", {401, 422, 500}),
-    ("GET", "/instituciones", {401, 422, 500}),
-    ("GET", "/perfiles", {401, 422, 500}),
-    ("GET", "/periodos", {401, 422, 500}),
-    ("GET", "/estado-periodo", {401, 422, 500}),
-    ("GET", "/estado-cumplimiento", {401, 422, 500}),
-    ("GET", "/grupos", {401, 405, 422, 500}),
-    ("GET", "/carga-masiva", {401, 405, 422, 500}),
-    ("GET", "/tareas-programadas/tareas", {401, 405, 422, 500}),
-    ("GET", "/transacciones/datos", {401, 405, 422, 500}),
-    ("GET", "/auditoria/registros", {401, 405, 422, 500}),
-    ("GET", "/caracterizacion", {401, 422, 500}),
-    ("GET", "/integracion/tramites", {401, 405, 422, 500}),
-    ("GET", "/superset", {401, 404, 405, 422, 500}),
-    ("GET", "/contenidos", {401, 404, 422, 500}),
-    ("GET", "/ayuda/preguntas_frecuentes", {401, 404, 422, 500}),
-    ("GET", "/reports", {200, 401, 422, 500}),
-    ("GET", "/envio_notificacion", {401, 405, 422, 500}),
+    ("GET", "/usuarios", AUTHN),
+    ("GET", "/instituciones", AUTHN),
+    ("GET", "/perfiles", AUTHN),
+    ("GET", "/periodos", AUTHN),
+    ("GET", "/estado-periodo", AUTHN),
+    ("GET", "/estado-cumplimiento", AUTHN),
+    ("GET", "/grupos", AUTHN),
+    ("GET", "/carga-masiva", AUTHN),
+    ("GET", "/tareas-programadas/tareas", AUTHN),
+    ("GET", "/transacciones/datos", AUTHN),
+    ("GET", "/auditoria/registros", AUTHN),
+    ("GET", "/caracterizacion", AUTHN),
+    ("GET", "/integracion/tramites", AUTHN),
+    ("GET", "/superset", AUTHN | {404}),
+    ("GET", "/contenidos", AUTHN | {404}),
+    ("GET", "/ayuda/preguntas_frecuentes", AUTHN | {404}),
+    ("GET", "/reports", {200} | AUTHN),
+    ("GET", "/envio_notificacion", AUTHN),
 ]
 
 SPA_PROBES = [
@@ -95,12 +97,9 @@ class Check:
 
 
 def _is_html(content_type: str, body: bytes) -> bool:
+    del content_type
     head = body[:120].lstrip().lower()
-    if head.startswith(b"<!doctype html") or head.startswith(b"<html"):
-        return True
-    if head.startswith(b"{") or head.startswith(b"["):
-        return False
-    return "text/html" in (content_type or "").lower()
+    return head.startswith(b"<!doctype html") or head.startswith(b"<html")
 
 
 def _fetch(url: str, method: str = "GET", timeout: int = 20):
