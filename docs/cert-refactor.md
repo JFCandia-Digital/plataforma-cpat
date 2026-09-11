@@ -44,9 +44,9 @@ Local: `docker compose up` (API en `:8010`). Colas: `docker compose --profile wo
 
 ClaveÚnica debe devolver a **esta** URL, en las tres puntas (front `LOGIN_URI`, registro en ClaveÚnica, API `REDIRECT_URL` / `CLAVE_UNICA_REDIRECT_URI`):
 
-`https://cpat.cert.digital.gob.cl/auth/callback`
+`https://cpat.cert.digital.gob.cl/callback/claveunica`
 
-Esa ruta es el SPA. El front hace `POST /auth/login` con `{code, state}`. El API canjea el code con el mismo `redirect_uri`, sin volver a encodearlo.
+Esa ruta es el SPA (`pages/callback/claveunica`). El front hace `POST /auth/login` con `{code, state}`. El API canjea el code con el mismo `redirect_uri`, sin volver a encodearlo.
 
 ```mermaid
 sequenceDiagram
@@ -57,8 +57,8 @@ sequenceDiagram
   participant API as API
 
   U->>SPA: Entra
-  SPA->>CU: authorize, redirect_uri /auth/callback
-  CU->>ALB: GET /auth/callback
+  SPA->>CU: authorize, redirect_uri /callback/claveunica
+  CU->>ALB: GET /callback/claveunica
   ALB->>SPA: pagina Vue
   SPA->>API: POST /auth/login
   API->>CU: canje del code
@@ -66,11 +66,7 @@ sequenceDiagram
   API-->>SPA: token y rut
 ```
 
-El Ingress de la API no publica `/auth` como Prefix: se comería el callback y gunicorn respondería 404. Solo:
-
-`/auth/login` · `/auth/refresh` · `/auth/verify` · `/auth/local`
-
-`/callback/claveunica` (módulo `autenticacion`) no es el login del SPA.
+El Ingress de la API no publica `/callback` ni `/auth` como Prefix: la vuelta de ClaveÚnica la atiende el front. En la API solo quedan `/auth/login`, `/auth/refresh`, `/auth/verify`, `/auth/local`.
 
 ---
 
