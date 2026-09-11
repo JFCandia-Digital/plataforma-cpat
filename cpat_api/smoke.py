@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shlex
 import signal
 import ssl
@@ -116,30 +117,43 @@ class Check:
 
 
 def mint_access_token(rut: str) -> str:
+    """Mismo JWT que POST /auth/login: flask-jwt-extended + JWT_SECRET_KEY."""
     secret = os.getenv("JWT_SECRET_KEY") or ""
     if not secret:
         return ""
-    import jwt as pyjwt
+    try:
+        from flask import Flask
+        from flask_jwt_extended import JWTManager, create_access_token
 
-    now = int(time.time())
-    payload = {
-        "fresh": False,
-        "iat": now,
-        "nbf": now,
-        "exp": now + 15 * 60,
-        "jti": uuid.uuid4().hex,
-        "type": "access",
-        "sub": str(rut),
-    }
-    token = pyjwt.encode(payload, secret, algorithm="HS256")
-    return token if isinstance(token, str) else token.decode("utf-8")
+        app = Flask("cpat-smoke-jwt")
+        app.config["JWT_SECRET_KEY"] = secret
+        app.config["JWT_TOKEN_LOCATION"] = ["headers"]
+        JWTManager(app)
+        with app.app_context():
+            return create_access_token(identity=str(rut))
+    except Exception:
+        import jwt as pyjwt
+
+        now = int(time.time())
+        payload = {
+            "fresh": False,
+            "iat": now,
+            "nbf": now,
+            "exp": now + 15 * 60,
+            "jti": uuid.uuid4().hex,
+            "type": "access",
+            "sub": str(rut),
+        }
+        token = pyjwt.encode(payload, secret, algorithm="HS256")
+        return token if isinstance(token, str) else token.decode("utf-8")
 
 
 def session_ctx() -> dict:
     rut = os.getenv("SMOKE_RUT") or "44444444"
+    prev = ((_LAST or {}).get("session") or {}).get("oae")
     return {
         "rut": rut,
-        "oae": os.getenv("SMOKE_OAE") or "1",
+        "oae": os.getenv("SMOKE_OAE") or prev or "1",
         "perfil": os.getenv("SMOKE_PERFIL") or "1",
         "jwt": mint_access_token(rut),
     }
@@ -167,15 +181,31 @@ def _bind(probe: Probe, ctx: dict) -> Probe:
     return replace(probe, path=path, query=query, json_body=body, extra_headers=headers)
 
 
-def _oae_from_whoami(body: str, fallback: str) -> str:
+def _oae_from_whoami(body: str, fallback: str, perfil: str = "") -> str:
+    """Saca oae_id del whoami. Prefiere el rol del perfil de prueba (admin=1)."""
+    text = body or ""
+    want = str(perfil or os.getenv("SMOKE_PERFIL") or "1")
     try:
-        data = json.loads(body)
+        data = json.loads(text)
     except Exception:
-        return fallback
+        found = re.search(r'"oae_id"\s*:\s*(\d+)', text)
+        return found.group(1) if found else fallback
     roles = data.get("roles") or []
-    if roles and isinstance(roles[0], dict) and roles[0].get("oae_id") is not None:
-        return str(roles[0]["oae_id"])
-    return fallback
+    matched: list[str] = []
+    first = ""
+    for role in roles:
+        if not isinstance(role, dict) or role.get("oae_id") is None:
+            continue
+        oae_id = str(role["oae_id"])
+        if not first:
+            first = oae_id
+        perfs = role.get("perfiles") or []
+        ids = [str(p.get("perfil_id")) for p in perfs if isinstance(p, dict)]
+        if want in ids:
+            matched.append(oae_id)
+    if matched:
+        return matched[0]
+    return first or fallback
 
 
 def json_summary(body: str) -> str:
@@ -225,11 +255,11 @@ def _fetch(
     req = urllib.request.Request(url, data=data, method=method, headers=req_headers)
     try:
         with _OPENER.open(req, timeout=timeout) as resp:
-            body = resp.read(16384)
+            body = resp.read(524288)
             hdrs = {k: v for k, v in resp.headers.items()}
             return resp.status, resp.headers.get("Content-Type", ""), body, hdrs
     except urllib.error.HTTPError as err:
-        body = err.read(16384)
+        body = err.read(524288)
         hdrs = {k: v for k, v in (err.headers.items() if err.headers else [])}
         return err.code, err.headers.get("Content-Type", "") if err.headers else "", body, hdrs
 
@@ -285,10 +315,16 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
         )
         return row
     row = evaluate(bound, status, ctype, body)
-    snippet = body[:8000].decode("utf-8", "replace")
-    snippet = _redact_json_secrets(snippet)
+    full_text = body.decode("utf-8", "replace")
+    snippet = _redact_json_secrets(full_text[:8000])
     if bound.kind == "session200" and status == 200:
         row["verdict"] = f"200 · {json_summary(snippet)}"
+    if bound.id == "ses-whoami" and status == 200:
+        row["scope_oae"] = _oae_from_whoami(
+            full_text,
+            (ctx or {}).get("oae") or "1",
+            (ctx or {}).get("perfil") or "",
+        )
     interesting = {
         k: v
         for k, v in (resp_headers or {}).items()
@@ -329,9 +365,9 @@ def summarize_session(rows: list[dict] | None = None) -> dict:
     ctx = session_ctx()
     jwt = ctx.get("jwt") or ""
     who = next((r for r in (rows or []) if r.get("id") == "ses-whoami"), None)
-    oae = ctx["oae"]
-    if who and who.get("body"):
-        oae = _oae_from_whoami(who.get("body") or "", oae)
+    oae = (who or {}).get("scope_oae") or ctx["oae"]
+    if who and who.get("body") and not (who or {}).get("scope_oae"):
+        oae = _oae_from_whoami(who.get("body") or "", oae, ctx["perfil"])
     status = who.get("status") if who else None
     who_ok = status == 200
     if not jwt:
@@ -388,7 +424,9 @@ def run_session_suite(chk: Check, api: str, front: str) -> None:
             who = run_http_probe(probe, api, front, ctx)
             chk.add(who)
             if who.get("status") == 200:
-                ctx["oae"] = _oae_from_whoami(who.get("body") or "", ctx["oae"])
+                ctx["oae"] = who.get("scope_oae") or _oae_from_whoami(
+                    who.get("body") or "", ctx["oae"], ctx["perfil"]
+                )
             continue
         chk.add(run_http_probe(probe, api, front, ctx))
 
@@ -422,7 +460,9 @@ def execute_tutorial() -> Check:
         row = run_http_probe(probe, api, front, ctx if probe.kind == "session200" else {})
         chk.add(row)
         if probe.id == "ses-whoami" and row.get("status") == 200:
-            ctx["oae"] = _oae_from_whoami(row.get("body") or "", ctx["oae"])
+            ctx["oae"] = row.get("scope_oae") or _oae_from_whoami(
+                row.get("body") or "", ctx["oae"], ctx["perfil"]
+            )
     return chk
 
 
@@ -632,7 +672,7 @@ def run_and_store() -> dict:
         if _RUNNING:
             return _LAST or {}
         _RUNNING = True
-        _FOCUS = "#contrato"
+        _FOCUS = "#negocio"
     try:
         started = time.time()
         chk = execute_suite(public_only=False)
@@ -728,7 +768,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
             if qs.get("run") == ["1"]:
                 threading.Thread(target=run_and_store, daemon=True).start()
                 self.send_response(303)
-                self.send_header("Location", "/_smoke#contrato")
+                self.send_header("Location", "/_smoke#negocio")
                 self.end_headers()
                 return
             if qs.get("guia") == ["1"]:
@@ -741,7 +781,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
                 row = execute_one("ses-whoami")
                 _upsert_row(row)
                 self.send_response(303)
-                self.send_header("Location", "/_smoke#guia")
+                self.send_header("Location", "/_smoke#sesion")
                 self.end_headers()
                 return
             if qs.get("check"):

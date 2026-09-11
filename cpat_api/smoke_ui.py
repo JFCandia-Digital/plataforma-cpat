@@ -220,6 +220,24 @@ section { margin: 2.25rem 0 0; scroll-margin-top: 4.2rem; }
 .recipe { padding: 1rem 1.1rem; margin: 0 0 1.25rem; }
 .recipe h3 { margin: 0 0 .4rem; }
 .recipe p { margin: 0 0 .55rem; color: var(--muted); font-size: .88rem; }
+.tabs {
+  display: flex; flex-wrap: wrap; gap: .2rem;
+  border-bottom: 1px solid var(--line); margin: 1.15rem 0 0;
+}
+.tabs a {
+  text-decoration: none; color: var(--muted);
+  padding: .55rem .9rem; border-radius: 8px 8px 0 0;
+  font-size: .9rem; font-weight: 650;
+}
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-selected="true"] {
+  color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line); border-bottom-color: var(--paper);
+  margin-bottom: -1px;
+}
+.panel { display: none; padding-top: 1.25rem; }
+.panel.is-on { display: block; }
+.panel > h2:first-child { margin-top: 0; }
 @media (max-width: 860px) {
   .grid-2, .cards, .split, .steps, .card .pair, .probe summary { grid-template-columns: 1fr; }
   .guide-step { grid-template-columns: 2.2rem 1fr; }
@@ -256,14 +274,34 @@ def _mark(row: dict) -> tuple[str, str]:
     return "ok", "OK"
 
 
-def _probes_html(result: dict) -> str:
+def _row_tab(row: dict) -> str:
+    kind = row.get("kind") or ""
+    group = (row.get("group") or "").lower()
+    pid = (row.get("id") or "").lower()
+    if (
+        pid.startswith("infra")
+        or "redis" in group
+        or group.startswith("s3")
+        or "identidad" in group
+        or "workers" in group
+    ):
+        return "infra"
+    if kind == "session200" or pid.startswith("ses-") or group.startswith("sesión") or group.startswith("sesion"):
+        return "negocio"
+    return "puerta"
+
+
+def _probes_html(result: dict, tab: str | None = None) -> str:
     groups: dict[str, list] = defaultdict(list)
     for row in result["rows"]:
         groups[row.get("group") or "Otros"].append(row)
     chunks = []
     for group, rows in groups.items():
+        visible = [row for row in rows if tab is None or _row_tab(row) == tab]
+        if not visible:
+            continue
         chunks.append(f'<div class="ghead">{_esc(group)}</div>')
-        for row in rows:
+        for row in visible:
             klass, label = _mark(row)
             pid = row.get("id") or row.get("name") or ""
             status = row.get("status")
@@ -296,11 +334,12 @@ def _probes_html(result: dict) -> str:
                 f"<p><strong>Cuerpo</strong></p><pre>{_esc(body)}</pre>"
                 f"</div></details>"
             )
+    if not chunks:
+        return "<p class=\"note\">Todavía no hay resultados en esta pestaña. Pulsa Hacer la guía o Correr todo.</p>"
     return "".join(chunks)
 
 
-def _tutorial_html(result: dict | None) -> str:
-    rows = {r.get("id"): r for r in (result or {}).get("rows") or []}
+def _session_banner(result: dict | None) -> tuple[str, str, str]:
     session = (result or {}).get("session") or {}
     if session.get("whoami_ok"):
         sess_cls = "ok"
@@ -324,6 +363,61 @@ def _tutorial_html(result: dict | None) -> str:
             "<span>no se imprime</span>"
             "</div>"
         )
+    return sess_cls, verdict, facts
+
+
+def _session_html(result: dict | None) -> str:
+    session = (result or {}).get("session") or {}
+    sess_cls, verdict, facts = _session_banner(result)
+    oae = session.get("oae") or "1"
+    rut = session.get("rut") or "44444444"
+    perfil = session.get("perfil") or "1"
+    curl_public = (
+        "TOKEN=$(kubectl -n cpat-cert exec deploy/cpat-smoke -- "
+        "/opt/pysetup/.venv/bin/python -c "
+        "\"from cpat_api.smoke import mint_access_token; print(mint_access_token('44444444'))\")\n"
+        f"curl -sS -H \"Authorization: Bearer $TOKEN\" "
+        f"-H \"rut: {rut}\" -H \"oae: {oae}\" -H \"perfil: {perfil}\" "
+        f"https://cpat.cert.digital.gob.cl/usuarios/{rut}"
+    )
+    return (
+        f'<div class="session {sess_cls}">'
+        "<h3>Sesión de prueba</h3>"
+        f"<p>{_esc(verdict)}</p>"
+        f"{facts}"
+        "<p>El JWT se firma aquí con el mismo <code>JWT_SECRET_KEY</code> que Gunicorn "
+        "(flask-jwt-extended, identidad = RUT). Después se manda "
+        "<code>Authorization: Bearer</code> + headers <code>rut</code> / <code>oae</code> / "
+        "<code>perfil</code> de la ficha. Un 401 en la pestaña <a href=\"#puerta\">Puerta</a> "
+        "es el candado (sin token). Un 403 en <a href=\"#negocio\">Negocio</a> con sesión "
+        "suele ser institución/perfil, no un token inválido.</p>"
+        "<p>No uses <code>POST /auth/local</code> en cert (es 404).</p>"
+        '<div class="btn-row" style="margin-top:.75rem">'
+        '<form method="get" action="/_smoke"><input type="hidden" name="sesion" value="1">'
+        '<button type="submit">Crear sesión de prueba</button></form>'
+        '<a href="/_smoke/sesion.json">Estado JSON</a>'
+        "</div></div>"
+        '<details class="recipe lead" open><summary>JWT en tu terminal</summary>'
+        "<p>Solo kubectl, nunca el navegador. Caduca en 15 minutos. "
+        "Usa la institución que salió del whoami, no un 1 inventado.</p>"
+        f"<pre>{_esc(KUBECTL_TOKEN)}</pre>"
+        f'<p><button type="button" class="ghost" data-copy="{_esc(KUBECTL_TOKEN)}">Copiar comando</button></p>'
+        "<p>Después:</p>"
+        f"<pre>{_esc(curl_public)}</pre>"
+        "</details>"
+        '<div class="recipe">'
+        "<h3>App Vue con ClaveÚnica</h3>"
+        "<p>Esta pestaña no entra al front. Para pantallas reales: app → RUT "
+        f"<code>{_esc(rut)}</code> → <code>/callback/claveunica</code>. "
+        "Eso es el único login de usuario.</p>"
+        '<p><a href="https://cpat.cert.digital.gob.cl/">Abrir la app</a></p>'
+        "</div>"
+    )
+
+
+def _tutorial_html(result: dict | None) -> str:
+    rows = {r.get("id"): r for r in (result or {}).get("rows") or []}
+    sess_cls, verdict, facts = _session_banner(result)
     steps = []
     for step in TUTORIAL_STEPS:
         row = rows.get(step["id"])
@@ -348,45 +442,14 @@ def _tutorial_html(result: dict | None) -> str:
             f'<a href="/_smoke/probe/{_esc(pid)}.json">Log JSON</a>'
             f"</div></article>"
         )
-    curl_public = (
-        "TOKEN=$(kubectl -n cpat-cert exec deploy/cpat-smoke -- "
-        "/opt/pysetup/.venv/bin/python -c "
-        "\"from cpat_api.smoke import mint_access_token; print(mint_access_token('44444444'))\")\n"
-        "curl -sS -H \"Authorization: Bearer $TOKEN\" "
-        "-H \"rut: 44444444\" -H \"oae: 1\" -H \"perfil: 1\" "
-        "https://cpat.cert.digital.gob.cl/usuarios/44444444"
-    )
     return (
         f'<div class="session {sess_cls}">'
         "<h3>Sesión de prueba</h3>"
         f"<p>{_esc(verdict)}</p>"
         f"{facts}"
-        "<p>No uses <code>POST /auth/local</code> en cert (es 404). "
-        "Esta guía firma el token en el pod smoke, igual que el login real, sin ClaveÚnica.</p>"
-        '<div class="btn-row" style="margin-top:.75rem">'
-        '<form method="get" action="/_smoke"><input type="hidden" name="sesion" value="1">'
-        '<button type="submit">Crear sesión de prueba</button></form>'
-        '<form method="get" action="/_smoke"><input type="hidden" name="guia" value="1">'
-        '<button type="submit" class="ghost">Hacer los 8 pasos</button></form>'
-        '<a href="/_smoke/sesion.json">Estado JSON</a>'
-        "</div></div>"
-        f'<div class="guide-list">{"".join(steps)}</div>'
-        '<details class="recipe lead"><summary>¿Quieres el JWT en tu terminal?</summary>'
-        "<p>Solo en kubectl, nunca en el navegador. Caduca en 15 minutos. "
-        "Sirve para pegar el API a mano. No lo pegues en chats ni en tickets.</p>"
-        f"<pre>{_esc(KUBECTL_TOKEN)}</pre>"
-        f'<p><button type="button" class="ghost" data-copy="{_esc(KUBECTL_TOKEN)}">Copiar comando</button></p>'
-        "<p>Después:</p>"
-        f"<pre>{_esc(curl_public)}</pre>"
-        "</details>"
-        '<div class="recipe">'
-        "<h3>Probar la app con ClaveÚnica</h3>"
-        "<p>La guía de arriba no entra al Vue. Para recorrer pantallas como usuario: "
-        "abre la app, entra con el RUT de prueba <code>44444444</code>, "
-        "vuelve a <code>/callback/claveunica</code> y el SPA canjea el code. "
-        "Eso es el único login real. Esta página no lo sustituye.</p>"
-        '<p><a href="https://cpat.cert.digital.gob.cl/">Abrir la app</a></p>'
+        '<p>Detalle del JWT y curl a mano: pestaña <a href="#sesion">Sesión</a>.</p>'
         "</div>"
+        f'<div class="guide-list">{"".join(steps)}</div>'
     )
 
 
@@ -399,7 +462,8 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
         summary = "sin datos"
         when = "todavía no hay una corrida"
         pct = 0
-        table = "<p>Pulsa Correr ahora. El pod ejecuta los flujos contra cpat-api, frontend, Redis y S3.</p>"
+        empty = "<p class=\"note\">Todavía no hay resultados en esta pestaña. Pulsa Hacer la guía o Correr todo.</p>"
+        puerta = negocio = infra = empty
     else:
         if failed:
             tone = "fail"
@@ -411,9 +475,12 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
         when = result["when"]
         total = max(passed + warned + failed, 1)
         pct = int(100 * passed / total)
-        table = _probes_html(result)
+        puerta = _probes_html(result, "puerta")
+        negocio = _probes_html(result, "negocio")
+        infra = _probes_html(result, "infra")
 
     guide = _tutorial_html(result)
+    sesion = _session_html(result)
     wait = (
         "<p>Ejecutando la guía… la página se recarga sola en unos segundos.</p>"
         if running
@@ -441,12 +508,13 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
   <div class="top">
     <div class="top-inner">
       <div class="brand">CPAT cert · guía para desarrollo</div>
-      <nav class="nav" aria-label="Secciones">
+      <nav class="nav" aria-label="Pestañas">
         <a href="#guia">Guía</a>
-        <a href="#contrato">Flujos vivos</a>
-        <a href="#arquitectura">Arquitectura</a>
-        <a href="#refactor">Qué se unificó</a>
-        <a href="#trafico">Cómo pegarle</a>
+        <a href="#sesion">Sesión</a>
+        <a href="#puerta">Puerta</a>
+        <a href="#negocio">Negocio</a>
+        <a href="#infra">Infra</a>
+        <a href="#ambiente">Ambiente</a>
       </nav>
       <span class="pill {tone}">{html.escape(summary)}</span>
     </div>
@@ -477,36 +545,47 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     </div>
     {wait}
     <div class="{meter_cls}" aria-hidden="true"><i style="width:{pct}%"></i></div>
+    <nav class="tabs" aria-label="Procedimientos">
+      <a href="#guia">Guía</a>
+      <a href="#sesion">Sesión</a>
+      <a href="#puerta">Puerta</a>
+      <a href="#negocio">Negocio</a>
+      <a href="#infra">Infra</a>
+      <a href="#ambiente">Ambiente</a>
+    </nav>
 
-    <section id="guia">
+    <section class="panel is-on" id="guia">
       <h2>Cómo probarlo</h2>
       <p class="sub">
-        Ocho pasos. El 3 genera el token de prueba. Un 200 en esos pasos
-        sí significa que el flujo se puede ejercer, no solo que el candado existe.
+        Ocho pasos. El 3 genera el token de prueba. Un 200 aquí sí significa
+        que el flujo se puede ejercer. El JWT no se imprime.
       </p>
       {guide}
     </section>
 
-    <section id="contrato">
-      <h2>Flujos vivos</h2>
+    <section class="panel" id="sesion">
+      <h2>Sesión y JWT</h2>
       <p class="sub">
-        Hay dos capas. <strong>Puerta</strong> (401/400/422) solo dice que el decorador existe:
-        no prueba el negocio. <strong>Sesión</strong> firma un JWT con el mismo secret del API
-        (RUT de prueba 44444444, perfil admin) y pega las mismas llamadas que el SPA:
-        ahí un 200 con JSON sí confirma que el flujo opera. El token no se imprime.
-        Cada fila se abre: auth, si es pública, si se bypasea, curl, headers y cuerpo.
-        Individual: <code>/_smoke?check=ses-whoami</code> o <code>/_smoke/probe/ses-whoami.json</code>.
+        Cómo se firma el token de prueba y con qué institución se pega el API.
+        Un 401 sin Bearer es normal: eso vive en Puerta.
+      </p>
+      {sesion}
+    </section>
+
+    <section class="panel" id="puerta">
+      <h2>Puerta (sin sesión)</h2>
+      <p class="sub">
+        Estas llamadas van <strong>sin JWT</strong>. 401 / 400 / 422 / 403
+        significan que el candado existe, no que el negocio falle.
+        No confundas esto con la pestaña Negocio.
       </p>
       <div class="codes">
         <table>
-          <tr><td>200</td><td>Salud, Swagger o SPA. En una ruta de negocio sin JWT suele ser un problema.</td></tr>
-          <tr><td>400</td><td>Body inválido. Login exige code y state. Refresh exige token.</td></tr>
-          <tr><td>401</td><td>Falta JWT. flask-jwt_extended. El cuerpo suele decir Missing Authorization Header.</td></tr>
-          <tr><td>403</td><td>Verify / refresh inválido / check_permission.</td></tr>
-          <tr><td>404</td><td>/auth/local apagado en cert, o path que no existe (GET /contenidos no existe).</td></tr>
-          <tr><td>405</td><td>Verbo incorrecto. /integracion/tramites y /superset son POST.</td></tr>
-          <tr><td>422</td><td>webargs: faltan headers rut, oae, perfil (auditoría, caracterización).</td></tr>
-          <tr><td>500</td><td>Fallo real, o el errorhandler del módulo convirtió un 401. Se marca aviso si el cuerpo habla de auth.</td></tr>
+          <tr><td>401</td><td>Falta JWT. Esperado aquí. No es un bug de la sesión de prueba.</td></tr>
+          <tr><td>422</td><td>Faltan headers rut / oae / perfil (webargs).</td></tr>
+          <tr><td>403</td><td>check_permission o verify sin credencial.</td></tr>
+          <tr><td>400</td><td>Body inválido (login sin code/state).</td></tr>
+          <tr><td>200</td><td>En una ruta de negocio sin JWT suele ser un agujero.</td></tr>
         </table>
       </div>
       <div class="filters">
@@ -515,10 +594,31 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
         <button type="button" class="ghost" data-filter="warn">Avisos</button>
         <button type="button" class="ghost" data-filter="ok">Ok</button>
       </div>
-      {table}
+      {puerta}
     </section>
 
-    <section id="arquitectura">
+    <section class="panel" id="negocio">
+      <h2>Negocio (con sesión)</h2>
+      <p class="sub">
+        Mismas URLs que el SPA, con JWT + rut/oae/perfil. Aquí un 200 confirma
+        que opera. Un 401 aquí sí es problema de token o de secret.
+      </p>
+      <div class="filters">
+        <button type="button" class="ghost" data-filter="all">Todos</button>
+        <button type="button" class="ghost" data-filter="fail">Fallos</button>
+        <button type="button" class="ghost" data-filter="warn">Avisos</button>
+        <button type="button" class="ghost" data-filter="ok">Ok</button>
+      </div>
+      {negocio}
+    </section>
+
+    <section class="panel" id="infra">
+      <h2>Infra</h2>
+      <p class="sub">Redis, workers RQ, IRSA y el bucket. No llevan JWT.</p>
+      {infra}
+    </section>
+
+    <section class="panel" id="ambiente">
       <h2>Arquitectura de esta versión</h2>
       <p class="sub">
         Devel y prod siguen el borde histórico: CDN, API Gateway, Lambdas de auth y un
@@ -623,10 +723,8 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
           </tbody>
         </table>
       </div>
-    </section>
 
-    <section id="refactor">
-      <h2>Qué se unificó en el código</h2>
+    <h2>Qué se unificó en el código</h2>
       <p class="sub">
         El negocio no se reescribió. Se juntó el empaquetado para que un desarrollador
         pegue los mismos paths que ya conoce, contra un solo proceso.
@@ -661,10 +759,8 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
           <p><code>python -m cpat_api.worker</code>. Tokens <code>__WORKER_*__</code> por sed.</p>
         </article>
       </div>
-    </section>
 
-    <section id="trafico">
-      <h2>Cómo pegarle</h2>
+    <h2>Cómo pegarle</h2>
       <p class="sub">Copia el curl de un flujo arriba. Contra el host público usa el mismo path; el ALB enruta. Contra el clúster: cpat-api:8000 y frontend.</p>
       <div class="tree">cpat.cert.digital.gob.cl
 │
@@ -693,15 +789,30 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
   </main>
   <script>
     (function () {{
-      const links = document.querySelectorAll(".nav a");
-      function mark() {{
-        const id = (location.hash || "#guia").slice(1);
-        links.forEach((a) => {{
-          a.setAttribute("aria-current", a.getAttribute("href") === "#" + id ? "location" : "false");
+      const alias = {{
+        contrato: "puerta",
+        arquitectura: "ambiente",
+        refactor: "ambiente",
+        trafico: "ambiente",
+      }};
+      function currentId() {{
+        let id = (location.hash || "#guia").slice(1);
+        if (id.indexOf("probe-") === 0) id = "negocio";
+        return alias[id] || id;
+      }}
+      function show() {{
+        const id = currentId();
+        document.querySelectorAll(".panel").forEach((p) => {{
+          p.classList.toggle("is-on", p.id === id);
+        }});
+        document.querySelectorAll(".nav a, .tabs a").forEach((a) => {{
+          const on = a.getAttribute("href") === "#" + id;
+          a.setAttribute("aria-current", on ? "location" : "false");
+          a.setAttribute("aria-selected", on ? "true" : "false");
         }});
       }}
-      addEventListener("hashchange", mark);
-      mark();
+      addEventListener("hashchange", show);
+      show();
       document.querySelectorAll("[data-copy]").forEach((btn) => {{
         btn.addEventListener("click", () => {{
           navigator.clipboard.writeText(btn.getAttribute("data-copy") || "");
@@ -712,7 +823,8 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
       document.querySelectorAll("[data-filter]").forEach((btn) => {{
         btn.addEventListener("click", () => {{
           const want = btn.getAttribute("data-filter");
-          document.querySelectorAll(".probe").forEach((el) => {{
+          const root = btn.closest(".panel") || document;
+          root.querySelectorAll(".probe").forEach((el) => {{
             el.hidden = want !== "all" && el.getAttribute("data-state") !== want;
           }});
         }});

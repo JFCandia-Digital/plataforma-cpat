@@ -151,7 +151,9 @@ Informe: https://cpat.cert.digital.gob.cl/_smoke
 
 Release persistente `cpat-smoke` (misma imagen, `python -m cpat_api.smoke --idle`). El workflow hace `kubectl exec` in-cluster y `--public-only` contra el ALB.
 
-La página abre con una **guía de 8 pasos**. El paso 3 firma un JWT Flask (RUT `44444444`) con el mismo `JWT_SECRET_KEY` del API. El token **no** se imprime en el HTML (el panel es público). Acciones:
+La página abre en pestañas: **Guía**, **Sesión**, **Puerta** (sin JWT: 401 es el candado), **Negocio** (con sesión), **Infra**, **Ambiente**.
+
+El whoami del RUT de prueba trae `oae_id` real (no usar `1` a ciegas). El cuerpo se lee entero para no truncar los roles.
 
 - `/_smoke?guia=1` — corre solo la guía
 - `/_smoke?sesion=1` — solo `GET /usuarios/44444444` con el JWT de prueba
