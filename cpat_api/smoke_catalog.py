@@ -1115,6 +1115,29 @@ def probe_by_id(probe_id: str) -> Probe | None:
     return None
 
 
+def tab_for(probe_or_row) -> str:
+    """Pestaña del panel: misma regla para el catálogo y para pintar filas."""
+    if hasattr(probe_or_row, "kind"):
+        kind = probe_or_row.kind or ""
+        group = (probe_or_row.group or "").lower()
+        pid = (probe_or_row.id or "").lower()
+    else:
+        kind = (probe_or_row or {}).get("kind") or ""
+        group = ((probe_or_row or {}).get("group") or "").lower()
+        pid = ((probe_or_row or {}).get("id") or "").lower()
+    if (
+        pid.startswith("infra")
+        or "redis" in group
+        or group.startswith("s3")
+        or "identidad" in group
+        or "workers" in group
+    ):
+        return "infra"
+    if kind == "session200" or pid.startswith("ses-") or group.startswith("sesión") or group.startswith("sesion"):
+        return "negocio"
+    return "puerta"
+
+
 
 def is_spa_html(body: bytes) -> bool:
     head = body[:400].lstrip().lower()
@@ -1316,9 +1339,9 @@ def evaluate(probe: Probe, status: int, ctype: str, body: bytes, authed: bool = 
         if status == 403:
             return {
                 **base,
-                "ok": True,
-                "warn": True,
-                "verdict": "403 con sesión: el perfil de prueba no tiene esa política. No es un agujero; el control de acceso actúa.",
+                "ok": False,
+                "warn": False,
+                "verdict": "403 con sesión: institución o perfil no alcanzan. Se esperaba 200.",
             }
         return {
             **base,
@@ -1326,28 +1349,17 @@ def evaluate(probe: Probe, status: int, ctype: str, body: bytes, authed: bool = 
             "warn": False,
             "verdict": f"con JWT de prueba status={status} (se esperaba 200 de negocio)",
         }
-    if authed and kind in {"jwt", "headers", "perm", "gap_write", "public_legacy", "flask400"}:
+    if authed and kind in {"jwt", "headers", "perm", "gap_write", "public_legacy"}:
         if spa:
             return {**base, "ok": False, "warn": False, "verdict": "SPA en ruta de API"}
         if status == 200:
-            return {**base, "ok": True, "warn": False, "verdict": "200 con el token pegado · el flujo opera"}
-        if status == 401:
-            return {**base, "ok": False, "warn": False, "verdict": "401 con el token pegado: no fue aceptado"}
-        if status == 403:
-            return {
-                **base,
-                "ok": True,
-                "warn": True,
-                "verdict": "403 con el token: política/perfil, no falta de JWT",
-            }
-        if status in {400, 404, 405, 409, 415, 422}:
-            return {
-                **base,
-                "ok": True,
-                "warn": True,
-                "verdict": f"{status} con token: validación o recurso; la sesión sí llegó",
-            }
-        return {**base, "ok": False, "warn": False, "verdict": f"{status} con el token pegado"}
+            return {**base, "ok": True, "warn": False, "verdict": "200 con sesión · el flujo opera"}
+        return {
+            **base,
+            "ok": False,
+            "warn": False,
+            "verdict": f"{status} con sesión (se esperaba 200)",
+        }
     if kind == "public_legacy":
         if spa:
             return {**base, "ok": False, "warn": False, "verdict": "SPA en ruta de API"}
@@ -1419,3 +1431,207 @@ def _label(status: int, kind: str) -> str:
         403: "permiso / verify",
         422: "faltan headers rut / oae / perfil (webargs)",
     }.get(status, kind)
+
+
+def advice_for(*, probe: Probe | None, status: int, authed: bool, row: dict) -> dict:
+    """Qué pasó, por qué, y qué cambiar para llegar al status bueno (200 en negocio)."""
+    kind = (probe.kind if probe else row.get("kind")) or ""
+    path = (probe.path if probe else row.get("path")) or ""
+    pid = (probe.id if probe else row.get("id")) or ""
+    body = (row.get("body") or row.get("detail") or "")[:2500]
+    text = str(body).lower()
+    ok = bool(row.get("ok"))
+    warn = bool(row.get("warn"))
+    method = (probe.method if probe else row.get("method")) or "GET"
+
+    contract = {
+        "ok200": "200 JSON de salud",
+        "spa": "200 HTML del SPA",
+        "swagger": "200 swagger-ui",
+        "json400": "400/415 de validación",
+        "json403": "403 de rechazo",
+        "cert_off": "404 (apagado en cert)",
+        "redirect": "302 a ClaveÚnica",
+        "flask400": "400 Flask (no HTML del SPA)",
+        "gap_write": "401/403 (escritura cerrada)",
+    }.get(kind)
+
+    if ok and not warn:
+        if contract:
+            return {
+                "fundamento": f"{method} {path} respondió {status}. Encaja con el contrato ({contract}).",
+                "fix": "Nada que corregir.",
+            }
+        return {
+            "fundamento": f"{method} {path} respondió 200 con sesión. El flujo opera.",
+            "fix": "Nada que corregir.",
+        }
+
+    if status == 0:
+        return {
+            "fundamento": "No hubo respuesta HTTP (timeout, DNS o el proceso no escucha).",
+            "fix": "Revisa que cpat-api esté Ready y que el smoke alcance http://cpat-api:8000.",
+        }
+
+    if "return_cursor" in text:
+        return {
+            "fundamento": (
+                "DbConnector de la librería (db_connector.connector) no acepta return_cursor=True. "
+                "caracterizacion/utils/db.py reexporta esa clase; la local que sí lo aceptaba está comentada."
+            ),
+            "fix": (
+                "En el handler de preguntas, no pases return_cursor al conector de librería. "
+                "Usa un wrapper o la clase local que expone cursor()."
+            ),
+        }
+    if "create_cron_job" in text or "mostrar_tareas" in text or "no module named 'utils" in text:
+        return {
+            "fundamento": (
+                "Import relativo utils.create_cron_job dentro del handler. "
+                "El módulo real es cpat_api.modules.administracion.utils.create_cron_job."
+            ),
+            "fix": "Cambia el import indentado al paquete del módulo de administración y redespliega cpat-api.",
+        }
+
+    if status == 401:
+        if authed:
+            return {
+                "fundamento": (
+                    "El API rechazó el Bearer. El JWT no coincide con JWT_SECRET_KEY, "
+                    "está vencido (15 min) o no viajó en Authorization."
+                ),
+                "fix": (
+                    "Pega un JWT recién firmado (kubectl mint) o pulsa Probar esta pestaña "
+                    "para que el pod firme uno. JWT_SECRET_KEY del smoke debe ser el de Gunicorn."
+                ),
+            }
+        return {
+            "fundamento": "Sin Authorization flask-jwt responde 401. En una corrida de candado eso es el contrato.",
+            "fix": "Para ejercer la ruta (200), pega el JWT arriba y pulsa Probar en esta fila o Probar esta pestaña.",
+        }
+    if status == 403:
+        return {
+            "fundamento": (
+                "La sesión llegó y el control de acceso negó. Suele ser institución/perfil "
+                "(prueba real: OAE 578, perfil 1), no un JWT inválido."
+            ),
+            "fix": "Ajusta Institución y Perfil arriba al whoami real y vuelve a Probar. Si el rol no cubre la ruta, usa un perfil que sí.",
+        }
+    if status == 409:
+        return {
+            "fundamento": (
+                "Conflicto de negocio: el handler no encontró data. "
+                "En /contenidos/diagnostico suele ser recomendaciones vacías en cert."
+            ),
+            "fix": "Carga el catálogo/contenido de cert (recomendaciones del diagnóstico). No es borde ni JWT.",
+        }
+    if status == 422:
+        return {
+            "fundamento": "webargs: faltan o no son enteros los headers rut / oae / perfil.",
+            "fix": "Completa RUT, institución (578) y perfil (1) arriba y vuelve a Probar.",
+        }
+    if status in {400, 415}:
+        if kind in {"json400", "flask400"}:
+            return {
+                "fundamento": f"{status} de validación. Encaja con el contrato de esta fila.",
+                "fix": "Nada que corregir en el candado. No uses esta ruta para probar negocio.",
+            }
+        return {
+            "fundamento": f"{status} de validación o Content-Type. El body o los headers no son los que el handler espera.",
+            "fix": "Abre el cuerpo de la respuesta. Completa query/JSON según el curl; no es un fallo de JWT si ya viajó.",
+        }
+    if status == 404:
+        if kind == "cert_off":
+            return {
+                "fundamento": "Login local apagado. Encaja con cert.",
+                "fix": "Nada que corregir.",
+            }
+        if "ayuda" in path:
+            return {
+                "fundamento": "La ruta respondió; el documento de ayuda no está cargado en cert.",
+                "fix": "Carga el contenido de ayuda (id de la ruta) o ignora este aviso: no es borde.",
+            }
+        return {
+            "fundamento": f"No hay recurso en {path} (handler 404 o path mal publicado en el Ingress).",
+            "fix": "Confirma el path en values-cpat-api-cert y que el dato exista en RDS/S3 de cert.",
+        }
+    if status == 405:
+        return {
+            "fundamento": "El Ingress o el Flask no aceptan este método en este path (a menudo gana el SPA).",
+            "fix": "Prueba in-cluster contra http://cpat-api:8000. En el host público solo paths de API order 20.",
+        }
+    if status in {301, 302, 303, 307, 308}:
+        if kind == "redirect":
+            return {
+                "fundamento": f"{status} hacia ClaveÚnica. Encaja con el arranque OAuth.",
+                "fix": "Nada que corregir.",
+            }
+        return {
+            "fundamento": f"{status} inesperado. FORCE_HTTPS o un proxy está redirigiendo la sonda.",
+            "fix": "En el pod API FORCE_HTTPS=false. Las sondas internas deben ser HTTP.",
+        }
+    if status >= 500:
+        if pid == "ses-instituciones" or path.rstrip("/") == "/instituciones":
+            return {
+                "fundamento": (
+                    f"GET /instituciones reventó ({status} HTML). El handler institutions() "
+                    "delegó en InstitutionsEndpoints y no devolvió JSON."
+                ),
+                "fix": "Mira el traceback de gunicorn en cpat-api al pegar GET /instituciones con el JWT de prueba.",
+            }
+        return {
+            "fundamento": (
+                f"{status} del handler: excepción no capturada (import, DB, S3). "
+                "No es el candado de JWT."
+            ),
+            "fix": "Abre el cuerpo de esta fila y los logs de cpat-api. Corrige el código o el dato de cert y redespliega.",
+        }
+    if contract and ok and warn:
+        return {
+            "fundamento": row.get("verdict") or f"{status} con aviso.",
+            "fix": "Revisa el cuerpo. El candado o el contenido no es el 200 de negocio.",
+        }
+    return {
+        "fundamento": row.get("verdict") or f"{method} {path} → {status}.",
+        "fix": "Abre cuerpo y headers. En rutas de negocio el objetivo de Probar es 200.",
+    }
+
+
+def advice_for_infra(row: dict) -> dict:
+    ok = bool(row.get("ok"))
+    pid = row.get("id") or ""
+    detail = str(row.get("detail") or row.get("verdict") or "")
+    if ok:
+        return {
+            "fundamento": f"{row.get('name')}: {detail or 'ok'}.",
+            "fix": "Nada que corregir.",
+        }
+    if pid == "infra-redis" or "PING" in detail:
+        return {
+            "fundamento": "Redis no respondió PONG. API y workers RQ no tienen cola ni cache.",
+            "fix": "Revisa el Service redis:6379 en ns cpat-cert y REDIS_HOST/PORT del pod.",
+        }
+    if pid == "infra-workers":
+        return {
+            "fundamento": f"Hay menos de 4 workers RQ registrados. {detail}",
+            "fix": "Revisa los 4 deployments worker (administracion, auditoria, rnt_integracion, reportes).",
+        }
+    if pid == "infra-sts" or "IRSA" in detail or "NoCredentials" in detail:
+        return {
+            "fundamento": "El pod no asumió el rol cpat-cert-api-s3 (IRSA).",
+            "fix": "ServiceAccount cpat-api debe anotar el rol. Sin eso boto3 no habla con S3.",
+        }
+    if pid == "infra-s3-prefix":
+        return {
+            "fundamento": f"Faltan prefijos en el bucket. {detail}",
+            "fix": "Crea cargas/ documentos/ errores/ plantillas/ reports/ transacciones/ versiones/ en bucket-cpat-cert.",
+        }
+    if pid == "infra-s3-canary":
+        return {
+            "fundamento": f"Put/Get/Delete del canario falló. {detail}",
+            "fix": "Permisos s3:PutObject/GetObject/DeleteObject del rol IRSA sobre bucket-cpat-cert/_smoke/.",
+        }
+    return {
+        "fundamento": detail or "Fallo de infra.",
+        "fix": "Revisa Redis, workers RQ o IRSA/S3 según el id de la fila.",
+    }

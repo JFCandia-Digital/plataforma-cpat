@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 from collections import defaultdict
 
-from cpat_api.smoke_catalog import TUTORIAL_STEPS
+from cpat_api.smoke_catalog import TUTORIAL_STEPS, tab_for
 
 KUBECTL_TOKEN = (
     "kubectl -n cpat-cert exec deploy/cpat-smoke -- "
@@ -43,9 +43,8 @@ button.ghost { background: #e8e6e0; color: var(--ink); }
 .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .top {
   position: sticky; top: 0; z-index: 20;
-  background: rgba(244,244,241,.96);
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(8px);
 }
 .top-inner {
   max-width: 1120px; margin: 0 auto; padding: .7rem 1.25rem .45rem;
@@ -67,7 +66,13 @@ button.ghost { background: #e8e6e0; color: var(--ink); }
   min-width: 0;
 }
 .ctx-bar button { height: 2.35rem; white-space: nowrap; }
-.ctx-help { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem .65rem; }
+.ctx-help {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 1.25rem .75rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
 .brand { font-weight: 650; font-size: .95rem; }
 .nav { display: flex; flex-wrap: wrap; gap: .35rem; }
 .nav a {
@@ -87,7 +92,7 @@ h1 { font-size: 1.55rem; font-weight: 650; margin: 0 0 .35rem; }
 h2 { font-size: 1.2rem; margin: 0 0 .5rem; }
 h3 { font-size: 1rem; margin: 0 0 .45rem; }
 .sub { color: var(--muted); margin: 0 0 1.1rem; max-width: 78ch; }
-section { margin: 2.25rem 0 0; scroll-margin-top: 9rem; }
+section { margin: 2.25rem 0 0; scroll-margin-top: 11rem; }
 .lead, .codes, .stack-card, .card, .probe {
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
 }
@@ -175,10 +180,10 @@ section { margin: 2.25rem 0 0; scroll-margin-top: 9rem; }
 .codes td { padding: .35rem .4rem; vertical-align: top; border-bottom: 1px solid var(--line); }
 .codes td:first-child { font-weight: 700; width: 4rem; }
 .filters { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1rem; }
-.probe { margin: 0 0 .45rem; padding: 0; overflow: hidden; }
+.probe { margin: 0 0 .45rem; padding: 0; overflow: hidden; scroll-margin-top: 11rem; }
 .probe[hidden] { display: none; }
 .probe summary {
-  display: grid; grid-template-columns: 4.4rem 1fr auto auto;
+  display: grid; grid-template-columns: 4.4rem minmax(0,1fr) 2.8rem minmax(6rem,1fr) auto;
   gap: .5rem; align-items: center; cursor: pointer; padding: .55rem .75rem;
   list-style: none;
 }
@@ -190,6 +195,17 @@ section { margin: 2.25rem 0 0; scroll-margin-top: 9rem; }
 .st { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .82rem; }
 .probe .body { padding: 0 1rem 1rem; border-top: 1px solid var(--line); }
 .probe .body p { margin: .7rem 0 .35rem; font-size: .88rem; }
+.probe-run { height: 2.05rem; padding: 0 .7rem; font-size: .82rem; }
+.tab-run { margin: 0 0 1rem; }
+.fixbox {
+  border-radius: 6px; padding: .65rem .75rem; margin: .7rem 0 0;
+  background: #f0eee8;
+}
+.fixbox.fail { background: #f6ecec; }
+.fixbox.warn { background: #f8eedc; }
+.fixbox.ok { background: #eef5f0; }
+.fixbox p { margin: .3rem 0 0; color: var(--ink); font-size: .88rem; }
+.fixbox p:first-child { margin-top: 0; }
 .probe pre {
   background: #1a1a1a; color: #f4f4f1; padding: .7rem .8rem; border-radius: 6px;
   overflow-x: auto; font-size: .78rem; line-height: 1.45; white-space: pre-wrap;
@@ -267,6 +283,16 @@ def _esc(value) -> str:
     return html.escape("" if value is None else str(value))
 
 
+def _tab_run_html(tab: str, disabled: str) -> str:
+    return (
+        f'<div class="btn-row tab-run">'
+        f'<form method="post" action="/_smoke/tab/{_esc(tab)}" data-run="tab" data-tab="{_esc(tab)}">'
+        f'<button type="submit" {disabled}>Probar esta pestaña</button></form>'
+        f'<span class="note" style="margin:0">Se queda aquí. En rutas de negocio el resultado bueno es 200.</span>'
+        f"</div>"
+    )
+
+
 def _ctx_bar_html(result: dict | None) -> str:
     session = (result or {}).get("session") or {}
     rut = _esc(session.get("rut") or "44444444")
@@ -281,11 +307,8 @@ def _ctx_bar_html(result: dict | None) -> str:
         f'<label>Perfil <input id="smoke-perfil" name="perfil" value="{perfil}" inputmode="numeric"></label>'
         '<button type="button" class="ghost" id="smoke-token-toggle">Ver token</button>'
         "</form>"
-        '<p class="note ctx-help">Pega aquí el JWT. Se queda en este navegador, completa los curl '
-        "y viaja en las pruebas de negocio (no en la URL). Sin token, el pod sigue firmando uno. "
-        'JSON de la corrida: <a href="/_smoke/json">/_smoke/json</a> '
-        "(no /_smoke.json: eso lo pinta el front). "
-        "Si hay token, Copiar y Repetir lo meten también en Puerta.</p>"
+        '<p class="ctx-help">Token, RUT, institución y perfil se usan al Probar. '
+        "No van en la URL. JSON: <a href=\"/_smoke/json\">/_smoke/json</a>.</p>"
     )
 
 
@@ -314,20 +337,7 @@ def _mark(row: dict) -> tuple[str, str]:
 
 
 def _row_tab(row: dict) -> str:
-    kind = row.get("kind") or ""
-    group = (row.get("group") or "").lower()
-    pid = (row.get("id") or "").lower()
-    if (
-        pid.startswith("infra")
-        or "redis" in group
-        or group.startswith("s3")
-        or "identidad" in group
-        or "workers" in group
-    ):
-        return "infra"
-    if kind == "session200" or pid.startswith("ses-") or group.startswith("sesión") or group.startswith("sesion"):
-        return "negocio"
-    return "puerta"
+    return tab_for(row)
 
 
 def _probes_html(result: dict, tab: str | None = None) -> str:
@@ -354,13 +364,26 @@ def _probes_html(result: dict, tab: str | None = None) -> str:
             needs = "1" if kind in {
                 "jwt", "headers", "perm", "session200", "gap_write", "public_legacy", "flask400",
             } else "0"
+            row_tab = tab or _row_tab(row)
+            fundamento = row.get("fundamento") or ""
+            fix = row.get("fix") or ""
+            advice = ""
+            if fundamento or fix:
+                advice = (
+                    f'<div class="fixbox {klass}">'
+                    f"<p><strong>Qué pasó.</strong> {_esc(fundamento)}</p>"
+                    f"<p><strong>Qué corregir.</strong> {_esc(fix)}</p>"
+                    f"</div>"
+                )
             chunks.append(
                 f'<details class="probe" data-state="{klass}" data-kind="{_esc(kind)}" '
-                f'data-needs-auth="{needs}" id="probe-{_esc(pid)}">'
+                f'data-needs-auth="{needs}" data-tab="{_esc(row_tab)}" id="probe-{_esc(pid)}">'
                 f"<summary><span class=\"mark {klass}\">{label}</span>"
                 f"<span>{_esc(row.get('title') or row.get('name'))}</span>"
                 f"<span class=\"st\">{_esc(status_txt)}</span>"
-                f"<span class=\"st\">{_esc(row.get('verdict') or '')}</span></summary>"
+                f"<span class=\"st\">{_esc(row.get('verdict') or '')}</span>"
+                f'<button type="button" class="ghost probe-run" data-run-probe="{_esc(pid)}">Probar</button>'
+                f"</summary>"
                 f'<div class="body">'
                 f"<p><strong>Flujo.</strong> {_esc(row.get('flow') or '')}</p>"
                 f"<p><strong>Auth.</strong> {_esc(row.get('auth') or '—')}</p>"
@@ -369,6 +392,7 @@ def _probes_html(result: dict, tab: str | None = None) -> str:
                 f"<p><strong>Qué salió.</strong> {_esc(row.get('verdict') or row.get('detail'))}"
                 f" · {_esc(row.get('method'))} {_esc(row.get('url') or row.get('path') or '')}"
                 f" · {_esc(row.get('content_type'))}</p>"
+                f"{advice}"
                 f"<p><strong>Curl</strong> "
                 f'<button type="button" class="ghost" data-copy="{_esc(curl)}" data-copy-label="Copiar">Copiar</button> '
                 f'<a href="/_smoke?check={_esc(pid)}" data-run-probe="{_esc(pid)}">Repetir</a> · '
@@ -379,7 +403,7 @@ def _probes_html(result: dict, tab: str | None = None) -> str:
                 f"</div></details>"
             )
     if not chunks:
-        return "<p class=\"note\">Todavía no hay resultados en esta pestaña. Pulsa Hacer la guía o Correr todo.</p>"
+        return "<p class=\"note\">Todavía no hay resultados en esta pestaña. Pulsa Probar esta pestaña.</p>"
     return "".join(chunks)
 
 
@@ -432,9 +456,8 @@ def _session_html(result: dict | None) -> str:
         "<p>El JWT se firma aquí con el mismo <code>JWT_SECRET_KEY</code> que Gunicorn "
         "(flask-jwt-extended, identidad = RUT), o usas el que pegaste arriba. Después se manda "
         "<code>Authorization: Bearer</code> + headers <code>rut</code> / <code>oae</code> / "
-        "<code>perfil</code> de la ficha. Un 401 en la pestaña <a href=\"#puerta\">Puerta</a> "
-        "es el candado (sin token). Un 403 en <a href=\"#negocio\">Negocio</a> con sesión "
-        "suele ser institución/perfil, no un token inválido.</p>"
+        "<code>perfil</code> de la ficha. Un 401 con token pegado es JWT/secret/TTL. "
+        "Un 403 con sesión suele ser institución/perfil (usa la del whoami, no un 1 inventado).</p>"
         "<p>No uses <code>POST /auth/local</code> en cert (es 404).</p>"
         '<div class="btn-row" style="margin-top:.75rem">'
         '<form method="get" action="/_smoke" data-run="sesion"><input type="hidden" name="sesion" value="1">'
@@ -517,7 +540,11 @@ JS = r"""
 
   function currentId() {
     let id = (location.hash || "#guia").slice(1);
-    if (id.indexOf("probe-") === 0) id = "negocio";
+    if (id.indexOf("probe-") === 0) {
+      const el = document.getElementById(id);
+      if (el && el.getAttribute("data-tab")) return el.getAttribute("data-tab");
+      return "puerta";
+    }
     return alias[id] || id;
   }
   function show() {
@@ -591,9 +618,6 @@ JS = r"""
     if (perfilEl && perfilEl.value.trim()) h["X-Smoke-Perfil"] = perfilEl.value.trim();
     return h;
   }
-  function hasToken() {
-    return !!(tokenEl && tokenEl.value.trim());
-  }
   async function postAndReload(url, hash) {
     document.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
     try {
@@ -641,29 +665,33 @@ JS = r"""
   });
   document.querySelectorAll("form[data-run]").forEach(function (form) {
     form.addEventListener("submit", function (e) {
-      if (!hasToken()) return;
       e.preventDefault();
       const kind = form.getAttribute("data-run");
+      if (kind === "tab") {
+        const tab = form.getAttribute("data-tab") || currentId();
+        postAndReload("/_smoke/tab/" + tab + ".json", "#" + tab);
+        return;
+      }
       const map = {
         guia: ["/_smoke/guia.json", "#guia"],
-        sesion: ["/_smoke/sesion", "#sesion"],
-        run: ["/_smoke/run.json", "#negocio"],
+        sesion: ["/_smoke/sesion.json", "#sesion"],
+        run: ["/_smoke/run.json", "#" + currentId()],
       };
       const pair = map[kind];
       if (pair) postAndReload(pair[0], pair[1]);
     });
   });
   document.querySelectorAll("[data-run-probe]").forEach(function (a) {
+    a.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
     a.addEventListener("click", function (e) {
-      if (!hasToken()) return;
       e.preventDefault();
+      e.stopPropagation();
       const id = a.getAttribute("data-run-probe");
       postAndReload("/_smoke/probe/" + id + ".json", "#probe-" + id);
     });
   });
   document.querySelectorAll("[data-probe-json]").forEach(function (a) {
     a.addEventListener("click", function (e) {
-      if (!hasToken()) return;
       e.preventDefault();
       const id = a.getAttribute("data-probe-json");
       fetch("/_smoke/probe/" + id + ".json", { method: "POST", headers: smokeHeaders() })
@@ -687,7 +715,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
         summary = "sin datos"
         when = "todavía no hay una corrida"
         pct = 0
-        empty = "<p class=\"note\">Todavía no hay resultados en esta pestaña. Pulsa Hacer la guía o Correr todo.</p>"
+        empty = "<p class=\"note\">Todavía no hay resultados en esta pestaña. Pulsa Probar esta pestaña.</p>"
         puerta = negocio = infra = empty
     else:
         if failed:
@@ -707,7 +735,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     guide = _tutorial_html(result)
     sesion = _session_html(result)
     wait = (
-        "<p>Ejecutando la guía… la página se recarga sola en unos segundos.</p>"
+        "<p>Ejecutando las pruebas… la página se recarga sola en unos segundos.</p>"
         if running
         else ""
     )
@@ -785,6 +813,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
         Ocho pasos. El 3 usa el token de arriba (o uno firmado en el pod). Un 200 aquí sí significa
         que el flujo se puede ejercer. El JWT no se imprime en la página.
       </p>
+      {_tab_run_html("guia", disabled)}
       {guide}
     </section>
 
@@ -792,25 +821,28 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
       <h2>Sesión y JWT</h2>
       <p class="sub">
         Cómo se firma el token de prueba y con qué institución se pega el API.
-        Un 401 sin Bearer es normal: eso vive en Puerta.
+        Probar esta pestaña pide la ficha y espera 200.
       </p>
+      {_tab_run_html("sesion", disabled)}
       {sesion}
     </section>
 
     <section class="panel" id="puerta">
       <h2>Puerta</h2>
       <p class="sub">
-        La corrida automática va <strong>sin JWT</strong> (401 / 400 / 422 / 403 = el candado existe).
-        Si pegaste un token arriba, <strong>Copiar</strong> y <strong>Repetir</strong> lo inyectan
-        (Bearer + rut / oae / perfil) y un 200 pasa a significar que esa ruta opera con tu sesión.
+        <strong>Probar esta pestaña</strong> y <strong>Probar</strong> en cada fila envían el token
+        (el pegado, o uno que firma el pod) y se quedan aquí. En listados y GET de negocio el
+        resultado bueno es <strong>200</strong>. Login vacío, local apagado y verify sin
+        Authorization siguen su contrato (400 / 404 / 403).
       </p>
+      {_tab_run_html("puerta", disabled)}
       <div class="codes">
         <table>
-          <tr><td>401</td><td>Falta JWT. Esperado aquí. No es un bug de la sesión de prueba.</td></tr>
-          <tr><td>422</td><td>Faltan headers rut / oae / perfil (webargs).</td></tr>
-          <tr><td>403</td><td>check_permission o verify sin credencial.</td></tr>
-          <tr><td>400</td><td>Body inválido (login sin code/state).</td></tr>
-          <tr><td>200</td><td>En una ruta de negocio sin JWT suele ser un agujero.</td></tr>
+          <tr><td>200</td><td>Con sesión, la ruta opera. Es el objetivo de Probar.</td></tr>
+          <tr><td>401</td><td>Sin token: candado. Con token: JWT, secret o TTL (15 min).</td></tr>
+          <tr><td>403</td><td>La sesión llegó; institución o perfil no alcanzan (usa 578 / 1).</td></tr>
+          <tr><td>422</td><td>Faltan headers rut / oae / perfil.</td></tr>
+          <tr><td>500</td><td>Excepción del handler. Abre la fila: fundamento y corrección.</td></tr>
         </table>
       </div>
       <div class="filters">
@@ -826,8 +858,9 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
       <h2>Negocio (con sesión)</h2>
       <p class="sub">
         Mismas URLs que el SPA, con JWT + rut/oae/perfil. Aquí un 200 confirma
-        que opera. Un 401 aquí sí es problema de token o de secret.
+        que opera. Si falla, la fila dice qué pasó y qué corregir.
       </p>
+      {_tab_run_html("negocio", disabled)}
       <div class="filters">
         <button type="button" class="ghost" data-filter="all">Todos</button>
         <button type="button" class="ghost" data-filter="fail">Fallos</button>
@@ -840,6 +873,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     <section class="panel" id="infra">
       <h2>Infra</h2>
       <p class="sub">Redis, workers RQ, IRSA y el bucket. No llevan JWT.</p>
+      {_tab_run_html("infra", disabled)}
       {infra}
     </section>
 

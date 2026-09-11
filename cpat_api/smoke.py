@@ -28,11 +28,15 @@ from urllib.parse import parse_qs, urlparse
 
 from cpat_api.smoke_catalog import (
     Probe,
+    HTTP_PROBES,
     SESSION_PROBES,
     TUTORIAL_STEPS,
+    advice_for,
+    advice_for_infra,
     evaluate,
     probe_by_id,
     probes_for,
+    tab_for,
 )
 from cpat_api.smoke_ui import render_page
 
@@ -101,19 +105,21 @@ class Check:
     def run(self, name: str, fn: Callable[[], str | None], **meta) -> None:
         try:
             detail = fn() or ""
-            self.add({"ok": True, "warn": False, "name": name, "title": name, "detail": detail, **meta})
+            row = {"ok": True, "warn": False, "name": name, "title": name, "detail": detail, **meta}
+            row.update(advice_for_infra(row))
+            self.add(row)
         except Exception as exc:
-            self.add(
-                {
-                    "ok": False,
-                    "warn": False,
-                    "name": name,
-                    "title": name,
-                    "detail": str(exc)[:400],
-                    "verdict": str(exc)[:400],
-                    **meta,
-                }
-            )
+            row = {
+                "ok": False,
+                "warn": False,
+                "name": name,
+                "title": name,
+                "detail": str(exc)[:400],
+                "verdict": str(exc)[:400],
+                **meta,
+            }
+            row.update(advice_for_infra(row))
+            self.add(row)
 
 
 def mint_access_token(rut: str) -> str:
@@ -174,22 +180,23 @@ def merge_ctx(override: dict | None) -> dict:
 
 
 AUTH_KINDS = {"session200", "jwt", "headers", "perm", "gap_write", "public_legacy", "flask400"}
+OPERATE_KINDS = {"session200", "jwt", "headers", "perm", "public_legacy"}
+_TAB_IDS = {"guia", "sesion", "puerta", "negocio", "infra"}
 
 
 def ctx_from_headers(headers) -> dict | None:
-    """Solo el JWT que pegó el operador. Sin Bearer no se fabrica uno aquí."""
+    """JWT y ficha que mandó el operador (headers, no query). Sin nada, None."""
     auth = headers.get("Authorization") or headers.get("authorization") or ""
     token = auth.split(" ", 1)[1].strip() if auth.lower().startswith("bearer ") else ""
-    if not token:
+    override = {
+        "jwt": token,
+        "rut": (headers.get("X-Smoke-Rut") or "").strip(),
+        "oae": (headers.get("X-Smoke-Oae") or "").strip(),
+        "perfil": (headers.get("X-Smoke-Perfil") or "").strip(),
+    }
+    if not token and not override["rut"] and not override["oae"] and not override["perfil"]:
         return None
-    return merge_ctx(
-        {
-            "jwt": token,
-            "rut": (headers.get("X-Smoke-Rut") or "").strip(),
-            "oae": (headers.get("X-Smoke-Oae") or "").strip(),
-            "perfil": (headers.get("X-Smoke-Perfil") or "").strip(),
-        }
-    )
+    return merge_ctx(override)
 
 
 def _bind(probe: Probe, ctx: dict) -> Probe:
@@ -347,6 +354,7 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
                 "resp_headers": {},
             }
         )
+        row.update(advice_for(probe=bound, status=0, authed=authed, row=row))
         return row
     row = evaluate(bound, status, ctype, body, authed=authed)
     full_text = body.decode("utf-8", "replace")
@@ -383,13 +391,28 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
             "resp_headers": interesting,
         }
     )
+    row.update(advice_for(probe=bound, status=status, authed=authed, row=row))
     return row
+
+
+def _operate_ctx(probe: Probe, ctx: dict | None) -> dict:
+    """GET de negocio con sesión (pegada o firmada). POST/PATCH/DELETE no se firman solos."""
+    if probe.kind == "session200":
+        return merge_ctx(ctx)
+    if probe.kind in OPERATE_KINDS and probe.method in {"GET", "HEAD"}:
+        return merge_ctx(ctx)
+    if ctx and ctx.get("jwt") and probe.kind in AUTH_KINDS:
+        return merge_ctx(ctx)
+    return {}
 
 
 def run_http_suite(chk: Check, scope: str, ctx: dict | None = None) -> None:
     api, front = _bases(scope)
     for probe in probes_for(scope if scope == "public" else "incluster"):
-        chk.add(run_http_probe(probe, api, front))
+        use = {}
+        if ctx and ctx.get("jwt") and probe.kind in OPERATE_KINDS and probe.method in {"GET", "HEAD"}:
+            use = ctx
+        chk.add(run_http_probe(probe, api, front, use))
     if scope != "public":
         run_session_suite(chk, api, front, ctx)
 
@@ -643,17 +666,57 @@ def execute_suite(*, public_only: bool, ctx: dict | None = None) -> Check:
 def execute_one(probe_id: str, ctx: dict | None = None) -> dict:
     probe = probe_by_id(probe_id)
     if probe is None:
-        return {"ok": False, "id": probe_id, "verdict": "probe desconocido"}
+        return {
+            "ok": False,
+            "id": probe_id,
+            "verdict": "probe desconocido",
+            "fundamento": f"No hay una prueba con id «{probe_id}».",
+            "fix": "Usa el botón Probar de una fila del panel, no un id inventado.",
+        }
     api, front = _bases("incluster")
-    bound: dict = {}
+    bound = _operate_ctx(probe, ctx)
     if probe.kind == "session200":
-        bound = merge_ctx(ctx)
         prev = ((_LAST or {}).get("session") or {}).get("oae")
         if prev and not (ctx or {}).get("oae"):
             bound["oae"] = str(prev)
-    elif ctx and ctx.get("jwt") and probe.kind in AUTH_KINDS:
-        bound = merge_ctx(ctx)
     return run_http_probe(probe, api, front, bound)
+
+
+def execute_tab(tab: str, ctx: dict | None = None) -> Check:
+    chk = Check()
+    tab = (tab or "").strip().lower().replace("sesión", "sesion")
+    api, front = _bases("incluster")
+    if tab not in _TAB_IDS:
+        chk.add(
+            {
+                "ok": False,
+                "name": tab,
+                "title": tab,
+                "verdict": "pestaña desconocida",
+                "fundamento": f"No hay corrida para «{tab}».",
+                "fix": "Usa puerta, negocio, infra, sesion o guia.",
+            }
+        )
+        return chk
+    if tab == "guia":
+        return execute_tutorial(ctx)
+    if tab == "sesion":
+        chk.add(execute_one("ses-whoami", ctx))
+        return chk
+    if tab == "infra":
+        run_redis(chk)
+        run_s3(chk)
+        return chk
+    if tab == "negocio":
+        run_session_suite(chk, api, front, ctx)
+        return chk
+    bound = merge_ctx(ctx)
+    for probe in HTTP_PROBES:
+        if tab_for(probe) != "puerta":
+            continue
+        use = bound if (probe.kind in OPERATE_KINDS and probe.method in {"GET", "HEAD"}) else {}
+        chk.add(run_http_probe(probe, api, front, use))
+    return chk
 
 
 def _store(chk: Check, elapsed_s: float) -> dict:
@@ -703,17 +766,41 @@ def _upsert_row(row: dict) -> dict:
     return _LAST
 
 
-def run_and_store(ctx: dict | None = None) -> dict:
+def run_and_store(ctx: dict | None = None, focus: str | None = None) -> dict:
     global _RUNNING, _FOCUS
     with _LOCK:
         if _RUNNING:
             return _LAST or {}
         _RUNNING = True
-        _FOCUS = "#negocio"
+        if focus:
+            _FOCUS = focus if focus.startswith("#") else "#" + focus
+        else:
+            _FOCUS = "#guia"
     try:
         started = time.time()
         chk = execute_suite(public_only=False, ctx=ctx)
         return _store(chk, time.time() - started)
+    finally:
+        _RUNNING = False
+
+
+def run_tab_and_store(tab: str, ctx: dict | None = None) -> dict:
+    global _RUNNING, _FOCUS
+    tab = (tab or "").strip().lower().replace("sesión", "sesion")
+    with _LOCK:
+        if _RUNNING:
+            return _LAST or {}
+        _RUNNING = True
+        _FOCUS = "#" + (tab if tab in _TAB_IDS else "guia")
+    try:
+        started = time.time()
+        chk = execute_tab(tab, ctx)
+        if not _LAST:
+            return _store(chk, time.time() - started)
+        for row in chk.rows:
+            _upsert_row(row)
+        _LAST["elapsed_s"] = round(time.time() - started, 1)
+        return _LAST
     finally:
         _RUNNING = False
 
@@ -805,7 +892,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
             if qs.get("run") == ["1"]:
                 threading.Thread(target=run_and_store, daemon=True).start()
                 self.send_response(303)
-                self.send_header("Location", "/_smoke#negocio")
+                self.send_header("Location", "/_smoke")
                 self.end_headers()
                 return
             if qs.get("guia") == ["1"]:
@@ -863,7 +950,18 @@ class SmokeHandler(BaseHTTPRequestHandler):
                 self._send(200, json.dumps(payload, ensure_ascii=False).encode(), "application/json; charset=utf-8")
                 return
             self.send_response(303)
-            self.send_header("Location", "/_smoke#negocio")
+            self.send_header("Location", "/_smoke")
+            self.end_headers()
+            return
+        if path.startswith("/_smoke/tab/"):
+            rest = path.split("/_smoke/tab/", 1)[-1]
+            tab = rest[: -len(".json")] if rest.endswith(".json") else rest
+            payload = run_tab_and_store(tab, ctx)
+            if path.endswith(".json"):
+                self._send(200, json.dumps(payload, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+                return
+            self.send_response(303)
+            self.send_header("Location", "/_smoke#" + (tab or "guia").replace("sesión", "sesion"))
             self.end_headers()
             return
         if path in ("/_smoke/sesion", "/_smoke/sesion.json"):
