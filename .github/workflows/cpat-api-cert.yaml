@@ -112,13 +112,18 @@ jobs:
           echo "${leftover_api}" >&2
           exit 1
         fi
-        leftover_worker="$(grep -oE '#\{[A-Z0-9_]+\}#' ./app_code/helm/values-cpat-api-worker-cert.yaml \
-          | grep -vE '#\{(WORKER_NAME|WORKER_MODULE|QUEUE_NAME)\}#' || true)"
+        leftover_worker="$(grep -oE '#\{[A-Z0-9_]+\}#' ./app_code/helm/values-cpat-api-worker-cert.yaml || true)"
         if [ -n "${leftover_worker}" ]; then
           echo "Tokens sin reemplazar en helm/values-cpat-api-worker-cert.yaml:" >&2
           echo "${leftover_worker}" >&2
           exit 1
         fi
+        for ph in __WORKER_NAME__ __WORKER_MODULE__ __QUEUE_NAME__; do
+          if ! grep -q "${ph}" ./app_code/helm/values-cpat-api-worker-cert.yaml; then
+            echo "Falta placeholder ${ph} (replace-tokens no debe tocarlo)" >&2
+            exit 1
+          fi
+        done
 
     - name: download helm chart
       uses: actions/checkout@v4
@@ -206,14 +211,19 @@ jobs:
           "caracterizacion caracterizacion rnt_integracion"
           "reporte reporte reportes"
         )
+        helm uninstall cpat-api-worker --namespace=${{ env.NAMESPACE }} --wait --timeout 2m 2>/dev/null || true
         for spec in "${workers[@]}"; do
           read -r NAME MODULE QUEUE <<< "${spec}"
           [ -z "${NAME}" ] && continue
           sed \
-            -e "s/#{WORKER_NAME}#/${NAME}/g" \
-            -e "s/#{WORKER_MODULE}#/${MODULE}/g" \
-            -e "s/#{QUEUE_NAME}#/${QUEUE}/g" \
+            -e "s/__WORKER_NAME__/${NAME}/g" \
+            -e "s/__WORKER_MODULE__/${MODULE}/g" \
+            -e "s/__QUEUE_NAME__/${QUEUE}/g" \
             ./app_code/helm/values-cpat-api-worker-cert.yaml > ./helm_chart/values-worker.yaml
+          if grep -qE '__WORKER_|WORKER_MODULE:[[:space:]]*$' ./helm_chart/values-worker.yaml; then
+            echo "WORKER_MODULE vacío o placeholder sin sustituir (${NAME})" >&2
+            exit 1
+          fi
           # install-chart deja values.yaml del API (httpGet). Sin esto Helm mergea 2 handlers.
           cp ./helm_chart/values-worker.yaml ./helm_chart/values.yaml
           helm upgrade --install --timeout=8m --atomic \

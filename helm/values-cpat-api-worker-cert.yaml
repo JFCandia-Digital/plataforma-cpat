@@ -1,8 +1,8 @@
 # Worker RQ cert — misma imagen, common-helm-chart.
-# Tokens #{...}# solo para GH (postgres, JWT, AWS_REGION) y workers del workflow.
-# El resto va en duro, igual que values-cpat-api-cert.yaml.
+# #{...}# → replace-tokens (GH). __WORKER_*__ los rellena el workflow (sed);
+# replace-tokens vacía #{WORKER_MODULE}# si no hay Variable GH.
 
-fullnameOverride: cpat-api-worker-#{WORKER_NAME}#
+fullnameOverride: cpat-api-worker-__WORKER_NAME__
 
 image:
   repository: ""
@@ -79,8 +79,8 @@ vars:
   enabled: true
   map:
     PYTHONPATH: /opt/cpat
-    WORKER_MODULE: "#{WORKER_MODULE}#"
-    QUEUE_NAME: "#{QUEUE_NAME}#"
+    WORKER_MODULE: __WORKER_MODULE__
+    QUEUE_NAME: __QUEUE_NAME__
     ENVIRONMENT: cert
     TIME_ZONE: America/Santiago
     AWS_REGION: "#{AWS_REGION}#"
