@@ -164,8 +164,8 @@ vars:
     JWT_SECRET_KEY: "#{JWT_SECRET_KEY}#"
     CU_CLIENT_ID: "#{CLAVE_UNICA_CLIENT_ID}#"
     CU_CLIENT_SECRET: "#{CLAVE_UNICA_CLIENT_SECRET}#"
-    REDIRECT: https://cpat.cert.digital.gob.cl/auth/callback
-    REDIRECT_URL: https://cpat.cert.digital.gob.cl/auth/callback
+    REDIRECT: https://cpat.cert.digital.gob.cl/callback/claveunica
+    REDIRECT_URL: https://cpat.cert.digital.gob.cl/callback/claveunica
     CLAVE_UNICA_CLIENT_ID: "#{CLAVE_UNICA_CLIENT_ID}#"
     CLAVE_UNICA_CLIENT_SECRET: "#{CLAVE_UNICA_CLIENT_SECRET}#"
     CLAVE_UNICA_REDIRECT_URI: https://cpat.cert.digital.gob.cl/callback/claveunica
