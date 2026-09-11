@@ -86,9 +86,9 @@ vars:
     DB_USER: "#{DB_USER}#"
     DB_DATABASE: "#{DB_DATABASE}#"
     DB_PASS: "#{DB_PASS}#"
-    REDIS_HOST: redis.cpat.svc.cluster.local
+    REDIS_HOST: redis
     REDIS_PORT: "6379"
-    REDIS_URL: redis://redis.cpat.svc.cluster.local:6379/0
+    REDIS_URL: redis://redis:6379/0
     JWT_SECRET_KEY: "#{JWT_SECRET_KEY}#"
     S3_UPLOAD_BUCKET: bucket-cpat-cert
     S3_BUCKET_NAME: bucket-cpat-cert

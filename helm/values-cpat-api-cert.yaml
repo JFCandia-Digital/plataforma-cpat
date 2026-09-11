@@ -152,9 +152,9 @@ vars:
     DB_DATABASE: "#{DB_DATABASE}#"
     DB_PASS: "#{DB_PASS}#"
     DB_TARGET_SESSION_ATTRS: "#{DB_TARGET_SESSION_ATTRS}#"
-    REDIS_HOST: redis.cpat.svc.cluster.local
+    REDIS_HOST: redis
     REDIS_PORT: "6379"
-    REDIS_URL: redis://redis.cpat.svc.cluster.local:6379/0
+    REDIS_URL: redis://redis:6379/0
     JWT_SECRET_KEY: "#{JWT_SECRET_KEY}#"
     CU_CLIENT_ID: "#{CLAVE_UNICA_CLIENT_ID}#"
     CU_CLIENT_SECRET: "#{CLAVE_UNICA_CLIENT_SECRET}#"
