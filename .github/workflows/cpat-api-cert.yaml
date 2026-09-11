@@ -214,6 +214,8 @@ jobs:
             -e "s/#{WORKER_MODULE}#/${MODULE}/g" \
             -e "s/#{QUEUE_NAME}#/${QUEUE}/g" \
             ./app_code/helm/values-cpat-api-worker-cert.yaml > ./helm_chart/values-worker.yaml
+          # install-chart deja values.yaml del API (httpGet). Sin esto Helm mergea 2 handlers.
+          cp ./helm_chart/values-worker.yaml ./helm_chart/values.yaml
           helm upgrade --install --timeout=8m --atomic \
             --namespace=${{ env.NAMESPACE }} \
             --set image.tag=${SHORT_SHA} \
