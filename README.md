@@ -35,7 +35,4 @@ Front: `API_BASE=http://127.0.0.1:8000` y `API_AUTH` al mismo host.
 
 ## Cert
 
-Si llegas a esta rama: lee **[docs/cert-refactor.md](docs/cert-refactor.md)**. Está escrito para adaptarse al monolito, al login y al pipeline sin adivinar.
-
-Push a `cert` dispara `.github/workflows/cpat-api-cert.yaml` (runner `ctw-cpat-cert`, namespace `cpat-cert`).  
-Values en `helm/`. Secretos solo en el Environment `cert` de GitHub (no en git).
+[docs/cert-refactor.md](docs/cert-refactor.md). Push a `cert` → `.github/workflows/cpat-api-cert.yaml`. Secretos en el Environment `cert` de GitHub.
