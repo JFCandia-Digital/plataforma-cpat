@@ -76,8 +76,9 @@ class UserOAuthCallback(MethodView):
             logging.info(f"USER: {user}")
             logging.info(f"TOKEN: {access_token}")
             logging.info(f"REFRESH: {refresh_token}")
-            logging.info(f"URL: {os.getenv('BASE_URL')}auth/callback?token={access_token}&refresh_token={refresh_token}&rut={rut}")
-            return redirect(f"{os.getenv('BASE_URL')}auth/callback?token={access_token}&rut={rut}")
+            landing = f"{os.getenv('BASE_URL', '').rstrip('/')}/callback/claveunica"
+            logging.info(f"URL: {landing}?token={access_token}&refresh_token={refresh_token}&rut={rut}")
+            return redirect(f"{landing}?token={access_token}&rut={rut}")
 
         except Exception as e:
             logging.error(e)
