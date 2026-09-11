@@ -9,6 +9,7 @@ import psycopg2
 import psycopg2.extras
 import requests
 from flask import Blueprint, jsonify, request
+from flask_jwt_extended import create_access_token, decode_token
 
 logger = logging.getLogger(__name__)
 
@@ -172,7 +173,9 @@ def login():
     )
     if info.status_code != 200:
         return jsonify(detail="Error obteniendo datos del usuario"), 502
-    return jsonify(token=access_token, rut=info.json()["RolUnico"]["numero"])
+    rut = str(info.json()["RolUnico"]["numero"])
+    # El front manda este token a /usuarios y el resto de rutas jwt_required.
+    return jsonify(token=create_access_token(identity=rut), rut=rut)
 
 
 @bp.post("/auth/refresh")
@@ -181,21 +184,14 @@ def refresh():
     token = body.get("token")
     if not token:
         return jsonify(detail="token requerido"), 400
-    resp = requests.post(
-        _env("CLAVE_UNICA_TOKEN_URL", default="https://accounts.claveunica.gob.cl/openid/token"),
-        data={
-            "client_id": _env("CU_CLIENT_ID", "CLAVE_UNICA_CLIENT_ID"),
-            "client_secret": _env("CU_CLIENT_SECRET", "CLAVE_UNICA_CLIENT_SECRET"),
-            "redirect_uri": _env("REDIRECT_URL", "CLAVE_UNICA_REDIRECT_URI"),
-            "grant_type": "refresh_token",
-            "refresh_token": token,
-        },
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
-        timeout=15,
-    )
-    if resp.status_code != 200:
+    try:
+        data = decode_token(token, allow_expired=True)
+        identity = data.get("sub")
+        if identity is None:
+            raise ValueError("sin subject")
+    except Exception:
         return jsonify(detail="El token venció o no es válido"), 403
-    return jsonify(token=resp.json()["access_token"])
+    return jsonify(token=create_access_token(identity=str(identity)))
 
 
 @bp.post("/auth/local")
@@ -219,8 +215,6 @@ def local_login():
         conn.close()
     if not row:
         return jsonify(detail="usuario no encontrado o inactivo"), 404
-    from flask_jwt_extended import create_access_token
-
     token = create_access_token(identity=str(row["rut"]))
     return jsonify(token=token, rut=str(row["rut"]))
 
