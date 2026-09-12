@@ -14,9 +14,12 @@ class StartDateValidator(validate.Validator):
 
 
 class ValidateCreatePeriods(Schema):
-    """
-    Valida que la fecha de fin no sea anterior a este momento dentro
-    de una hora
+    """Body de POST /periodos = lo que manda newperiod/ProcessesForm.
+
+    Columnas cpat.periodos: nombre, fecha_inicio, fecha_fin, habilitado (el API
+    pone True), transacciones, creador (header rut), excepcion, descripcion,
+    perfil_cierre (FK perfiles.id), nivel_notificacion (0 central, 1 municipios, 2 ambos).
+    fechas ISO ``YYYY-MM-DDTHH:MM`` (el SPA recorta segundos).
     """
     nombre = fields.Str(required=True)
     fecha_inicio = fields.DateTime(required=True, validate=StartDateValidator())

@@ -362,9 +362,7 @@ def _probes_html(result: dict, tab: str | None = None) -> str:
             hdr_txt = "\n".join(f"{k}: {v}" for k, v in headers.items()) or "(sin headers destacados)"
             pub = "sí" if row.get("public") else "no"
             kind = row.get("kind") or ""
-            needs = "1" if kind in {
-                "jwt", "headers", "perm", "session200", "gap_write", "public_legacy", "flask400",
-            } else "0"
+            needs = "1" if row.get("authed") else "0"
             row_tab = tab or _row_tab(row)
             fundamento = row.get("fundamento") or ""
             fix = row.get("fix") or ""

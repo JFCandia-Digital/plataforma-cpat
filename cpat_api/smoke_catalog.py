@@ -20,6 +20,19 @@ AUTH_MARKERS = (
     "code y state",
 )
 
+# Mismo body que pages/management/periods/newperiod (ValidateCreatePeriods / cpat.periodos).
+# fecha_fin < fecha_inicio: 400 de schema, sin INSERT ni cron.
+PERIOD_CREATE_BODY = {
+    "nombre": "smoke-schema",
+    "fecha_inicio": "2099-06-01T10:00",
+    "fecha_fin": "2099-01-01T10:00",
+    "transacciones": False,
+    "perfil_cierre": 3,
+    "nivel_notificacion": 0,
+    "excepcion": False,
+    "preguntas_deshabilitadas": [],
+}
+
 
 @dataclass(frozen=True)
 class Probe:
@@ -299,9 +312,9 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "POST",
         "/periodos",
         "jwt",
-        "newperiod: POST /periodos con el cuerpo del formulario.",
-        "401 sin JWT. No debe abrir un periodo.",
-        json_body={},
+        "newperiod/ProcessesForm: POST /periodos con nombre, fechas ISO, transacciones, perfil_cierre, nivel_notificacion, excepcion.",
+        "Sin JWT: 401. Con sesión y este body (fecha_fin < fecha_inicio): 400 de schema, no se crea el periodo.",
+        json_body=PERIOD_CREATE_BODY,
     ),
     _p(
         "adm-estado-periodo",
@@ -1372,6 +1385,50 @@ def evaluate(probe: Probe, status: int, ctype: str, body: bytes, authed: bool = 
     if authed and kind in {"jwt", "headers", "perm", "gap_write", "public_legacy"}:
         if spa:
             return {**base, "ok": False, "warn": False, "verdict": "SPA en ruta de API"}
+        write = probe.method in {"POST", "PUT", "PATCH", "DELETE"}
+        snippet_l = snippet.lower()
+        if write:
+            if status == 200:
+                return {
+                    **base,
+                    "ok": False,
+                    "warn": False,
+                    "verdict": "200 en escritura: el smoke no debe crear/mutar el recurso",
+                }
+            if status == 401:
+                return {
+                    **base,
+                    "ok": False,
+                    "warn": False,
+                    "verdict": "401 con Bearer: el token no viajó al API",
+                }
+            if status in {400, 415, 422}:
+                if "missing data for required field" in snippet_l:
+                    return {
+                        **base,
+                        "ok": False,
+                        "warn": False,
+                        "verdict": "400 campos obligatorios ausentes: el body no cubre el formulario",
+                    }
+                return {
+                    **base,
+                    "ok": True,
+                    "warn": False,
+                    "verdict": "sesión llegó · validación de schema (no se escribe)",
+                }
+            if status in {403, 409}:
+                return {
+                    **base,
+                    "ok": True,
+                    "warn": False,
+                    "verdict": "sesión llegó · rechazo de negocio (no se escribe)",
+                }
+            return {
+                **base,
+                "ok": False,
+                "warn": False,
+                "verdict": f"{status} con sesión en escritura",
+            }
         if status == 200:
             return {**base, "ok": True, "warn": False, "verdict": "200 con sesión · el flujo opera"}
         return {
@@ -1475,16 +1532,51 @@ def advice_for(*, probe: Probe | None, status: int, authed: bool, row: dict) -> 
         "redirect": "302 a ClaveÚnica",
         "flask400": "400 Flask (no HTML del SPA)",
         "gap_write": "401/403 (escritura cerrada)",
+        "jwt": "401 sin JWT (candado) o 400 de schema con sesión en escrituras",
+        "headers": "401/422 sin JWT o sin rut/oae/perfil",
+        "perm": "401/403 sin permiso",
+        "session200": "200 con JWT de prueba",
     }.get(kind)
 
     if ok and not warn:
+        if status == 401 and not authed:
+            return {
+                "fundamento": (
+                    f"{method} {path} respondió 401 porque esta fila, sin pulsar Probar con token, "
+                    "va SIN Authorization. El JWT del campo no se manda en el candado."
+                ),
+                "fix": (
+                    "Nada que corregir en el candado. Probar con token en POST /periodos espera 400 "
+                    "de schema (fecha_fin < fecha_inicio), no 200: un 200 crearía el periodo."
+                ),
+            }
+        if status in {400, 415, 422} and authed:
+            if "missing data for required field" in text:
+                return {
+                    "fundamento": (
+                        f"{method} {path} llegó con sesión pero el JSON no trae los campos del formulario."
+                    ),
+                    "fix": "Cubre nombre, fechas, transacciones, perfil_cierre, nivel_notificacion, excepcion.",
+                }
+            return {
+                "fundamento": (
+                    f"{method} {path} llegó con sesión y el schema rechazó el body ({status}). "
+                    "No se insertó nada en cert."
+                ),
+                "fix": "Nada que corregir. Un 200 aquí habría creado o mutado el recurso.",
+            }
         if contract:
             return {
                 "fundamento": f"{method} {path} respondió {status}. Encaja con el contrato ({contract}).",
                 "fix": "Nada que corregir.",
             }
+        if status == 200:
+            return {
+                "fundamento": f"{method} {path} respondió 200 con sesión. El flujo opera.",
+                "fix": "Nada que corregir.",
+            }
         return {
-            "fundamento": f"{method} {path} respondió 200 con sesión. El flujo opera.",
+            "fundamento": f"{method} {path} respondió {status}. Encaja con el contrato de esta fila.",
             "fix": "Nada que corregir.",
         }
 
@@ -1565,6 +1657,19 @@ def advice_for(*, probe: Probe | None, status: int, authed: bool, row: dict) -> 
             return {
                 "fundamento": f"{status} de validación. Encaja con el contrato de esta fila.",
                 "fix": "Nada que corregir en el candado. No uses esta ruta para probar negocio.",
+            }
+        if authed and "missing data for required field" in text:
+            return {
+                "fundamento": "El JWT viajó. Faltan campos del formulario (nombre, fechas, perfil_cierre, etc.).",
+                "fix": "El body del smoke debe ser el de newperiod/ProcessesForm, no {}.",
+            }
+        if authed:
+            return {
+                "fundamento": (
+                    f"{status} con sesión: el schema o las fechas rechazaron el body. "
+                    "No se escribió en cert."
+                ),
+                "fix": "Nada que corregir si el cuerpo nombra fecha_fin / solape. Un 200 crearía el periodo.",
             }
         return {
             "fundamento": f"{status} de validación o Content-Type. El body o los headers no son los que el handler espera.",

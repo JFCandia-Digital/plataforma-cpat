@@ -440,6 +440,7 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
         }
     )
     row.update(advice_for(probe=bound, status=status, authed=authed, row=row))
+    row["authed"] = authed
     return row
 
 
