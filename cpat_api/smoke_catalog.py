@@ -604,8 +604,8 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "GET",
         "/contenidos/documentos",
         "perm",
-        "pages/resources y management/contents. No existe GET /contenidos (eso daba 404 y no medía nada).",
-        "401/403 de check_permission o JWT. 404 aquí es ruta mal publicada.",
+        "pages/resources y management/contents. No existe GET /contenidos (eso daba 404 y no medía nada). url_file = bucket-cpat-cert, no prod.",
+        "401/403 de check_permission o JWT. Con sesión, url_file de prod/devel es fallo.",
     ),
     _p(
         "cnt-ayuda",
@@ -944,8 +944,8 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "GET",
         "/contenidos/documentos",
         "session200",
-        "pages/resources y management/contents.",
-        "200 JSON.",
+        "pages/resources y management/contents. url_file debe ser bucket-cpat-cert, no contenidos.cpat.gob.cl.",
+        "200 JSON. Si url_file apunta a S3 de prod/devel, fallo: el dump no se reescribió al bucket de cert.",
         scopes=("incluster",),
     ),
     _p(
@@ -1639,6 +1639,18 @@ def advice_for(*, probe: Probe | None, status: int, authed: bool, row: dict) -> 
         return {
             "fundamento": "No hubo respuesta HTTP (timeout, DNS o el proceso no escucha).",
             "fix": "Revisa que cpat-api esté Ready y que el smoke alcance http://cpat-api:8000.",
+        }
+
+    if "contenidos.cpat.gob.cl" in text or "cpat.devel.dgd.cl" in text or "cpat.prod.dgd.cl" in text:
+        return {
+            "fundamento": (
+                "GET /contenidos/documentos devolvió url_file o document_location de otro ambiente. "
+                "El dump dejó s3://contenidos.cpat.gob.cl/... y el listado presignaba ese bucket."
+            ),
+            "fix": (
+                "El API debe presignar con S3_BUCKET_NAME=bucket-cpat-cert (no el host de la columna). "
+                "Redis documents_* caduca en minutos. No editar el front para apuntar a prod."
+            ),
         }
 
     if "return_cursor" in text:

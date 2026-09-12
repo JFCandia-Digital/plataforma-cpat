@@ -489,6 +489,122 @@ def _bases(scope: str) -> tuple[str, str]:
     return api, front
 
 
+FOREIGN_S3 = (
+    "contenidos.cpat.gob.cl",
+    ".cpat.prod.dgd.cl",
+    ".cpat.devel.dgd.cl",
+    "cms-cpat-prod",
+)
+
+DOC_S3_PROBE_IDS = {"ses-documentos", "cnt-documentos"}
+
+
+def _foreign_s3_verdict(body: str) -> str:
+    low = (body or "").lower()
+    if "url_file" not in low and "document_location" not in low and "s3://" not in low:
+        return ""
+    for marker in FOREIGN_S3:
+        if marker in low:
+            return (
+                "url_file/document_location apunta a S3 de prod/devel ("
+                + marker
+                + "), no a bucket-cpat-cert"
+            )
+    return ""
+
+
+def _json_items(body: bytes) -> list:
+    try:
+        data = json.loads(body.decode("utf-8", "replace") if isinstance(body, (bytes, bytearray)) else body)
+    except Exception:
+        return []
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        items = data.get("Items") or data.get("items")
+        if isinstance(items, list):
+            return items
+    return []
+
+
+def _norm_oae(row: dict) -> dict | None:
+    if not isinstance(row, dict):
+        return None
+    oid = row.get("id") if row.get("id") is not None else row.get("oae_id")
+    if oid is None or str(oid) == "":
+        return None
+    name = str(row.get("descripcion") or row.get("nombre") or "").strip()
+    sigla = str(row.get("sigla") or "").strip()
+    bits = [str(oid)]
+    if sigla:
+        bits.append(sigla)
+    if name:
+        bits.append(name)
+    label = " · ".join(bits[:2]) if not (sigla and name) else f"{oid} · {sigla} — {name}"
+    if sigla and name:
+        label = f"{oid} · {sigla} — {name}"
+    elif name:
+        label = f"{oid} · {name}"
+    else:
+        label = str(oid)
+    return {"id": str(oid), "label": label, "q": f"{oid} {sigla} {name}".lower()}
+
+
+def _norm_perfil(row: dict) -> dict | None:
+    if not isinstance(row, dict):
+        return None
+    pid = row.get("id") if row.get("id") is not None else row.get("perfil_id")
+    if pid is None or str(pid) == "":
+        return None
+    name = str(row.get("etiqueta") or row.get("nombre") or row.get("descripcion") or "").strip()
+    label = f"{pid} · {name}" if name else str(pid)
+    return {"id": str(pid), "label": label, "q": f"{pid} {name}".lower()}
+
+
+def catalog_for_operator(override: dict | None) -> dict:
+    """Instituciones y perfiles reales para los combos del panel. No mintá si no hay JWT."""
+    ctx = merge_ctx(override) if override and override.get("jwt") else None
+    if not ctx or not ctx.get("jwt"):
+        return {
+            "ok": False,
+            "instituciones": [],
+            "perfiles": [],
+            "why": "Firma el token para cargar instituciones y perfiles de cert.",
+        }
+    api, _ = _bases("incluster")
+    headers = {
+        "Authorization": f"Bearer {ctx['jwt']}",
+        "rut": str(ctx.get("rut") or ""),
+        "oae": str(ctx.get("oae") or ""),
+        "perfil": str(ctx.get("perfil") or ""),
+        "Accept": "application/json",
+    }
+    inst_status, _, inst_body, _ = _fetch(f"{api}/instituciones", "GET", headers=headers)
+    perf_status, _, perf_body, _ = _fetch(f"{api}/perfiles", "GET", headers=headers)
+    instituciones = []
+    seen = set()
+    for row in _json_items(inst_body):
+        item = _norm_oae(row)
+        if item and item["id"] not in seen:
+            seen.add(item["id"])
+            instituciones.append(item)
+    perfiles = []
+    seen_p = set()
+    for row in _json_items(perf_body):
+        item = _norm_perfil(row)
+        if item and item["id"] not in seen_p:
+            seen_p.add(item["id"])
+            perfiles.append(item)
+    return {
+        "ok": inst_status == 200 or perf_status == 200,
+        "instituciones": instituciones,
+        "perfiles": perfiles,
+        "instituciones_status": inst_status,
+        "perfiles_status": perf_status,
+        "why": "" if instituciones or perfiles else "El API no devolvió catálogo (revisa JWT y perfil admin).",
+    }
+
+
 def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) -> dict:
     bound = _bind(probe, ctx or {})
     base = front if bound.target == "front" else api
@@ -551,6 +667,14 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
     )
     row.update(advice_for(probe=bound, status=status, authed=authed, row=row))
     row["authed"] = authed
+    if bound.id in DOC_S3_PROBE_IDS and status == 200 and authed:
+        leak = _foreign_s3_verdict(snippet)
+        if leak:
+            row["ok"] = False
+            row["warn"] = False
+            row["verdict"] = leak
+            row["detail"] = leak
+            row.update(advice_for(probe=bound, status=status, authed=authed, row=row))
     return row
 
 
@@ -1096,6 +1220,14 @@ class SmokeHandler(BaseHTTPRequestHandler):
             self._send(
                 200,
                 json.dumps(summarize_session(rows), ensure_ascii=False, indent=2).encode(),
+                "application/json; charset=utf-8",
+            )
+            return
+        if path in ("/_smoke/catalog.json", "/_smoke/catalog"):
+            payload = catalog_for_operator(ctx_from_headers(self.headers))
+            self._send(
+                200,
+                json.dumps(payload, ensure_ascii=False).encode(),
                 "application/json; charset=utf-8",
             )
             return

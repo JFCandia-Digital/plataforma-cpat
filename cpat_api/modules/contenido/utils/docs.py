@@ -30,11 +30,32 @@ DOC_UPDATE_FIELDS = os.getenv('DOC_UPDATE_FIELDS',DEFAULT_UPDATE_FIELDS).split('
 
 ID_NOT_FOUNG_MSG = "Id no encontrado"
 
+S3_BUCKET_PREFIX = os.getenv('S3_BUCKET_PREFIX', 'documentos')
+S3_BUCKET_NAME = os.getenv('S3_BUCKET_NAME')
+
+
+def cert_s3_parts(document_location: str):
+    """Bucket/prefix/key para presign. En cert el Helm fija S3_BUCKET_NAME; la DB puede seguir con URI de prod/devel."""
+    raw = (document_location or "").strip()
+    path = raw[5:] if raw.lower().startswith("s3://") else raw
+    parts = [p for p in path.split("/") if p]
+    stored_bucket = parts[0] if parts else ""
+    prefix = parts[1] if len(parts) > 2 else (os.getenv("S3_BUCKET_PREFIX") or "documentos")
+    file_name = "/".join(parts[2:]) if len(parts) > 2 else (parts[1] if len(parts) > 1 else "")
+    env_bucket = (os.getenv("S3_BUCKET_NAME") or "").strip()
+    bucket = env_bucket or stored_bucket
+    if not prefix:
+        prefix = os.getenv("S3_BUCKET_PREFIX") or "documentos"
+    return bucket, prefix, file_name
+
+
 def add_presigned_url_to_image(document:dict) -> None:
     try:
-        bucket_name, prefix, file_name = document['document_location'].split('/')[2:]
+        bucket_name, prefix, file_name = cert_s3_parts(document.get("document_location") or "")
+        if not bucket_name or not file_name:
+            raise ValueError("location incompleta")
     except ValueError:
-        logger.exception(f'El "document location" no se pudo dividir: {document["document_location"]}.')
+        logger.exception(f'El "document location" no se pudo dividir: {document.get("document_location")}.')
     else:
         try:
             document['url_file'] = generate_presigned_url(
@@ -68,6 +89,11 @@ def find_documents(**fields):
             input_date = datetime.strptime(input_date_str, DATE_TIME_FORMAT)
             document['fecha_actualizacion'] = input_date.strftime('%a, %d %b %Y %H:%M:%S')
 
+        env_bucket = (os.getenv("S3_BUCKET_NAME") or "").strip()
+        for document in all_documents:
+            loc = document.get("url_file") or ""
+            if document.get("document_type") in ("png", "pdf") and env_bucket and env_bucket not in loc:
+                add_presigned_url_to_image(document)
         documentos = sorted(all_documents, key=lambda x: x['publication_date'], reverse=True)
         #return all_documents
         return documentos
@@ -124,6 +150,12 @@ def update_document(document):
         document.update({'fecha_actualizacion': fecha_actualizacion})
         document.update({'doc_title': nuevo_nombre.lower()})
 
+        loc = document.get("document_location") or ""
+        if S3_BUCKET_NAME and loc.startswith("s3://") and f"s3://{S3_BUCKET_NAME}/" not in loc:
+            _, prefix, fname = cert_s3_parts(loc)
+            if fname:
+                document["document_location"] = f"s3://{S3_BUCKET_NAME}/{prefix}/{fname}"
+
         if documento_actual['doc_type'] == 1:
             logger.info('documento_actual[doc_type] == 1')
             if document['doc_type'] == 1:
@@ -174,9 +206,6 @@ def update_document(document):
             logger.exception("Error de valores dunplicados")
             raise Duplicated(e)
 
-
-S3_BUCKET_PREFIX = os.getenv('S3_BUCKET_PREFIX', 'documentos')
-S3_BUCKET_NAME = os.getenv('S3_BUCKET_NAME')
 
 def create_document(document):
     """

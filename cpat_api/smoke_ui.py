@@ -53,7 +53,7 @@ button.ghost { background: #e8e6e0; color: var(--ink); }
 }
 .ctx-bar {
   max-width: 1120px; margin: 0 auto; padding: 0 1.25rem .7rem;
-  display: grid; grid-template-columns: minmax(12rem, 1fr) 9rem 8rem 6rem auto auto;
+  display: grid; grid-template-columns: minmax(12rem, 1.1fr) 8rem minmax(14rem, 1.2fr) minmax(12rem, 1fr) auto auto;
   gap: .45rem .55rem; align-items: end;
 }
 .ctx-bar label {
@@ -67,6 +67,35 @@ button.ghost { background: #e8e6e0; color: var(--ink); }
 }
 #smoke-token.is-masked { -webkit-text-security: disc; }
 .ctx-bar button { height: 2.35rem; white-space: nowrap; }
+.combo { position: relative; min-width: 0; }
+.combo .combo-q {
+  width: 100%; height: 2.35rem; border: 1px solid var(--line); border-radius: 6px;
+  padding: 0 .55rem; font: inherit; background: var(--paper); color: var(--ink);
+}
+.combo-menu {
+  position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 2px);
+  max-height: 16rem; overflow: auto; background: var(--paper);
+  border: 1px solid var(--line); border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.08);
+}
+.combo-menu button {
+  display: block; width: 100%; text-align: left; height: auto;
+  background: transparent; color: var(--ink); border: 0; border-radius: 0;
+  padding: .4rem .6rem; font: inherit; font-weight: 450; font-size: .86rem;
+}
+.combo-menu button:hover, .combo-menu button.is-on { background: #e8e6e0; }
+.combo-menu .empty { padding: .5rem .6rem; color: var(--muted); font-size: .82rem; }
+.probe-ctx {
+  display: flex; flex-wrap: wrap; gap: .45rem .65rem; align-items: end;
+  margin: 0 0 .85rem; padding: .65rem .7rem; background: #fafaf8;
+  border: 1px dashed var(--line); border-radius: 6px;
+}
+.probe-ctx .combo { flex: 1 1 12rem; }
+.probe-ctx label {
+  display: flex; flex-direction: column; gap: .15rem;
+  font-size: .72rem; font-weight: 650; color: var(--muted);
+}
+.probe-ctx.is-local { border-color: var(--navy); background: #f3f6fa; }
 .ctx-help {
   max-width: 1120px;
   margin: 0 auto;
@@ -313,14 +342,24 @@ def _ctx_bar_html(result: dict | None) -> str:
         'autocomplete="off" autocapitalize="off" spellcheck="false" '
         'placeholder="Firmar token, o pega un JWT"></label>'
         f'<label>RUT <input id="smoke-rut" name="rut" value="{rut}" inputmode="numeric"></label>'
-        f'<label>Institución <input id="smoke-oae" name="oae" value="{oae}" inputmode="numeric"></label>'
-        f'<label>Perfil <input id="smoke-perfil" name="perfil" value="{perfil}" inputmode="numeric"></label>'
+        '<label>Institución <div class="combo" data-combo="oae">'
+        '<input id="smoke-oae-q" class="combo-q" type="search" placeholder="ID o nombre" '
+        'autocomplete="off" spellcheck="false">'
+        f'<input id="smoke-oae" name="oae" type="hidden" value="{oae}">'
+        '<div class="combo-menu" hidden></div></div></label>'
+        '<label>Perfil <div class="combo" data-combo="perfil">'
+        '<input id="smoke-perfil-q" class="combo-q" type="search" placeholder="ID o nombre" '
+        'autocomplete="off" spellcheck="false">'
+        f'<input id="smoke-perfil" name="perfil" type="hidden" value="{perfil}">'
+        '<div class="combo-menu" hidden></div></div></label>'
         '<button type="button" id="smoke-token-mint">Firmar token</button>'
         '<button type="button" class="ghost" id="smoke-token-toggle">Ver token</button>'
         "</form>"
         '<p class="ctx-help">Firmar deja el JWT en este campo (15 min, este navegador). '
-        "No es una contraseña: el navegador no debe borrarlo. En Puerta, un 401 de candado "
-        "es a propósito (esa fila no envía el token). JSON: <a href=\"/_smoke/json\">/_smoke/json</a>.</p>"
+        "Institución y perfil se buscan por ID o nombre (catálogo de cert). "
+        "Un cambio aquí rearma headers rut/oae/perfil de todas las filas, salvo que una fila tenga override. "
+        "En Puerta, un 401 de candado es a propósito (esa fila no envía el token). "
+        "JSON: <a href=\"/_smoke/json\">/_smoke/json</a>.</p>"
     )
 
 
@@ -545,11 +584,204 @@ JS = r"""
   const rutEl = document.getElementById("smoke-rut");
   const oaeEl = document.getElementById("smoke-oae");
   const perfilEl = document.getElementById("smoke-perfil");
+  const oaeQ = document.getElementById("smoke-oae-q");
+  const perfilQ = document.getElementById("smoke-perfil-q");
   const formEl = document.getElementById("smoke-ctx");
   const toggleEl = document.getElementById("smoke-token-toggle");
   const mintEl = document.getElementById("smoke-token-mint");
+  const CATALOG_STORE = "cpat-smoke-catalog";
+  const ROW_STORE = "cpat-smoke-row-ctx";
+  const PERFIL_FALLBACK = [
+    {id:"1", label:"1 · Administrador", q:"1 administrador admin"},
+    {id:"2", label:"2 · Coordinador de transformación digital", q:"2 ctd coordinador"},
+    {id:"3", label:"3 · Autoridad institucional", q:"3 autoridad ai"},
+    {id:"4", label:"4 · Editor", q:"4 editor"},
+    {id:"6", label:"6 · Invitado general", q:"6 invitado general"},
+    {id:"7", label:"7 · Invitado institucional", q:"7 invitado institucional"},
+    {id:"8", label:"8 · Apoyo", q:"8 apoyo"}
+  ];
+  let catalog = { instituciones: [], perfiles: PERFIL_FALLBACK.slice() };
+  try {
+    const savedCat = JSON.parse(sessionStorage.getItem(CATALOG_STORE) || "{}");
+    if (savedCat.instituciones && savedCat.instituciones.length) catalog.instituciones = savedCat.instituciones;
+    if (savedCat.perfiles && savedCat.perfiles.length) catalog.perfiles = savedCat.perfiles;
+  } catch (e) {}
   let pollTimer = null;
   let pollInFlight = false;
+
+  function optionsFor(kind) {
+    return kind === "perfil" ? (catalog.perfiles.length ? catalog.perfiles : PERFIL_FALLBACK) : catalog.instituciones;
+  }
+  function labelFor(kind, id) {
+    if (!id) return "";
+    const hit = optionsFor(kind).find(function (it) { return String(it.id) === String(id); });
+    return hit ? hit.label : String(id);
+  }
+  function loadRowMap() {
+    try { return JSON.parse(sessionStorage.getItem(ROW_STORE) || "{}"); }
+    catch (e) { return {}; }
+  }
+  function saveRowMap(map) {
+    sessionStorage.setItem(ROW_STORE, JSON.stringify(map || {}));
+  }
+  function rowOverride(pid) {
+    if (!pid) return {};
+    return loadRowMap()[pid] || {};
+  }
+  function setRowOverride(pid, key, value) {
+    const map = loadRowMap();
+    const cur = Object.assign({}, map[pid] || {});
+    if (!value) delete cur[key];
+    else cur[key] = String(value);
+    if (!cur.oae && !cur.perfil) delete map[pid];
+    else map[pid] = cur;
+    saveRowMap(map);
+  }
+  function filterOpts(kind, needle) {
+    const n = String(needle || "").trim().toLowerCase();
+    const all = optionsFor(kind);
+    if (!n) return all.slice(0, 40);
+    return all.filter(function (it) { return (it.q || it.label || "").indexOf(n) !== -1; }).slice(0, 40);
+  }
+  function closeMenus(except) {
+    document.querySelectorAll(".combo-menu").forEach(function (m) {
+      if (m !== except) m.hidden = true;
+    });
+  }
+  function renderMenu(menu, kind, needle, onPick) {
+    const rows = filterOpts(kind, needle);
+    if (!rows.length) {
+      menu.innerHTML = '<div class="empty">Sin coincidencias en cert. Firma el token para cargar el catálogo.</div>';
+      menu.hidden = false;
+      return;
+    }
+    menu.innerHTML = rows.map(function (it) {
+      return '<button type="button" data-id="' + String(it.id).replace(/"/g, "") + '">' +
+        String(it.label).replace(/</g, "&lt;") + "</button>";
+    }).join("");
+    menu.hidden = false;
+    menu.querySelectorAll("button").forEach(function (btn) {
+      btn.addEventListener("mousedown", function (e) {
+        e.preventDefault();
+        onPick(btn.getAttribute("data-id"));
+        menu.hidden = true;
+      });
+    });
+  }
+  function bindCombo(root, kind, getId, setId) {
+    if (!root || root.getAttribute("data-bound") === "1") return;
+    const q = root.querySelector(".combo-q");
+    const menu = root.querySelector(".combo-menu");
+    if (!q || !menu) return;
+    root.setAttribute("data-bound", "1");
+    q.addEventListener("focus", function () {
+      closeMenus(menu);
+      renderMenu(menu, kind, q.value, setId);
+    });
+    q.addEventListener("input", function () {
+      const n = q.value.trim();
+      if (/^\d+$/.test(n)) setId(n, true);
+      renderMenu(menu, kind, q.value, setId);
+    });
+    q.addEventListener("blur", function () {
+      setTimeout(function () {
+        menu.hidden = true;
+        const id = getId();
+        q.value = labelFor(kind, id) || q.value;
+      }, 150);
+    });
+    q.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") menu.hidden = true;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const first = menu.querySelector("button");
+        if (first) {
+          setId(first.getAttribute("data-id"));
+          menu.hidden = true;
+        }
+      }
+    });
+  }
+  function paintGlobalLabels() {
+    if (oaeQ && oaeEl) oaeQ.value = labelFor("oae", oaeEl.value) || oaeEl.value || "";
+    if (perfilQ && perfilEl) perfilQ.value = labelFor("perfil", perfilEl.value) || perfilEl.value || "";
+  }
+  function hydrateRowCtx() {
+    document.querySelectorAll("details.probe").forEach(function (el) {
+      const pid = (el.id || "").replace(/^probe-/, "");
+      if (!pid) return;
+      let box = el.querySelector(".probe-ctx");
+      if (!box) {
+        const body = el.querySelector(".body");
+        if (!body) return;
+        box = document.createElement("div");
+        box.className = "probe-ctx";
+        box.innerHTML =
+          '<label>Institución esta fila<div class="combo" data-combo="row-oae">' +
+          '<input class="combo-q row-oae-q" type="search" placeholder="Usa la barra, o elige otra" autocomplete="off">' +
+          '<div class="combo-menu" hidden></div></div></label>' +
+          '<label>Perfil esta fila<div class="combo" data-combo="row-perfil">' +
+          '<input class="combo-q row-perfil-q" type="search" placeholder="Usa la barra, o elige otro" autocomplete="off">' +
+          '<div class="combo-menu" hidden></div></div></label>' +
+          '<button type="button" class="ghost row-ctx-clear">Usar barra</button>';
+        body.insertBefore(box, body.firstChild);
+        const oaeCombo = box.querySelector("[data-combo=row-oae]");
+        const perfilCombo = box.querySelector("[data-combo=row-perfil]");
+        bindCombo(oaeCombo, "oae", function () {
+          return rowOverride(pid).oae || (oaeEl && oaeEl.value) || "";
+        }, function (id) {
+          setRowOverride(pid, "oae", id);
+          paintRowBox(el, pid);
+          paintCurls();
+        });
+        bindCombo(perfilCombo, "perfil", function () {
+          return rowOverride(pid).perfil || (perfilEl && perfilEl.value) || "";
+        }, function (id) {
+          setRowOverride(pid, "perfil", id);
+          paintRowBox(el, pid);
+          paintCurls();
+        });
+        box.querySelector(".row-ctx-clear").addEventListener("click", function () {
+          const map = loadRowMap();
+          delete map[pid];
+          saveRowMap(map);
+          paintRowBox(el, pid);
+          paintCurls();
+        });
+      }
+      paintRowBox(el, pid);
+    });
+  }
+  function paintRowBox(el, pid) {
+    const box = el.querySelector(".probe-ctx");
+    if (!box) return;
+    const ov = rowOverride(pid);
+    box.classList.toggle("is-local", !!(ov.oae || ov.perfil));
+    const oaeId = ov.oae || (oaeEl && oaeEl.value) || "";
+    const perfilId = ov.perfil || (perfilEl && perfilEl.value) || "";
+    const oaeInp = box.querySelector(".row-oae-q");
+    const perfilInp = box.querySelector(".row-perfil-q");
+    if (oaeInp) oaeInp.value = labelFor("oae", oaeId) || oaeId;
+    if (perfilInp) perfilInp.value = labelFor("perfil", perfilId) || perfilId;
+  }
+  async function loadCatalog() {
+    if (!restoreTokenField()) {
+      paintGlobalLabels();
+      return;
+    }
+    try {
+      const res = await fetch("/_smoke/catalog.json", { headers: smokeHeaders() });
+      const data = await res.json();
+      if (data.instituciones && data.instituciones.length) catalog.instituciones = data.instituciones;
+      if (data.perfiles && data.perfiles.length) catalog.perfiles = data.perfiles;
+      sessionStorage.setItem(CATALOG_STORE, JSON.stringify({
+        instituciones: catalog.instituciones,
+        perfiles: catalog.perfiles,
+      }));
+    } catch (e) {}
+    paintGlobalLabels();
+    hydrateRowCtx();
+  }
 
   function currentId() {
     let id = (location.hash || "#guia").slice(1);
@@ -620,23 +852,45 @@ JS = r"""
     if (saved.rut && rutEl) rutEl.value = saved.rut;
     if (saved.oae && oaeEl) oaeEl.value = saved.oae;
     if (saved.perfil && perfilEl) perfilEl.value = saved.perfil;
+    paintGlobalLabels();
     paintCurls();
     paintMintButton();
+    bindCombo(document.querySelector('[data-combo="oae"]'), "oae", function () {
+      return oaeEl ? oaeEl.value : "";
+    }, function (id) {
+      if (oaeEl) oaeEl.value = id;
+      if (oaeQ) oaeQ.value = labelFor("oae", id);
+      saveCtx();
+      paintCurls();
+      hydrateRowCtx();
+    });
+    bindCombo(document.querySelector('[data-combo="perfil"]'), "perfil", function () {
+      return perfilEl ? perfilEl.value : "";
+    }, function (id) {
+      if (perfilEl) perfilEl.value = id;
+      if (perfilQ) perfilQ.value = labelFor("perfil", id);
+      saveCtx();
+      paintCurls();
+      hydrateRowCtx();
+    });
+    loadCatalog();
   }
   function shellH(name, value) {
     return "-H '" + String(name + ": " + value).replace(/'/g, "'\\''") + "'";
   }
-  function injectAuth(curl, force) {
+  function injectAuth(curl, force, probeEl) {
     const t = restoreTokenField();
     if (!curl) return "";
     let out = curl.split(PLACEHOLDER).join(t || PLACEHOLDER).split("$TOKEN").join(t || "$TOKEN");
     if (!t) return out;
     if (/Authorization:/i.test(out)) return out;
     if (!force) return out;
+    const pid = probeEl && probeEl.id ? probeEl.id.replace(/^probe-/, "") : "";
+    const ov = rowOverride(pid);
     const hdrs = [shellH("Authorization", "Bearer " + t)];
     const rut = rutEl && rutEl.value.trim();
-    const oae = oaeEl && oaeEl.value.trim();
-    const perfil = perfilEl && perfilEl.value.trim();
+    const oae = (ov.oae || (oaeEl && oaeEl.value) || "").trim();
+    const perfil = (ov.perfil || (perfilEl && perfilEl.value) || "").trim();
     if (rut && !/(^|[\s'"])rut:/i.test(out)) hdrs.push(shellH("rut", rut));
     if (oae && !/(^|[\s'"])oae:/i.test(out)) hdrs.push(shellH("oae", oae));
     if (perfil && !/(^|[\s'"])perfil:/i.test(out)) hdrs.push(shellH("perfil", perfil));
@@ -647,18 +901,22 @@ JS = r"""
   function paintCurls() {
     document.querySelectorAll("pre[data-curl]").forEach(function (pre) {
       if (!pre.getAttribute("data-src")) pre.setAttribute("data-src", pre.textContent || "");
+      const probe = pre.closest(".probe");
       const need = pre.getAttribute("data-needs-auth") === "1"
-        || !!(pre.closest(".probe") && pre.closest(".probe").getAttribute("data-needs-auth") === "1");
-      pre.textContent = injectAuth(pre.getAttribute("data-src") || "", need);
+        || !!(probe && probe.getAttribute("data-needs-auth") === "1");
+      pre.textContent = injectAuth(pre.getAttribute("data-src") || "", need, probe);
     });
   }
-  function smokeHeaders() {
+  function smokeHeaders(probeId) {
     const h = {};
     const t = restoreTokenField();
     if (t) h.Authorization = "Bearer " + t;
     if (rutEl && rutEl.value.trim()) h["X-Smoke-Rut"] = rutEl.value.trim();
-    if (oaeEl && oaeEl.value.trim()) h["X-Smoke-Oae"] = oaeEl.value.trim();
-    if (perfilEl && perfilEl.value.trim()) h["X-Smoke-Perfil"] = perfilEl.value.trim();
+    const ov = rowOverride(probeId);
+    const oae = (ov.oae || (oaeEl && oaeEl.value) || "").trim();
+    const perfil = (ov.perfil || (perfilEl && perfilEl.value) || "").trim();
+    if (oae) h["X-Smoke-Oae"] = oae;
+    if (perfil) h["X-Smoke-Perfil"] = perfil;
     return h;
   }
   function openProbeIds() {
@@ -736,6 +994,7 @@ JS = r"""
     restoreOpen(opened);
     restoreFilters(filters);
     paintCurls();
+    hydrateRowCtx();
     show();
     setBusy(!!data.running);
   }
@@ -780,6 +1039,8 @@ JS = r"""
       saveCtx();
       paintCurls();
       paintMintButton();
+      paintGlobalLabels();
+      loadCatalog();
     }
     return data;
   }
@@ -792,13 +1053,13 @@ JS = r"""
       return false;
     }
   }
-  async function kickoff(url, hash) {
+  async function kickoff(url, hash, probeId) {
     if (hash) location.hash = hash;
     setBusy(true);
     startPoll();
     try {
       await ensureToken();
-      await fetch(url, { method: "POST", headers: smokeHeaders() });
+      await fetch(url, { method: "POST", headers: smokeHeaders(probeId) });
       const data = await fetchView();
       applyView(data);
       if (data.running) startPoll();
@@ -839,12 +1100,13 @@ JS = r"""
   }
   setInterval(paintMintButton, 15000);
   document.addEventListener("click", function (e) {
+    if (!(e.target.closest && e.target.closest(".combo"))) closeMenus();
     const copyBtn = e.target.closest && e.target.closest("[data-copy]");
     if (copyBtn) {
       e.preventDefault();
       const probe = copyBtn.closest(".probe");
       const force = !!(probe && probe.getAttribute("data-needs-auth") === "1");
-      navigator.clipboard.writeText(injectAuth(copyBtn.getAttribute("data-copy") || "", force));
+      navigator.clipboard.writeText(injectAuth(copyBtn.getAttribute("data-copy") || "", force, probe));
       copyBtn.textContent = "Copiado";
       setTimeout(function () {
         copyBtn.textContent = copyBtn.getAttribute("data-copy-label") || "Copiar";
@@ -862,7 +1124,7 @@ JS = r"""
       e.preventDefault();
       e.stopPropagation();
       const id = runProbe.getAttribute("data-run-probe");
-      kickoff("/_smoke/probe/" + id + ".json", "#probe-" + id);
+      kickoff("/_smoke/probe/" + id + ".json", "#probe-" + id, id);
       return;
     }
     const probeJson = e.target.closest && e.target.closest("[data-probe-json]");
@@ -870,7 +1132,7 @@ JS = r"""
       e.preventDefault();
       const id = probeJson.getAttribute("data-probe-json");
       ensureToken().then(function () {
-        return fetch("/_smoke/probe/" + id + ".json", { method: "POST", headers: smokeHeaders() });
+        return fetch("/_smoke/probe/" + id + ".json", { method: "POST", headers: smokeHeaders(id) });
       })
         .then(function (res) { return res.text(); })
         .then(function (text) {
