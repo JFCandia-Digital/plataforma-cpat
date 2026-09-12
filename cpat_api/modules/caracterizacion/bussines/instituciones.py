@@ -447,9 +447,9 @@ def get_instituciones_code_and_name(limit=None, oae_id: int = None):
         return []
 
 
-PERFIL_ADMIN_ID = os.getenv('PERFIL_ADMIN_ID',1)
-INVITADO_GENERAL_ID = os.getenv('INVITADO_GENERAL_ID',6)
-INVITADO_MINISTERIAL_ID = os.getenv('INVITADO_MINISTERIAL_ID',7)
+PERFIL_ADMIN_ID = int(os.getenv('PERFIL_ADMIN_ID') or 1)
+INVITADO_GENERAL_ID = int(os.getenv('INVITADO_GENERAL_ID') or 6)
+INVITADO_MINISTERIAL_ID = int(os.getenv('INVITADO_MINISTERIAL_ID') or 7)
 
 
 def get_pas_filter(perfil_id: int, rut: int, oae_id: int) -> dict:
@@ -480,8 +480,7 @@ def get_pas_filter(perfil_id: int, rut: int, oae_id: int) -> dict:
 
     elif is_rut_im:
         logger.debug("El RUT es un invitado Ministerial")
-        filter_instituciones = (Cast(fn.NullIf(fn.NullIf(instituciones.ministerio_seguimiento, ''), '-'),
-                                      'integer') == oae_id)
+        filter_instituciones = (instituciones.padre == oae_id)
     else:
         logger.info("El RUT no es admin, invitado general o invitado Ministerial")
         raise NotAdminError()

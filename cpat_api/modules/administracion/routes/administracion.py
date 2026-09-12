@@ -31,7 +31,8 @@ from werkzeug.datastructures import MultiDict
 from cpataudit.collector import AuditContext
 from cpat_api.modules.administracion.utils.correo_template import *
 from cpat_api.modules.administracion.utils.create_cron_job import agregar_tarea_programada_notificaciones, eliminar_tarea_programada_notificaciones, \
-    create_cron_job, obtener_estado_tarea_programada_historico, ejecucion_primera_vez_historico
+    create_cron_job, obtener_estado_tarea_programada_historico, ejecucion_primera_vez_historico, \
+    mostrar_tareas_programadas, eliminar_tarea_programada_por_id as borrar_tarea_programada_por_id
 from cpat_api.modules.administracion.scripts.code_generator import gestion_tarea_programada_historico
 from cpat_api.modules.administracion.notificaciones.notificacion import find_auto_notifications
 from cpat_api.modules.administracion.notificaciones.models import Notification
@@ -843,9 +844,14 @@ def send_auto_notification(send_notification_data):
 @jwt_required()
 @logger_decorator
 def envio_notificaciones_programadas():
-    from scripts.code_generator import enviar_notificacion_programada
+    from cpat_api.modules.administracion.scripts.code_generator import enviar_notificacion_programada
     try:
-        data_cuerpo = request.json
+        data_cuerpo = request.get_json(silent=True)
+        if not isinstance(data_cuerpo, dict):
+            return build_response(
+                {"message": "Se requiere JSON con mes, notificacion_id y nivel_notificacion"},
+                400,
+            )
         mes = data_cuerpo['mes']
         notificacion_id = data_cuerpo['notificacion_id']
         nivel_notificacion = data_cuerpo['nivel_notificacion']
@@ -910,7 +916,6 @@ def crea_task_historico(headers):
 @jwt_required()
 @logger_decorator
 def obtener_detalle_tareas_programadas(headers):
-    from utils.create_cron_job import mostrar_tareas_programadas
     tareas = mostrar_tareas_programadas()
     return jsonify(tareas), 200
 
@@ -920,9 +925,8 @@ def obtener_detalle_tareas_programadas(headers):
 @jwt_required()
 @logger_decorator
 def eliminar_tarea_programada_por_id(headers, id_tarea=None):
-    from utils.create_cron_job import eliminar_tarea_programada_por_id
     if id_tarea:
-        tareas = eliminar_tarea_programada_por_id(id_tarea)
+        tareas = borrar_tarea_programada_por_id(id_tarea)
         status = tareas.pop('status')
         return jsonify(tareas), status
     else:

@@ -41,11 +41,11 @@ ID_NIVEL_DIGITALIZACION = os.getenv('ID_NIVEL_DIGITALIZACION',23)
 ID_NIVEL_0 = os.getenv('ID_NIVEL_0',83)
 ID_PREGUNTA_CANALES = None
 
-# Identificadores de perfiles
-PERFIL_ADMIN_ID = os.getenv('PERFIL_ADMIN_ID',1)
-PERFIL_CTD_ID = os.getenv('PERFIL_CTD_ID',2)
-PERFIL_EDITOR_ID = os.getenv('PERFIL_EDITOR_ID',4)
-PERFIL_AI_ID = os.getenv('PERFIL_AI_ID',3)
+# Identificadores de perfiles (env llega como string; comparar con headers int)
+PERFIL_ADMIN_ID = int(os.getenv('PERFIL_ADMIN_ID') or 1)
+PERFIL_CTD_ID = int(os.getenv('PERFIL_CTD_ID') or 2)
+PERFIL_EDITOR_ID = int(os.getenv('PERFIL_EDITOR_ID') or 4)
+PERFIL_AI_ID = int(os.getenv('PERFIL_AI_ID') or 3)
 
 # Definimos las tablas
 schema = "cpat"

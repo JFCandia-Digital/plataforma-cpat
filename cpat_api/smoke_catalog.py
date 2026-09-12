@@ -311,7 +311,8 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "/estado-periodo",
         "jwt",
         "Home: PeriodState consulta si la institución está dentro del periodo.",
-        "401 sin token.",
+        "401 sin token. Con sesión: 200 con oae_id y modulo, igual que el SPA.",
+        query="?oae_id={oae}&modulo=caracterizacion",
     ),
     _p(
         "adm-estado-cumplimiento",
@@ -321,7 +322,8 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "/estado-cumplimiento",
         "jwt",
         "Home / estadísticas de avance por OAE.",
-        "401 sin token.",
+        "401 sin token. Con sesión: 200 con oae_id y modulo, igual que el SPA.",
+        query="?oae_id={oae}&modulo=caracterizacion",
     ),
     _p(
         "adm-grupos",
@@ -402,7 +404,8 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "/auditoria/registros",
         "headers",
         "pages de auditoría. use_args(SecurityHeaders) exige rut, oae, perfil. El worker cola auditoria escribe aquí.",
-        "422 UnprocessableEntity si faltan headers. No 405.",
+        "422 UnprocessableEntity si faltan headers. Con sesión: regs_pagina obligatorio.",
+        query="?regs_pagina=10",
     ),
     _p(
         "aud-detalle",
@@ -495,6 +498,7 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "jwt",
         "Gráfico del home / transacciones. jwt_required + headers + query oae_id. El catch-all Exception del módulo convierte a veces el 401 en 500.",
         "401. Aviso si 500 con 'Missing Authorization Header'. Fallo si 500 de otra cosa o HTML del SPA.",
+        query="?oae_id={oae}",
     ),
     _p(
         "tx-filtro",
@@ -505,6 +509,7 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "jwt",
         "Si el perfil es admin (1), invitado ministerial (7) o general (6) muestra el combo de OAEs.",
         "401 sin JWT. Query oae_id es obligatoria con sesión.",
+        query="?oae_id={oae}",
     ),
     _p(
         "tx-archivo",
@@ -515,6 +520,7 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "jwt",
         "Comprueba xlsx de la institución en S3 (prefijo transacciones/).",
         "401 sin JWT.",
+        query="?oae_id={oae}",
     ),
     _p(
         "tx-template",
@@ -525,6 +531,7 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "jwt",
         "Presign de descarga de plantilla.",
         "401 sin JWT.",
+        query="?oae_id={oae}",
     ),
     _p(
         "tx-uploadurl",

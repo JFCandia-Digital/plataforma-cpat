@@ -77,8 +77,6 @@ class Queries(Tables):
         oaes_i = Table('instituciones', schema=self.cpat, alias='i')
         oaes_j = Table('instituciones', schema=self.cpat, alias='j')
 
-        ministerio_seguimiento = Cast(fn.NullIf(fn.NullIf(oaes_i.ministerio_seguimiento,''),'-'),
-                                  'integer')
         query = (Query.from_(oaes_i)
             .select(oaes_i.id, oaes_i.codigo, oaes_i.descripcion,
                 oaes_i.fecha_inicio, oaes_i.tipo, oaes_i.padre.as_('padre_id'),
@@ -86,7 +84,7 @@ class Queries(Tables):
                 oaes_i.sigla, oaes_i.indicador_transformacion_digital,
                 oaes_i.vigente, oaes_i.fecha_actualizacion)
             .left_join(oaes_j)
-            .on(ministerio_seguimiento == oaes_j.id)
+            .on(oaes_i.padre == oaes_j.id)
             .where(oaes_i.vigente == True).orderby(oaes_i.descripcion))
         if oae_id:
             query = query.where(oaes_i.id==oae_id)

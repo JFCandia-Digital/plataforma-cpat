@@ -8,7 +8,7 @@ from typing import Optional, Dict, Any
 
 logger = logging.getLogger(__name__)
 
-TIMEOUT =os.getenv("RNT_TIMEOUT",20)
+TIMEOUT = float(os.getenv("RNT_TIMEOUT") or 20)
 
 cache = Cache(os.getenv('REDIS_HOST'),os.getenv('REDIS_PORT'),ttl=os.getenv('CACHE_TTL',180),bd=10)
 

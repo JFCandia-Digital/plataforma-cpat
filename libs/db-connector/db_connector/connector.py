@@ -11,8 +11,11 @@ REDIS_PORT=os.getenv('REDIS_PORT',6379)
 logger = logging.getLogger(__name__)
 
 class DbConnector():
-    def __init__(self):
+    def __init__(self, params=None, return_cursor=False, **_kwargs):
+        """Misma firma que el conector local de los microservicios."""
         self._connection = None
+        self._cursor = None
+        self.return_cursor = bool(return_cursor)
         logger.info('Inicializando administrador de conexiones')
         self.database_url = os.getenv('DATABASE_URL')
         self.db_host     = os.getenv('DB_HOST')
@@ -22,6 +25,12 @@ class DbConnector():
         #Parametros opcionales
         self.db_target_session_attrs = os.getenv('TARGET_SESSION_ATTRS', 'read-write')
         self.db_port = os.getenv('PORT', 5432)
+        if isinstance(params, dict):
+            self.db_host = params.get('HOST', self.db_host)
+            self.db_database = params.get('DATABASE', self.db_database)
+            self.db_username = params.get('USERNAME', self.db_username)
+            self.db_password = params.get('PASSWORD', self.db_password)
+            self.db_port = params.get('PORT', self.db_port)
 
     def __enter__(self):
         try:
@@ -47,7 +56,17 @@ class DbConnector():
             raise
         else:
             logger.debug('Retornando conexión')
+            if self.return_cursor:
+                return self._cursor
             return self
+
+    @property
+    def rowcount(self):
+        return self._cursor.rowcount if self._cursor is not None else 0
+
+    @property
+    def connection(self):
+        return self._connection
 
     def execute(self, query, vars=None):
         self._cursor.execute(query, vars)

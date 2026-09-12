@@ -26,7 +26,7 @@ cache = Cache(os.getenv('REDIS_HOST'), os.getenv('REDIS_PORT'), ttl=180, bd=10)
 TIME_FORMAT = os.getenv('TIME_FORMAT', "%Y-%m-%d %H:%M:%S")
 TIME_ZONE = os.getenv('TIME_ZONE', 'Chile/Continental')
 santiagoTz = pytz.timezone(TIME_ZONE)
-TIMEOUT = os.getenv("PERIODOS_TIMEOUT", 5)
+TIMEOUT = float(os.getenv("PERIODOS_TIMEOUT") or 5)
 NOTIFICADOR_SRV_URL = os.getenv('NOTIFICADOR_SRV_URL', 'https://apidatos.digital.gob.cl/notificador_etapa_pa_cpat')
 
 Lit = CustomFunction('', ['val'])

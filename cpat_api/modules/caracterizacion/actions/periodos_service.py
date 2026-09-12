@@ -5,7 +5,7 @@ from marshmallow.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)
 
-TIMEOUT = os.getenv("PERIODOS_TIMEOUT", 5)
+TIMEOUT = float(os.getenv("PERIODOS_TIMEOUT") or 5)
 PERIODOS_SRV_URL = os.getenv('PERIODOS_SRV_URL','')
 
 # HTTPS connection configuration

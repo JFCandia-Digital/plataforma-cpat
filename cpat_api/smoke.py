@@ -182,6 +182,13 @@ def merge_ctx(override: dict | None) -> dict:
 AUTH_KINDS = {"session200", "jwt", "headers", "perm", "gap_write", "public_legacy", "flask400"}
 OPERATE_KINDS = {"session200", "jwt", "headers", "perm", "public_legacy"}
 _TAB_IDS = {"guia", "sesion", "puerta", "negocio", "infra"}
+# GET que no se ejercen con sesión: mutan, o piden un id de recurso que el panel no tiene.
+NON_OPERATE_IDS = {
+    "adm-notificacion",
+    "tx-uploadurl",
+    "tx-validacion",
+    "aud-detalle",
+}
 
 
 def ctx_from_headers(headers) -> dict | None:
@@ -397,6 +404,8 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
 
 def _operate_ctx(probe: Probe, ctx: dict | None) -> dict:
     """GET de negocio con sesión (pegada o firmada). POST/PATCH/DELETE no se firman solos."""
+    if probe.id in NON_OPERATE_IDS:
+        return {}
     if probe.kind == "session200":
         return merge_ctx(ctx)
     if probe.kind in OPERATE_KINDS and probe.method in {"GET", "HEAD"}:
@@ -410,7 +419,13 @@ def run_http_suite(chk: Check, scope: str, ctx: dict | None = None) -> None:
     api, front = _bases(scope)
     for probe in probes_for(scope if scope == "public" else "incluster"):
         use = {}
-        if ctx and ctx.get("jwt") and probe.kind in OPERATE_KINDS and probe.method in {"GET", "HEAD"}:
+        if (
+            ctx
+            and ctx.get("jwt")
+            and probe.kind in OPERATE_KINDS
+            and probe.method in {"GET", "HEAD"}
+            and probe.id not in NON_OPERATE_IDS
+        ):
             use = ctx
         chk.add(run_http_probe(probe, api, front, use))
     if scope != "public":
@@ -714,7 +729,11 @@ def execute_tab(tab: str, ctx: dict | None = None) -> Check:
     for probe in HTTP_PROBES:
         if tab_for(probe) != "puerta":
             continue
-        use = bound if (probe.kind in OPERATE_KINDS and probe.method in {"GET", "HEAD"}) else {}
+        use = bound if (
+            probe.kind in OPERATE_KINDS
+            and probe.method in {"GET", "HEAD"}
+            and probe.id not in NON_OPERATE_IDS
+        ) else {}
         chk.add(run_http_probe(probe, api, front, use))
     return chk
 
