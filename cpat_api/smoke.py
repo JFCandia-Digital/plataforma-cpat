@@ -8,6 +8,9 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -21,7 +24,7 @@ import urllib.error
 import urllib.request
 import uuid
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
 from urllib.parse import parse_qs, urlparse
@@ -127,11 +130,45 @@ class Check:
             self.add(row)
 
 
+def _venv_site_packages() -> None:
+    """El entrypoint activa el venv; kubectl/args a veces no. El mint debe hallar flask-jwt igual."""
+    root = os.getenv("VENV_PATH") or "/opt/pysetup/.venv"
+    for ver in ("python3.13", "python3.12", "python3.11"):
+        path = os.path.join(root, "lib", ver, "site-packages")
+        if os.path.isdir(path) and path not in sys.path:
+            sys.path.insert(0, path)
+            return
+
+
+def _b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _mint_hs256_stdlib(secret: str, rut: str) -> str:
+    """HS256 compatible con flask-jwt-extended 4 (access + csrf claim). Sin PyJWT."""
+    now = int(time.time())
+    payload = {
+        "fresh": False,
+        "iat": now,
+        "nbf": now - 60,
+        "exp": now + 15 * 60,
+        "jti": uuid.uuid4().hex,
+        "type": "access",
+        "sub": str(rut),
+        "csrf": uuid.uuid4().hex,
+    }
+    header = _b64url(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
+    body = _b64url(json.dumps(payload, separators=(",", ":")).encode())
+    sig = hmac.new(secret.encode("utf-8"), f"{header}.{body}".encode(), hashlib.sha256).digest()
+    return f"{header}.{body}.{_b64url(sig)}"
+
+
 def mint_access_token(rut: str) -> str:
     """Mismo JWT que POST /auth/login: flask-jwt-extended + JWT_SECRET_KEY."""
     secret = os.getenv("JWT_SECRET_KEY") or ""
     if not secret:
         return ""
+    _venv_site_packages()
     try:
         from flask import Flask
         from flask_jwt_extended import JWTManager, create_access_token
@@ -139,35 +176,45 @@ def mint_access_token(rut: str) -> str:
         app = Flask("cpat-smoke-jwt")
         app.config["JWT_SECRET_KEY"] = secret
         app.config["JWT_TOKEN_LOCATION"] = ["headers"]
+        app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(minutes=15)
         JWTManager(app)
         with app.app_context():
             return create_access_token(identity=str(rut))
     except Exception:
+        pass
+    try:
         import jwt as pyjwt
 
         now = int(time.time())
         payload = {
             "fresh": False,
             "iat": now,
-            "nbf": now,
+            "nbf": now - 60,
             "exp": now + 15 * 60,
             "jti": uuid.uuid4().hex,
             "type": "access",
             "sub": str(rut),
+            "csrf": uuid.uuid4().hex,
         }
         token = pyjwt.encode(payload, secret, algorithm="HS256")
         return token if isinstance(token, str) else token.decode("utf-8")
+    except Exception:
+        return _mint_hs256_stdlib(secret, rut)
+
+
+def _ficha() -> dict:
+    """RUT / OAE / perfil sin firmar un JWT (summarize no debe mintar en cada fila)."""
+    prev = ((_LAST or {}).get("session") or {}).get("oae")
+    return {
+        "rut": os.getenv("SMOKE_RUT") or "44444444",
+        "oae": os.getenv("SMOKE_OAE") or prev or "578",
+        "perfil": os.getenv("SMOKE_PERFIL") or "1",
+    }
 
 
 def session_ctx() -> dict:
-    rut = os.getenv("SMOKE_RUT") or "44444444"
-    prev = ((_LAST or {}).get("session") or {}).get("oae")
-    return {
-        "rut": rut,
-        "oae": os.getenv("SMOKE_OAE") or prev or "1",
-        "perfil": os.getenv("SMOKE_PERFIL") or "1",
-        "jwt": mint_access_token(rut),
-    }
+    ficha = _ficha()
+    return {**ficha, "jwt": mint_access_token(ficha["rut"])}
 
 
 def merge_ctx(override: dict | None) -> dict:
@@ -546,35 +593,34 @@ def run_http_suite(chk: Check, scope: str, ctx: dict | None = None) -> None:
 
 def summarize_session(rows: list[dict] | None = None) -> dict:
     """Estado de la sesión de prueba. Nunca incluye el JWT (el panel es público)."""
-    ctx = session_ctx()
-    jwt = ctx.get("jwt") or ""
+    ficha = _ficha()
     who = next((r for r in (rows or []) if r.get("id") == "ses-whoami"), None)
-    oae = (who or {}).get("scope_oae") or ctx["oae"]
+    oae = (who or {}).get("scope_oae") or ficha["oae"]
     if who and who.get("body") and not (who or {}).get("scope_oae"):
-        oae = _oae_from_whoami(who.get("body") or "", oae, ctx["perfil"])
+        oae = _oae_from_whoami(who.get("body") or "", oae, ficha["perfil"])
     status = who.get("status") if who else None
     who_ok = status == 200
-    if not jwt:
+    secret_present = bool(os.getenv("JWT_SECRET_KEY"))
+    if not secret_present:
         verdict = "Falta JWT_SECRET_KEY en el pod smoke. Sin secret no se firma la sesión."
     elif who_ok:
         verdict = (
-            f"Sesión lista · RUT {ctx['rut']} · institución {oae} · perfil {ctx['perfil']}. "
-            "Pulsa Firmar token si el campo está vacío (15 min, este navegador)."
+            f"Whoami 200 · RUT {ficha['rut']} · institución {oae} · perfil {ficha['perfil']}. "
+            "El JWT vive en el campo de arriba (este navegador, 15 min). "
+            "En Puerta, un 401 de candado no invalida esa firma: esa fila no envía el token."
         )
     elif who:
         verdict = (
-            f"Se firmó el JWT pero GET /usuarios/{ctx['rut']} respondió {status}. "
+            f"Se firmó el JWT pero GET /usuarios/{ficha['rut']} respondió {status}. "
             f"{who.get('verdict') or who.get('detail') or ''}"
         )
     else:
-        verdict = (
-            "Hay secret. Pulsa «Firmar token» arriba o «Crear sesión de prueba»."
-        )
+        verdict = "Hay secret. Firma el token arriba; queda en el campo hasta que venza."
     return {
-        "secret_present": bool(os.getenv("JWT_SECRET_KEY")),
-        "minted": bool(jwt),
-        "rut": ctx["rut"],
-        "perfil": ctx["perfil"],
+        "secret_present": secret_present,
+        "minted": secret_present,
+        "rut": ficha["rut"],
+        "perfil": ficha["perfil"],
         "oae": oae,
         "ttl_min": 15,
         "whoami_status": status,

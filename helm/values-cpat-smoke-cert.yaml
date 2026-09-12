@@ -11,7 +11,7 @@ image:
 replicaCount: 1
 
 args:
-  - python
+  - /opt/pysetup/.venv/bin/python
   - -m
   - cpat_api.smoke
   - --idle
@@ -119,5 +119,6 @@ vars:
     SMOKE_PUBLIC_BASE: https://cpat.cert.digital.gob.cl
     JWT_SECRET_KEY: "#{JWT_SECRET_KEY}#"
     SMOKE_RUT: "44444444"
+    SMOKE_OAE: "578"
     SMOKE_PERFIL: "1"
     PERFIL_ADMIN_ID: "1"

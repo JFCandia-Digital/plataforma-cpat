@@ -65,6 +65,7 @@ button.ghost { background: #e8e6e0; color: var(--ink); }
   padding: 0 .55rem; font: inherit; background: var(--paper); color: var(--ink);
   min-width: 0;
 }
+#smoke-token.is-masked { -webkit-text-security: disc; }
 .ctx-bar button { height: 2.35rem; white-space: nowrap; }
 .ctx-help {
   max-width: 1120px;
@@ -308,7 +309,8 @@ def _ctx_bar_html(result: dict | None) -> str:
     perfil = _esc(session.get("perfil") or "1")
     return (
         '<form class="ctx-bar" id="smoke-ctx" autocomplete="off">'
-        '<label>Token <input id="smoke-token" name="token" type="password" spellcheck="false" '
+        '<label>Token <input id="smoke-token" class="is-masked" name="token" type="text" '
+        'autocomplete="off" autocapitalize="off" spellcheck="false" '
         'placeholder="Firmar token, o pega un JWT"></label>'
         f'<label>RUT <input id="smoke-rut" name="rut" value="{rut}" inputmode="numeric"></label>'
         f'<label>Institución <input id="smoke-oae" name="oae" value="{oae}" inputmode="numeric"></label>'
@@ -316,8 +318,9 @@ def _ctx_bar_html(result: dict | None) -> str:
         '<button type="button" id="smoke-token-mint">Firmar token</button>'
         '<button type="button" class="ghost" id="smoke-token-toggle">Ver token</button>'
         "</form>"
-        '<p class="ctx-help">Firmar token lo deja en este navegador (15 min). No hace falta kubectl. '
-        "No va en la URL. JSON de la corrida: <a href=\"/_smoke/json\">/_smoke/json</a>.</p>"
+        '<p class="ctx-help">Firmar deja el JWT en este campo (15 min, este navegador). '
+        "No es una contraseña: el navegador no debe borrarlo. En Puerta, un 401 de candado "
+        "es a propósito (esa fila no envía el token). JSON: <a href=\"/_smoke/json\">/_smoke/json</a>.</p>"
     )
 
 
@@ -572,20 +575,59 @@ JS = r"""
     try { return JSON.parse(sessionStorage.getItem(STORE) || "{}"); }
     catch (e) { return {}; }
   }
+  function tokenExp(t) {
+    try {
+      const parts = String(t || "").split(".");
+      if (parts.length < 2) return 0;
+      const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+      const json = JSON.parse(atob(b64 + pad));
+      return Number(json.exp) || 0;
+    } catch (e) { return 0; }
+  }
+  function restoreTokenField() {
+    if (!tokenEl) return "";
+    const saved = loadCtx();
+    if (!tokenEl.value.trim() && saved.token) tokenEl.value = saved.token;
+    return (tokenEl.value || "").trim();
+  }
+  function paintMintButton() {
+    if (!mintEl) return;
+    const t = restoreTokenField();
+    if (!t) {
+      mintEl.textContent = "Firmar token";
+      return;
+    }
+    const left = tokenExp(t) - Math.floor(Date.now() / 1000);
+    if (left <= 0) mintEl.textContent = "Venció · firmar de nuevo";
+    else mintEl.textContent = "Firmado · " + Math.max(1, Math.round(left / 60)) + " min";
+  }
   function saveCtx() {
     if (!tokenEl) return;
+    const prev = loadCtx();
+    const token = tokenEl.value.trim() || prev.token || "";
     sessionStorage.setItem(STORE, JSON.stringify({
-      token: tokenEl.value,
-      rut: rutEl.value,
-      oae: oaeEl.value,
-      perfil: perfilEl.value,
+      token: token,
+      rut: rutEl && rutEl.value,
+      oae: oaeEl && oaeEl.value,
+      perfil: perfilEl && perfilEl.value,
     }));
+  }
+  function fillCtx() {
+    const saved = loadCtx();
+    if (!tokenEl) return;
+    if (saved.token) tokenEl.value = saved.token;
+    if (saved.rut && rutEl) rutEl.value = saved.rut;
+    if (saved.oae && oaeEl) oaeEl.value = saved.oae;
+    if (saved.perfil && perfilEl) perfilEl.value = saved.perfil;
+    paintCurls();
+    paintMintButton();
   }
   function shellH(name, value) {
     return "-H '" + String(name + ": " + value).replace(/'/g, "'\\''") + "'";
   }
   function injectAuth(curl, force) {
-    const t = (tokenEl && tokenEl.value.trim()) || "";
+    const t = restoreTokenField();
     if (!curl) return "";
     let out = curl.split(PLACEHOLDER).join(t || PLACEHOLDER).split("$TOKEN").join(t || "$TOKEN");
     if (!t) return out;
@@ -610,18 +652,9 @@ JS = r"""
       pre.textContent = injectAuth(pre.getAttribute("data-src") || "", need);
     });
   }
-  function fillCtx() {
-    const saved = loadCtx();
-    if (!tokenEl) return;
-    if (saved.token) tokenEl.value = saved.token;
-    if (saved.rut) rutEl.value = saved.rut;
-    if (saved.oae) oaeEl.value = saved.oae;
-    if (saved.perfil) perfilEl.value = saved.perfil;
-    paintCurls();
-  }
   function smokeHeaders() {
     const h = {};
-    const t = tokenEl && tokenEl.value.trim();
+    const t = restoreTokenField();
     if (t) h.Authorization = "Bearer " + t;
     if (rutEl && rutEl.value.trim()) h["X-Smoke-Rut"] = rutEl.value.trim();
     if (oaeEl && oaeEl.value.trim()) h["X-Smoke-Oae"] = oaeEl.value.trim();
@@ -746,11 +779,12 @@ JS = r"""
       if (data.perfil && perfilEl) perfilEl.value = String(data.perfil);
       saveCtx();
       paintCurls();
+      paintMintButton();
     }
     return data;
   }
   async function ensureToken() {
-    if (tokenEl && tokenEl.value.trim()) return true;
+    if (restoreTokenField()) return true;
     try {
       const data = await mintIntoField();
       return !!(data && data.token);
@@ -785,28 +819,25 @@ JS = r"""
   }
   if (toggleEl && tokenEl) {
     toggleEl.addEventListener("click", function () {
-      const hide = tokenEl.type === "password";
-      tokenEl.type = hide ? "text" : "password";
-      toggleEl.textContent = hide ? "Ocultar" : "Ver token";
+      const masked = tokenEl.classList.toggle("is-masked");
+      toggleEl.textContent = masked ? "Ver token" : "Ocultar";
     });
   }
   if (mintEl) {
     mintEl.addEventListener("click", async function () {
       mintEl.disabled = true;
-      const label = mintEl.textContent;
       mintEl.textContent = "Firmando…";
       try {
         const data = await mintIntoField();
-        mintEl.textContent = data && data.token ? "Listo · 15 min" : (data && data.verdict) || "No se pudo firmar";
+        if (!(data && data.token)) mintEl.textContent = (data && data.verdict) || "No se pudo firmar";
+        else paintMintButton();
       } catch (e) {
         mintEl.textContent = "No se pudo firmar";
       }
-      setTimeout(function () {
-        mintEl.textContent = label;
-        mintEl.disabled = false;
-      }, 2500);
+      mintEl.disabled = false;
     });
   }
+  setInterval(paintMintButton, 15000);
   document.addEventListener("click", function (e) {
     const copyBtn = e.target.closest && e.target.closest("[data-copy]");
     if (copyBtn) {
@@ -1083,16 +1114,15 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     <section class="panel" id="puerta">
       <h2>Puerta</h2>
       <p class="sub">
-        <strong>Probar esta pestaña</strong> y <strong>Probar</strong> en cada fila envían el token
-        (el pegado, o uno que firma el pod) y se quedan aquí. En listados y GET de negocio el
-        resultado bueno es <strong>200</strong>. Login vacío, local apagado y verify sin
-        Authorization siguen su contrato (400 / 404 / 403).
+        <strong>Probar esta pestaña</strong> firma si el campo está vacío y se queda aquí.
+        Los GET de listado con sesión deben ser <strong>200</strong>. Las filas de escritura
+        <strong>no envían</strong> el token: un 401 ahí es candado, no “la firma falló”.
       </p>
       {_tab_run_html("puerta", disabled)}
       <div class="codes">
         <table>
           <tr><td>200</td><td>Con sesión, la ruta opera. Es el objetivo de Probar.</td></tr>
-          <tr><td>401</td><td>Sin token: candado. Con token: JWT, secret o TTL (15 min).</td></tr>
+          <tr><td>401</td><td>Candado: esa fila no envía el token (escrituras). Si un GET de listado da 401 con el campo firmado, ahí sí falló el JWT.</td></tr>
           <tr><td>403</td><td>La sesión llegó; institución o perfil no alcanzan (usa 578 / 1).</td></tr>
           <tr><td>422</td><td>Faltan headers rut / oae / perfil.</td></tr>
           <tr><td>500</td><td>Excepción del handler. Abre la fila: fundamento y corrección.</td></tr>

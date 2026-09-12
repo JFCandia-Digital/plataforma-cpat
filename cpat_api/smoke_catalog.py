@@ -1535,7 +1535,7 @@ def evaluate(probe: Probe, status: int, ctype: str, body: bytes, authed: bool = 
 
 def _label(status: int, kind: str) -> str:
     return {
-        401: "falta JWT (flask-jwt)",
+        401: "candado OK · 401 (esta fila no envía el token)",
         403: "permiso / verify",
         422: "faltan headers rut / oae / perfil (webargs)",
     }.get(status, kind)
