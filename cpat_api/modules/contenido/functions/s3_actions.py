@@ -66,14 +66,30 @@ def generate_presigned_url(action:str, bucket_name:str, prefix:str, file_name:st
 
 
 def get_s3_object(bucket_name: str, prefix: str, file_name: str):
-    """Lee el objeto. El SPA usa este stream same-origin; no hace fetch al bucket (CORS/400)."""
+    """Lee el objeto. Si la extensión del dump (.11, .1) no coincide con .pdf, prueba por uuid."""
     s3 = s3_client()
     key = f"{prefix}/{file_name}" if prefix else file_name
     try:
         obj = s3.get_object(Bucket=bucket_name, Key=key)
     except ClientError as e:
-        logger.info(f"get_object falló bucket={bucket_name} key={key}: {e}")
-        raise PresignedUrlException(e)
+        code = (e.response.get("Error") or {}).get("Code") or ""
+        stem = file_name.rsplit(".", 1)[0] if file_name else ""
+        pref = f"{prefix}/{stem}" if prefix and stem else stem
+        if code in {"NoSuchKey", "404", "NotFound"} and pref:
+            listed = s3.list_objects_v2(Bucket=bucket_name, Prefix=pref, MaxKeys=8)
+            hits = [c.get("Key") for c in (listed.get("Contents") or []) if c.get("Key")]
+            if hits:
+                key = hits[0]
+                logger.info(f"get_object fallback key={key} (pedido {file_name})")
+                obj = s3.get_object(Bucket=bucket_name, Key=key)
+            else:
+                logger.info(f"get_object falló bucket={bucket_name} key={key}: {e}")
+                raise PresignedUrlException(e)
+        else:
+            logger.info(f"get_object falló bucket={bucket_name} key={key}: {e}")
+            raise PresignedUrlException(e)
     body = obj["Body"].read()
     content_type = obj.get("ContentType") or "application/octet-stream"
+    if file_name.endswith(".pdf") and (not content_type or content_type == "application/octet-stream"):
+        content_type = "application/pdf"
     return body, content_type
