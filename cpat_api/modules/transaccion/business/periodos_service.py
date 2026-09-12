@@ -13,13 +13,43 @@ verify_https_config = False
 
 
 class PeriodosException(Exception):
-    pass 
+    pass
+
+
+def periodos_url() -> str:
+    """El MS llama host/estado-periodo; en cert el helm a veces deja solo el host."""
+    url = (PERIODOS_SRV_URL or "").rstrip("/")
+    if url and not url.endswith("estado-periodo"):
+        url = f"{url}/estado-periodo"
+    return url
+
+
+def forward_auth_headers() -> dict:
+    """estado-periodo exige JWT; hay que reenviar el de la petición del operador."""
+    try:
+        from flask import has_request_context, request
+
+        if not has_request_context():
+            return {}
+        headers = {}
+        auth = request.headers.get("Authorization") or request.headers.get("AUTHORIZATION")
+        if auth:
+            headers["Authorization"] = auth
+        for key in ("rut", "oae", "perfil"):
+            val = request.headers.get(key)
+            if val is not None and str(val) != "":
+                headers[key] = str(val)
+        return headers
+    except Exception:
+        return {}
+
 
 def fetch_preguntas_habilitadas(oae_id: int) -> dict:
     logger.info("Ingresando a fetch_preguntas_habilitadas")
 
     logger.debug(f"El oae_id es: {oae_id}")
-    logger.debug(f"El url es: {PERIODOS_SRV_URL}")
+    url = periodos_url()
+    logger.debug(f"El url es: {url}")
     data = {}
 
     default_response = PreguntasHabilitadas().load( {
@@ -32,7 +62,13 @@ def fetch_preguntas_habilitadas(oae_id: int) -> dict:
             "modulo": "transacciones" 
         }
 
-        response = requests.get(PERIODOS_SRV_URL, params=querystring, timeout=TIMEOUT, verify=verify_https_config)
+        response = requests.get(
+            url,
+            params=querystring,
+            headers=forward_auth_headers(),
+            timeout=TIMEOUT,
+            verify=verify_https_config,
+        )
         logger.info("El response fue: {}".format(json.loads(response.content)))
         logger.info(f"El status_code: {response.status_code}")
 

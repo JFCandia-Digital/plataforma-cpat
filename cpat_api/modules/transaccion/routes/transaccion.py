@@ -15,7 +15,11 @@ from cpat_api.modules.transaccion.models.validate_transactions import SecurityHe
 from webargs.flaskparser import use_args, parser
 from webargs import fields
 from werkzeug.exceptions import UnprocessableEntity, Forbidden, NotFound, MethodNotAllowed
-from cpat_api.modules.transaccion.business.periodos_service import fetch_preguntas_habilitadas
+from cpat_api.modules.transaccion.business.periodos_service import (
+    fetch_preguntas_habilitadas,
+    forward_auth_headers,
+    periodos_url,
+)
 from cpataudit.collector import AuditContext
 import logging
 from flask_jwt_extended import jwt_required
@@ -307,8 +311,12 @@ def get_upload_url(headers, querystr):
 
         # Validacion de periodos para usuarios no administrador
         try:
-            response = requests.get(PERIODOS_SRV_URL, params={'modulo': 'transacciones', 'oae_id': oae_id},
-                                    verify=verify_https_config)
+            response = requests.get(
+                periodos_url(),
+                params={'modulo': 'transacciones', 'oae_id': oae_id},
+                headers=forward_auth_headers(),
+                verify=verify_https_config,
+            )
             body = response.json()
 
         except Exception:
@@ -494,10 +502,12 @@ def validate_transaction_file_exists(headers, querystr):
             "perfil": str(headers['perfil']),
             "rut": str(headers['rut']),
         }
-        response = requests.get(PERIODOS_SRV_URL,
-                                params={'modulo': 'transacciones', 'oae_id': headers['oae']},
-                                headers=cabecera,
-                                verify=verify_https_config)
+        response = requests.get(
+            periodos_url(),
+            params={'modulo': 'transacciones', 'oae_id': headers['oae']},
+            headers=cabecera,
+            verify=verify_https_config,
+        )
         body = response.json()
         logger.debug(f'Respuesta de periodos: {body}')
 

@@ -202,13 +202,13 @@ vars:
     CLAVE_UNICA_USERINFO_URL: https://accounts.claveunica.gob.cl/openid/userinfo/
     DOMAIN_API: https://cpat.cert.digital.gob.cl
     BASE_URL: https://cpat.cert.digital.gob.cl
-    CARACTERIZACION_URL: http://cpat-api:8000
+    CARACTERIZACION_URL: http://cpat-api:8000/caracterizacion/verificar-registros
     CONTENIDOS_URL: http://cpat-api:8000
     TRANSACCIONES_URL: http://cpat-api:8000
     REPORTES_URL: http://cpat-api:8000
-    PERIODOS_SRV_URL: http://cpat-api:8000
-    PERIODS_SRV_URL: http://cpat-api:8000
-    CPAT_TRX_ELIMINAR_ARCHIVO: http://cpat-api:8000
+    PERIODOS_SRV_URL: http://cpat-api:8000/estado-periodo
+    PERIODS_SRV_URL: http://cpat-api:8000/estado-periodo
+    CPAT_TRX_ELIMINAR_ARCHIVO: http://cpat-api:8000/transacciones/archivo
     NOTIFICADOR_SRV_URL: http://cpat-api:8000
     URL_CTD: https://cpat.cert.digital.gob.cl
     S3_UPLOAD_BUCKET: bucket-cpat-cert

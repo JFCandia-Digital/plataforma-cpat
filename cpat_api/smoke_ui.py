@@ -53,7 +53,7 @@ button.ghost { background: #e8e6e0; color: var(--ink); }
 }
 .ctx-bar {
   max-width: 1120px; margin: 0 auto; padding: 0 1.25rem .7rem;
-  display: grid; grid-template-columns: minmax(12rem, 1fr) 9rem 8rem 6rem auto;
+  display: grid; grid-template-columns: minmax(12rem, 1fr) 9rem 8rem 6rem auto auto;
   gap: .45rem .55rem; align-items: end;
 }
 .ctx-bar label {
@@ -301,14 +301,15 @@ def _ctx_bar_html(result: dict | None) -> str:
     return (
         '<form class="ctx-bar" id="smoke-ctx" autocomplete="off">'
         '<label>Token <input id="smoke-token" name="token" type="password" spellcheck="false" '
-        'placeholder="eyJ… pega el JWT de kubectl"></label>'
+        'placeholder="Firmar token, o pega un JWT"></label>'
         f'<label>RUT <input id="smoke-rut" name="rut" value="{rut}" inputmode="numeric"></label>'
         f'<label>Institución <input id="smoke-oae" name="oae" value="{oae}" inputmode="numeric"></label>'
         f'<label>Perfil <input id="smoke-perfil" name="perfil" value="{perfil}" inputmode="numeric"></label>'
+        '<button type="button" id="smoke-token-mint">Firmar token</button>'
         '<button type="button" class="ghost" id="smoke-token-toggle">Ver token</button>'
         "</form>"
-        '<p class="ctx-help">Token, RUT, institución y perfil se usan al Probar. '
-        "No van en la URL. JSON: <a href=\"/_smoke/json\">/_smoke/json</a>.</p>"
+        '<p class="ctx-help">Firmar token lo deja en este navegador (15 min). No hace falta kubectl. '
+        "No va en la URL. JSON de la corrida: <a href=\"/_smoke/json\">/_smoke/json</a>.</p>"
     )
 
 
@@ -428,7 +429,7 @@ def _session_banner(result: dict | None) -> tuple[str, str, str]:
             f"<span>perfil {_esc(session.get('perfil') or '1')}</span>"
             f"<span>institución {_esc(session.get('oae') or '—')}</span>"
             f"<span>JWT {('firmado' if session.get('minted') else 'sin firmar')}</span>"
-            "<span>no se imprime</span>"
+            "<span>en el campo Token de este navegador</span>"
             "</div>"
         )
     return sess_cls, verdict, facts
@@ -453,10 +454,11 @@ def _session_html(result: dict | None) -> str:
         "<h3>Sesión de prueba</h3>"
         f"<p>{_esc(verdict)}</p>"
         f"{facts}"
-        "<p>El JWT se firma aquí con el mismo <code>JWT_SECRET_KEY</code> que Gunicorn "
-        "(flask-jwt-extended, identidad = RUT), o usas el que pegaste arriba. Después se manda "
-        "<code>Authorization: Bearer</code> + headers <code>rut</code> / <code>oae</code> / "
-        "<code>perfil</code> de la ficha. Un 401 con token pegado es JWT/secret/TTL. "
+        "<p>Pulsa <strong>Firmar token</strong> arriba: el pod lo emite con el mismo "
+        "<code>JWT_SECRET_KEY</code> que Gunicorn y lo deja en el campo (este navegador, 15 min). "
+        "kubectl queda como respaldo. Después las llamadas llevan "
+        "<code>Authorization: Bearer</code> + <code>rut</code> / <code>oae</code> / "
+        "<code>perfil</code>. Un 401 con token es JWT/secret/TTL. "
         "Un 403 con sesión suele ser institución/perfil (usa la del whoami, no un 1 inventado).</p>"
         "<p>No uses <code>POST /auth/local</code> en cert (es 404).</p>"
         '<div class="btn-row" style="margin-top:.75rem">'
@@ -464,10 +466,9 @@ def _session_html(result: dict | None) -> str:
         '<button type="submit">Crear sesión de prueba</button></form>'
         '<a href="/_smoke/sesion.json">Estado JSON</a>'
         "</div></div>"
-        '<details class="recipe lead" open><summary>JWT en tu terminal</summary>'
-        "<p>Sácalo con kubectl (abajo), pégalo en <strong>Token</strong> arriba. "
-        "Caduca en 15 minutos. Usa la institución del whoami, no un 1 inventado. "
-        "Copiar un curl ya lleva el Bearer si el campo tiene valor.</p>"
+        '<details class="recipe lead"><summary>JWT por kubectl (respaldo)</summary>'
+        "<p>Solo si Firmar token no puede (falta secret en el pod). Caduca en 15 minutos. "
+        "Usa la institución del whoami. Copiar un curl ya lleva el Bearer si el campo tiene valor.</p>"
         f"<pre>{_esc(KUBECTL_TOKEN)}</pre>"
         f'<p><button type="button" class="ghost" data-copy="{_esc(KUBECTL_TOKEN)}">Copiar comando</button></p>'
         "<p>Después (si pegaste el token arriba, Copiar ya lleva el Bearer):</p>"
@@ -537,6 +538,7 @@ JS = r"""
   const perfilEl = document.getElementById("smoke-perfil");
   const formEl = document.getElementById("smoke-ctx");
   const toggleEl = document.getElementById("smoke-token-toggle");
+  const mintEl = document.getElementById("smoke-token-mint");
 
   function currentId() {
     let id = (location.hash || "#guia").slice(1);
@@ -618,9 +620,39 @@ JS = r"""
     if (perfilEl && perfilEl.value.trim()) h["X-Smoke-Perfil"] = perfilEl.value.trim();
     return h;
   }
+  async function mintIntoField() {
+    const res = await fetch("/_smoke/token.json", {
+      method: "POST",
+      headers: {
+        "X-Smoke-Rut": (rutEl && rutEl.value.trim()) || "",
+        "X-Smoke-Oae": (oaeEl && oaeEl.value.trim()) || "",
+        "X-Smoke-Perfil": (perfilEl && perfilEl.value.trim()) || "",
+      },
+    });
+    const data = await res.json();
+    if (data.token && tokenEl) {
+      tokenEl.value = data.token;
+      if (data.oae && oaeEl) oaeEl.value = String(data.oae);
+      if (data.rut && rutEl) rutEl.value = String(data.rut);
+      if (data.perfil && perfilEl) perfilEl.value = String(data.perfil);
+      saveCtx();
+      paintCurls();
+    }
+    return data;
+  }
+  async function ensureToken() {
+    if (tokenEl && tokenEl.value.trim()) return true;
+    try {
+      const data = await mintIntoField();
+      return !!(data && data.token);
+    } catch (e) {
+      return false;
+    }
+  }
   async function postAndReload(url, hash) {
     document.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
     try {
+      await ensureToken();
       await fetch(url, { method: "POST", headers: smokeHeaders() });
     } finally {
       location.hash = hash || "";
@@ -641,6 +673,23 @@ JS = r"""
       const hide = tokenEl.type === "password";
       tokenEl.type = hide ? "text" : "password";
       toggleEl.textContent = hide ? "Ocultar" : "Ver token";
+    });
+  }
+  if (mintEl) {
+    mintEl.addEventListener("click", async function () {
+      mintEl.disabled = true;
+      const label = mintEl.textContent;
+      mintEl.textContent = "Firmando…";
+      try {
+        const data = await mintIntoField();
+        mintEl.textContent = data && data.token ? "Listo · 15 min" : (data && data.verdict) || "No se pudo firmar";
+      } catch (e) {
+        mintEl.textContent = "No se pudo firmar";
+      }
+      setTimeout(function () {
+        mintEl.textContent = label;
+        mintEl.disabled = false;
+      }, 2500);
     });
   }
   document.querySelectorAll("[data-copy]").forEach(function (btn) {
@@ -694,7 +743,9 @@ JS = r"""
     a.addEventListener("click", function (e) {
       e.preventDefault();
       const id = a.getAttribute("data-probe-json");
-      fetch("/_smoke/probe/" + id + ".json", { method: "POST", headers: smokeHeaders() })
+      ensureToken().then(function () {
+        return fetch("/_smoke/probe/" + id + ".json", { method: "POST", headers: smokeHeaders() });
+      })
         .then(function (res) { return res.text(); })
         .then(function (text) {
           const blob = new Blob([text], { type: "application/json" });
@@ -776,8 +827,8 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
   <main>
     <h1>Cert, tal como corre hoy</h1>
     <p class="sub">
-      Empieza por la guía: pega el JWT arriba (o deja que el pod firme uno) y recorre ocho llamadas reales.
-      El token no viaja en la URL. El JSON de la corrida es <a href="/_smoke/json">/_smoke/json</a>.
+      Empieza por <strong>Firmar token</strong> (o la guía). El JWT queda en este navegador, no en la URL.
+      El JSON de la corrida es <a href="/_smoke/json">/_smoke/json</a>.
     </p>
     <div class="btn-row">
       <form method="get" action="/_smoke" data-run="guia">
@@ -810,8 +861,8 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     <section class="panel is-on" id="guia">
       <h2>Cómo probarlo</h2>
       <p class="sub">
-        Ocho pasos. El 3 usa el token de arriba (o uno firmado en el pod). Un 200 aquí sí significa
-        que el flujo se puede ejercer. El JWT no se imprime en la página.
+        "Ocho pasos. Firmar token (arriba) deja el JWT en este navegador. Un 200 aquí sí significa "
+        "que el flujo se puede ejercer. El servidor no pinta el JWT en el HTML."
       </p>
       {_tab_run_html("guia", disabled)}
       {guide}
@@ -820,7 +871,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     <section class="panel" id="sesion">
       <h2>Sesión y JWT</h2>
       <p class="sub">
-        Cómo se firma el token de prueba y con qué institución se pega el API.
+        Cómo se firma el token de prueba. Pulsa Firmar token arriba: queda en el campo, caduca en 15 min.
         Probar esta pestaña pide la ficha y espera 200.
       </p>
       {_tab_run_html("sesion", disabled)}

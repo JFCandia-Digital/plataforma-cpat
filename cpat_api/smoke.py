@@ -206,6 +206,47 @@ def ctx_from_headers(headers) -> dict | None:
     return merge_ctx(override)
 
 
+def issue_operator_token(override: dict | None = None) -> dict:
+    """Firma un access de prueba y lo entrega solo por POST JSON, no en el HTML."""
+    clean = {
+        key: str(val)
+        for key, val in (override or {}).items()
+        if key in ("rut", "oae", "perfil") and val
+    }
+    ctx = merge_ctx(clean)
+    ctx["jwt"] = mint_access_token(ctx["rut"])
+    if not ctx["jwt"]:
+        return {
+            "ok": False,
+            "token": "",
+            "rut": ctx["rut"],
+            "oae": ctx["oae"],
+            "perfil": ctx["perfil"],
+            "ttl_min": 15,
+            "whoami_status": None,
+            "verdict": "Falta JWT_SECRET_KEY en el pod smoke. Sin secret no se firma.",
+        }
+    row = execute_one("ses-whoami", ctx)
+    _upsert_row(row)
+    oae = row.get("scope_oae") or ctx["oae"]
+    status = row.get("status")
+    ok = status == 200
+    if ok:
+        verdict = f"Token listo · RUT {ctx['rut']} · institución {oae} · 15 min."
+    else:
+        verdict = f"Se firmó el JWT pero GET /usuarios/{ctx['rut']} respondió {status}."
+    return {
+        "ok": ok,
+        "token": ctx["jwt"],
+        "rut": ctx["rut"],
+        "oae": str(oae),
+        "perfil": ctx["perfil"],
+        "ttl_min": 15,
+        "whoami_status": status,
+        "verdict": verdict,
+    }
+
+
 def _bind(probe: Probe, ctx: dict) -> Probe:
     fmt = {"rut": ctx.get("rut", ""), "oae": ctx.get("oae", ""), "perfil": ctx.get("perfil", ""), "jwt": ctx.get("jwt", "")}
     path = probe.path.format(**fmt)
@@ -447,7 +488,7 @@ def summarize_session(rows: list[dict] | None = None) -> dict:
     elif who_ok:
         verdict = (
             f"Sesión lista · RUT {ctx['rut']} · institución {oae} · perfil {ctx['perfil']}. "
-            "El JWT vive en el pod (15 min) y no se imprime aquí."
+            "Pulsa Firmar token si el campo está vacío (15 min, este navegador)."
         )
     elif who:
         verdict = (
@@ -456,8 +497,7 @@ def summarize_session(rows: list[dict] | None = None) -> dict:
         )
     else:
         verdict = (
-            "Hay secret. Pulsa «Crear sesión de prueba» o «Hacer la guía» "
-            "para firmar y pegar /usuarios."
+            "Hay secret. Pulsa «Firmar token» arriba o «Crear sesión de prueba»."
         )
     return {
         "secret_present": bool(os.getenv("JWT_SECRET_KEY")),
@@ -954,6 +994,14 @@ class SmokeHandler(BaseHTTPRequestHandler):
         if length:
             self.rfile.read(length)
         ctx = ctx_from_headers(self.headers)
+        if path == "/_smoke/token.json":
+            payload = issue_operator_token(ctx)
+            self._send(
+                200,
+                json.dumps(payload, ensure_ascii=False).encode(),
+                "application/json; charset=utf-8",
+            )
+            return
         if path in ("/_smoke/guia", "/_smoke/guia.json"):
             payload = run_tutorial_and_store(ctx)
             if path.endswith(".json"):
