@@ -15,6 +15,19 @@ logger = logging.getLogger(__name__)
 
 bp = Blueprint("cpat_auth", __name__)
 
+
+def http_for_uncaught(exc: BaseException):
+    """PermissionError / HTTPException no deben salir como 500 del handler genérico."""
+    from werkzeug.exceptions import HTTPException
+
+    if isinstance(exc, HTTPException):
+        return {"message": exc.description or str(exc)}, int(exc.code or 500)
+    msg = str(exc)
+    lowered = msg.lower()
+    if isinstance(exc, PermissionError) or "unauthorized" in lowered or "falta header" in lowered:
+        return {"message": msg}, 401
+    return None
+
 _BASE_PERMISSIONS = [
     {"path": "/estado-periodo", "permissions": ["r"]},
     {"path": "/contenidos/ayuda", "permissions": ["r"]},

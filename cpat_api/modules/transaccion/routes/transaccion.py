@@ -103,6 +103,10 @@ def handle_not_found_error(e):
 
 @blp.errorhandler(Exception)
 def all_exeptions(e):
+    from cpat_api.auth import http_for_uncaught
+    mapped = http_for_uncaught(e)
+    if mapped:
+        return mapped
     logger.exception(f'Error en handler:')
     logger.exception(f'Error - {str(e)}')
     Response.content_type = CONTENT_TYPE

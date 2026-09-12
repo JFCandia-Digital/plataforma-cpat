@@ -29,6 +29,10 @@ def handle_not_found_error(e):
 
 @app.errorhandler(Exception)
 def error_servicio(e):
+    from cpat_api.auth import http_for_uncaught
+    mapped = http_for_uncaught(e)
+    if mapped:
+        return mapped
     logging.exception(f'Error interno del servicio {e}')
     return {"message": "Error interno del servicio"}, 500
 

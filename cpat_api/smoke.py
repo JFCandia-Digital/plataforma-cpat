@@ -38,7 +38,7 @@ from cpat_api.smoke_catalog import (
     probes_for,
     tab_for,
 )
-from cpat_api.smoke_ui import render_page
+from cpat_api.smoke_ui import render_page, view_payload
 
 QUEUES = (
     "administracion_process",
@@ -62,7 +62,10 @@ WORKER_MIN = 4
 _LAST: dict | None = None
 _LOCK = threading.Lock()
 _RUNNING = False
+_LIVE = False
+_STARTED = 0.0
 _FOCUS = "#guia"
+INFRA_N = 5
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -101,6 +104,8 @@ class Check:
         mark = "FAIL" if not row.get("ok") else ("WARN" if row.get("warn") else "PASS")
         print(f"{mark}  {name}  {row.get('detail') or row.get('verdict') or ''}", flush=True)
         self.rows.append(row)
+        if _LIVE:
+            _upsert_row(row)
 
     def run(self, name: str, fn: Callable[[], str | None], **meta) -> None:
         try:
@@ -182,6 +187,60 @@ def merge_ctx(override: dict | None) -> dict:
 AUTH_KINDS = {"session200", "jwt", "headers", "perm", "gap_write", "public_legacy", "flask400"}
 OPERATE_KINDS = {"session200", "jwt", "headers", "perm", "public_legacy"}
 _TAB_IDS = {"guia", "sesion", "puerta", "negocio", "infra"}
+
+
+def expected_count(kind: str = "all") -> int:
+    kind = (kind or "all").strip().lower().replace("sesión", "sesion")
+    if kind in ("all", "run", ""):
+        return len(HTTP_PROBES) + len(SESSION_PROBES) + INFRA_N
+    if kind == "puerta":
+        return len(HTTP_PROBES)
+    if kind == "negocio":
+        return len(SESSION_PROBES)
+    if kind == "infra":
+        return INFRA_N
+    if kind == "guia":
+        return len(TUTORIAL_STEPS)
+    if kind == "sesion":
+        return 1
+    return 0
+
+
+def _empty_payload(expected: int) -> dict:
+    return {
+        "when": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "elapsed_s": 0,
+        "passed": 0,
+        "warned": 0,
+        "failed": 0,
+        "ok": True,
+        "rows": [],
+        "session": {},
+        "expected": expected,
+    }
+
+
+def _reset_live(expected: int) -> None:
+    global _LAST
+    with _LOCK:
+        _LAST = _empty_payload(expected)
+
+
+def _set_running(on: bool, focus: str | None = None) -> bool:
+    global _RUNNING, _LIVE, _STARTED, _FOCUS
+    with _LOCK:
+        if on:
+            if _RUNNING:
+                return False
+            _RUNNING = True
+            _LIVE = True
+            _STARTED = time.time()
+            if focus:
+                _FOCUS = focus if str(focus).startswith("#") else "#" + str(focus)
+            return True
+        _RUNNING = False
+        _LIVE = False
+        return True
 # GET/POST que no se firman: mutan, encolan, o piden un id que el panel no tiene.
 NON_OPERATE_IDS = {
     "adm-notificacion",
@@ -801,102 +860,147 @@ def _store(chk: Check, elapsed_s: float) -> dict:
         "ok": not chk.failed,
         "rows": chk.rows,
         "session": summarize_session(chk.rows),
+        "expected": ((_LAST or {}).get("expected") or expected_count("all") or len(chk.rows)),
     }
-    _LAST = payload
+    with _LOCK:
+        _LAST = payload
     return payload
 
 
 def _upsert_row(row: dict) -> dict:
     global _LAST
-    if not _LAST:
-        chk = Check()
-        chk.add(row)
-        return _store(chk, 0)
-    rows = list(_LAST.get("rows") or [])
-    replaced = False
-    for i, old in enumerate(rows):
-        if old.get("id") == row.get("id"):
-            rows[i] = row
-            replaced = True
-            break
-    if not replaced:
-        rows.append(row)
-    failed = [r for r in rows if not r.get("ok")]
-    warned = [r for r in rows if r.get("ok") and r.get("warn")]
-    passed = [r for r in rows if r.get("ok") and not r.get("warn")]
-    _LAST = {
-        **_LAST,
-        "rows": rows,
-        "passed": len(passed),
-        "warned": len(warned),
-        "failed": len(failed),
-        "ok": not failed,
-        "when": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
-        "session": summarize_session(rows),
-    }
-    return _LAST
-
-
-def run_and_store(ctx: dict | None = None, focus: str | None = None) -> dict:
-    global _RUNNING, _FOCUS
     with _LOCK:
-        if _RUNNING:
+        if not _LAST:
+            _LAST = _empty_payload(1)
+        rows = list(_LAST.get("rows") or [])
+        rid = row.get("id") or row.get("name")
+        replaced = False
+        if rid:
+            for i, old in enumerate(rows):
+                if (old.get("id") or old.get("name")) == rid:
+                    rows[i] = row
+                    replaced = True
+                    break
+        if not replaced:
+            rows.append(row)
+        failed = [r for r in rows if not r.get("ok")]
+        warned = [r for r in rows if r.get("ok") and r.get("warn")]
+        passed = [r for r in rows if r.get("ok") and not r.get("warn")]
+        elapsed = round(time.time() - _STARTED, 1) if _STARTED else _LAST.get("elapsed_s")
+        _LAST = {
+            **_LAST,
+            "rows": rows,
+            "passed": len(passed),
+            "warned": len(warned),
+            "failed": len(failed),
+            "ok": not failed,
+            "when": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+            "session": summarize_session(rows),
+            "elapsed_s": elapsed,
+            "expected": _LAST.get("expected") or len(rows),
+        }
+        return _LAST
+
+
+def run_and_store(ctx: dict | None = None, focus: str | None = None, claimed: bool = False) -> dict:
+    if not claimed:
+        if not _set_running(True, focus or "#guia"):
             return _LAST or {}
-        _RUNNING = True
-        if focus:
-            _FOCUS = focus if focus.startswith("#") else "#" + focus
-        else:
-            _FOCUS = "#guia"
     try:
+        _reset_live(expected_count("all"))
         started = time.time()
         chk = execute_suite(public_only=False, ctx=ctx)
         return _store(chk, time.time() - started)
     finally:
-        _RUNNING = False
+        _set_running(False)
 
 
-def run_tab_and_store(tab: str, ctx: dict | None = None) -> dict:
-    global _RUNNING, _FOCUS
+def run_tab_and_store(tab: str, ctx: dict | None = None, claimed: bool = False) -> dict:
     tab = (tab or "").strip().lower().replace("sesión", "sesion")
-    with _LOCK:
-        if _RUNNING:
+    focus = "#" + (tab if tab in _TAB_IDS else "guia")
+    if not claimed:
+        if not _set_running(True, focus):
             return _LAST or {}
-        _RUNNING = True
-        _FOCUS = "#" + (tab if tab in _TAB_IDS else "guia")
     try:
+        if not _LAST:
+            _reset_live(expected_count(tab))
         started = time.time()
         chk = execute_tab(tab, ctx)
-        if not _LAST:
-            return _store(chk, time.time() - started)
-        for row in chk.rows:
-            _upsert_row(row)
-        _LAST["elapsed_s"] = round(time.time() - started, 1)
-        return _LAST
-    finally:
-        _RUNNING = False
-
-
-def run_tutorial_and_store(ctx: dict | None = None) -> dict:
-    global _RUNNING, _FOCUS
-    with _LOCK:
-        if _RUNNING:
-            return _LAST or {}
-        _RUNNING = True
-        _FOCUS = "#guia"
-    try:
-        started = time.time()
-        chk = execute_tutorial(ctx)
+        if _LAST:
+            with _LOCK:
+                _LAST["elapsed_s"] = round(time.time() - started, 1)
+            return _LAST
         return _store(chk, time.time() - started)
     finally:
-        _RUNNING = False
+        _set_running(False)
+
+
+def run_tutorial_and_store(ctx: dict | None = None, claimed: bool = False) -> dict:
+    if not claimed:
+        if not _set_running(True, "#guia"):
+            return _LAST or {}
+    try:
+        if not _LAST:
+            _reset_live(expected_count("guia"))
+        started = time.time()
+        chk = execute_tutorial(ctx)
+        if _LAST:
+            with _LOCK:
+                _LAST["elapsed_s"] = round(time.time() - started, 1)
+            return _LAST
+        return _store(chk, time.time() - started)
+    finally:
+        _set_running(False)
+
+
+def spawn_run(ctx: dict | None = None, focus: str | None = None) -> bool:
+    if not _set_running(True, focus or "#guia"):
+        return False
+    threading.Thread(
+        target=run_and_store,
+        kwargs={"ctx": ctx, "focus": focus or "#guia", "claimed": True},
+        daemon=True,
+    ).start()
+    return True
+
+
+def spawn_tab(tab: str, ctx: dict | None = None) -> bool:
+    tab = (tab or "").strip().lower().replace("sesión", "sesion")
+    focus = "#" + (tab if tab in _TAB_IDS else "guia")
+    if not _set_running(True, focus):
+        return False
+    threading.Thread(
+        target=run_tab_and_store,
+        kwargs={"tab": tab, "ctx": ctx, "claimed": True},
+        daemon=True,
+    ).start()
+    return True
+
+
+def spawn_tutorial(ctx: dict | None = None) -> bool:
+    if not _set_running(True, "#guia"):
+        return False
+    threading.Thread(
+        target=run_tutorial_and_store,
+        kwargs={"ctx": ctx, "claimed": True},
+        daemon=True,
+    ).start()
+    return True
 
 
 def _page(result: dict | None) -> bytes:
     return render_page(result, _RUNNING, focus=_FOCUS)
 
 
+def _view_bytes() -> bytes:
+    return json.dumps(view_payload(_LAST, _RUNNING, _FOCUS), ensure_ascii=False).encode()
+
+
 def _json_payload() -> bytes:
-    return json.dumps(_LAST or {"ok": False, "rows": []}, ensure_ascii=False, indent=2).encode()
+    data = dict(_LAST or {"ok": False, "rows": []})
+    data["running"] = _RUNNING
+    data.setdefault("expected", expected_count("all") if data.get("rows") else 0)
+    return json.dumps(data, ensure_ascii=False, indent=2).encode()
 
 
 class SmokeHandler(BaseHTTPRequestHandler):
@@ -938,6 +1042,9 @@ class SmokeHandler(BaseHTTPRequestHandler):
         if path in ("/_smoke.json", "/_smoke/json"):
             self._send(200, _json_payload(), "application/json; charset=utf-8")
             return
+        if path in ("/_smoke/view.json", "/_smoke/view"):
+            self._send(200, _view_bytes(), "application/json; charset=utf-8")
+            return
         if path in ("/_smoke/sesion.json", "/_smoke/session.json"):
             rows = (_LAST or {}).get("rows") or []
             self._send(
@@ -961,13 +1068,13 @@ class SmokeHandler(BaseHTTPRequestHandler):
         if path in ("/", "/_smoke"):
             qs = parse_qs(parsed.query)
             if qs.get("run") == ["1"]:
-                threading.Thread(target=run_and_store, daemon=True).start()
+                spawn_run(ctx_from_headers(self.headers), "#guia")
                 self.send_response(303)
                 self.send_header("Location", "/_smoke")
                 self.end_headers()
                 return
             if qs.get("guia") == ["1"]:
-                threading.Thread(target=run_tutorial_and_store, daemon=True).start()
+                spawn_tutorial(ctx_from_headers(self.headers))
                 self.send_response(303)
                 self.send_header("Location", "/_smoke#guia")
                 self.end_headers()
@@ -1015,18 +1122,18 @@ class SmokeHandler(BaseHTTPRequestHandler):
             )
             return
         if path in ("/_smoke/guia", "/_smoke/guia.json"):
-            payload = run_tutorial_and_store(ctx)
+            spawn_tutorial(ctx)
             if path.endswith(".json"):
-                self._send(200, json.dumps(payload, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+                self._send(202, json.dumps({"running": True, "ok": True}, ensure_ascii=False).encode(), "application/json; charset=utf-8")
                 return
             self.send_response(303)
             self.send_header("Location", "/_smoke#guia")
             self.end_headers()
             return
         if path in ("/_smoke/run", "/_smoke/run.json"):
-            payload = run_and_store(ctx)
+            spawn_run(ctx, "#guia")
             if path.endswith(".json"):
-                self._send(200, json.dumps(payload, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+                self._send(202, json.dumps({"running": True, "ok": True}, ensure_ascii=False).encode(), "application/json; charset=utf-8")
                 return
             self.send_response(303)
             self.send_header("Location", "/_smoke")
@@ -1035,9 +1142,9 @@ class SmokeHandler(BaseHTTPRequestHandler):
         if path.startswith("/_smoke/tab/"):
             rest = path.split("/_smoke/tab/", 1)[-1]
             tab = rest[: -len(".json")] if rest.endswith(".json") else rest
-            payload = run_tab_and_store(tab, ctx)
+            spawn_tab(tab, ctx)
             if path.endswith(".json"):
-                self._send(200, json.dumps(payload, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+                self._send(202, json.dumps({"running": True, "ok": True, "tab": tab}, ensure_ascii=False).encode(), "application/json; charset=utf-8")
                 return
             self.send_response(303)
             self.send_header("Location", "/_smoke#" + (tab or "guia").replace("sesión", "sesion"))

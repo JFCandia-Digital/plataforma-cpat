@@ -93,6 +93,10 @@ def get():
 
 @blp.errorhandler(Exception)
 def error_servicio(e):
+    from cpat_api.auth import http_for_uncaught
+    mapped = http_for_uncaught(e)
+    if mapped:
+        return mapped
     logging.exception('Error interno del servicio ')
     return str(e), 500
 

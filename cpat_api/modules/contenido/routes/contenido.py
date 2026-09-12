@@ -85,6 +85,10 @@ def handle_internal_error(e):
 
 @app.errorhandler(Exception)
 def handle_others_errors(e):
+    from cpat_api.auth import http_for_uncaught
+    mapped = http_for_uncaught(e)
+    if mapped:
+        return mapped
     logger.exception('Error desconocido')
     return str(e), 500
 
@@ -300,7 +304,7 @@ def crear_registro_documento(data):
         logger.error('Registro duplicado')
         return { "message": "Registro duplicado" }, 409
     else:
-        return {"message" : f'Registro creado exitosamente', 'id: ' : id_doc} , 201
+        return {"message" : f'Registro creado exitosamente', 'id': id_doc, 'id: ' : id_doc} , 201
 
 """
 Corregir DELETE por que no acepta body en swagger

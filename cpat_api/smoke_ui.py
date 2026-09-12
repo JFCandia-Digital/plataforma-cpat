@@ -214,9 +214,17 @@ section { margin: 2.25rem 0 0; scroll-margin-top: 11rem; }
   font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
   color: var(--muted); margin: 1.1rem 0 .4rem;
 }
-.meter { height: 8px; background: #e8e6e0; border-radius: 99px; overflow: hidden; margin: .4rem 0 1rem; max-width: 22rem; }
-.meter i { display: block; height: 100%; background: var(--ok); }
-.meter.fail i { background: var(--fail); }
+.meter {
+  display: flex; height: 10px; background: #e8e6e0; border-radius: 99px;
+  overflow: hidden; margin: .45rem 0 .35rem; max-width: 40rem;
+}
+.meter i { display: block; height: 100%; flex: 0 0 auto; }
+.meter i.seg-ok { background: var(--ok); }
+.meter i.seg-warn { background: var(--warn); }
+.meter i.seg-fail { background: var(--fail); }
+.meter i.seg-pend { background: #e8e6e0; }
+.meter-legend { font-size: .82rem; color: var(--muted); margin: 0 0 1rem; max-width: 78ch; }
+.pill.run { background: #eaf1f8; color: var(--navy); }
 .session, .guide-step, .recipe {
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
 }
@@ -537,6 +545,8 @@ JS = r"""
   const formEl = document.getElementById("smoke-ctx");
   const toggleEl = document.getElementById("smoke-token-toggle");
   const mintEl = document.getElementById("smoke-token-mint");
+  let pollTimer = null;
+  let pollInFlight = false;
 
   function currentId() {
     let id = (location.hash || "#guia").slice(1);
@@ -618,6 +628,107 @@ JS = r"""
     if (perfilEl && perfilEl.value.trim()) h["X-Smoke-Perfil"] = perfilEl.value.trim();
     return h;
   }
+  function openProbeIds() {
+    return Array.prototype.map.call(
+      document.querySelectorAll("details.probe[open]"),
+      function (el) { return el.id; }
+    ).filter(Boolean);
+  }
+  function restoreOpen(ids) {
+    (ids || []).forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el && el.tagName === "DETAILS") el.open = true;
+    });
+  }
+  function currentFilters() {
+    const out = {};
+    document.querySelectorAll(".panel").forEach(function (panel) {
+      if (panel.id) out[panel.id] = panel.getAttribute("data-filter-current") || "all";
+    });
+    return out;
+  }
+  function applyFilter(panel, want) {
+    want = want || "all";
+    panel.setAttribute("data-filter-current", want);
+    panel.querySelectorAll(".probe").forEach(function (el) {
+      el.hidden = want !== "all" && el.getAttribute("data-state") !== want;
+    });
+  }
+  function restoreFilters(map) {
+    document.querySelectorAll(".panel").forEach(function (panel) {
+      applyFilter(panel, (map && map[panel.id]) || panel.getAttribute("data-filter-current") || "all");
+    });
+  }
+  function setBusy(on) {
+    document.querySelectorAll("form[data-run] button, [data-run-probe]").forEach(function (b) {
+      b.disabled = !!on;
+    });
+    const wait = document.getElementById("smoke-wait");
+    if (wait) {
+      wait.hidden = !on;
+      if (on) {
+        wait.textContent = "Ejecutando las pruebas… la barra y las filas se actualizan aquí, sin recargar.";
+      }
+    }
+  }
+  function applyMeter(data) {
+    const meter = document.getElementById("smoke-meter");
+    if (meter) {
+      const map = { "seg-ok": "ok_pct", "seg-warn": "warn_pct", "seg-fail": "fail_pct", "seg-pend": "pend_pct" };
+      meter.querySelectorAll("i").forEach(function (seg) {
+        const key = map[seg.className];
+        if (key) seg.style.width = (data[key] || 0) + "%";
+      });
+    }
+    const legend = document.getElementById("smoke-meter-legend");
+    if (legend && data.label) legend.textContent = data.label;
+    const pill = document.getElementById("smoke-pill");
+    if (pill) {
+      pill.className = "pill " + (data.tone || "neutral");
+      pill.textContent = data.summary || "";
+    }
+    const when = document.getElementById("smoke-when");
+    if (when && data.when) when.textContent = "Última corrida: " + data.when;
+  }
+  function applyView(data) {
+    if (!data) return;
+    const opened = openProbeIds();
+    const filters = currentFilters();
+    const html = data.html || {};
+    ["guia", "sesion", "puerta", "negocio", "infra"].forEach(function (tab) {
+      const box = document.getElementById("rows-" + tab);
+      if (box && html[tab] != null) box.innerHTML = html[tab];
+    });
+    applyMeter(data);
+    restoreOpen(opened);
+    restoreFilters(filters);
+    paintCurls();
+    show();
+    setBusy(!!data.running);
+  }
+  async function fetchView() {
+    const res = await fetch("/_smoke/view.json", { cache: "no-store" });
+    return res.json();
+  }
+  function stopPoll() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+  function startPoll() {
+    if (pollTimer) return;
+    pollTimer = setInterval(function () {
+      if (pollInFlight) return;
+      pollInFlight = true;
+      fetchView().then(function (data) {
+        applyView(data);
+        if (!data.running) stopPoll();
+      }).catch(function () {}).finally(function () {
+        pollInFlight = false;
+      });
+    }, 700);
+  }
   async function mintIntoField() {
     const res = await fetch("/_smoke/token.json", {
       method: "POST",
@@ -647,14 +758,20 @@ JS = r"""
       return false;
     }
   }
-  async function postAndReload(url, hash) {
-    document.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+  async function kickoff(url, hash) {
+    if (hash) location.hash = hash;
+    setBusy(true);
+    startPoll();
     try {
       await ensureToken();
       await fetch(url, { method: "POST", headers: smokeHeaders() });
-    } finally {
-      location.hash = hash || "";
-      location.reload();
+      const data = await fetchView();
+      applyView(data);
+      if (data.running) startPoll();
+      else stopPoll();
+    } catch (e) {
+      setBusy(false);
+      stopPoll();
     }
   }
 
@@ -690,57 +807,37 @@ JS = r"""
       }, 2500);
     });
   }
-  document.querySelectorAll("[data-copy]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      const probe = btn.closest(".probe");
-      const force = !!(probe && probe.getAttribute("data-needs-auth") === "1");
-      navigator.clipboard.writeText(injectAuth(btn.getAttribute("data-copy") || "", force));
-      btn.textContent = "Copiado";
-      setTimeout(function () {
-        btn.textContent = btn.getAttribute("data-copy-label") || "Copiar";
-      }, 1200);
-    });
-  });
-  document.querySelectorAll("[data-filter]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      const want = btn.getAttribute("data-filter");
-      const root = btn.closest(".panel") || document;
-      root.querySelectorAll(".probe").forEach(function (el) {
-        el.hidden = want !== "all" && el.getAttribute("data-state") !== want;
-      });
-    });
-  });
-  document.querySelectorAll("form[data-run]").forEach(function (form) {
-    form.addEventListener("submit", function (e) {
+  document.addEventListener("click", function (e) {
+    const copyBtn = e.target.closest && e.target.closest("[data-copy]");
+    if (copyBtn) {
       e.preventDefault();
-      const kind = form.getAttribute("data-run");
-      if (kind === "tab") {
-        const tab = form.getAttribute("data-tab") || currentId();
-        postAndReload("/_smoke/tab/" + tab + ".json", "#" + tab);
-        return;
-      }
-      const map = {
-        guia: ["/_smoke/guia.json", "#guia"],
-        sesion: ["/_smoke/sesion.json", "#sesion"],
-        run: ["/_smoke/run.json", "#" + currentId()],
-      };
-      const pair = map[kind];
-      if (pair) postAndReload(pair[0], pair[1]);
-    });
-  });
-  document.querySelectorAll("[data-run-probe]").forEach(function (a) {
-    a.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
-    a.addEventListener("click", function (e) {
+      const probe = copyBtn.closest(".probe");
+      const force = !!(probe && probe.getAttribute("data-needs-auth") === "1");
+      navigator.clipboard.writeText(injectAuth(copyBtn.getAttribute("data-copy") || "", force));
+      copyBtn.textContent = "Copiado";
+      setTimeout(function () {
+        copyBtn.textContent = copyBtn.getAttribute("data-copy-label") || "Copiar";
+      }, 1200);
+      return;
+    }
+    const filterBtn = e.target.closest && e.target.closest("[data-filter]");
+    if (filterBtn) {
+      const panel = filterBtn.closest(".panel") || document;
+      applyFilter(panel, filterBtn.getAttribute("data-filter"));
+      return;
+    }
+    const runProbe = e.target.closest && e.target.closest("[data-run-probe]");
+    if (runProbe) {
       e.preventDefault();
       e.stopPropagation();
-      const id = a.getAttribute("data-run-probe");
-      postAndReload("/_smoke/probe/" + id + ".json", "#probe-" + id);
-    });
-  });
-  document.querySelectorAll("[data-probe-json]").forEach(function (a) {
-    a.addEventListener("click", function (e) {
+      const id = runProbe.getAttribute("data-run-probe");
+      kickoff("/_smoke/probe/" + id + ".json", "#probe-" + id);
+      return;
+    }
+    const probeJson = e.target.closest && e.target.closest("[data-probe-json]");
+    if (probeJson) {
       e.preventDefault();
-      const id = a.getAttribute("data-probe-json");
+      const id = probeJson.getAttribute("data-probe-json");
       ensureToken().then(function () {
         return fetch("/_smoke/probe/" + id + ".json", { method: "POST", headers: smokeHeaders() });
       })
@@ -748,53 +845,160 @@ JS = r"""
         .then(function (text) {
           const blob = new Blob([text], { type: "application/json" });
           window.open(URL.createObjectURL(blob), "_blank");
-        });
-    });
+          return fetchView();
+        })
+        .then(function (data) { if (data) applyView(data); });
+    }
   });
+  document.addEventListener("pointerdown", function (e) {
+    const runProbe = e.target.closest && e.target.closest("[data-run-probe]");
+    if (runProbe) e.stopPropagation();
+  }, true);
+  document.addEventListener("submit", function (e) {
+    const form = e.target.closest && e.target.closest("form[data-run]");
+    if (!form) return;
+    e.preventDefault();
+    const kind = form.getAttribute("data-run");
+    if (kind === "tab") {
+      const tab = form.getAttribute("data-tab") || currentId();
+      kickoff("/_smoke/tab/" + tab + ".json", "#" + tab);
+      return;
+    }
+    const map = {
+      guia: ["/_smoke/guia.json", "#guia"],
+      sesion: ["/_smoke/sesion.json", "#sesion"],
+      run: ["/_smoke/run.json", "#" + currentId()],
+    };
+    const pair = map[kind];
+    if (pair) kickoff(pair[0], pair[1]);
+  });
+  fetchView().then(function (data) {
+    applyView(data);
+    if (data && data.running) startPoll();
+  }).catch(function () {});
 })();
 """
 
 
-def render_page(result: dict | None, running: bool, focus: str = "#guia") -> bytes:
-    passed = (result or {}).get("passed") or 0
-    warned = (result or {}).get("warned") or 0
-    failed = (result or {}).get("failed") or 0
-    if not result:
+
+def meter_stats(result: dict | None, running: bool = False) -> dict:
+    """Porcentajes fieles a las filas: ok / aviso / fallo / pendiente."""
+    rows = (result or {}).get("rows") or []
+    passed = sum(1 for r in rows if r.get("ok") and not r.get("warn"))
+    warned = sum(1 for r in rows if r.get("ok") and r.get("warn"))
+    failed = sum(1 for r in rows if not r.get("ok"))
+    done = passed + warned + failed
+    expected = int((result or {}).get("expected") or 0) or done
+    den = max(expected, done, 1)
+    pending = max(expected - done, 0)
+
+    def pct(n: int) -> float:
+        return round(100.0 * n / den, 1)
+
+    elapsed = (result or {}).get("elapsed_s")
+    if running:
+        tone = "run"
+        summary = f"ejecutando {done}/{expected} · {passed} ok · {warned} avisos · {failed} fallos"
+    elif not rows:
         tone = "neutral"
         summary = "sin datos"
-        when = "todavía no hay una corrida"
-        pct = 0
-        empty = "<p class=\"note\">Todavía no hay resultados en esta pestaña. Pulsa Probar esta pestaña.</p>"
-        puerta = negocio = infra = empty
+    elif failed:
+        tone = "fail"
+        summary = f"{passed} ok · {warned} avisos · {failed} fallos"
+    elif warned:
+        tone = "warn"
+        summary = f"{passed} ok · {warned} avisos · {failed} fallos"
     else:
-        if failed:
-            tone = "fail"
-        elif warned:
-            tone = "warn"
-        else:
-            tone = "ok"
-        summary = f"{passed} ok · {warned} avisos · {failed} fallos · {result['elapsed_s']}s"
-        when = result["when"]
-        total = max(passed + warned + failed, 1)
-        pct = int(100 * passed / total)
-        puerta = _probes_html(result, "puerta")
-        negocio = _probes_html(result, "negocio")
-        infra = _probes_html(result, "infra")
+        tone = "ok"
+        summary = f"{passed} ok · {warned} avisos · {failed} fallos"
+    if elapsed not in (None, ""):
+        summary += f" · {elapsed}s"
+    pending_txt = f" · {pending} pendientes" if pending else ""
+    label = (
+        f"{passed} ok ({pct(passed)}%) · {warned} avisos ({pct(warned)}%) · "
+        f"{failed} fallos ({pct(failed)}%) · {done}/{expected}{pending_txt}"
+    )
+    return {
+        "passed": passed,
+        "warned": warned,
+        "failed": failed,
+        "done": done,
+        "expected": expected,
+        "pending": pending,
+        "ok_pct": pct(passed),
+        "warn_pct": pct(warned),
+        "fail_pct": pct(failed),
+        "pend_pct": pct(pending),
+        "tone": tone,
+        "summary": summary,
+        "label": label,
+        "running": running,
+        "when": (result or {}).get("when") or "todavía no hay una corrida",
+    }
 
+
+def view_payload(result: dict | None, running: bool, focus: str = "#guia") -> dict:
+    """JSON para pintar el panel sin recargar la página."""
+    stats = meter_stats(result, running)
+    empty = "<p class=\"note\">Todavía no hay resultados en esta pestaña. Pulsa Probar esta pestaña.</p>"
+    rows = (result or {}).get("rows") or []
+    data = result or {}
+    return {
+        "when": stats["when"],
+        "elapsed_s": data.get("elapsed_s"),
+        "ok": data.get("ok"),
+        "session": data.get("session") or {},
+        "html": {
+            "puerta": _probes_html(data, "puerta") if rows else empty,
+            "negocio": _probes_html(data, "negocio") if rows else empty,
+            "infra": _probes_html(data, "infra") if rows else empty,
+            "guia": _tutorial_html(data),
+            "sesion": _session_html(data),
+        },
+        **stats,
+        "focus": focus,
+    }
+
+
+def _meter_html(stats: dict) -> str:
+    return (
+        f'<div id="smoke-meter" class="meter" aria-hidden="true">'
+        f'<i class="seg-ok" style="width:{stats["ok_pct"]}%"></i>'
+        f'<i class="seg-warn" style="width:{stats["warn_pct"]}%"></i>'
+        f'<i class="seg-fail" style="width:{stats["fail_pct"]}%"></i>'
+        f'<i class="seg-pend" style="width:{stats["pend_pct"]}%"></i>'
+        f"</div>"
+        f'<p id="smoke-meter-legend" class="meter-legend">{html.escape(stats["label"])}</p>'
+    )
+
+
+def render_page(result: dict | None, running: bool, focus: str = "#guia") -> bytes:
+    stats = meter_stats(result, running)
+    tone = stats["tone"]
+    summary = stats["summary"]
+    when = stats["when"]
+    empty = "<p class=\"note\">Todavía no hay resultados en esta pestaña. Pulsa Probar esta pestaña.</p>"
+    rows = (result or {}).get("rows") or []
+    puerta = _probes_html(result, "puerta") if rows else empty
+    negocio = _probes_html(result, "negocio") if rows else empty
+    infra = _probes_html(result, "infra") if rows else empty
     guide = _tutorial_html(result)
     sesion = _session_html(result)
     wait = (
-        "<p>Ejecutando las pruebas… la página se recarga sola en unos segundos.</p>"
+        '<p id="smoke-wait">Ejecutando las pruebas… la barra y las filas se actualizan aquí, sin recargar.</p>'
+        if running
+        else '<p id="smoke-wait" hidden></p>'
+    )
+    dest = focus if (focus or "").startswith("#") else "#guia"
+    refresh = (
+        f'<noscript><meta http-equiv="refresh" content="8;url=/_smoke{dest}"></noscript>'
         if running
         else ""
     )
-    dest = focus if (focus or "").startswith("#") else "#guia"
-    refresh = f'<meta http-equiv="refresh" content="4;url=/_smoke{dest}">' if running else ""
     api_cls = _node_cls(result, "administr", "auth", "salud", "transacc", "caract")
     front_cls = _node_cls(result, "spa")
     redis_cls = _node_cls(result, "redis")
     s3_cls = _node_cls(result, "s3")
-    meter_cls = "meter fail" if failed else "meter"
     disabled = "disabled" if running else ""
 
     page = f"""<!DOCTYPE html>
@@ -818,7 +1022,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
         <a href="#infra">Infra</a>
         <a href="#ambiente">Ambiente</a>
       </nav>
-      <span class="pill {tone}">{html.escape(summary)}</span>
+      <span id="smoke-pill" class="pill {tone}">{html.escape(summary)}</span>
     </div>
     {_ctx_bar_html(result)}
   </div>
@@ -843,10 +1047,10 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
       </form>
       <a href="https://cpat.cert.digital.gob.cl/">Ir a la app</a>
       <a href="/_smoke/json">JSON de la corrida</a>
-      <span class="note" style="margin:0">Última corrida: {html.escape(when)}</span>
+      <span id="smoke-when" class="note" style="margin:0">Última corrida: {html.escape(when)}</span>
     </div>
     {wait}
-    <div class="{meter_cls}" aria-hidden="true"><i style="width:{pct}%"></i></div>
+    {_meter_html(stats)}
     <nav class="tabs" aria-label="Procedimientos">
       <a href="#guia">Guía</a>
       <a href="#sesion">Sesión</a>
@@ -863,7 +1067,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
         "que el flujo se puede ejercer. El servidor no pinta el JWT en el HTML."
       </p>
       {_tab_run_html("guia", disabled)}
-      {guide}
+      <div id="rows-guia">{guide}</div>
     </section>
 
     <section class="panel" id="sesion">
@@ -873,7 +1077,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
         Probar esta pestaña pide la ficha y espera 200.
       </p>
       {_tab_run_html("sesion", disabled)}
-      {sesion}
+      <div id="rows-sesion">{sesion}</div>
     </section>
 
     <section class="panel" id="puerta">
@@ -900,7 +1104,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
         <button type="button" class="ghost" data-filter="warn">Avisos</button>
         <button type="button" class="ghost" data-filter="ok">Ok</button>
       </div>
-      {puerta}
+      <div id="rows-puerta">{puerta}</div>
     </section>
 
     <section class="panel" id="negocio">
@@ -916,14 +1120,14 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
         <button type="button" class="ghost" data-filter="warn">Avisos</button>
         <button type="button" class="ghost" data-filter="ok">Ok</button>
       </div>
-      {negocio}
+      <div id="rows-negocio">{negocio}</div>
     </section>
 
     <section class="panel" id="infra">
       <h2>Infra</h2>
       <p class="sub">Redis, workers RQ, IRSA y el bucket. No llevan JWT.</p>
       {_tab_run_html("infra", disabled)}
-      {infra}
+      <div id="rows-infra">{infra}</div>
     </section>
 
     <section class="panel" id="ambiente">
