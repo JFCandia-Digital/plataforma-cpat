@@ -182,12 +182,16 @@ def merge_ctx(override: dict | None) -> dict:
 AUTH_KINDS = {"session200", "jwt", "headers", "perm", "gap_write", "public_legacy", "flask400"}
 OPERATE_KINDS = {"session200", "jwt", "headers", "perm", "public_legacy"}
 _TAB_IDS = {"guia", "sesion", "puerta", "negocio", "infra"}
-# GET que no se ejercen con sesión: mutan, o piden un id de recurso que el panel no tiene.
+# GET/POST que no se firman: mutan, encolan, o piden un id que el panel no tiene.
 NON_OPERATE_IDS = {
     "adm-notificacion",
     "tx-uploadurl",
     "tx-validacion",
     "aud-detalle",
+    "car-integracion-post",
+    "car-superset-post",
+    "adm-proceso",
+    "tx-delete",
 }
 
 
@@ -445,14 +449,21 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
 
 
 def _operate_ctx(probe: Probe, ctx: dict | None) -> dict:
-    """GET de negocio con sesión (pegada o firmada). POST/PATCH/DELETE no se firman solos."""
+    """GET de negocio con sesión. Escritura solo si el JSON está pensado para 400 de schema."""
     if probe.id in NON_OPERATE_IDS:
         return {}
     if probe.kind == "session200":
         return merge_ctx(ctx)
     if probe.kind in OPERATE_KINDS and probe.method in {"GET", "HEAD"}:
         return merge_ctx(ctx)
-    if ctx and ctx.get("jwt") and probe.kind in AUTH_KINDS:
+    if (
+        ctx
+        and ctx.get("jwt")
+        and probe.kind in AUTH_KINDS
+        and probe.method in {"POST", "PUT", "PATCH"}
+        and isinstance(probe.json_body, dict)
+        and probe.json_body
+    ):
         return merge_ctx(ctx)
     return {}
 

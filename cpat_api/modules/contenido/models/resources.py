@@ -5,22 +5,42 @@ from marshmallow import (
     fields,
     validates_schema,
     ValidationError,
-    EXCLUDE
+    EXCLUDE,
+    pre_load,
     )
 
 
 class HelpDoc(Schema):
     """
     Enunciados e instrucciones CPAT presentes en diferentes modulos y secciones.
+    Columnas cpat.doc_ayuda: module, section, title, is_active, content, last_update, updated_by.
+    El SPA de newinstruction manda titulo/contenido/pagina; se aliasan aquí.
     """
+    class Meta:
+        unknown = EXCLUDE
+
     id = fields.Int()
-    module = fields.Str(required=False)
-    section = fields.Str(required=False)
+    module = fields.Str(required=False, load_default='ayuda')
+    section = fields.Str(required=False, load_default='')
     title = fields.Str(required=True)
-    is_active = fields.Boolean(required=False, default=True)
+    is_active = fields.Boolean(required=False, load_default=True)
     content = fields.Raw(required=True)
     last_update =  fields.String(required=False)
     updated_by =  fields.Int(required=False)
+
+    @pre_load
+    def alias_front(self, data, **kwargs):
+        if not isinstance(data, dict):
+            return data
+        out = dict(data)
+        if not out.get('title') and out.get('titulo'):
+            out['title'] = out['titulo']
+        if 'content' not in out and 'contenido' in out:
+            out['content'] = out['contenido']
+        if not out.get('section') and out.get('pagina') is not None:
+            out['section'] = str(out['pagina'])
+        out.setdefault('module', 'ayuda')
+        return out
  
 
 class SecurityCredentials(Schema):

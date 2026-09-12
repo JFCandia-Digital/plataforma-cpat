@@ -69,7 +69,7 @@ def upsert_help_doc(sec_info, document, update=False):
     logger.info("Insertando documento de Ayuda")
 
     query = create_update(sec_info,document) if update \
-            else create_insert(document)
+            else create_insert(document, sec_info)
     
     logger.info('Ejecutando query de consulta a BD')
     logger.debug(query.get_sql())
@@ -109,9 +109,14 @@ def delete_help_doc(id_doc):
         raise IdNotFound('Id no encontrado')
 
 
-def create_insert(document):
+def create_insert(document, sec_info=None):
     
     dt = datetime.now(santiagoTz)
+    sec_info = sec_info or {}
+    updated_by = document.get('updated_by')
+    if updated_by is None:
+        rut = sec_info.get('rut')
+        updated_by = int(rut) if rut not in (None, '') else None
     
     query = Query.into(docs).columns(
         docs.module,
@@ -121,13 +126,13 @@ def create_insert(document):
         docs.content,
         docs.last_update,
         docs.updated_by).insert(
-            document['module'],
-            document['section'],
+            document.get('module') or 'ayuda',
+            document.get('section') or '',
             document['title'],
-            document['is_active'],
+            document.get('is_active', True),
             document['content'],
             dt,
-            document['updated_by']
+            updated_by
         ).returning('id')
     return query
 

@@ -33,6 +33,37 @@ PERIOD_CREATE_BODY = {
     "preguntas_deshabilitadas": [],
 }
 
+# newuser / ValidateCreateUsers. correo inválido: 400 Email(), no INSERT.
+USER_CREATE_BODY = {
+    "rut": 1111111,
+    "digito_verificador": "K",
+    "nombres": "smoke",
+    "apellidos": "schema",
+    "correo": "no-es-email",
+    "estado": True,
+    "perfil_id": 1,
+    "oae_id": 578,
+}
+
+# postUploadUser / ValidateBulkLoad. extensión ≠ xlsx: 400, no encola.
+BULK_USERS_BODY = {"archivo": "smoke.txt"}
+
+# newcontent / Documento. publication_date vacío: validates_schema, no INSERT.
+DOC_POST_BODY = {
+    "title": "smoke-schema",
+    "doc_description": "smoke",
+    "publication_date": "",
+    "document_size_mb": 1,
+}
+
+# help/form/add / FaqSchema. question < 3: 400 de largo, no INSERT.
+FAQ_POST_BODY = {
+    "question": "x",
+    "answer": "x",
+    "is_active": True,
+}
+
+
 
 @dataclass(frozen=True)
 class Probe:
@@ -271,9 +302,9 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "POST",
         "/usuarios",
         "jwt",
-        "Alta desde management/userandprofile/newuser.",
-        "Sin JWT: 401. No debe crear nada.",
-        json_body={"rut": "1"},
+        "newuser: POST /usuarios con rut, DV, nombres, apellidos, correo, estado, perfil_id, oae_id.",
+        "Sin JWT: 401. Con sesión y correo inválido: 400 Email(), no se crea el usuario.",
+        json_body=USER_CREATE_BODY,
     ),
     _p(
         "adm-instituciones",
@@ -385,9 +416,9 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "POST",
         "/carga-masiva/usuarios",
         "jwt",
-        "Sube el xlsx y encola trabajo RQ administracion_process.",
-        "401 sin JWT.",
-        json_body={},
+        "postUploadUser: POST /carga-masiva/usuarios con {archivo}. ValidateBulkLoad exige .xlsx.",
+        "Sin JWT: 401. Con sesión y smoke.txt: 400 de extensión, no encola.",
+        json_body=BULK_USERS_BODY,
     ),
     _p(
         "adm-tareas",
@@ -689,24 +720,24 @@ HTTP_PROBES: tuple[Probe, ...] = (
     _p(
         "cnt-doc-post",
         "Contenidos y ayuda",
-        "Alta de documento sin JWT",
+        "Alta de documento",
         "POST",
         "/contenidos/documentos",
         "gap_write",
-        "crear_registro_documento no tiene jwt_required. El refactor no añadió el candado.",
-        "401/403 = cerrado. 422/400/200 = se procesó sin sesión (aviso o fallo).",
-        json_body={},
+        "newcontent: POST /contenidos/documentos (Documento: title, doc_description, publication_date, document_size_mb).",
+        "Sin JWT: 401/403 cerrado o 400 de schema. publication_date vacío no inserta.",
+        json_body=DOC_POST_BODY,
     ),
     _p(
         "cnt-faq-post",
         "Contenidos y ayuda",
-        "Alta de FAQ sin JWT",
+        "Alta de FAQ",
         "POST",
         "/ayuda/preguntas_frecuentes",
         "gap_write",
-        "Hay handlers de FAQ sin check_permission. POST no debería crear nada anónimo.",
-        "401/403 cerrado. Otro 2xx/4xx de validación = gap.",
-        json_body={},
+        "help/form/add: POST /ayuda/preguntas_frecuentes (FaqSchema question 3–255, answer 3–1300).",
+        "Sin JWT: 401/403 cerrado o 400. question='x' no inserta.",
+        json_body=FAQ_POST_BODY,
     ),
     _p(
         "auth-refresh-legacy",
@@ -1556,7 +1587,7 @@ def advice_for(*, probe: Probe | None, status: int, authed: bool, row: dict) -> 
                     "fundamento": (
                         f"{method} {path} llegó con sesión pero el JSON no trae los campos del formulario."
                     ),
-                    "fix": "Cubre nombre, fechas, transacciones, perfil_cierre, nivel_notificacion, excepcion.",
+                    "fix": "El body del smoke debe ser el del formulario SPA de esa ruta, con un valor que el schema rechace (no {}).",
                 }
             return {
                 "fundamento": (
@@ -1661,7 +1692,7 @@ def advice_for(*, probe: Probe | None, status: int, authed: bool, row: dict) -> 
         if authed and "missing data for required field" in text:
             return {
                 "fundamento": "El JWT viajó. Faltan campos del formulario (nombre, fechas, perfil_cierre, etc.).",
-                "fix": "El body del smoke debe ser el de newperiod/ProcessesForm, no {}.",
+                "fix": "El body del smoke debe cubrir el formulario SPA y fallar por regla de negocio, no por campos ausentes.",
             }
         if authed:
             return {
