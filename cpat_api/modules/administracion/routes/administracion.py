@@ -40,6 +40,7 @@ from cpat_api.modules.administracion.notificaciones.encryptors import Base64Noti
 from cpat_api.modules.administracion.notificaciones.services import DGDEmailNotificationService
 from flask_jwt_extended import jwt_required
 from jwt_connector.connector import verificar_token_en_before_request
+from cpat_api.modules.administracion.utils.list_cache import table_get, bust_tables
 
 logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 
@@ -221,14 +222,24 @@ def institutions(headers, oae_id):
         errors = validate_institutions.ValidateQueryStringsInstitutions().validate(request.args)
         if errors:
             return build_response(errors, 400)
-        response, status_code = endpoints.get(oae_id=oae_id, query_string_params=request.args)
+        extra = {'oae_id': oae_id, **{k: request.args.get(k) for k in request.args}}
+        response, status_code = table_get(
+            'instituciones',
+            headers,
+            extra,
+            lambda: endpoints.get(oae_id=oae_id, query_string_params=request.args),
+        )
     elif request.method == 'POST':
         response, status_code = endpoints.post()
+        if status_code in (200, 201, 207):
+            bust_tables('instituciones')
     elif request.method == 'PUT':
         errors = validate_institutions.ValidateModInstitutions().validate(body)
         if errors:
             return build_response(errors, 400)
         response, status_code = endpoints.put(oae_id=oae_id, body=body)
+        if status_code == 200:
+            bust_tables('instituciones')
     return build_response(response, status_code)
 
 
@@ -245,7 +256,12 @@ def profiles(headers, perfil_id):
 
     endpoints = profiles_endpoints.ProfilesEndpoints(db_manager_profiles.DBProfilesManager)
     if request.method == 'GET':
-        response, status_code = endpoints.get(profile_id=perfil_id)
+        response, status_code = table_get(
+            'perfiles',
+            headers,
+            {'perfil_id': perfil_id},
+            lambda: endpoints.get(profile_id=perfil_id),
+        )
     elif request.method == 'PUT':
         errors = {'body': ['El body debe ser una lista.']} if not isinstance(body, list) else {}
         if not errors:
@@ -253,6 +269,8 @@ def profiles(headers, perfil_id):
         if [value for value in errors.values() if value]:
             return build_response(errors, 400)
         response, status_code = endpoints.put(profile_id=perfil_id, body=body)
+        if status_code == 200:
+            bust_tables('perfiles')
     return build_response(response, status_code)
 
 
@@ -344,7 +362,13 @@ def users(headers, user_id):
         errors = validate_users.ValidateQueryStringUsers().validate(request.args)
         if errors:
             return errors, 400
-        response, status_code = endpoints.get(rut=user_id, params=request.args)
+        extra = {'rut': user_id, **{k: request.args.get(k) for k in request.args}}
+        response, status_code = table_get(
+            'usuarios',
+            headers,
+            extra,
+            lambda: endpoints.get(rut=user_id, params=request.args),
+        )
         return build_response(response, status_code)
     elif request.method == 'POST':
         errors = validate_users.ValidateCreateUsers().validate(body)
@@ -352,6 +376,7 @@ def users(headers, user_id):
             return build_response(errors, 400)
         response, status_code = endpoints.post(body=body, headers=headers)
         if status_code == 200:
+            bust_tables('usuarios', 'grupos')
             send_data_to_notificator(
                 status_code=status_code,
                 notification_id=1,
@@ -371,6 +396,7 @@ def users(headers, user_id):
             profile_id=request.args['perfil_id']
         )
         if status_code == 200:
+            bust_tables('usuarios', 'grupos')
             send_data_to_notificator(
                 status_code=status_code,
                 notification_id=2,
@@ -383,12 +409,16 @@ def users(headers, user_id):
         if errors:
             return build_response(errors, 400)
         response, status_code = endpoints.put(rut=user_id, body=body)
+        if status_code == 200:
+            bust_tables('usuarios', 'grupos')
         return build_response(response, status_code)
     elif request.method == 'PATCH':
         errors = validate_users.ValidateModUserProfile().validate(body)
         if errors:
             return build_response(errors, 400)
         response, status_code = endpoints.patch(rut=user_id, body=body, headers=headers)
+        if status_code == 200:
+            bust_tables('usuarios', 'grupos')
         return build_response(response, status_code)
 
 
@@ -418,18 +448,28 @@ def groups(headers):
 
     endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
     if request.method == 'GET':
-        response, status_code = endpoints.get(headers=headers, params=request.args)
+        extra = {k: request.args.get(k) for k in request.args}
+        response, status_code = table_get(
+            'grupos',
+            headers,
+            extra,
+            lambda: endpoints.get(headers=headers, params=request.args),
+        )
     elif request.method == 'DELETE':
         errors = validate_groups.ValidateGroup().validate(request.args)
         if errors:
             return build_response(errors, 400)
         response, status_code = endpoints.delete(rut=request.args['rut'], perfil_id=request.args['perfil_id'],
                                                  headers=headers)
+        if status_code == 200:
+            bust_tables('grupos', 'usuarios')
     elif request.method == 'PATCH':
         errors = validate_groups.ValidateGroup().validate(body)
         if errors:
             return build_response(errors, 400)
         response, status_code = endpoints.patch(body=body, headers=headers)
+        if status_code == 200:
+            bust_tables('grupos', 'usuarios')
     return build_response(response, status_code)
 
 
@@ -543,7 +583,12 @@ def periods(headers, period_id):
 
     endpoints = periods_endpoints.PeriodsEndpoints(db_manager_periods.DBPeriodsManager)
     if request.method == 'GET':
-        response, status_code = endpoints.get(period_id=period_id, path=request.path)
+        response, status_code = table_get(
+            'periodos',
+            headers,
+            {'period_id': period_id, 'path': request.path},
+            lambda: endpoints.get(period_id=period_id, path=request.path),
+        )
 
     elif request.method == 'POST':
         errors = validate_periods.ValidateCreatePeriods().validate(body)
@@ -646,6 +691,8 @@ def periods(headers, period_id):
             if data_periodo['tarea_id_apertura'] is not None:
                 tarea_eliminada_apertura = eliminar_tarea_programada_notificaciones(data_periodo['tarea_id_apertura'])
 
+    if request.method != 'GET' and status_code in (200, 201, 204):
+        bust_tables('periodos')
     return build_response(response, status_code)
 
 

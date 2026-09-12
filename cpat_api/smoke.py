@@ -513,6 +513,18 @@ def _foreign_s3_verdict(body: str) -> str:
     return ""
 
 
+def _preview_verdict(body: str) -> str:
+    """vue-pdf no puede fetch S3. El listado debe traer url_preview same-origin."""
+    text = body or ""
+    if '"document_type"' not in text and "document_type" not in text:
+        return ""
+    if "pdf" not in text.lower() and "png" not in text.lower():
+        return ""
+    if "/contenidos/archivo/" in text or "url_preview" in text:
+        return ""
+    return "items pdf/png sin url_preview same-origin (/contenidos/archivo/<id>)"
+
+
 def _json_items(body: bytes) -> list:
     try:
         data = json.loads(body.decode("utf-8", "replace") if isinstance(body, (bytes, bytearray)) else body)
@@ -674,6 +686,14 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
             row["warn"] = False
             row["verdict"] = leak
             row["detail"] = leak
+            row.update(advice_for(probe=bound, status=status, authed=authed, row=row))
+            return row
+        missing_preview = _preview_verdict(snippet)
+        if missing_preview:
+            row["ok"] = False
+            row["warn"] = False
+            row["verdict"] = missing_preview
+            row["detail"] = missing_preview
             row.update(advice_for(probe=bound, status=status, authed=authed, row=row))
     return row
 

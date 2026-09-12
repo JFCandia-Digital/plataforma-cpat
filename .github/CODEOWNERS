@@ -1,0 +1,11 @@
+# CODEOWNERS · cpat-ms-backend-api
+#
+# Configurable. Descomentar equipos reales. Oficio:
+#   InteropWorkspace/.ai/harness/CODEOWNERS.template
+#   InteropWorkspace/.ai/harness/agent-onboarding.md
+#   InteropWorkspace/.ai/skills/sgd-dev-handbook.instructions.md  (§8, §12)
+#
+# *                    @org/cpat-api
+# /.github/            @org/plataforma
+# /cpat_api/modules/   @org/cpat-api
+# /helm/               @org/plataforma

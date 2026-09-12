@@ -49,24 +49,40 @@ def cert_s3_parts(document_location: str):
     return bucket, prefix, file_name
 
 
-def add_presigned_url_to_image(document:dict) -> None:
+def attach_file_urls(document: dict) -> None:
+    """url_preview = same-origin (vue-pdf/axios). url_file = presign regional (descarga <a>, no fetch)."""
+    loc = document.get("document_location") or ""
+    env_bucket = (os.getenv("S3_BUCKET_NAME") or "").strip()
     try:
-        bucket_name, prefix, file_name = cert_s3_parts(document.get("document_location") or "")
-        if not bucket_name or not file_name:
-            raise ValueError("location incompleta")
-    except ValueError:
-        logger.exception(f'El "document location" no se pudo dividir: {document.get("document_location")}.')
-    else:
-        try:
-            document['url_file'] = generate_presigned_url(
-                action='get_object',
-                bucket_name=bucket_name,
-                prefix=prefix,
-                file_name=file_name,
-                expires_in=28800 # 8 horas de duracion
-            )
-        except PresignedUrlException:
-            logger.exception('No se encontro el archivo.')
+        bucket_name, prefix, file_name = cert_s3_parts(loc)
+        if env_bucket and file_name:
+            document["document_location"] = f"s3://{env_bucket}/{prefix}/{file_name}"
+            bucket_name = env_bucket
+    except Exception:
+        bucket_name, prefix, file_name = "", "", ""
+    doc_id = document.get(DOC_KEY_NAME) or document.get("id")
+    if doc_id:
+        document["url_preview"] = f"/contenidos/archivo/{doc_id}"
+    kind = str(document.get("document_type") or "").lower()
+    if kind not in ("png", "pdf"):
+        return
+    if not bucket_name or not file_name:
+        logger.warning(f'El "document location" no se pudo dividir: {document.get("document_location")}.')
+        return
+    try:
+        document['url_file'] = generate_presigned_url(
+            action='get_object',
+            bucket_name=bucket_name,
+            prefix=prefix,
+            file_name=file_name,
+            expires_in=28800 # 8 horas de duracion
+        )
+    except PresignedUrlException:
+        logger.exception('No se encontro el archivo.')
+
+
+def add_presigned_url_to_image(document:dict) -> None:
+    attach_file_urls(document)
 
 
 def find_documents(**fields):
@@ -92,8 +108,9 @@ def find_documents(**fields):
         env_bucket = (os.getenv("S3_BUCKET_NAME") or "").strip()
         for document in all_documents:
             loc = document.get("url_file") or ""
-            if document.get("document_type") in ("png", "pdf") and env_bucket and env_bucket not in loc:
-                add_presigned_url_to_image(document)
+            needs_presign = document.get("document_type") in ("png", "pdf") and env_bucket and env_bucket not in loc
+            if needs_presign or not document.get("url_preview"):
+                attach_file_urls(document)
         documentos = sorted(all_documents, key=lambda x: x['publication_date'], reverse=True)
         #return all_documents
         return documentos
@@ -109,8 +126,7 @@ def find_documents(**fields):
         cursor.execute(query.get_sql())
         response = cursor.fetchall()
         for document in response:   # save to cache
-            if document['document_type'] == 'png' or document['document_type'] == 'pdf':
-                add_presigned_url_to_image(document)
+            attach_file_urls(document)
             logger.info(f"DATE TIME DB: {document['publication_date']}")
             cache.set_dict(f"documents_{document[DOC_KEY_NAME]}",document)
         documentos = sorted(response, key=lambda x: x['publication_date'], reverse=True)

@@ -604,7 +604,7 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "GET",
         "/contenidos/documentos",
         "perm",
-        "pages/resources y management/contents. No existe GET /contenidos (eso daba 404 y no medía nada). url_file = bucket-cpat-cert, no prod.",
+        "pages/resources y management/contents. url_preview=/contenidos/archivo/<id> (same-origin). url_file puede ser presign de bucket-cpat-cert; no prod.",
         "401/403 de check_permission o JWT. Con sesión, url_file de prod/devel es fallo.",
     ),
     _p(
@@ -944,7 +944,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "GET",
         "/contenidos/documentos",
         "session200",
-        "pages/resources y management/contents. url_file debe ser bucket-cpat-cert, no contenidos.cpat.gob.cl.",
+        "pages/resources y management/contents. url_preview same-origin; url_file de bucket-cpat-cert, no contenidos.cpat.gob.cl.",
         "200 JSON. Si url_file apunta a S3 de prod/devel, fallo: el dump no se reescribió al bucket de cert.",
         scopes=("incluster",),
     ),
@@ -1575,6 +1575,18 @@ def advice_for(*, probe: Probe | None, status: int, authed: bool, row: dict) -> 
     ok = bool(row.get("ok"))
     warn = bool(row.get("warn"))
     method = (probe.method if probe else row.get("method")) or "GET"
+    verdict = str(row.get("verdict") or "")
+    if "url_preview" in verdict or "same-origin" in verdict:
+        return {
+            "fundamento": (
+                "GET /contenidos/documentos no trae url_preview. vue-pdf hacía fetch al bucket "
+                "y el browser bloqueaba CORS / S3 400."
+            ),
+            "fix": (
+                "El listado debe incluir url_preview=/contenidos/archivo/<id>. "
+                "El SPA carga el blob con axios (Bearer). CORS en 4_s3 queda para PUT de subida."
+            ),
+        }
 
     contract = {
         "ok200": "200 JSON de salud",
@@ -1648,8 +1660,9 @@ def advice_for(*, probe: Probe | None, status: int, authed: bool, row: dict) -> 
                 "El dump dejó s3://contenidos.cpat.gob.cl/... y el listado presignaba ese bucket."
             ),
             "fix": (
-                "El API debe presignar con S3_BUCKET_NAME=bucket-cpat-cert (no el host de la columna). "
-                "Redis documents_* caduca en minutos. No editar el front para apuntar a prod."
+                "El API debe presignar con S3_BUCKET_NAME=bucket-cpat-cert (no el host de la columna) "
+                "y exponer url_preview=/contenidos/archivo/<id>. Redis documents_* caduca en minutos. "
+                "El SPA no hace fetch al bucket (CORS/400)."
             ),
         }
 

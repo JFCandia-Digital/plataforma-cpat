@@ -1,5 +1,6 @@
 import logging, os, uuid
-from flask import Flask, json, jsonify, request, Response, g
+from io import BytesIO
+from flask import Flask, json, jsonify, request, Response, g, send_file
 from waitress import serve #No eliminar.Se usa en prod
 from flask_cors import CORS
 from flask_talisman import Talisman
@@ -8,8 +9,8 @@ from webargs.flaskparser import use_args, parser
 from auditoria_service.collector import AuditContext
 from marshmallow import fields, ValidationError
 
-from cpat_api.modules.contenido.utils.docs import create_document, delete_document, find_documents, update_document
-from cpat_api.modules.contenido.functions.s3_actions import generate_presigned_url
+from cpat_api.modules.contenido.utils.docs import create_document, delete_document, find_documents, update_document, cert_s3_parts
+from cpat_api.modules.contenido.functions.s3_actions import generate_presigned_url, get_s3_object
 from cpat_api.modules.contenido.functions.send_notification import simple_notification_connector
 from cpat_api.modules.contenido.utils.notification import (
     create_notification,
@@ -253,6 +254,34 @@ def get_download_signed_url(qry_string):
         return {"message" : "Error al obtener URL: Campos faltantes"}, 422
     except Exception as e:
         raise PresignedUrlException(f'Error al obtener URL signed: {e}')
+
+
+@app.route('/contenidos/archivo/<id_doc>', methods=['GET'])
+@check_permission(PermissionEnum.READ_ALL)
+def servir_archivo_documento(id_doc):
+    """Stream same-origin. vue-pdf no debe fetch al bucket (CORS + 400 de firma/región)."""
+    rows = find_documents(**{"id": id_doc})
+    if not rows:
+        return {"message": "Archivo no encontrado"}, 404
+    doc = rows[0]
+    bucket, prefix, file_name = cert_s3_parts(doc.get("document_location") or "")
+    if not bucket or not file_name:
+        return {"message": "Ubicación de archivo incompleta"}, 404
+    try:
+        payload, content_type = get_s3_object(bucket, prefix, file_name)
+    except PresignedUrlException:
+        logger.exception(f"S3 get_object id={id_doc} bucket={bucket} key={prefix}/{file_name}")
+        return {"message": "Archivo no disponible en el almacén"}, 404
+    ext = str(doc.get("document_type") or "bin").lstrip(".")
+    filename = f"{doc.get('title') or doc.get('doc_title') or id_doc}.{ext}"
+    as_attachment = str(request.args.get("download") or "") in ("1", "true", "True")
+    return send_file(
+        BytesIO(payload),
+        mimetype=content_type or "application/octet-stream",
+        as_attachment=as_attachment,
+        download_name=filename,
+        max_age=60,
+    )
 
 
 @app.route('/contenidos/documentos/<id_doc>', methods=['DELETE'])
