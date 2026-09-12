@@ -17,14 +17,33 @@ bp = Blueprint("cpat_auth", __name__)
 
 
 def http_for_uncaught(exc: BaseException):
-    """PermissionError / HTTPException no deben salir como 500 del handler genérico."""
+    """JWT / PermissionError / HTTPException no deben salir como 500 del handler genérico."""
     from werkzeug.exceptions import HTTPException
 
     if isinstance(exc, HTTPException):
         return {"message": exc.description or str(exc)}, int(exc.code or 500)
     msg = str(exc)
     lowered = msg.lower()
-    if isinstance(exc, PermissionError) or "unauthorized" in lowered or "falta header" in lowered:
+    name = type(exc).__name__
+    jwt_names = {
+        "NoAuthorizationError",
+        "InvalidHeaderError",
+        "JWTDecodeError",
+        "WrongTokenError",
+        "RevokedTokenError",
+        "FreshTokenRequired",
+        "CSRFError",
+        "UserLookupError",
+    }
+    if (
+        isinstance(exc, PermissionError)
+        or name in jwt_names
+        or "unauthorized" in lowered
+        or "falta header" in lowered
+        or "missing authorization header" in lowered
+        or "token has expired" in lowered
+        or "signature verification failed" in lowered
+    ):
         return {"message": msg}, 401
     return None
 
