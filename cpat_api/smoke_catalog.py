@@ -701,9 +701,9 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "POST /refresh (blueprint autenticacion)",
         "POST",
         "/refresh",
-        "jwt",
-        "Ruta legado jwt_required(refresh=True). El SPA cert usa /auth/refresh, no esta.",
-        "401 sin refresh token. No está en el Ingress: en el ALB gana el SPA (405).",
+        "json401",
+        "Ruta legado jwt_required(refresh=True). El SPA cert usa POST /auth/refresh con {token} en el body, no esta.",
+        "401 con access token (no es refresh). Un 200 aquí sería el legado emitiendo access nuevo.",
         json_body={},
         scopes=("incluster",),
     ),
@@ -1212,6 +1212,11 @@ def auth_meta(probe: Probe) -> dict:
             False,
             "No se bypasea. 200 con token basura es agujero.",
         ),
+        "json401": (
+            "JWT de access. Esta ruta legado pide refresh token (jwt_required refresh=True).",
+            False,
+            "No se bypasea. 401 con access es el contrato. El SPA cert usa POST /auth/refresh.",
+        ),
         "cert_off": (
             "Apagada en cert (/auth/local).",
             False,
@@ -1311,6 +1316,14 @@ def evaluate(probe: Probe, status: int, ctype: str, body: bytes, authed: bool = 
     if kind == "json403":
         ok = status == 403
         return {**base, "ok": ok, "warn": False, "verdict": "rechazo esperado" if ok else f"status {status}"}
+    if kind == "json401":
+        ok = status == 401
+        return {
+            **base,
+            "ok": ok,
+            "warn": False,
+            "verdict": "401 esperado (access no es refresh; el SPA usa /auth/refresh)" if ok else f"status {status}",
+        }
     if kind == "cert_off":
         ok = status == 404
         return {
@@ -1457,6 +1470,7 @@ def advice_for(*, probe: Probe | None, status: int, authed: bool, row: dict) -> 
         "swagger": "200 swagger-ui",
         "json400": "400/415 de validación",
         "json403": "403 de rechazo",
+        "json401": "401 (access no es refresh)",
         "cert_off": "404 (apagado en cert)",
         "redirect": "302 a ClaveÚnica",
         "flask400": "400 Flask (no HTML del SPA)",
@@ -1501,6 +1515,15 @@ def advice_for(*, probe: Probe | None, status: int, authed: bool, row: dict) -> 
         }
 
     if status == 401:
+        if kind == "json401":
+            return {
+                "fundamento": (
+                    "POST /refresh del blueprint autenticacion exige un refresh token "
+                    "(jwt_required refresh=True). El access de prueba no sirve. "
+                    "El SPA cert renueva en POST /auth/refresh con {token} en el body."
+                ),
+                "fix": "Nada que corregir en esta fila. Para renovar, usa la prueba «Refresh del JWT de prueba» (POST /auth/refresh).",
+            }
         if authed:
             return {
                 "fundamento": (
