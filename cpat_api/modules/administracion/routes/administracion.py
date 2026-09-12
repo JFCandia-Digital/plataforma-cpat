@@ -214,8 +214,7 @@ def institutions(headers, oae_id):
     """
     Funcion que se encarga de manejar las peticiones relacionadas a las instituciones
     """
-    if request.headers.get('Content-Type') == application_json:
-        body = request.json
+    body = get_body_from_request(request)
 
     endpoints = institutions_endpoints.InstitutionsEndpoints(db_manager_institutions.DBInstitutionsManager)
     if request.method == 'GET':
@@ -242,8 +241,7 @@ def profiles(headers, perfil_id):
     """
     Funcion que se encarga de manejar las peticiones relacionadas a los perfiles
     """
-    if request.headers.get('Content-Type') == application_json:
-        body = request.json
+    body = get_body_from_request(request)
 
     endpoints = profiles_endpoints.ProfilesEndpoints(db_manager_profiles.DBProfilesManager)
     if request.method == 'GET':
@@ -336,8 +334,7 @@ def users(headers, user_id):
     """
     logging.info("ALL /usuarios/<user_id>")
 
-    if request.headers.get('Content-Type') == application_json:
-        body = request.json
+    body = get_body_from_request(request)
     headers['oae'] = request.headers.get('oae')
     endpoints = users_endpoints.UsersEndpoints(db_manager_users.DBUsersManager)
 
@@ -417,8 +414,7 @@ def groups(headers):
     """
     Funcion que se encarga de manejar las peticiones relacionadas a los usuarios
     """
-    if request.headers.get('Content-Type') == application_json:
-        body = request.json
+    body = get_body_from_request(request)
 
     endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
     if request.method == 'GET':
@@ -460,7 +456,9 @@ def verify_registries_complete_service(headers):
 
 def get_body_from_request(request):
     body_ = None
-    if request.headers.get('Content-Type') == application_json:
+    # GET con Content-Type: application/json y sin body hace que Flask
+    # ejecute request.json y responda 400. El SPA manda ese header en axios.
+    if request.method not in ('GET', 'HEAD', 'OPTIONS') and request.headers.get('Content-Type') == application_json:
         body_ = request.json
     return body_
 
