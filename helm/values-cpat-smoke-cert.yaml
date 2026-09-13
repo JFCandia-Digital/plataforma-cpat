@@ -114,6 +114,10 @@ vars:
     REDIS_HOST: redis
     REDIS_PORT: "6379"
     REDIS_URL: redis://redis:6379/0
+    DB_POOL_MIN: "1"
+    DB_POOL_MAX: "8"
+    DB_CONNECT_TIMEOUT: "5"
+    LIST_CACHE_TTL: "180"
     SMOKE_API_INTERNAL: http://cpat-api:8000
     SMOKE_FRONT_INTERNAL: http://frontend
     SMOKE_PUBLIC_BASE: https://cpat.cert.digital.gob.cl

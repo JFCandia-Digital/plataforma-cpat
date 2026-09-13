@@ -1,4 +1,5 @@
-"""Cache Redis de listados que llenan tablas (instituciones, usuarios, perfiles, grupos, periodos).
+"""Cache Redis de listados que llenan tablas y de GET anidados (instituciones, usuarios,
+perfiles, grupos, periodos, procedimientos, formulario, documentos).
 
 La clave incluye oae + perfil + query para no mezclar recortes por rol.
 TTL corto. Toda escritura de esa entidad invalida el prefijo.

@@ -2,9 +2,7 @@ import logging
 import psycopg2
 import psycopg2.extras
 from pypika import Query, Table
-import os, redis, json
-from redis.exceptions import DataError
-from db_connector.connector import DbConnector
+from db_connector.connector import DbConnector, Cache
 
 logger = logging.getLogger(__name__)
 
@@ -108,92 +106,6 @@ def execute_query(query ,many=False):
             finally:
                 if error:
                     conn.rollback()
-
-
-class Cache(object):
-
-    def __init__(self, host: str,port: int, ttl: int=60, bd=1):
-        #https://realpython.com/python-redis
-        self.r = redis.Redis(host=host, port=port, db=bd ,decode_responses=True,)
-        self.ttl = ttl
-
-
-    def set(self,key,value):
-        # logger.debug(value)
-        
-        try:
-            self.r.setex(key,self.ttl,value)
-        except Exception:
-            logger.exception(f'Entradas : {key} ->')
-
-    def set_dict(self,key,data : dict):
-
-        try:
-            value = json.dumps(data)
-            self.r.setex(key,self.ttl,value)
-        except DataError:
-            logger.exception(f'Error al perocesar clave: {key}')
-    
-    def get_dict(self,key):
-        
-        try:
-            value = self.r.get(key)
-            if value is None:
-                return None
-            return json.loads(value)
-        except DataError:
-            logger.exception(f'Error al perocesar clave: {key}')
-        except TypeError:
-            logger.exception('Error de tipo')
-
-    def get_list(self,key):
-
-        try:
-            value = self.r.get(key)
-            if value is not None:
-                data = json.loads(value)
-                return data['lista']
-            return None
-        except (DataError, TypeError):
-            logger.exception(f'Error al perocesar clave: {key}')
-            return None
-
-
-    def set_list(self,key,value):
-        logger.warning(type(value))
-        if type(value) is list:
-            value = json.dumps({ 'lista' : value })
-        else:
-            logger.warning(f'Valor Key: {key}, es de tipo {type(value)}')
-        try:
-            self.r.setex(key,self.ttl,value)
-        except DataError:
-            logger.exception(f'Error al perocesar clave: {key}')
-
-    def get(self,key):
-        try:
-            if key is None:
-                return None 
-            value =  self.r.get(key)
-            return value
-        except Exception:
-            logger.exception(f'Problemas para recuperar el Id {key}')
-            return None
-
-    def remove(self,key):
-        try:
-            self.r.delete(key)
-            return key
-        except Exception:
-            logging.exception(f'Error al remover clave {key}')
-            return None
-
-    def get_or_set(self,key,func):
-        value = self.get(key)
-        if value is None:
-            value = func()
-            self.set(key,value)
-        return value
 
 
 class CacheDecoratorException(Exception):

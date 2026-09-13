@@ -42,6 +42,7 @@ from cpat_api.modules.caracterizacion.bussines.formulario import (
 from cpat_api.modules.caracterizacion.actions.backup_pa import create_backup
 from cpat_api.modules.caracterizacion.utils.code_generator import procesar_preguntas
 from cpat_api.modules.caracterizacion.utils.manage_period_id_redis import save_period_id_redis, get_period_id_redis
+from cpat_api.modules.administracion.utils.list_cache import table_get, bust_tables
 from cpat_api.modules.caracterizacion.actions.certificates import (
     get_certificados,
     get_procedimientos,
@@ -258,16 +259,25 @@ def list_all_forms(headers, oae_id, ca_id):
     con el catalogo de procedimientos.
     """
     logger.info("Inciando en proxy - /caracterizacion/  Lectura get all")
-    # Leer el formulario especificado
 
-    result = read_procedimiento(
-        oae_id=oae_id,
-        id_procedimiento=ca_id,
-        perfil_id=headers['perfil'])
-    if result:
-        return jsonify({"items": result}), 200
-    else:
+    def loader():
+        result = read_procedimiento(
+            oae_id=oae_id,
+            id_procedimiento=ca_id,
+            perfil_id=headers['perfil'])
+        if result:
+            return {"items": result}, 200
         return [], 204
+
+    body, status_code = table_get(
+        'procedimientos',
+        headers,
+        {'oae_id': oae_id, 'ca_id': ca_id},
+        loader,
+    )
+    if status_code == 204:
+        return [], 204
+    return jsonify(body), status_code
 
 
 @blp.route('/caracterizacion/<int:oae_id>', methods=['POST'])
@@ -318,6 +328,7 @@ def create_crear_form(data, headers, oae_id):
             logging.info(f'Hasta aqui todod bien: {id_record}')
             if id_record:
                 integracion_codificador(id_record)
+                bust_tables('procedimientos', 'formulario_preguntas', 'formulario_respuestas')
             return make_response(jsonify({"id": id_record}), 200)
     else:
         return make_response(jsonify({"message": "Ha ocurrido un error en verificación pa"}), 500)
@@ -338,6 +349,7 @@ def listone_delete_update(headers, oae_id, pa_id):
         oae_id=oae_id,
         perfil_id=headers['perfil']
     )
+    bust_tables('procedimientos', 'formulario_preguntas', 'formulario_respuestas')
     return jsonify({"error": error, "codigo_procedimiento": codigo, "status": 200})
 
 
@@ -351,6 +363,7 @@ def pa_type_patch(data, oae_id, pa_id):
 
     tipo_procedimiento = data.get('tipo_procedimiento')
     update_procedimiento_tipo_registro(id_procedimiento=pa_id, tipo_registro=tipo_procedimiento)
+    bust_tables('procedimientos', 'formulario_preguntas', 'formulario_respuestas')
     return make_response(jsonify({"message": "Se actualizó el tipo de registro correctamente"}), 200)
 
 
@@ -371,6 +384,7 @@ def change_pa_status(headers, args):
         oae_id=headers.get('oae')
     )
     g.data['id_record'] = str(pa_id)  # Para audit
+    bust_tables('procedimientos', 'formulario_preguntas', 'formulario_respuestas')
     return make_response(jsonify({"message": result}), 200)
 
 
@@ -547,7 +561,6 @@ def get_pregunta_by_pa(headers_args, args, cod_pa):
     """
     logger.info(f"Procesando servicio 'formulario/pregunta/{cod_pa}")
 
-    # log args
     logger.info(f"Args: {args}")
 
     oae_id_admin = args.get('oae_id_admin')
@@ -555,17 +568,25 @@ def get_pregunta_by_pa(headers_args, args, cod_pa):
     final_oae_id = oae_id_admin if oae_id_admin else headers_args['oae']
     logger.info(f"OAE final: {final_oae_id}")
 
-    preguntas = get_preguntas(
-        oae_id=final_oae_id,  # TODO: implementar cambio error Admin
-        pa_id=cod_pa,
-        perfil_id=headers_args['perfil'])
-    result = None
-    result = procesar_preguntas(preguntas)
+    def loader():
+        preguntas = get_preguntas(
+            oae_id=final_oae_id,
+            pa_id=cod_pa,
+            perfil_id=headers_args['perfil'])
+        result = procesar_preguntas(preguntas)
+        if not result:
+            return [], 200
+        return result, 200
 
-    if not result:
+    body, status_code = table_get(
+        'formulario_preguntas',
+        headers_args,
+        {'cod_pa': cod_pa, 'oae': final_oae_id},
+        loader,
+    )
+    if body == []:
         return jsonify([])
-
-    return result, 200
+    return body, status_code
 
 
 @blp.route('/caracterizacion/formulario/respuesta/<pa_id>', methods=['GET'])
@@ -576,14 +597,22 @@ def handle_respuestas_get(pa_id):
     """
     logger.info('Procesando {/caracterizacion/formulario/respuesta/<ca_id>}')
     try:
-        if request.method == 'GET':
+        def loader():
             result = get_all_respuestas(id_procedimiento=pa_id)
             if result:
-                return jsonify(result), 200
-            else:
-                return [], 404
+                return result, 200
+            return [], 404
+
+        body, status_code = table_get(
+            'formulario_respuestas',
+            {'oae': request.headers.get('oae'), 'perfil': request.headers.get('perfil')},
+            {'pa_id': pa_id},
+            loader,
+        )
+        if status_code == 404:
+            return [], 404
+        return jsonify(body), 200
     except Exception as e:
-        # Si hay un error, devuelve un error 500
         return make_response(jsonify({"error": str(e)}), 500)
 
 
@@ -647,6 +676,7 @@ def handle_respuestas_put(formulario, headers, pa_id):
 
                 if not result:
                     return make_response(jsonify({"message": "No se han podido guardar las respuestas"}), 304)
+                bust_tables('formulario_respuestas', 'formulario_preguntas', 'procedimientos')
                 return make_response(jsonify({"message": "Respuestas guardadas correctamente"}), 200)
         else:
             return make_response(jsonify({"message": "Ha ocurrido un error en verificación pa"}), 500)

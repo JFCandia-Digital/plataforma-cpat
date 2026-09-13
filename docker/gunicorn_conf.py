@@ -13,3 +13,11 @@ keepalive = 120
 timeout = int(os.getenv("GUNICORN_TIMEOUT", "120"))
 print(json.dumps({"bind": bind, "workers": workers, "timeout": timeout}))
 _ = multiprocessing
+
+
+def post_fork(server, worker):
+    try:
+        from db_connector.connector import reset_pools
+        reset_pools()
+    except Exception:
+        pass

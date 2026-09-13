@@ -10,6 +10,7 @@ from auditoria_service.collector import AuditContext
 from marshmallow import fields, ValidationError
 
 from cpat_api.modules.contenido.utils.docs import create_document, delete_document, find_documents, update_document, cert_s3_parts
+from cpat_api.modules.administracion.utils.list_cache import table_get, bust_tables
 from cpat_api.modules.contenido.functions.s3_actions import generate_presigned_url, get_s3_object
 from cpat_api.modules.contenido.functions.send_notification import simple_notification_connector
 from cpat_api.modules.contenido.utils.notification import (
@@ -293,6 +294,7 @@ def eliminar_documento(id_doc):
     
     logger.info("Eliminando documento")
     delete_document(id_doc)
+    bust_tables('documentos')
     return { 'message' : MSG_SUCCESFUL_DELETE }, 200
 
 
@@ -307,8 +309,16 @@ def listar_documentos():
     params = {}
     if 'id' in request.args:
         params.update({ 'id' : request.args['id']})
-    response = find_documents(**params)
-    return { 'items' : response }, 200
+
+    def loader():
+        return {'items': find_documents(**params)}, 200
+
+    headers = {
+        'oae': request.headers.get('oae') or request.headers.get('Oae'),
+        'perfil': request.headers.get('perfil') or request.headers.get('Perfil'),
+    }
+    body, status_code = table_get('documentos', headers, params, loader)
+    return body, status_code
  
 
 
@@ -333,6 +343,7 @@ def crear_registro_documento(data):
         logger.error('Registro duplicado')
         return { "message": "Registro duplicado" }, 409
     else:
+        bust_tables('documentos')
         return {"message" : f'Registro creado exitosamente', 'id': id_doc, 'id: ' : id_doc} , 201
 
 """
@@ -350,6 +361,7 @@ def actualizar_documento(data):
     data.update({ 'modificado_por': user})
     logger.info(f"Data: {data}")
     iddoc = update_document(data)
+    bust_tables('documentos')
     return {"iddoc" : iddoc } , 201
 
 
