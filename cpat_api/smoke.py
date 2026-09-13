@@ -357,15 +357,35 @@ def issue_operator_token(override: dict | None = None) -> dict:
     }
 
 
+def _format_json_body(body, fmt: dict):
+    if isinstance(body, dict):
+        out = {}
+        for key, val in body.items():
+            if isinstance(val, str):
+                out[key] = val.format(**fmt)
+            elif isinstance(val, (dict, list)):
+                out[key] = _format_json_body(val, fmt)
+            else:
+                out[key] = val
+        return out
+    if isinstance(body, list):
+        return [_format_json_body(item, fmt) if isinstance(item, (dict, list)) else item for item in body]
+    return body
+
+
+def _has_operate_body(body) -> bool:
+    if isinstance(body, dict):
+        return bool(body)
+    if isinstance(body, list):
+        return len(body) > 0
+    return False
+
+
 def _bind(probe: Probe, ctx: dict) -> Probe:
     fmt = {"rut": ctx.get("rut", ""), "oae": ctx.get("oae", ""), "perfil": ctx.get("perfil", ""), "jwt": ctx.get("jwt", "")}
     path = probe.path.format(**fmt)
     query = (probe.query or "").format(**fmt)
-    body = probe.json_body
-    if isinstance(body, dict):
-        body = {
-            key: (val.format(**fmt) if isinstance(val, str) else val) for key, val in body.items()
-        }
+    body = _format_json_body(probe.json_body, fmt) if probe.json_body is not None else probe.json_body
     headers = dict(probe.extra_headers)
     if ctx.get("jwt") and probe.kind in AUTH_KINDS:
         headers.update(
@@ -472,9 +492,12 @@ def curl_for(url: str, method: str, json_body: dict | None, headers: dict | None
     for key, value in hdrs.items():
         parts.extend(["-H", f"{key}: {value}"])
     if json_body is not None:
-        safe_body = dict(json_body)
-        if isinstance(safe_body.get("token"), str) and len(safe_body["token"]) > 20:
-            safe_body["token"] = "<jwt de prueba, no se imprime>"
+        if isinstance(json_body, dict):
+            safe_body = dict(json_body)
+            if isinstance(safe_body.get("token"), str) and len(safe_body["token"]) > 20:
+                safe_body["token"] = "<jwt de prueba, no se imprime>"
+        else:
+            safe_body = json_body
         parts.extend(["-d", json.dumps(safe_body, ensure_ascii=False)])
     parts.append(url)
     return " ".join(shlex.quote(p) for p in parts)
@@ -711,8 +734,7 @@ def _operate_ctx(probe: Probe, ctx: dict | None) -> dict:
         and ctx.get("jwt")
         and probe.kind in AUTH_KINDS
         and probe.method in {"POST", "PUT", "PATCH"}
-        and isinstance(probe.json_body, dict)
-        and probe.json_body
+        and _has_operate_body(probe.json_body)
     ):
         return merge_ctx(ctx)
     return {}

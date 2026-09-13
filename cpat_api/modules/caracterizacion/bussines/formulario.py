@@ -20,6 +20,12 @@ from cpat_api.modules.caracterizacion.utils.exceptions import IntegrityException
 from cpat_api.modules.caracterizacion.utils.helpers import DateTimeEncoder, is_allowed_by_access
 
 from cpat_api.modules.caracterizacion.utils.code_generator import IntegracionCodificador
+from cpat_api.modules.caracterizacion.utils.respuesta_rows import (
+    COLS_SELECT_RESPUESTAS,
+    map_respuesta_row,
+    pregunta_id_from_row,
+    tipo_procedimiento_from_row,
+)
 import pandas as pd
 from tabulate import tabulate
 import re
@@ -1118,27 +1124,37 @@ def update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_ac
         return {"error": str(e)}
 
 
-@cache(cache=redis_cache, key="id_procedimiento", data_type=list)
 def get_ids_preguntas_by_type(id_procedimiento: int) -> list:
     '''
     Retorna una lista con IDs de la tabla preguntas.
     Las preguntas que tengan el mismo tipo de 'aplicacion' (PA, PT, TR)
     que el tipo de registro/procedimiento.
+    Clave Redis namespaced: no usar el id crudo (colisiona en db=1).
     '''
     logger.info('Ingresando a get_ids_preguntas_by_type')
     logger.info(f'Id procedimiento: {id_procedimiento}')
+    try:
+        pa_id = int(id_procedimiento)
+    except (TypeError, ValueError):
+        return []
 
-    # Selecciona el tipo de procedimiento en base al id_procedimiento
+    cache_key = f"ids_preguntas_tipo:{pa_id}"
+    try:
+        hit = redis_cache.get_list(cache_key)
+        if hit is not None:
+            return hit
+    except Exception:
+        logger.exception('Cache ids_preguntas_tipo get')
+
     query_tipo_procedimiento = Query.from_(procedimientos) \
     .select("tipo_procedimiento") \
-    .where(procedimientos.id == id_procedimiento)
+    .where(procedimientos.id == pa_id)
     
     try:
         result = execute_query(query_tipo_procedimiento, many=False)
         logger.info(result)
         if result is not None:
-            # Guarda el valor de la query
-            aplicacion = result[0]
+            aplicacion = tipo_procedimiento_from_row(result)
             logger.info('Se encontró el tipo de aplicacion segun el id_procedimiento')
             if not aplicacion:
                 logger.error(f"No se puede obtener información del procedimiento {id_procedimiento}")
@@ -1146,13 +1162,17 @@ def get_ids_preguntas_by_type(id_procedimiento: int) -> list:
         else:
             return []
 
-        # Selecciona los ids de las preguntas
         query_pregunta = Query.from_(preguntas).select("id_pregunta")
-        # Selecciona las preguntas segun su tipo de 'aplicacion'
         query_pregunta = __preguntas_where_builder(aplicacion, query_pregunta)
         logger.info(query_pregunta.get_sql())
-        result_pregunta  = execute_query(query_pregunta, many=True)
-        return [item[0] for item in result_pregunta]
+        result_pregunta  = execute_query(query_pregunta, many=True) or []
+        ids = [pregunta_id_from_row(item) for item in result_pregunta]
+        ids = [item for item in ids if item is not None]
+        try:
+            redis_cache.set_list(cache_key, ids)
+        except Exception:
+            logger.exception('Cache ids_preguntas_tipo set')
+        return ids
     except Exception:
         logger.exception('Error en get_ids_preguntas_by_type')
         return []
@@ -1427,29 +1447,6 @@ def obtener_institucionid_por_pa(pa_id):
     return resultado['id_institucion']
 
 
-keys_preguntas = [
-    "codigo_procedimiento",
-    "id_pregunta",
-    "id_alternativa",
-    "metadata",
-    "rut_creador",
-    "fecha_creacion",
-    "fecha_actualizacion",
-    "indice"
-]
-
-COLS_SELECT_RESPUESTAS = [
-    "id_procedimiento",
-    "id_pregunta",
-    "id_alternativa",
-    "metadata",
-    "rut_creador",
-    "fecha_creacion",
-    "fecha_actualizacion",
-    "indice"
-]
-
-
 def get_result_respuestas(id_procedimiento: int) -> list:
     query_respuestas = Query.from_(respuestas).select(*COLS_SELECT_RESPUESTAS)
     query_respuestas = query_respuestas.where(respuestas.id_procedimiento == id_procedimiento)
@@ -1461,55 +1458,37 @@ def get_result_respuestas(id_procedimiento: int) -> list:
 def get_all_respuestas(id_procedimiento):
     """
     Trae todas las respuestas asociadas a un PA en base a su ID.
+    Lista vacía es [] (no None): el GET debe ser 200 para que el SPA cargue el esquema.
     """
     logger.info(f'get_all_respuestas del registro: {id_procedimiento}')
-    
-    # Traer todas las preguntas del formulario en base al ID del registro
-    result_respuestas = get_result_respuestas(id_procedimiento=id_procedimiento)
+    try:
+        pa_id = int(id_procedimiento)
+    except (TypeError, ValueError):
+        return []
+
+    result_respuestas = get_result_respuestas(id_procedimiento=pa_id)
     logger.info(f"result_respuestas: {result_respuestas}")
 
-    if result_respuestas is None:
-        return None
+    if not result_respuestas:
+        return []
 
-    lista_ids_preguntas = get_ids_preguntas_by_type(id_procedimiento=id_procedimiento)
+    lista_ids_preguntas = get_ids_preguntas_by_type(id_procedimiento=pa_id) or []
     logger.info(f"lista_ids_preguntas: {lista_ids_preguntas}")
-   
+
     try:
-        # ----------------------------------------------
-        '''
-        preguntas_permitidas se encarga de tomar las respuestas correspodientes
-        al tipo de registro (PA, PT, TR) a traves de lista_ids_preguntas y 
-        guardarlas en una lista.
-
-        La posicion 1 es id_pregunta.
-        '''
-        preguntas_permitidas = [ 
-                values for values in result_respuestas if values[1] in lista_ids_preguntas 
-            ]
-        logger.info(f"preguntas_permitidas: {preguntas_permitidas}")
-
-        # -----------------------------------------------
-        
-        # Convertimos la cadena de metadatos a un objeto JSON en cada respuesta
         result_list = []
-
-        for respuesta_registro in preguntas_permitidas:
-            resultado = dict(zip(keys_preguntas, respuesta_registro))
-            logger.info(f"respuesta_registro: {respuesta_registro}")
-            logger.info(f"resultado respuesta_registro: {resultado}")
-            
-            metadata = resultado.get("metadata")
-            if metadata:
-                resultado["metadata"] = json.loads(resultado["metadata"])
-
-            result_list.append(resultado)
-
+        for row in result_respuestas:
+            pregunta_id = pregunta_id_from_row(row)
+            if lista_ids_preguntas and pregunta_id not in lista_ids_preguntas:
+                continue
+            mapped = map_respuesta_row(row)
+            if mapped is not None:
+                result_list.append(mapped)
         logger.info(f"result_list: {result_list}")
         return result_list
-    
     except Exception as e:
         logger.exception(f"Error al preparar las respuestas: {e}")
-        return None
+        return []
 
 
 @cache(cache=redis_cache, key="id_procedimiento", invalidate=True)

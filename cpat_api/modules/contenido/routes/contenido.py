@@ -443,9 +443,10 @@ def delete_doc_ayuda(id):
 def get_doc_ayuda(id):
     params = {}
     params.update({ 'id' : id})
-    document = get_help_document(**params)
-    body = { "items" : document }
-    return Response(json.dumps(body), status=200, mimetype='application/json')
+    document = get_help_document(**params) or []
+    items = [row for row in document if isinstance(row, dict)]
+    body = { "items" : items }
+    return Response(json.dumps(body, default=str), status=200, mimetype='application/json')
 
 
 ################################

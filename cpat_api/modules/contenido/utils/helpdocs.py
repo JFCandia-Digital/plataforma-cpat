@@ -37,10 +37,17 @@ def get_help_document(**fields) -> list:
     """
     logger.info("Accediendo a la función get_help_document()")
 
-    # Cache
+    # Cache: se escribe help_doc_{id}, no id_*. Un scan id_* envenena items[0]=None.
     all_objects = []
-    for key in cache.r.scan_iter(f"{HELP_DOC_KEY_NAME}_*"):
-        all_objects.append(cache.get_dict(key))
+    try:
+        client = cache.r
+        if client is not None:
+            for key in client.scan_iter("help_doc_*"):
+                item = cache.get_dict(key)
+                if isinstance(item, dict) and item.get("title") is not None:
+                    all_objects.append(item)
+    except Exception:
+        logger.exception("Cache help_doc scan")
 
     if len(all_objects) > 0 and HELP_DOC_KEY_NAME not in fields:
         logger.info(f"Cache hit")

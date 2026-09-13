@@ -42,7 +42,7 @@ USER_CREATE_BODY = {
     "correo": "no-es-email",
     "estado": True,
     "perfil_id": 1,
-    "oae_id": 578,
+    "oae_id": "{oae}",
 }
 
 # postUploadUser / ValidateBulkLoad. extensión ≠ xlsx: 400, no encola.
@@ -54,6 +54,8 @@ DOC_POST_BODY = {
     "doc_description": "smoke",
     "publication_date": "",
     "document_size_mb": 1,
+    "doc_type": 3,
+    "document_type": "pdf",
 }
 
 # help/form/add / FaqSchema. question < 3: 400 de largo, no INSERT.
@@ -77,7 +79,7 @@ class Probe:
     why: str
     target: str = "api"
     query: str = ""
-    json_body: dict | None = None
+    json_body: dict | list | None = None
     extra_headers: dict = field(default_factory=dict)
     scopes: tuple[str, ...] = ("incluster", "public")
     auth: str = ""
@@ -873,9 +875,9 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "Sesión · registros del SPA",
         "Listar procedimientos",
         "GET",
-        "/caracterizacion",
+        "/caracterizacion/{oae}",
         "session200",
-        "pages/records → GET /caracterizacion con los tres headers.",
+        "pages/records → GET /caracterizacion/{oae} (getRecords.service).",
         "200 JSON. Es el tablero de PA/TR/PT.",
         scopes=("incluster",),
     ),
@@ -1046,8 +1048,19 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "GET",
         "/caracterizacion/formulario/pregunta",
         "session200",
-        "pages/records/form carga el cuestionario.",
-        "200 JSON de preguntas.",
+        "Plantilla del cuestionario (sin PA). El SPA pide /pregunta/{id} después de las respuestas.",
+        "200 JSON de preguntas (banco completo si no hay PA).",
+        scopes=("incluster",),
+    ),
+    _p(
+        "ses-respuesta",
+        "Sesión · registros del SPA",
+        "Respuestas del formulario PA",
+        "GET",
+        "/caracterizacion/formulario/respuesta/1",
+        "session200",
+        "pages/records/form llama GET .../respuesta/{id} antes del esquema. Sin filas es 200 [].",
+        "200 JSON (lista, posiblemente vacía). Un 404 deja el formulario en blanco.",
         scopes=("incluster",),
     ),
     _p(

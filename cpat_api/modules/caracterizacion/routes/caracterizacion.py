@@ -597,21 +597,24 @@ def handle_respuestas_get(pa_id):
     """
     logger.info('Procesando {/caracterizacion/formulario/respuesta/<ca_id>}')
     try:
-        def loader():
-            result = get_all_respuestas(id_procedimiento=pa_id)
-            if result:
-                return result, 200
-            return [], 404
+        try:
+            procedimiento_id = int(pa_id)
+        except (TypeError, ValueError):
+            return jsonify([]), 200
 
-        body, status_code = table_get(
+        def loader():
+            result = get_all_respuestas(id_procedimiento=procedimiento_id)
+            if result is None:
+                return [], 200
+            return result, 200
+
+        body, _status_code = table_get(
             'formulario_respuestas',
             {'oae': request.headers.get('oae'), 'perfil': request.headers.get('perfil')},
-            {'pa_id': pa_id},
+            {'pa_id': procedimiento_id},
             loader,
         )
-        if status_code == 404:
-            return [], 404
-        return jsonify(body), 200
+        return jsonify(body if body is not None else []), 200
     except Exception as e:
         return make_response(jsonify({"error": str(e)}), 500)
 
