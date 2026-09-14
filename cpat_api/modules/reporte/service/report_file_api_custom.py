@@ -1,5 +1,5 @@
 import logging
-from flask import current_app, request, abort
+from flask import current_app, request
 from webargs.flaskparser import use_args
 from cpat_api.modules.reporte.config.common import BaseConfig
 from cpat_api.modules.reporte.config.extensions import queue
@@ -15,6 +15,7 @@ from cpat_api.modules.reporte.schemas.report_schema import ReportFileSchema
 from cpat_api.modules.reporte.utils.s3 import generate_presigned_url, upload_file
 from cpat_api.modules.reporte.utils.helpers import build_report_filepath, clean_temporary, get_current_year
 from cpat_api.modules.reporte.utils.queries import get_instituciones_por_id, get_mes_anio_brecha_instituciones
+from cpat_api.modules.reporte.service.ct_export import is_central_filter, is_municipality_filter, report_job_timeout
 from flask.views import MethodView
 from cpat_api.modules.reporte.config import db
 
@@ -45,11 +46,11 @@ class ReportFileContentCustom(MethodView):
 
         logger.info(f'Year: {year}')
 
-        data_provider_filters = {'year': year, 'institutions': filter_by, 'id': oae, 'perfil': profile, 'oae': oae,
+        data_provider_filters = {'year': year, 'institutions': filter_by or '', 'id': oae, 'perfil': profile, 'oae': oae,
                                  'period': period, 'month': month}
-        j_timeout = 1800 if report.id == 7 else 1200
+        j_timeout = report_job_timeout(report.acronym, report.id)
         job = queue.enqueue(self.generate_report_job, report.id, file_format, data_provider_filters,
-                            job_timeout=j_timeout)
+                            job_timeout=j_timeout, result_ttl=86400, failure_ttl=86400)
         return {'job_id': job.id}, 202
         #job = self.generate_report_job(report.id, file_format, data_provider_filters)
         #return {'job_id': job}, 202
@@ -60,8 +61,11 @@ class ReportFileContentCustom(MethodView):
             report = db.get_or_404(Report, report_id)
             reporte_acronimo = report.acronym.lower()
             supported_formats = report.supported_formats or []
-            perfil = data_provider_filters["perfil"]
-            institucion = data_provider_filters["institutions"].lower()
+            try:
+                perfil = int(data_provider_filters.get("perfil") or 0)
+            except (TypeError, ValueError):
+                perfil = 0
+            institucion = str(data_provider_filters.get("institutions") or "").lower()
 
             if report.acronym.lower() == 'cb':
                 data_institucion = get_instituciones_por_id(data_provider_filters.get("id", None))
@@ -75,29 +79,32 @@ class ReportFileContentCustom(MethodView):
             data_provider_class = self.data_provider_classes.get(report.acronym)
 
             if data_provider_class is None:
-                abort(400, description=f'No se encontró un proveedor de datos '
-                                   f'para el reporte {report.acronym}.')
+                raise RuntimeError(
+                    f'No se encontró un proveedor de datos para el reporte {report.acronym}.'
+                )
 
             if perfil in [PERFIL.ADMINISTRADOR.value, PERFIL.COORDINADOR.value] \
                 and reporte_acronimo == 'capf'\
-                and institucion not in ["municipalidad", "nivel central"]:
-                abort(400, description=f'Filtro no valido para el perfil actual')
+                and not (is_municipality_filter(institucion) or is_central_filter(institucion)):
+                raise RuntimeError('Filtro no valido para el perfil actual')
 
             if reporte_acronimo in ['ps', 'cdu'] and perfil != PERFIL.ADMINISTRADOR.value:
-                abort(400, description=f'Filtro no valido para el perfil actual')
+                raise RuntimeError('Filtro no valido para el perfil actual')
 
             generator_class = self.generator_classes.get(file_format)
             if generator_class is None or file_format.lower() not in supported_formats:
-                abort(412, description=f'Formato {file_format} no soportado.')
+                raise RuntimeError(f'Formato {file_format} no soportado.')
 
             data_provider = data_provider_class(filters=data_provider_filters)
             try:
                 generator_class().generate_report(output_file=temporary_path, data_provider=data_provider)
-            except Exception as e:
-                logger.exception(f'Exception: {e}')
-                logger.exception(f'Error al generar el reporte {report.name} con formato {file_format}.')
-                abort(500, description=f'Error al generar el reporte {report.name} con formato '
-                                   f'{file_format}.')
+            except Exception:
+                logger.exception(
+                    'Error al generar el reporte %s con formato %s.',
+                    report.name,
+                    file_format,
+                )
+                raise
 
             try:
                 upload_file(
@@ -110,10 +117,12 @@ class ReportFileContentCustom(MethodView):
                     method_parameters={'Bucket': BaseConfig.S3_REPORTS_BUCKET, 'Key': temporary_path},
                     expires_in=3600
                 )
-            except Exception as e:
-                logger.exception(f'Exception: {e}')
-                logger.exception(f'Error mientras se genera url pre firmada para reporte {report.name}.')
-                abort(500, description=f'Error al generar el link para el reporte {report.name}.')
+            except Exception:
+                logger.exception(
+                    'Error mientras se genera url pre firmada para reporte %s.',
+                    report.name,
+                )
+                raise
             else:
                 return presigned_url
             finally:

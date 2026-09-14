@@ -1331,10 +1331,40 @@ class CTDataProviderCustom(IDataProvider):
     }]
 
     def __init__(self, filters: Dict = None):
-        self.id = filters["id"]
-        self.year = filters["year"]
-        self.perfil = filters["perfil"]
-        self.institucion = filters["institutions"]
+        filters = filters or {}
+        self.id = filters.get("id")
+        self.year = filters.get("year")
+        self.perfil = filters.get("perfil")
+        self.institucion = filters.get("institutions") or ""
+
+    def _perfil_id(self) -> int:
+        try:
+            return int(self.perfil)
+        except (TypeError, ValueError):
+            return 0
+
+    def _is_admin_catalog(self) -> bool:
+        perfil = self._perfil_id()
+        return perfil in (PERFIL.ADMINISTRADOR.value, PERFIL.COORDINADOR.value)
+
+    def write_report_file(self, output_path: str, file_format: str) -> int:
+        from cpat_api.modules.reporte.service.ct_export import (
+            is_municipality_filter,
+            write_ct_report,
+        )
+
+        spec = self.__queries[0]
+        return write_ct_report(
+            output_path=output_path,
+            file_format=file_format,
+            year=self.year,
+            municipal=is_municipality_filter(self.institucion),
+            oae_id=self.id,
+            administrador=self._is_admin_catalog(),
+            column_order=spec["orden"],
+            drop_admin=spec["columna_no_cosideradas"]["administrador"],
+            drop_general=spec["columna_no_cosideradas"]["general"],
+        )
 
     def get_data(self) -> List[Dict]:
         data = self._get_data_from_db()
@@ -1342,17 +1372,20 @@ class CTDataProviderCustom(IDataProvider):
         return data
 
     def _get_data_from_db(self):
+        from cpat_api.modules.reporte.service.ct_export import (
+            ct_sql_params,
+            is_municipality_filter,
+        )
+
         data_df = []
         db = DbConnector()
-        administrador = False
-        if int(self.perfil) == PERFIL.ADMINISTRADOR.value or int(self.perfil) == PERFIL.COORDINADOR.value:
-            if self.institucion.lower() == "Municipalidad".lower():
-                parametro = (1, 0, int(self.year))
-            else:
-                parametro = (0, 0, int(self.year))
-            administrador = True
+        administrador = self._is_admin_catalog()
+        if administrador:
+            parametro = ct_sql_params(
+                self.year, is_municipality_filter(self.institucion), self.id, True
+            )
         else:
-            parametro = (0, int(self.id), int(self.year))
+            parametro = ct_sql_params(self.year, False, self.id, False)
 
         for item in self.__queries:
             with db as con:

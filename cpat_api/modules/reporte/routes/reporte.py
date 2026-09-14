@@ -9,6 +9,7 @@ from cpat_api.modules.reporte.service.report_file_api_custom import ReportFileCo
 from cpat_api.modules.reporte.service.statistic import StatisticDetail, StatisticGeneral
 from cpat_api.modules.reporte.utils.queries import get_estadisticas, get_statictis_general
 from cpat_api.modules.reporte.utils.s3 import resign_s3_get_url
+from cpat_api.modules.reporte.service.ct_export import safe_job_error
 
 blp = Blueprint("Reporte", __name__, description="Servicion de Reporte")
 
@@ -21,10 +22,8 @@ def hello():
 def get_job_status(job_id):
     job = queue.fetch_job(job_id)
     if job is None:
-        response_object = {'status': 'error'}
+        response_object = {'status': 'error', 'result': None, 'error': 'No se encontró el trabajo.'}
     else:
-        #logging.info(str(job.exc_info))
-        #'error': str(job.exc_info) if job.get_status() == 'failed' else None
         result = job.result
         status = job.get_status()
         if status == "finished" and isinstance(result, str):
@@ -34,7 +33,8 @@ def get_job_status(job_id):
                 logging.exception("No se pudo re-firmar el enlace del reporte %s", job_id)
         response_object = {
             'status': status,
-            'result': result
+            'result': result,
+            'error': safe_job_error(job) if status == 'failed' else None,
         }
     return response_object, 200
 

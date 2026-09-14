@@ -25,11 +25,11 @@ autoscaling:
 
 resources:
   requests:
-    cpu: 250m
-    memory: 512Mi
-  limits:
-    cpu: "1"
+    cpu: 500m
     memory: 1Gi
+  limits:
+    cpu: "2"
+    memory: 2Gi
 
 startupProbe:
   httpGet:
@@ -172,6 +172,8 @@ vars:
     PYTHONPATH: /opt/cpat
     ENVIRONMENT: cert
     FORCE_HTTPS: "false"
+    WEB_CONCURRENCY: "3"
+    GUNICORN_TIMEOUT: "180"
     TIME_ZONE: America/Santiago
     DATE_TIME_FORMAT: "%Y-%m-%d %H:%M:%S"
     TIME_FORMAT: "%H:%M:%S"

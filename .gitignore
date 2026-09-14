@@ -21,6 +21,8 @@ venv/
 ENV/
 .env/
 **/.env
+.env.cert.local
+.env.*.local
 .github/github-env-*.env
 .github/*.local.md
 node_modules/

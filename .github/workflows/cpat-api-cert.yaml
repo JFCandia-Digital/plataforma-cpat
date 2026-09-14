@@ -256,11 +256,21 @@ jobs:
             echo "WORKER_MODULE/QUEUE/nombre vacío o placeholder sin sustituir (${NAME}: module=${module} queue=${queue} name=${fname})" >&2
             exit 1
           fi
+          extra=()
+          if [ "${NAME}" = reporte ]; then
+            extra+=(
+              --set resources.requests.cpu=500m
+              --set resources.requests.memory=2Gi
+              --set resources.limits.cpu=2
+              --set resources.limits.memory=4Gi
+            )
+          fi
           helm upgrade --install --timeout=8m --atomic \
             --namespace=${{ env.NAMESPACE }} \
             --set image.tag=${SHORT_SHA} \
             --set image.repository=${IMAGE_REPOSITORY} \
             --values=./helm_chart/values-worker.yaml \
+            "${extra[@]}" \
             "cpat-api-worker-${NAME}" ./helm_chart/worker-chart
         done
 

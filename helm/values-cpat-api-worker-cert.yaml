@@ -28,11 +28,11 @@ autoscaling:
 
 resources:
   requests:
-    cpu: 100m
-    memory: 256Mi
-  limits:
-    cpu: 500m
+    cpu: 250m
     memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
 
 startupProbe:
   exec:
@@ -99,6 +99,8 @@ vars:
     DB_POOL_MAX: "8"
     DB_CONNECT_TIMEOUT: "5"
     LIST_CACHE_TTL: "180"
+    REPORT_JOB_TIMEOUT: "1800"
+    REPORT_JOB_TIMEOUT_HEAVY: "3600"
     JWT_SECRET_KEY: "#{JWT_SECRET_KEY}#"
     S3_UPLOAD_BUCKET: bucket-cpat-cert
     S3_UPLOAD_BUCKET_PA: bucket-cpat-cert

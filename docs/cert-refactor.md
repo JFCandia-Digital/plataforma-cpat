@@ -36,6 +36,7 @@ Un paquete Flask: `cpat_api`. El negocio está en `modules/`. Auth del SPA en `c
 `WORKER_MODULE` solo admite `administracion`, `auditoria`, `caracterizacion`, `reporte`. Si la variable existe vacía, el proceso sale: `getenv` no aplica el default.
 
 Local: `docker compose up` (API en `:8010`). Colas: `docker compose --profile workers up`.  
+Variables: `.env.example` + `docs/local-env.md`. Overlay cert (RDS, gitignored): `python3 scripts/materialize-cert-env.py`.  
 `POST /auth/local` responde solo si `ENVIRONMENT` es `local`, `dev` o `devel`. En cert es 404.
 
 ---
@@ -136,6 +137,8 @@ Cuatro releases: `cpat-api-worker-{administracion,auditoria,caracterizacion,repo
 | auditoria | auditoria | auditoria |
 | caracterizacion | caracterizacion | rnt_integracion |
 | reporte | reporte | reportes |
+
+Worker reporte: 2Gi request / 4Gi limit (pandas+xlsx del consolidado de transacciones). El resto: 512Mi / 1Gi. Timeout RQ: `REPORT_JOB_TIMEOUT_HEAVY=3600` para CT/CAPF/INST.
 
 En el YAML de workers los huecos son `__WORKER_NAME__`, `__WORKER_MODULE__`, `__QUEUE_NAME__`. Los sustituye `sed` en el workflow, no GitHub. Un token de interpolación para el módulo lo deja vacío y el pod entra en CrashLoop.
 

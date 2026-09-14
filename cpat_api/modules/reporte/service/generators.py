@@ -158,6 +158,10 @@ GENERADORES CUSTOM PARA LOS REPORTES
 class XLSXCustom(IReportGenerator):
 
     def generate_report(self, output_file: str, data_provider: IDataProvider):
+        writer = getattr(data_provider, "write_report_file", None)
+        if callable(writer):
+            writer(f'{TMP_DIR}/{output_file}', 'xlsx')
+            return
         data = data_provider.get_data()
         with pd.ExcelWriter(f'{TMP_DIR}/{output_file}', engine='xlsxwriter') as writer:
             for item in data:
@@ -249,6 +253,10 @@ class XLSXCustom(IReportGenerator):
 
 class CSVCustom(IReportGenerator):
     def generate_report(self, output_file: str, data_provider: IDataProvider):
+        writer = getattr(data_provider, "write_report_file", None)
+        if callable(writer):
+            writer(f'{TMP_DIR}/{output_file}', 'csv')
+            return
         data = data_provider.get_data()
         dfs = []
         for item in data:

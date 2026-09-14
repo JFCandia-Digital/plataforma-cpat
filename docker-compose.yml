@@ -45,6 +45,9 @@ services:
       TRANSACCIONES_URL: http://cpat-api:8000
       REPORTES_URL: http://cpat-api:8000
       PERIODOS_SRV_URL: http://cpat-api:8000/estado-periodo
+      AWS_PROFILE: ${AWS_PROFILE:-ctw_cpat_cert}
+      AWS_SDK_LOAD_CONFIG: "1"
+      AWS_REGION: ${AWS_REGION:-us-west-2}
     depends_on:
       cpat-postgres:
         condition: service_healthy
@@ -100,6 +103,9 @@ services:
     environment:
       WORKER_MODULE: reporte
       QUEUE_NAME: reportes
+      AWS_PROFILE: ${AWS_PROFILE:-ctw_cpat_cert}
+      AWS_SDK_LOAD_CONFIG: "1"
+      AWS_REGION: ${AWS_REGION:-us-west-2}
     depends_on:
       cpat-postgres:
         condition: service_healthy
