@@ -9,6 +9,7 @@ from cpat_api.modules.administracion.models.extra_periods import Transactions
 from cpat_api.modules.administracion.utils.create_cron_job import create_cron_job
 from cpat_api.modules.administracion.utils.date_generator import month_number
 from cpat_api.modules.administracion.utils.logger import logger_decorator
+from cpat_api.modules.administracion.utils.period_overlap import overlap_forbidden_message
 from cpat_api.modules.administracion.utils.responses_factory import ResponseFactory
 from cpat_api.modules.administracion.utils.queries import Queries
 
@@ -355,11 +356,17 @@ class DBPeriodsManager(BaseDBMaganer):
                 ((self.queries.periods.fecha_inicio>=start_date) & (self.queries.periods.fecha_fin<=end_date))]
         ))
         periods = cursor.fetchall()
-        periods = [period for period in periods if period['id'] != period_id]
+        exclude_id = None
+        if period_id is not None:
+            try:
+                exclude_id = int(period_id)
+            except (TypeError, ValueError):
+                exclude_id = period_id
+        periods = [period for period in periods if period['id'] != exclude_id]
         if periods:
             return ResponseFactory.forbidden(
                 key='fechas',
-                message='Las fechas se solapan con otros periodos.'
+                message=overlap_forbidden_message(periods)
             )
         return {}, 200
     
