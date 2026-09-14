@@ -13,6 +13,22 @@ from cpat_api.modules.transaccion.functions.transactions import Transactions
 
 logger = logging.getLogger(__name__)
 
+
+def _s3_region():
+    region = (os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION") or "us-west-2").strip()
+    if not region or region.startswith("#{"):
+        region = "us-west-2"
+    return region
+
+
+def _s3_client():
+    return boto3.client(
+        "s3",
+        region_name=_s3_region(),
+        config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
+    )
+
+
 class S3ActionsException(Exception):
     logger.info(f'Excepcion {Exception}')
 
@@ -24,7 +40,7 @@ def get_s3_url(action:str, bucket_name:str, prefix:str, file_name:str):
     logger.info(f'Param "bucket_name" value: {bucket_name}')
     logger.info(f'Param "prefix" value: {prefix}')
     logger.info(f'Param "file_name" value: {file_name}')
-    s3 = boto3.client('s3', config=Config(signature_version='s3v4'), region_name=os.getenv('AWS_REGION'))
+    s3 = _s3_client()
     try: 
         url = s3.generate_presigned_url(
                 ClientMethod=action,
@@ -46,7 +62,7 @@ def put_s3_object(csv_data:b'bytes' ,bucket_name:str, prefix:str,file_name:str):
     logger.info(f'Param "bucket_name" value: {bucket_name}')
     logger.info(f'Param "prefix" value: {prefix}')    
     logger.info(f'Param "file_name" value: {file_name}')
-    client = boto3.client('s3')
+    client = _s3_client()
     response = client.put_object(
         Body=csv_data,
         Bucket=bucket_name, 
@@ -58,7 +74,7 @@ def read_s3_object(bucket_name:str, prefix:str,file_name:str):
     logger.info('Ingresando a la funcion que lee el archivo xlsx de S3')
     logger.info(f'Variables recibidas: {bucket_name} {prefix} {file_name}')
     
-    s3 = boto3.client('s3')
+    s3 = _s3_client()
     file_extension = f'{prefix}/{file_name}'
     
     try:    
@@ -83,7 +99,7 @@ def delete_s3_object(bucket_name, prefix, file_name):
     logger.info('Ingresando a la funcion que elimina un archivo xlsx de S3')
     logger.info(f'Variables recibidas: {bucket_name} {prefix} {file_name}')
     try: 
-        client = boto3.client('s3')
+        client = _s3_client()
         client.delete_object(
             Bucket=bucket_name,
             Key=f'{prefix}/{file_name}'
