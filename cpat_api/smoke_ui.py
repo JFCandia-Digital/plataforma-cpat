@@ -482,7 +482,7 @@ def _probes_html(result: dict, tab: str | None = None) -> str:
             missing = row.get("missing_fields") or []
             missing_csv = ",".join(str(item) for item in missing)
             req_body = row.get("request_body")
-            default_txt = "{}" if req_body is None else json.dumps(req_body, ensure_ascii=False, indent=2)
+            default_txt = "{}" if req_body is None else json.dumps(req_body, ensure_ascii=True, separators=(",", ":"))
             non_op = "1" if row.get("non_operate") else "0"
             chunks.append(
                 f'<details class="probe" data-state="{klass}" data-kind="{_esc(kind)}" '
@@ -1236,7 +1236,6 @@ JS = r"""
     }
   }
 
-  fillCtx();
   addEventListener("hashchange", show);
   show();
   if (formEl) {
@@ -1264,6 +1263,7 @@ JS = r"""
       mintEl.disabled = false;
     });
   }
+  try { fillCtx(); } catch (e) {}
   setInterval(paintMintButton, 15000);
   document.addEventListener("click", function (e) {
     if (!(e.target.closest && e.target.closest(".combo"))) closeMenus();
@@ -1312,7 +1312,6 @@ JS = r"""
           window.open(URL.createObjectURL(blob), "_blank");
           return fetchView();
         })
-        .then(function (data) { if (data) applyView(data); });
         .then(function (data) { if (data) applyView(data); });
     }
   });

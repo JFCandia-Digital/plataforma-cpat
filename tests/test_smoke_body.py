@@ -97,5 +97,44 @@ class SmokeEvaluateMissingTest(unittest.TestCase):
         self.assertIn("no se escribe", row["verdict"])
 
 
+class SmokeUiJsTest(unittest.TestCase):
+    def test_inline_js_parses(self):
+        import shutil
+        import subprocess
+        import tempfile
+
+        from cpat_api.smoke_ui import JS, _probes_html
+
+        self.assertNotIn("});\n        .then(", JS)
+        node = shutil.which("node")
+        if node:
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as fh:
+                fh.write(JS)
+                path = fh.name
+            try:
+                proc = subprocess.run([node, "--check", path], capture_output=True, text=True)
+            finally:
+                os.unlink(path)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+
+        html = _probes_html(
+            {
+                "rows": [
+                    {
+                        "id": "adm-usuarios-post",
+                        "group": "Administración",
+                        "title": "Alta",
+                        "method": "POST",
+                        "ok": False,
+                        "request_body": {"nombre": "x", "oae_id": 578},
+                        "missing_fields": ["correo"],
+                    }
+                ]
+            }
+        )
+        self.assertNotIn('data-default-body="{\n', html)
+        self.assertIn("data-default-body=", html)
+
+
 if __name__ == "__main__":
     unittest.main()
