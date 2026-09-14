@@ -1,44 +1,123 @@
 import logging
 import os
+import re
+from typing import Dict, Optional, Tuple
+from urllib.parse import unquote, urlparse
+
 import boto3
 from boto3.exceptions import S3UploadFailedError
 from botocore.client import Config
 from botocore.exceptions import ClientError, NoCredentialsError
-from typing import Dict
 
 logger = logging.getLogger(__name__)
 
+_REGION_RE = re.compile(r"^[a-z]{2}(?:-[a-z0-9]+)+-\d+$")
+_BUCKET_REGION_CACHE: Dict[str, str] = {}
+_LAST_RESORT_REGION = "us-west-2"
 
-def s3_region() -> str:
-    """us-west-2 even if Helm left #{AWS_REGION}# unsubstituted (boto defaults to us-east-1)."""
-    region = (os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION") or "us-west-2").strip()
+
+def _valid_region(value: Optional[str]) -> Optional[str]:
+    region = (value or "").strip()
     if not region or region.startswith("#{"):
-        region = "us-west-2"
-    return region
+        return None
+    if _REGION_RE.match(region):
+        return region
+    return None
+
+
+def env_region() -> Optional[str]:
+    return _valid_region(os.getenv("AWS_REGION")) or _valid_region(os.getenv("AWS_DEFAULT_REGION"))
+
+
+def _headers_region(payload: dict) -> Optional[str]:
+    headers = (payload.get("ResponseMetadata") or {}).get("HTTPHeaders") or {}
+    return _valid_region(headers.get("x-amz-bucket-region"))
 
 
 def _s3_config():
     return Config(signature_version="s3v4", s3={"addressing_style": "virtual"})
 
 
-def create_s3_client():
-    return boto3.client("s3", region_name=s3_region(), config=_s3_config())
+def _probe_client():
+    """GetBucketLocation / 301 de HeadBucket se consultan desde us-east-1 (API global)."""
+    return boto3.client("s3", region_name="us-east-1", config=_s3_config())
 
 
-def create_s3_resource():
-    return boto3.resource("s3", region_name=s3_region(), config=_s3_config())
+def bucket_region(bucket: Optional[str]) -> str:
+    """Región real del bucket. No usa el default us-east-1 de boto ni un AWS_REGION mentiroso."""
+    if not bucket:
+        return env_region() or _LAST_RESORT_REGION
+    cached = _BUCKET_REGION_CACHE.get(bucket)
+    if cached:
+        return cached
+
+    region = None
+    probe = _probe_client()
+    try:
+        resp = probe.head_bucket(Bucket=bucket)
+        region = _headers_region(resp)
+    except ClientError as exc:
+        region = _headers_region(exc.response or {})
+        if not region:
+            try:
+                loc = probe.get_bucket_location(Bucket=bucket)
+                constraint = loc.get("LocationConstraint")
+                region = "us-east-1" if not constraint else _valid_region(constraint) or str(constraint)
+            except ClientError:
+                region = None
+    except (NoCredentialsError, Exception):
+        logger.exception("No se pudo leer la región del bucket %s", bucket)
+        region = None
+
+    region = region or env_region() or _LAST_RESORT_REGION
+    _BUCKET_REGION_CACHE[bucket] = region
+    return region
+
+
+def s3_region(bucket: Optional[str] = None) -> str:
+    return bucket_region(bucket)
+
+
+def create_s3_client(bucket: Optional[str] = None):
+    return boto3.client("s3", region_name=bucket_region(bucket), config=_s3_config())
+
+
+def create_s3_resource(bucket: Optional[str] = None):
+    return boto3.resource("s3", region_name=bucket_region(bucket), config=_s3_config())
+
+
+def parse_s3_url(url: str) -> Optional[Tuple[str, str]]:
+    """Bucket y key desde un GET prefirmado (virtual-host o path-style)."""
+    if not url or not isinstance(url, str):
+        return None
+    parsed = urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        return None
+    host = parsed.netloc.split("@")[-1].split(":")[0]
+    path = unquote(parsed.path.lstrip("/"))
+    if host.startswith("s3.") or host.startswith("s3-"):
+        parts = path.split("/", 1)
+        if not parts[0]:
+            return None
+        bucket = parts[0]
+        key = parts[1] if len(parts) > 1 else ""
+        return bucket, key
+    if ".s3" not in host:
+        return None
+    bucket = host.split(".s3", 1)[0]
+    if not bucket:
+        return None
+    return bucket, path
 
 
 def generate_presigned_url(client_method: str, method_parameters: Dict[str, str], expires_in: int) -> str:
     """
     Generate a presigned Amazon S3 URL that can be used to perform an action.
 
-    :param client_method: The name of the client method that the URL performs.
-    :param method_parameters: The parameters of the specified client method.
-    :param expires_in: The number of seconds the presigned URL is valid for.
-    :return: The presigned URL.
+    Firma en la región del bucket (Params['Bucket']), no en us-east-1.
     """
-    s3_client = create_s3_client()
+    bucket = (method_parameters or {}).get("Bucket")
+    s3_client = create_s3_client(bucket)
     try:
         url = s3_client.generate_presigned_url(
             ClientMethod=client_method,
@@ -52,6 +131,21 @@ def generate_presigned_url(client_method: str, method_parameters: Dict[str, str]
     return url
 
 
+def resign_s3_get_url(url: str, expires_in: int = 3600) -> str:
+    """Vuelve a firmar un GET S3 en la región del bucket. Si no es URL S3, la deja igual."""
+    parsed = parse_s3_url(url)
+    if not parsed:
+        return url
+    bucket, key = parsed
+    if not key:
+        return url
+    return generate_presigned_url(
+        "get_object",
+        {"Bucket": bucket, "Key": key},
+        expires_in,
+    )
+
+
 def upload_file(bucket_name: str, filepath: str, s3_key: str) -> None:
     """
     Upload a file to an S3 bucket.
@@ -60,9 +154,9 @@ def upload_file(bucket_name: str, filepath: str, s3_key: str) -> None:
     :param filepath: Path to local file to upload.
     :param s3_key: S3 object key. If not specified then file_name is used.
     """
-    s3_bucket = create_s3_resource().Bucket(bucket_name)
+    s3_bucket = create_s3_resource(bucket_name).Bucket(bucket_name)
     try:
         s3_bucket.upload_file(filepath, s3_key)
     except (ClientError, NoCredentialsError, S3UploadFailedError):
-        logger.exception(f'Error uploading file')
+        logger.exception("Error uploading file")
         raise

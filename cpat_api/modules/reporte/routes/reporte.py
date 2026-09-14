@@ -8,6 +8,7 @@ from cpat_api.modules.reporte.service.report_file_api import ReportFileContent
 from cpat_api.modules.reporte.service.report_file_api_custom import ReportFileContentCustom
 from cpat_api.modules.reporte.service.statistic import StatisticDetail, StatisticGeneral
 from cpat_api.modules.reporte.utils.queries import get_estadisticas, get_statictis_general
+from cpat_api.modules.reporte.utils.s3 import resign_s3_get_url
 
 blp = Blueprint("Reporte", __name__, description="Servicion de Reporte")
 
@@ -24,9 +25,16 @@ def get_job_status(job_id):
     else:
         #logging.info(str(job.exc_info))
         #'error': str(job.exc_info) if job.get_status() == 'failed' else None
+        result = job.result
+        status = job.get_status()
+        if status == "finished" and isinstance(result, str):
+            try:
+                result = resign_s3_get_url(result)
+            except Exception:
+                logging.exception("No se pudo re-firmar el enlace del reporte %s", job_id)
         response_object = {
-            'status': job.get_status(),
-            'result': job.result
+            'status': status,
+            'result': result
         }
     return response_object, 200
 
