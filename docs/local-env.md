@@ -1,54 +1,26 @@
 # Entorno local del API CPAT (cert)
 
-El cluster **no usa access keys** de S3. Los pods asumen el rol IRSA `cpat-cert-api-s3` sobre `bucket-cpat-cert`. En el laptop se usa el mismo permiso vía **AWS SSO** (`ctw_cpat_cert`), no un IAM user nuevo.
+Hay **tres** archivos gitignored. No los subas a git ni los pegues en el chat.
+
+| Archivo | Uso |
+|---|---|
+| `.github/github-env-cpat-api-cert.env` | Inventario 1:1 del Environment GH + Helm de **cert**. |
+| `.github/github-env-cpat-api-local.env` | Gemelo para **docker compose** en el laptop (Postgres/Redis locales + keys S3). |
+| `.env.cert.local` | Overlay laptop → RDS cert (VPN). No es compose. |
 
 ## 1. Portal local (Postgres + Redis de compose)
 
-Obligatorio: Docker, y este repo en la rama `cert`.
-
 ```bash
 cd cpat-ms-backend-api
-cp .env.example .env          # si aún no tienes .env
-# Revisa la sección A: DB_HOST=cpat-postgres, JWT_SECRET_KEY=dev-local
+cp .github/github-env-cpat-api-local.env .env
 docker compose up --build
+# workers de reportes:
+docker compose --profile workers up
 ```
 
-API en `http://localhost:8010`. Health: `GET /health`.
+API en `http://localhost:8010`. Login de desarrollo: `POST /auth/local` (`ENVIRONMENT=local`).
 
-Workers de reportes (cola `reportes`):
-
-```bash
-docker compose --profile workers up --build
-```
-
-Front: apunta `API_REPORTES` / `API_*` a `http://localhost:8010`. Login de desarrollo: `POST /auth/local` (solo si `ENVIRONMENT=local`).
-
-### S3 desde el compose
-
-No hace falta Terraform ni keys. En el host:
-
-```bash
-aws sso login --profile ctw_cpat_cert
-```
-
-Monta el directorio de SSO en los contenedores (añade esto a `docker-compose.yml` si vas a subir/bajar objetos):
-
-```yaml
-services:
-  cpat-api:
-    volumes:
-      - ${HOME}/.aws:/root/.aws:ro
-    environment:
-      AWS_PROFILE: ctw_cpat_cert
-      AWS_SDK_LOAD_CONFIG: "1"
-      AWS_REGION: us-west-2
-```
-
-Lo mismo en `cpat-worker-reporte`. El perfil SSO de la cuenta cert ya puede hablar con `bucket-cpat-cert`. **No** se crean `AWS_ACCESS_KEY_ID` de larga vida (SGD §10).
-
-## 2. Completar un `.env` con datos reales de cert
-
-Los secretos viven en Secrets Manager y en GitHub Environment `cert`. Un script los baja a archivos **gitignored** (no los imprime):
+Si el inventario local aún no existe:
 
 ```bash
 aws sso login --profile ctw_cpat_cert
@@ -57,14 +29,32 @@ export AWS_REGION=us-west-2
 python3 scripts/materialize-cert-env.py
 ```
 
-Escribe o actualiza:
+### S3 para tu compañero (compose, sin SSO)
 
-| Archivo | Uso |
-|---|---|
-| `.github/github-env-cpat-api-cert.env` | Inventario 1:1 del Environment GH + Helm. Pegar en GH solo la sección `[GH]`. |
-| `.env.cert.local` | Overlay para el laptop: RDS cert + S3 SSO + Redis local. |
+El cluster sigue con IRSA. Para el laptop hay un IAM user `cpat-cert-local-s3` (solo `bucket-cpat-cert`). Las access keys están en:
 
-Passwords que el script **no** puede leer (solo GH secrets): si `kubectl` está apuntando a `eks-cpat-cert-2026` las toma del ConfigMap del API. Si no, quedan en blanco y hay que copiarlas a mano desde GitHub → Environments → cert (no las pegues en el chat).
+- Secrets Manager `cpat-cert/local-s3`
+- el archivo `.github/github-env-cpat-api-local.env` (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`)
+
+Pásale **ese archivo** (1Password / canal interno), no el de cert (ese trae RDS/JWT/ClaveÚnica). Él:
+
+```bash
+cp .github/github-env-cpat-api-local.env .env
+docker compose up --build
+```
+
+No hace falta `~/.aws` ni `AWS_PROFILE`. IaC: `ctw-cpat-cert/4_s3/cpat-cert/local_s3_user.tf`.
+
+## 2. Completar el inventario de cert (RDS / JWT)
+
+```bash
+aws sso login --profile ctw_cpat_cert
+eval "$(aws configure export-credentials --profile ctw_cpat_cert --format env)"
+export AWS_REGION=us-west-2
+python3 scripts/materialize-cert-env.py
+```
+
+Eso refresca cert env, overlay RDS y el inventario local compose.
 
 ## 3. Laptop contra la base de cert
 
@@ -89,6 +79,6 @@ SGD §10: no hagas dump/restore de cert hacia otro ambiente ni commits de estos 
 
 ## 4. Qué no hacer
 
-- Crear un IAM user “para devs” con access key. El SSO de la cuenta ya entra a S3.
-- Poner `DB_PASS` / `JWT_SECRET_KEY` / `CLAVE_UNICA_CLIENT_SECRET` en git o en el chat.
+- Crear un IAM user extra ni rotar keys a ciegas. El de compose ya está: `cpat-cert-local-s3` (TF + SM). No pegar keys en git/chat.
+- Poner `DB_PASS` / `JWT_SECRET_KEY` / `CLAVE_UNICA_CLIENT_SECRET` / `AWS_SECRET_ACCESS_KEY` en git o en el chat.
 - Apuntar pytest al RDS o al Postgres de compose (`live-data-safety`).
