@@ -174,6 +174,14 @@ class DbConnector():
         self._cursor.execute(query, vars)
         return self
 
+    def __iter__(self):
+        # El cursor de psycopg2 sí se recorre; el wrapper del pool no.
+        # Código legado hace `for row in con.execute(...)`.
+        cursor = self._cursor
+        if cursor is None:
+            return iter(())
+        return iter(cursor)
+
     def fetchall(self):
         return self._cursor.fetchall()
 

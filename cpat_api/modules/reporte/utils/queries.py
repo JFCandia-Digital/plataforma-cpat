@@ -7,6 +7,7 @@ from pypika import PostgreSQLQuery as Query
 from pypika import functions as fn
 from datetime import datetime
 import pytz
+from cpat_api.modules.reporte.utils.statistics_rows import index_or_none, tipo_pa_label
 
 logger = logging.getLogger(__name__)
 db = DbConnector()
@@ -733,91 +734,102 @@ def get_statictis_general(oae_id):
 
     try:
         with db as con:
-            data = con.execute(query_statistics, (parametro,))
+            data = con.execute(query_statistics, (parametro,)).fetchall() or []
 
             for item in data:
-                tipo_registro = item["tipo_registro"]
+                tipo_registro = item.get("tipo_registro") if item else None
+                tipo_key = generar_key(tipo_pa_label(tipo_registro))
+                index_registros = index_or_none(registros_lbl_, tipo_key)
+                if index_registros is None:
+                    continue
+                index_tipo = index_registros
                 #Cifras Generales - Total registros y avance de difitalizacion
-                # total_registros
-                index_registros = registros_lbl_.index(
-                    generar_key(tipo_registro.replace("Procedimiento administrativo", "PA")))
                 total_registros[index_registros] += 1
 
                 #avance
                 nivel_digitalizacion = item["nivel_digitalizacion"]
                 if nivel_digitalizacion:
-                    index_tipo = registros_lbl_.index(
-                        tipo_registro.replace("Procedimiento administrativo", "PA"))
-                    index_nivel = avance_lbl.index(generar_key(nivel_digitalizacion))
-                    total_avance_dig[index_tipo]["data"][index_nivel] += 1
+                    index_nivel = index_or_none(avance_lbl, generar_key(nivel_digitalizacion))
+                    if index_nivel is not None:
+                        total_avance_dig[index_tipo]["data"][index_nivel] += 1
 
                 if not tipo_registro is None and tipo_registro != 'Otra Tramitación':
 
                     # notificaciones
                     notificaciones = item["notificaciones"]
                     if item["notificaciones"]:
-                        index_notificaciones = notificaciones_lbl.index(generar_key(notificaciones))
-                        total_notificaciones[index_notificaciones] += 1
+                        index_notificaciones = index_or_none(notificaciones_lbl, generar_key(notificaciones))
+                        if index_notificaciones is not None:
+                            total_notificaciones[index_notificaciones] += 1
 
                     # interop ingreso datos requeridos
                     datos_documentos_en_oae = item["datos_documentos_en_oae"]
                     if datos_documentos_en_oae:
-                        index_datos_requeridos = interop_datos_requeridos_lbl.index(generar_key(
+                        index_datos_requeridos = index_or_none(interop_datos_requeridos_lbl, generar_key(
                             datos_documentos_en_oae))
-                        total_datos_requeridos[index_datos_requeridos] += 1
+                        if index_datos_requeridos is not None:
+                            total_datos_requeridos[index_datos_requeridos] += 1
 
                         #estado interop
                         if datos_documentos_en_oae == 'Sí':
                             # estado interop
                             estado_interop = item["estado_interop"]
                             if estado_interop:
-                                index_estado_interop = interop_estado_interoperabilidad_lbl.index(
+                                index_estado_interop = index_or_none(interop_estado_interoperabilidad_lbl,
                                     generar_key(estado_interop))
-                                total_estado_interoperabilidad_lbl[index_tipo]["data"][index_estado_interop] += 1
+                                if index_estado_interop is not None:
+                                    total_estado_interoperabilidad_lbl[index_tipo]["data"][index_estado_interop] += 1
 
                     # nivel digitalización
                     # mecanismos
                     if tipo_registro == 'Procedimiento administrativo de función específica':
                         cantidad_registros += 1
-                        index_tipo_fe = registros_lbl.index(
-                            tipo_registro.replace("Procedimiento administrativo", "PA"))
+                        index_tipo_fe = index_or_none(registros_lbl, tipo_pa_label(tipo_registro))
+                        if index_tipo_fe is not None:
+                            if item["autenticacion_no_utiliza"]:
+                                index_auth = index_or_none(mecanismo_auth_lbl, TipoMecanismoAD.NUMA.value)
+                                if index_auth is not None:
+                                    total_mecanismos_auth[index_tipo_fe]["data"][index_auth] += 1
 
-                        if item["autenticacion_no_utiliza"]:
-                            index_auth = mecanismo_auth_lbl.index(TipoMecanismoAD.NUMA.value)
-                            total_mecanismos_auth[index_tipo_fe]["data"][index_auth] += 1
+                            if item["autenticacion_claveunica"]:
+                                index_auth = index_or_none(mecanismo_auth_lbl, TipoMecanismoAD.UCU.value)
+                                if index_auth is not None:
+                                    total_mecanismos_auth[index_tipo_fe]["data"][index_auth] += 1
 
-                        if item["autenticacion_claveunica"]:
-                            index_auth = mecanismo_auth_lbl.index(TipoMecanismoAD.UCU.value)
-                            total_mecanismos_auth[index_tipo_fe]["data"][index_auth] += 1
+                            if item["autenticacion_clave_tributaria"]:
+                                index_auth = index_or_none(mecanismo_auth_lbl, TipoMecanismoAD.UCT.value)
+                                if index_auth is not None:
+                                    total_mecanismos_auth[index_tipo_fe]["data"][index_auth] += 1
 
-                        if item["autenticacion_clave_tributaria"]:
-                            index_auth = mecanismo_auth_lbl.index(TipoMecanismoAD.UCT.value)
-                            total_mecanismos_auth[index_tipo_fe]["data"][index_auth] += 1
+                            if item["autenticacion_mecanismo_propio"]:
+                                index_auth = index_or_none(mecanismo_auth_lbl, TipoMecanismoAD.UMAP.value)
+                                if index_auth is not None:
+                                    total_mecanismos_auth[index_tipo_fe]["data"][index_auth] += 1
 
-                        if item["autenticacion_mecanismo_propio"]:
-                            index_auth = mecanismo_auth_lbl.index(TipoMecanismoAD.UMAP.value)
-                            total_mecanismos_auth[index_tipo_fe]["data"][index_auth] += 1
+                            if item["autenticacion_mecanismo_propio_aprobado"]:
+                                index_auth = index_or_none(mecanismo_auth_lbl, TipoMecanismoAD.UMAPA.value)
+                                if index_auth is not None:
+                                    total_mecanismos_auth[index_tipo_fe]["data"][index_auth] += 1
 
-                        if item["autenticacion_mecanismo_propio_aprobado"]:
-                            index_auth = mecanismo_auth_lbl.index(TipoMecanismoAD.UMAPA.value)
-                            total_mecanismos_auth[index_tipo_fe]["data"][index_auth] += 1
-
-                        if item["autenticacion_no_requiere"]:
-                            index_auth = mecanismo_auth_lbl.index(TipoMecanismoAD.NRAD.value)
-                            total_mecanismos_auth[index_tipo_fe]["data"][index_auth] += 1
+                            if item["autenticacion_no_requiere"]:
+                                index_auth = index_or_none(mecanismo_auth_lbl, TipoMecanismoAD.NRAD.value)
+                                if index_auth is not None:
+                                    total_mecanismos_auth[index_tipo_fe]["data"][index_auth] += 1
 
                     # comunicación
                     medio_comunicaciones_oficiales_oae = item["medio_comunicaciones_oficiales_oae"]
                     if medio_comunicaciones_oficiales_oae:
-                        index_comunicacion = comunicaciones_lbl.index(
+                        index_comunicacion = index_or_none(comunicaciones_lbl,
                             generar_key(medio_comunicaciones_oficiales_oae))
-                        total_comunicacion[index_tipo]["data"][index_comunicacion] += 1
+                        if index_comunicacion is not None:
+                            total_comunicacion[index_tipo]["data"][index_comunicacion] += 1
 
                     # tipo expediente
                     tipo_expediente = item["tipo_expediente"]
                     if tipo_expediente:
-                        index_expediente = tipo_expediente_lbl.index(generar_key(tipo_expediente))
-                        total_tipo_expediente[index_tipo]["data"][index_expediente] += 1
+                        index_expediente = index_or_none(tipo_expediente_lbl, generar_key(tipo_expediente))
+                        if index_expediente is not None:
+                            total_tipo_expediente[index_tipo]["data"][index_expediente] += 1
 
                     if tipo_expediente == "Expediente con documentos en formato electrónico":
                         # expendiente
@@ -834,72 +846,95 @@ def get_statictis_general(oae_id):
                         # acceso
                         acceso_expediente = item["acceso_expediente"]
                         if acceso_expediente:
-                            index_acceso = acceso_expediente_lbl.index(generar_key(acceso_expediente))
-                            total_acceso_expediente[index_tipo]["data"][index_acceso] += 1
+                            index_acceso = index_or_none(acceso_expediente_lbl, generar_key(acceso_expediente))
+                            if index_acceso is not None:
+                                total_acceso_expediente[index_tipo]["data"][index_acceso] += 1
 
                     # medios_utilizados_en_etapas
                     estado_notificacion = item["estado_notificacion"]
                     if estado_notificacion:
-                        index_medios_ntf = medios_notificacion_lbl.index(generar_key(estado_notificacion))
-                        total_medios_notificacion[index_tipo]["data"][index_medios_ntf] += 1
+                        index_medios_ntf = index_or_none(medios_notificacion_lbl, generar_key(estado_notificacion))
+                        if index_medios_ntf is not None:
+                            total_medios_notificacion[index_tipo]["data"][index_medios_ntf] += 1
 
                     # ingreso solicitudes
                     inicio_solicitud = item["inicio_solicitud"]
                     if inicio_solicitud:
-                        index_solicitudes = solicitudes_lbl.index(generar_key(inicio_solicitud))
-                        total_solicitudes[index_tipo]["data"][index_solicitudes] += 1
+                        index_solicitudes = index_or_none(solicitudes_lbl, generar_key(inicio_solicitud))
+                        if index_solicitudes is not None:
+                            total_solicitudes[index_tipo]["data"][index_solicitudes] += 1
 
-            data_interop = con.execute(query_interop, (parametro,))
+            data_interop = con.execute(query_interop, (parametro,)).fetchall() or []
             for item_interop in data_interop:
                 tipo_registro_interop = item_interop["tipo_registro"]
 
                 if not tipo_registro_interop is None and tipo_registro_interop != 'Otra Tramitación':
 
-                    index_interop_registro = registros_lbl.index(generar_key(
-                        item_interop["tipo_registro"].replace("Procedimiento administrativo", "PA")))
+                    index_interop_registro = index_or_none(registros_lbl, generar_key(
+                        tipo_pa_label(item_interop["tipo_registro"])))
+                    if index_interop_registro is None:
+                        continue
 
                     # medios requeridos interop
                     medios = item_interop["medios"]
                     if medios:
-                        index_interop_datos_doc = interop_datos_documentos_lbl.index(
-                            generar_key(medios))
-                        total_interop_datos_documentos_lbl[index_interop_registro]["data"][index_interop_datos_doc] += 1
+                        index_interop_datos_doc = index_or_none(interop_datos_documentos_lbl, generar_key(medios))
+                        if index_interop_datos_doc is not None:
+                            total_interop_datos_documentos_lbl[index_interop_registro]["data"][index_interop_datos_doc] += 1
 
                     # medios utilizados interop
                     medio_interop = item_interop["medio_interop"]
                     if medio_interop:
-                        index_interop_medio_interop = interop_medio_interopera_lbl.index(
-                            generar_key(medio_interop))
-                        total_medio_inter_lbl[index_interop_registro]["data"][index_interop_medio_interop] += 1
+                        index_interop_medio_interop = index_or_none(interop_medio_interopera_lbl, generar_key(medio_interop))
+                        if index_interop_medio_interop is not None:
+                            total_medio_inter_lbl[index_interop_registro]["data"][index_interop_medio_interop] += 1
 
             #transacciones
             total_transacciones = estructura_barras(trx_canales_lbl, len(trx_canales_fecha_lbl))
-            data_transacciones = con.execute(query_trx, (str(oae_id), str(oae_id),))
+            data_transacciones = con.execute(query_trx, (str(oae_id), str(oae_id),)).fetchall() or []
 
             for item_transaccion in data_transacciones:
-                mes_nombre = meses[str(item_transaccion["mes"])]
+                mes = item_transaccion.get("mes") if item_transaccion else None
+                mes_nombre = meses.get(str(mes))
+                if not mes_nombre:
+                    continue
                 item_mes = f'{mes_nombre} {item_transaccion["anio"]}'
-                index_canal_fecha = trx_canales_fecha_lbl.index(item_mes)
-                index_canal = trx_canales_lbl.index(generar_key(item_transaccion["canal"]))
+                index_canal_fecha = index_or_none(trx_canales_fecha_lbl, item_mes)
+                index_canal = index_or_none(trx_canales_lbl, generar_key(item_transaccion.get("canal")))
+                if index_canal_fecha is None or index_canal is None:
+                    continue
                 total_transacciones[index_canal]["data"][index_canal_fecha] += item_transaccion["cantidad"]
 
             #trx por años
             total_transacciones_anio = estructura_barras(trx_canales_lbl, len(trx_anios_lbl))
-            trx_anios_instance = con.execute(query_trx_anios, (str(oae_id),))
+            trx_anios_instance = con.execute(query_trx_anios, (str(oae_id),)).fetchall() or []
 
             for item_trx_anio in trx_anios_instance:
-                index_trx_anio = trx_anios_lbl.index(item_trx_anio["anio"])
-                index_trx_canal = trx_canales_lbl.index(generar_key(item_trx_anio["canal"]))
+                anio = item_trx_anio.get("anio") if item_trx_anio else None
+                index_trx_anio = index_or_none(trx_anios_lbl, anio)
+                if index_trx_anio is None:
+                    try:
+                        index_trx_anio = trx_anios_lbl.index(int(anio))
+                    except (TypeError, ValueError):
+                        continue
+                index_trx_canal = index_or_none(trx_canales_lbl, generar_key(item_trx_anio.get("canal")))
+                if index_trx_canal is None:
+                    continue
                 total_transacciones_anio[index_trx_canal]["data"][index_trx_anio] += item_trx_anio["cantidad"]
 
             #etapas_notificador
-            etapas_notificador_instance = con.execute(query_etapas_notificador, (str(oae_id),))
+            etapas_notificador_instance = con.execute(query_etapas_notificador, (str(oae_id),)).fetchall() or []
 
             for item_etapa_notificador in etapas_notificador_instance:
                 if item_etapa_notificador["tipo_procedimiento"] != 'Otra Tramitación':
-                    index_etapa = etapas_notificador_lbl.index(item_etapa_notificador["labels"])
-                    index_etapa_tipo = registros_lbl.index(
-                        item_etapa_notificador["tipo_procedimiento"].replace("Procedimiento administrativo", "PA"))
+                    index_etapa = index_or_none(etapas_notificador_lbl, item_etapa_notificador["labels"])
+                    tipo_etapa = item_etapa_notificador.get("tipo_procedimiento")
+                    index_etapa_tipo = index_or_none(
+                        registros_lbl,
+                        tipo_pa_label(tipo_etapa) if tipo_etapa else None,
+                    )
+                    if index_etapa is None or index_etapa_tipo is None:
+                        continue
                     total_etapas_notificador[index_etapa_tipo]["data"][index_etapa] = item_etapa_notificador["count"]
 
         estadisticas_data = {
@@ -1054,7 +1089,7 @@ def labels_struct_statistics(oae_id=None):
                      "9": "Sep", "10": "Oct", "11": "Nov", "12": "Dic"}
 
     with db as con:
-        data_labels = con.execute(query_labels)
+        data_labels = con.execute(query_labels).fetchall() or []
 
         for item_lbl in data_labels:
             id_pregunta = item_lbl["id_pregunta"]
@@ -1111,7 +1146,7 @@ def labels_struct_statistics(oae_id=None):
             resultados_por_mes.append(f'{nombres_meses[str(mes_n)]} {anio_n}')
 
         trx_canales_fecha_lbl = resultados_por_mes
-        data_canales = con.execute(query_canales)
+        data_canales = con.execute(query_canales).fetchall() or []
         trx_canales_lbl = [item_canales["canal"] for item_canales in data_canales]
 
         anio_actual = datetime.now().year

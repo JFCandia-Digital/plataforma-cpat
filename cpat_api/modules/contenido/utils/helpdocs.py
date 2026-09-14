@@ -54,6 +54,11 @@ def get_help_document(**fields) -> list:
         return all_objects
 
 
+    if HELP_DOC_KEY_NAME in fields:
+        cached = cache.get_dict(f"help_doc_{fields[HELP_DOC_KEY_NAME]}")
+        if isinstance(cached, dict) and cached.get("title") is not None:
+            return [cached]
+
     query = Query.from_(docs).select(*FIELDS_FOR_GET_HELP_DOCS)
 
     if HELP_DOC_KEY_NAME in fields:

@@ -102,7 +102,12 @@ class DbConnectorPoolTest(unittest.TestCase):
         pool.putconn.assert_called_once_with(conn, close=False)
         cur.close.assert_called()
 
-    def test_return_cursor_contract(self):
+    def test_execute_is_iterable_like_psycopg_cursor(self):
+        db = self.mod.DbConnector()
+        db._cursor = [{'id': 1}]
+        self.assertEqual(list(db), [{'id': 1}])
+        db._cursor = None
+        self.assertEqual(list(db), [])
         pool, conn, cur = self._pool()
         with patch.object(self.mod, '_get_pg_pool', return_value=pool):
             with self.mod.DbConnector(return_cursor=True) as cursor:
