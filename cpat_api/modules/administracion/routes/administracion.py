@@ -28,7 +28,7 @@ from waitress import serve
 from webargs.flaskparser import use_args, parser
 from werkzeug.exceptions import UnprocessableEntity
 from werkzeug.datastructures import MultiDict
-from cpataudit.collector import AuditContext
+from auditoria_service.collector import AuditContext
 from cpat_api.modules.administracion.utils.correo_template import *
 from cpat_api.modules.administracion.utils.create_cron_job import agregar_tarea_programada_notificaciones, eliminar_tarea_programada_notificaciones, \
     create_cron_job, obtener_estado_tarea_programada_historico, ejecucion_primera_vez_historico, \
@@ -42,7 +42,8 @@ from flask_jwt_extended import jwt_required
 from jwt_connector.connector import verificar_token_en_before_request
 from cpat_api.modules.administracion.utils.list_cache import table_get, bust_tables
 
-logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
+logger = logging.getLogger(__name__)
+audit = AuditContext(queue_name=os.getenv('QUEUE_NAME_AUDIT', 'auditoria'))
 
 blp = Blueprint("Administracion", __name__, description="Operaciones de reporte")
 application_json = 'application/json'
@@ -344,7 +345,7 @@ def send_data_to_notificator(notification_id: int, subject_parameters: dict, sta
 @blp.route('/usuarios/<user_id>', methods=['GET', 'DELETE', 'PUT', 'PATCH'])
 @use_args(security_validations.UserSecurityValidations(), location='headers')
 @jwt_required()
-#@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
+@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
 @logger_decorator
 def users(headers, user_id):
     """
@@ -573,7 +574,7 @@ def notification_handler(body, endpoints):
 @blp.route('/periodos/<period_id>/oaes', methods=['GET', 'PATCH'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
-#@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
+@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
 @logger_decorator
 def periods(headers, period_id):
     """

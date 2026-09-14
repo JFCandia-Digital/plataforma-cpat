@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import log_connector.log_connector  # formato CPAT + hora Chile (devel 897e6b2)
 import os
 
 from dotenv import load_dotenv

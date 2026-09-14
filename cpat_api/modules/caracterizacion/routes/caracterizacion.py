@@ -11,7 +11,7 @@ from rq.job import Job
 from rq.exceptions import NoSuchJobError
 from werkzeug.exceptions import HTTPException,UnprocessableEntity
 from waitress import serve # Used in prod.
-from cpataudit.collector import AuditContext
+from auditoria_service.collector import AuditContext
 from flask_talisman import Talisman
 import re
 import pytz
@@ -66,8 +66,8 @@ from flask_jwt_extended import jwt_required
 from jwt_connector.connector import verificar_token_en_before_request
 import logging
 
-logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
 logger = logging.getLogger(__name__)
+audit = AuditContext(queue_name=os.getenv('QUEUE_NAME_AUDIT', 'auditoria'))
 
 blp = Blueprint("Caracterizacion", __name__, description="Operaciones de reporte")
 
@@ -284,7 +284,7 @@ def list_all_forms(headers, oae_id, ca_id):
 @use_args(FormularioPA(), location='json')
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
-#@audit.web_audit(seccion='caracterizacion/registro')
+@audit.web_audit(seccion='caracterizacion/registro')
 def create_crear_form(data, headers, oae_id):
     """
     Crea un procedimiento de tipo PA, PT o TR. Solo crea el procedimiento
@@ -337,7 +337,7 @@ def create_crear_form(data, headers, oae_id):
 @blp.route('/caracterizacion/<int:oae_id>/<string:pa_id>', methods=['DELETE'])
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
-#@audit.web_audit(seccion='caracterizacion/registro')
+@audit.web_audit(seccion='caracterizacion/registro')
 def listone_delete_update(headers, oae_id, pa_id):
     """
     Cambia el estado de un PA a Eliminado.
@@ -356,7 +356,7 @@ def listone_delete_update(headers, oae_id, pa_id):
 @blp.route('/caracterizacion/<int:oae_id>/<string:pa_id>', methods=['PATCH'])
 @use_args(FormularioPA(), location='json')
 @jwt_required()
-#@audit.web_audit(seccion='caracterizacion/registro-tipo')
+@audit.web_audit(seccion='caracterizacion/registro-tipo')
 def pa_type_patch(data, oae_id, pa_id):
     logger.info(f"Editando el tipo de registro del procedimiento: {pa_id}.")
     logger.info(f'OAE: {oae_id}.')
@@ -371,7 +371,7 @@ def pa_type_patch(data, oae_id, pa_id):
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"pa_id": fields.Integer(required=True)}, location='json')
 @jwt_required()
-#@audit.web_audit(seccion='caracterizacion/registro-estado', check_http_codes_per_path={"path": "/caracterizacion/change_pa_status", "http_codes": [200]})
+@audit.web_audit(seccion='caracterizacion/registro-estado', check_http_codes_per_path={"path": "/caracterizacion/change_pa_status", "http_codes": [200]})
 def change_pa_status(headers, args):
     """
     Cambia el estado de un PA de Borrado a Pendiente (restaurar).
@@ -623,7 +623,7 @@ def handle_respuestas_get(pa_id):
 @use_args(FormularioPreguntas(many=True), location="array_object")
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
-#@audit.web_audit(seccion='caracterizacion/registro')
+@audit.web_audit(seccion='caracterizacion/registro')
 def handle_respuestas_put(formulario, headers, pa_id):
     """
     Actualizar los valores de la alternativa:

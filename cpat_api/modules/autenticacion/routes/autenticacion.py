@@ -9,7 +9,7 @@ from cpat_api.modules.autenticacion.repositorio.usuarios import UsuariosReposito
 from claveunica import oauth2_claveunica
 
 import logging
-logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
+logger = logging.getLogger(__name__)
 
 blp = Blueprint("IdentityProvider", __name__, description="Identity Provider Operations")
 

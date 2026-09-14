@@ -27,7 +27,6 @@ boto3 = "^1.43.70"
 requests = "^2.34.2"
 rq = "1.15.1"
 waitress = "^3.0.2"
-cpat-audit = "1.4.1"
 cryptography = "^50.0.1"
 tabulate = "^0.10.0"
 unidecode = "^1.4.0"
@@ -52,6 +51,7 @@ jwt-connector = { path = "libs/jwt-connector", develop = true }
 check-permission = { path = "libs/check_permission", develop = true }
 smorest-crud = { path = "libs/smorest-crud", develop = true }
 auditoria-service = { path = "libs/auditoria-service", develop = true }
+log-connector = { path = "libs/log-connector", develop = true }
 constantes = { path = "libs/constantes", develop = true }
 
 [tool.poetry.group.dev.dependencies]

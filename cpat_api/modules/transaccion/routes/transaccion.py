@@ -20,19 +20,12 @@ from cpat_api.modules.transaccion.business.periodos_service import (
     forward_auth_headers,
     periodos_url,
 )
-from cpataudit.collector import AuditContext
-import logging
+from auditoria_service.collector import AuditContext
 from flask_jwt_extended import jwt_required
 from jwt_connector.connector import verificar_token_en_before_request
 
-logging.basicConfig(format='%(asctime)s | %(levelname)s: %(message)s', level=logging.DEBUG)
-
-blp = Blueprint("Transaccion", __name__, description="Operaciones de reporte")
-
 logger = logging.getLogger(__name__)
-logger.info('Activado nivel INFO')
-logger.debug('Activado nivel DEBUG')
-logger.error('Activado nivel ERROR')
+blp = Blueprint("Transaccion", __name__, description="Operaciones de reporte")
 
 @blp.route("/")
 @jwt_required()
@@ -361,7 +354,7 @@ def get_upload_url(headers, querystr):
 @jwt_required()
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"nombre_archivo": fields.UUID(required=True), "oae_id": fields.Int(required=True)}, location="query")
-#@audit.web_audit(seccion='transacciones/archivo')
+@audit.web_audit(seccion='transacciones/archivo')
 def validate_file_transactions(headers, querystr):
     """
     Servicio que realiza la validación del archivo xlsx de transacciones que sube el usuario a la plataforma
