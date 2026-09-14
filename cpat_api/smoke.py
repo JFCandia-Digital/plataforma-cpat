@@ -1,5 +1,7 @@
 """Contrato cert: flujos del monolito, front, workers, S3 y ALB.
 
+Cómo leer el panel: docs/smoke.md (pestañas, marcas, JSON editable).
+
   python -m cpat_api.smoke
   python -m cpat_api.smoke --public-only
   python -m cpat_api.smoke --idle     # HTTP :8000  →  /_smoke
@@ -299,6 +301,17 @@ NON_OPERATE_IDS = {
     "adm-proceso",
     "tx-delete",
 }
+_UNSET = object()
+_INTISH_KEYS = {
+    "rut",
+    "oae",
+    "perfil",
+    "perfil_cierre",
+    "nivel_notificacion",
+    "doc_type",
+    "from_id",
+    "id",
+}
 
 
 def ctx_from_headers(headers) -> dict | None:
@@ -373,6 +386,56 @@ def _format_json_body(body, fmt: dict):
     return body
 
 
+def _digit_str(val: str) -> bool:
+    if not val:
+        return False
+    if val[0] in "+-":
+        return val[1:].isdigit()
+    return val.isdigit()
+
+
+def _looks_int_field(key: str) -> bool:
+    lowered = key.lower()
+    if lowered.endswith("_id") or lowered.endswith("_mb"):
+        return True
+    return lowered in _INTISH_KEYS
+
+
+def _coerce_json_ids(body):
+    """oae_id: \"{oae}\" queda string tras format; marshmallow Int() lo rechaza."""
+    if isinstance(body, dict):
+        out = {}
+        for key, val in body.items():
+            if isinstance(val, str) and _looks_int_field(key) and _digit_str(val):
+                out[key] = int(val)
+            elif isinstance(val, (dict, list)):
+                out[key] = _coerce_json_ids(val)
+            else:
+                out[key] = val
+        return out
+    if isinstance(body, list):
+        return [_coerce_json_ids(item) for item in body]
+    return body
+
+
+def _redact_request_body(body):
+    if isinstance(body, dict):
+        out = {}
+        for key, val in body.items():
+            if (
+                key.lower() in {"token", "jwt", "access_token", "refresh_token", "password"}
+                and isinstance(val, str)
+                and len(val) > 12
+            ):
+                out[key] = "<jwt de prueba, no se imprime>"
+            else:
+                out[key] = _redact_request_body(val)
+        return out
+    if isinstance(body, list):
+        return [_redact_request_body(item) for item in body]
+    return body
+
+
 def _has_operate_body(body) -> bool:
     if isinstance(body, dict):
         return bool(body)
@@ -386,6 +449,8 @@ def _bind(probe: Probe, ctx: dict) -> Probe:
     path = probe.path.format(**fmt)
     query = (probe.query or "").format(**fmt)
     body = _format_json_body(probe.json_body, fmt) if probe.json_body is not None else probe.json_body
+    if body is not None:
+        body = _coerce_json_ids(body)
     headers = dict(probe.extra_headers)
     if ctx.get("jwt") and probe.kind in AUTH_KINDS:
         headers.update(
@@ -664,6 +729,8 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
             }
         )
         row.update(advice_for(probe=bound, status=0, authed=authed, row=row))
+        row["request_body"] = _redact_request_body(bound.json_body)
+        row["non_operate"] = bound.id in NON_OPERATE_IDS
         return row
     row = evaluate(bound, status, ctype, body, authed=authed)
     full_text = body.decode("utf-8", "replace")
@@ -702,6 +769,8 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
     )
     row.update(advice_for(probe=bound, status=status, authed=authed, row=row))
     row["authed"] = authed
+    row["request_body"] = _redact_request_body(bound.json_body)
+    row["non_operate"] = bound.id in NON_OPERATE_IDS
     if bound.id in DOC_S3_PROBE_IDS and status == 200 and authed:
         leak = _foreign_s3_verdict(snippet)
         if leak:
@@ -1001,7 +1070,7 @@ def execute_suite(*, public_only: bool, ctx: dict | None = None) -> Check:
     return chk
 
 
-def execute_one(probe_id: str, ctx: dict | None = None) -> dict:
+def execute_one(probe_id: str, ctx: dict | None = None, json_override=_UNSET) -> dict:
     probe = probe_by_id(probe_id)
     if probe is None:
         return {
@@ -1011,6 +1080,8 @@ def execute_one(probe_id: str, ctx: dict | None = None) -> dict:
             "fundamento": f"No hay una prueba con id «{probe_id}».",
             "fix": "Usa el botón Probar de una fila del panel, no un id inventado.",
         }
+    if json_override is not _UNSET:
+        probe = replace(probe, json_body=json_override)
     api, front = _bases("incluster")
     bound = _operate_ctx(probe, ctx)
     if probe.kind == "session200":
@@ -1200,6 +1271,18 @@ def spawn_tutorial(ctx: dict | None = None) -> bool:
     return True
 
 
+def _consume_json_payload(handler) -> dict:
+    length = int(handler.headers.get("Content-Length") or "0")
+    if not length:
+        return {}
+    raw = handler.rfile.read(length)
+    try:
+        data = json.loads(raw.decode("utf-8") or "{}")
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def _page(result: dict | None) -> bytes:
     return render_page(result, _RUNNING, focus=_FOCUS)
 
@@ -1329,9 +1412,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/") or "/"
-        length = int(self.headers.get("Content-Length") or "0")
-        if length:
-            self.rfile.read(length)
+        posted = _consume_json_payload(self)
         ctx = ctx_from_headers(self.headers)
         if path == "/_smoke/token.json":
             payload = issue_operator_token(ctx)
@@ -1384,7 +1465,8 @@ class SmokeHandler(BaseHTTPRequestHandler):
             probe_id = path.rsplit("/", 1)[-1]
             if probe_id.endswith(".json"):
                 probe_id = probe_id[: -len(".json")]
-            row = execute_one(probe_id, ctx)
+            override = posted["json_body"] if "json_body" in posted else _UNSET
+            row = execute_one(probe_id, ctx, json_override=override)
             _upsert_row(row)
             self._send(
                 200,

@@ -147,32 +147,40 @@ Borrar el pod no arregla un ConfigMap mal: el Deployment crea otro igual. Si Hel
 
 ## Contrato (`cpat-smoke`)
 
+Guía para leer el panel (pestañas, marcas, JSON editable, 400 de schema vs campo ausente): **[docs/smoke.md](smoke.md)**.
+
 Informe: https://cpat.cert.digital.gob.cl/_smoke
 
 Release persistente `cpat-smoke` (misma imagen, `python -m cpat_api.smoke --idle`). El workflow hace `kubectl exec` in-cluster y `--public-only` contra el ALB.
 
-La página abre en pestañas: **Guía**, **Sesión**, **Puerta** (sin JWT: 401 es el candado), **Negocio** (con sesión), **Infra**, **Ambiente**.
+| Pestaña | Qué prueba | Bueno |
+|---|---|---|
+| Guía | 8 pasos con sesión de prueba | 200 |
+| Sesión | Firma del JWT + whoami | 200 de ficha |
+| Puerta | Candado y listados | GET 200 · escritura sin Bearer = 401 |
+| Negocio | Mismas URLs que el SPA | GET 200 · POST 400 de negocio (no de campo ausente) |
+| Infra | Redis, RQ, S3 | PONG / 4 workers / prefijos |
+| Ambiente | Mapa vs devel/prod | Lectura |
 
-El whoami del RUT de prueba trae `oae_id` real (no usar `1` a ciegas). El cuerpo se lee entero para no truncar los roles.
+El whoami del RUT de prueba trae `oae_id` real (no usar `1` a ciegas). El JWT vive en el campo del navegador, no en la URL ni en el HTML.
 
-- `/_smoke?guia=1` — corre solo la guía
-- `/_smoke?sesion=1` — solo `GET /usuarios/44444444` con el JWT de prueba
-- `/_smoke?check=<id>` o `/_smoke/probe/<id>.json` — un flujo
-- `/_smoke/json` — JSON de la última corrida (no `/_smoke.json`: el front lo pinta 404)
-- `/_smoke/sesion.json` — estado de la sesión (sin el token)
+En POST/PUT/PATCH el panel deja **editar el JSON** de la fila. Si el API nombra un campo faltante, aparece en `null`; Probar manda `{"json_body": …}`. RNT / Superset / PATCH proceso **no** envían JWT.
 
-En el panel hay un campo **Token** (más RUT / institución / perfil). Pegas el JWT ahí; se guarda en el navegador, completa los curl y se manda al correr las pruebas de negocio. No viaja en la URL.
+- `/_smoke?guia=1` — solo la guía
+- `/_smoke?sesion=1` — `GET /usuarios/44444444` con el JWT de prueba
+- `POST /_smoke/probe/<id>.json` — un flujo (body opcional `{json_body}`)
+- `/_smoke/json` — última corrida (no `/_smoke.json`: el front lo pinta 404)
 
-Para sacar el JWT en tu terminal:
+Respaldo kubectl (el valor no va a git ni a tickets):
 
 ```
 kubectl -n cpat-cert exec deploy/cpat-smoke -- \
   /opt/pysetup/.venv/bin/python -c "from cpat_api.smoke import mint_access_token; print(mint_access_token('44444444'))"
 ```
 
-El login real del SPA sigue siendo ClaveÚnica. `POST /auth/local` es 404 en cert.
+Login real del SPA: ClaveÚnica. `POST /auth/local` es 404 en cert.
 
-Re-correr CLI: `kubectl -n cpat-cert exec deploy/cpat-smoke -- /opt/pysetup/.venv/bin/python -m cpat_api.smoke``
+Re-correr CLI: `kubectl -n cpat-cert exec deploy/cpat-smoke -- /opt/pysetup/.venv/bin/python -m cpat_api.smoke`
 
 S3: prefijos `cargas/ documentos/ errores/ plantillas/ reports/ transacciones/ versiones/` más canario `_smoke/` (se borra).
 
@@ -184,7 +192,7 @@ S3: prefijos `cargas/ documentos/ errores/ plantillas/ reports/ transacciones/ v
 |---|---|
 | Workflow | `.github/workflows/cpat-api-cert.yaml` |
 | Values API / worker / Redis / smoke | `helm/values-cpat-api-cert.yaml`, `values-cpat-api-worker-cert.yaml`, `values-cpat-redis-cert.yaml`, `values-cpat-smoke-cert.yaml` |
-| App, auth, worker, contrato | `cpat_api/app.py`, `auth.py`, `worker.py`, `smoke.py` |
+| App, auth, worker, contrato | `cpat_api/app.py`, `auth.py`, `worker.py`, `smoke.py` · guía [docs/smoke.md](smoke.md) |
 | Imagen | `Dockerfile`, `docker-compose.yml` |
 
 `.env` y `.github/github-env-*.env` no se commitean. Un cambio solo en `docs/` no dispara el pipeline.

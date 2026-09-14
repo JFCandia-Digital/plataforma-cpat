@@ -3,10 +3,16 @@
 Cada Probe es un chequeo que el panel puede repetir con curl.
 No se marca un 500 como éxito: si el errorhandler del módulo convierte
 un 401 de JWT en 500, queda como aviso (la ruta existe, el status miente).
+
+Cómo leer veredictos y el JSON editable: docs/smoke.md.
+Cuerpos de escritura cubren el formulario SPA y deben fallar por regla de
+negocio (no por clave ausente). missing_required_fields nombra el hueco.
 """
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass, field
 
 AUTH_MARKERS = (
@@ -64,6 +70,72 @@ FAQ_POST_BODY = {
     "answer": "x",
     "is_active": True,
 }
+
+_MISSING_MARKERS = (
+    "missing data for required field",
+    "es obligatorio",
+    "campo obligatorio",
+    "required field",
+)
+_CAMPO_RE = re.compile(
+    r"campo\s+['\"]?([a-zA-Z_][\w]*)['\"]?\s+es obligatorio",
+    re.I,
+)
+
+
+def missing_required_fields(text: str, request_body=None) -> list[str]:
+    """Claves ausentes según marshmallow/webargs.
+
+    Si la clave ya iba en el JSON (aunque vacía a propósito, p.ej. publication_date: \"\"),
+    no se trata como hueco del formulario: es regla de negocio y no debe INSERT.
+    """
+    if not text:
+        return []
+    found: list[str] = []
+
+    def consider(key, val) -> None:
+        msgs: list[str] = []
+        if isinstance(val, list):
+            msgs = [str(x) for x in val]
+        elif isinstance(val, str):
+            msgs = [val]
+        elif isinstance(val, dict):
+            walk(val)
+            return
+        blob = " ".join(msgs).lower()
+        if any(marker in blob for marker in _MISSING_MARKERS):
+            found.append(str(key))
+
+    def walk(obj) -> None:
+        if isinstance(obj, dict):
+            for key, val in obj.items():
+                if key in {"errors", "json", "query", "headers", "messages"} and isinstance(val, dict):
+                    walk(val)
+                    continue
+                if key in {"status", "code", "message"}:
+                    if isinstance(val, dict):
+                        walk(val)
+                    continue
+                consider(key, val)
+        elif isinstance(obj, list):
+            for item in obj:
+                walk(item)
+
+    try:
+        walk(json.loads(text))
+    except Exception:
+        pass
+    for match in _CAMPO_RE.finditer(text):
+        found.append(match.group(1))
+    out: list[str] = []
+    seen: set[str] = set()
+    present = set(request_body.keys()) if isinstance(request_body, dict) else set()
+    for key in found:
+        if key in seen or key in present:
+            continue
+        seen.add(key)
+        out.append(key)
+    return out
 
 
 
@@ -1368,6 +1440,11 @@ def evaluate(probe: Probe, status: int, ctype: str, body: bytes, authed: bool = 
         "kind": probe.kind,
         "target": probe.target,
         **auth_meta(probe),
+        "missing_fields": missing_required_fields(
+            body[:8000].decode("utf-8", "replace"),
+            probe.json_body,
+        ),
+        "request_body": probe.json_body,
     }
     if probe.kind != "spa" and spa:
         return {
@@ -1471,12 +1548,18 @@ def evaluate(probe: Probe, status: int, ctype: str, body: bytes, authed: bool = 
                     "verdict": "401 con Bearer: el token no viajó al API",
                 }
             if status in {400, 415, 422}:
-                if "missing data for required field" in snippet_l:
+                missing = base.get("missing_fields") or []
+                if missing:
+                    listed = ", ".join(missing)
                     return {
                         **base,
                         "ok": False,
                         "warn": False,
-                        "verdict": "400 campos obligatorios ausentes: el body no cubre el formulario",
+                        "missing_fields": missing,
+                        "verdict": (
+                            f"Faltan campos: {listed}. "
+                            "Edita el JSON de esta fila y vuelve a Probar."
+                        ),
                     }
                 return {
                     **base,
@@ -1751,10 +1834,20 @@ def advice_for(*, probe: Probe | None, status: int, authed: bool, row: dict) -> 
                 "fundamento": f"{status} de validación. Encaja con el contrato de esta fila.",
                 "fix": "Nada que corregir en el candado. No uses esta ruta para probar negocio.",
             }
-        if authed and "missing data for required field" in text:
+        missing = row.get("missing_fields")
+        if missing is None:
+            missing = missing_required_fields(str(row.get("body") or ""), row.get("request_body"))
+        if authed and missing:
+            listed = ", ".join(missing)
             return {
-                "fundamento": "El JWT viajó. Faltan campos del formulario (nombre, fechas, perfil_cierre, etc.).",
-                "fix": "El body del smoke debe cubrir el formulario SPA y fallar por regla de negocio, no por campos ausentes.",
+                "fundamento": (
+                    f"El JWT viajó. El schema pide campos que no iban en el JSON: {listed}."
+                ),
+                "fix": (
+                    "Completa esos campos en el recuadro JSON de esta fila (el panel los deja vacíos) "
+                    "y pulsa Probar. El body de catálogo debe cubrir el formulario SPA y fallar por "
+                    "regla de negocio, no por campos ausentes."
+                ),
             }
         if authed:
             return {

@@ -16,7 +16,7 @@ Monolito Flask (auth + negocio) para **cert**. Rama `cert`. Helm `values-cpat-ap
 # local (ver README; no pytest contra la RDS de trabajo)
 docker compose up
 ```
-Smoke in-cluster: `/_smoke` · catálogo `/_smoke/catalog.json`.
+Smoke in-cluster: `/_smoke` · cómo leerlo: `docs/smoke.md` · catálogo `/_smoke/catalog.json`.
 
 ## Invariantes
 - Presign S3 con región `us-west-2` + virtual-host (`s3_actions.s3_client`)

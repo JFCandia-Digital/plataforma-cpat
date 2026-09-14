@@ -35,4 +35,8 @@ Front: `API_BASE=http://127.0.0.1:8000` y `API_AUTH` al mismo host.
 
 ## Cert
 
-[docs/cert-refactor.md](docs/cert-refactor.md). Push a `cert` → `.github/workflows/cpat-api-cert.yaml`. Secretos en el Environment `cert` de GitHub.
+[docs/cert-refactor.md](docs/cert-refactor.md) (empaquetado). [docs/smoke.md](docs/smoke.md) (cómo leer `/_smoke`).
+
+Push a `cert` → `.github/workflows/cpat-api-cert.yaml`. Secretos en el Environment `cert` de GitHub.
+
+Panel de contrato: https://cpat.cert.digital.gob.cl/_smoke — Firmar token, Guía de 8 pasos, JSON editable en escrituras.

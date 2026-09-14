@@ -1,8 +1,12 @@
-"""Panel cert para desarrolladores y líder técnico: flujos vivos + mapa del ambiente."""
+"""Panel cert para desarrolladores y líder técnico: flujos vivos + mapa del ambiente.
+
+Cómo usarlo (pestañas, marcas, recuadro JSON): docs/smoke.md.
+"""
 
 from __future__ import annotations
 
 import html
+import json
 from collections import defaultdict
 
 from cpat_api.smoke_catalog import TUTORIAL_STEPS, tab_for
@@ -96,6 +100,20 @@ button.ghost { background: #e8e6e0; color: var(--ink); }
   font-size: .72rem; font-weight: 650; color: var(--muted);
 }
 .probe-ctx.is-local { border-color: var(--navy); background: #f3f6fa; }
+.probe-ctx .probe-body-wrap { flex: 1 1 100%; }
+textarea.probe-body {
+  display: block; width: 100%; min-height: 8rem; margin-top: .15rem;
+  padding: .5rem .6rem; resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .8rem; line-height: 1.4;
+  border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink);
+}
+.probe-body-hint {
+  flex: 1 1 100%; margin: 0; font-size: .75rem; font-weight: 450; color: var(--muted);
+}
+.probe-body-note {
+  flex: 1 1 100%; margin: 0; font-size: .8rem; color: var(--fail);
+}
 .ctx-help {
   max-width: 1120px;
   margin: 0 auto;
@@ -129,6 +147,11 @@ section { margin: 2.25rem 0 0; scroll-margin-top: 11rem; }
 .lead, .codes { padding: 1rem 1.1rem; margin: 0 0 1.25rem; }
 .lead summary { cursor: pointer; font-weight: 600; }
 .lead p { margin: .6rem 0 0; color: var(--muted); }
+.lead ol { margin: .55rem 0 0; padding-left: 1.25rem; color: var(--muted); }
+.lead li { margin: .3rem 0; }
+.lead table { width: 100%; border-collapse: collapse; font-size: .86rem; margin: .7rem 0 0; }
+.lead td { padding: .35rem .4rem; vertical-align: top; border-bottom: 1px solid var(--line); }
+.lead td:first-child { font-weight: 700; width: 5.5rem; white-space: nowrap; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .stack-card { padding: 1rem; min-width: 0; }
 .stack-card.now { border-color: var(--navy); box-shadow: inset 3px 0 0 var(--navy); }
@@ -322,12 +345,43 @@ def _esc(value) -> str:
 
 
 def _tab_run_html(tab: str, disabled: str) -> str:
+    notes = {
+        "guia": "Se queda aquí. En estos ocho pasos el resultado bueno es 200.",
+        "sesion": "Se queda aquí. GET /usuarios/{rut} con el JWT de prueba debe ser 200.",
+        "puerta": "Se queda aquí. GET de listado: 200. Escritura sin Bearer: 401 es candado.",
+        "negocio": "Se queda aquí. GET: 200. Escritura: 400 de schema (no de campo ausente).",
+        "infra": "Se queda aquí. Redis, workers y bucket; no llevan JWT.",
+    }
+    note = notes.get(tab, "Se queda aquí.")
     return (
         f'<div class="btn-row tab-run">'
         f'<form method="post" action="/_smoke/tab/{_esc(tab)}" data-run="tab" data-tab="{_esc(tab)}">'
         f'<button type="submit" {disabled}>Probar esta pestaña</button></form>'
-        f'<span class="note" style="margin:0">Se queda aquí. En rutas de negocio el resultado bueno es 200.</span>'
+        f'<span class="note" style="margin:0">{_esc(note)}</span>'
         f"</div>"
+    )
+
+
+def _howto_html() -> str:
+    return (
+        '<details class="lead" open>'
+        "<summary>Cómo leer este panel</summary>"
+        "<ol>"
+        "<li><strong>Firmar token</strong> arriba. Queda 15 min en este navegador, no en la URL.</li>"
+        "<li>Sigue la <strong>Guía</strong> (8 pasos). Un 200 ahí sí ejerce el flujo.</li>"
+        "<li>Abre una fila: <em>Qué pasó</em> y <em>Qué corregir</em>. "
+        "En POST/PUT/PATCH hay un recuadro JSON editable.</li>"
+        "</ol>"
+        "<table>"
+        "<tr><td>OK</td><td>El contrato de esa fila se cumplió.</td></tr>"
+        "<tr><td>AVISO</td><td>Respondió, pero hay deuda (legado público, 404 de contenido, etc.).</td></tr>"
+        "<tr><td>FALLO</td><td>Hay que corregir código, dato de cert, o el JSON de la fila.</td></tr>"
+        "<tr><td>400</td><td>Con sesión, si nombra campos faltantes: completa el recuadro y Probar. "
+        "Si es correo inválido o fechas al revés: resultado bueno, no escribe en cert.</td></tr>"
+        "<tr><td>401</td><td>En Puerta, escritura sin Bearer es candado. En un GET de listado con token, falló el JWT.</td></tr>"
+        "</table>"
+        "<p>RNT, Superset y PATCH de proceso no envían JWT aunque el recuadro tenga body: encolar o mutar cert no es una prueba.</p>"
+        "</details>"
     )
 
 
@@ -356,10 +410,10 @@ def _ctx_bar_html(result: dict | None) -> str:
         '<button type="button" class="ghost" id="smoke-token-toggle">Ver token</button>'
         "</form>"
         '<p class="ctx-help">Firmar deja el JWT en este campo (15 min, este navegador). '
-        "Institución y perfil se buscan por ID o nombre (catálogo de cert). "
-        "Un cambio aquí rearma headers rut/oae/perfil de todas las filas, salvo que una fila tenga override. "
-        "En Puerta, un 401 de candado es a propósito (esa fila no envía el token). "
-        "JSON: <a href=\"/_smoke/json\">/_smoke/json</a>.</p>"
+        "Institución y perfil se buscan por ID o nombre. Un cambio rearma rut/oae/perfil de todas las filas, "
+        "salvo override en una fila. En Puerta, un 401 de escritura es candado (esa fila no envía Bearer). "
+        "En POST/PUT/PATCH el recuadro JSON se manda al pulsar Probar. "
+        "Guía escrita: el contrato también está en el repo (<code>docs/smoke.md</code>).</p>"
     )
 
 
@@ -424,9 +478,17 @@ def _probes_html(result: dict, tab: str | None = None) -> str:
                     f"<p><strong>Qué corregir.</strong> {_esc(fix)}</p>"
                     f"</div>"
                 )
+            method = row.get("method") or ""
+            missing = row.get("missing_fields") or []
+            missing_csv = ",".join(str(item) for item in missing)
+            req_body = row.get("request_body")
+            default_txt = "{}" if req_body is None else json.dumps(req_body, ensure_ascii=False, indent=2)
+            non_op = "1" if row.get("non_operate") else "0"
             chunks.append(
                 f'<details class="probe" data-state="{klass}" data-kind="{_esc(kind)}" '
-                f'data-needs-auth="{needs}" data-tab="{_esc(row_tab)}" id="probe-{_esc(pid)}">'
+                f'data-needs-auth="{needs}" data-tab="{_esc(row_tab)}" id="probe-{_esc(pid)}" '
+                f'data-method="{_esc(method)}" data-missing="{_esc(missing_csv)}" '
+                f'data-non-operate="{non_op}" data-default-body="{_esc(default_txt)}">'
                 f"<summary><span class=\"mark {klass}\">{label}</span>"
                 f"<span>{_esc(row.get('title') or row.get('name'))}</span>"
                 f"<span class=\"st\">{_esc(status_txt)}</span>"
@@ -591,6 +653,7 @@ JS = r"""
   const mintEl = document.getElementById("smoke-token-mint");
   const CATALOG_STORE = "cpat-smoke-catalog";
   const ROW_STORE = "cpat-smoke-row-ctx";
+  const BODY_STORE = "cpat-smoke-row-body";
   const PERFIL_FALLBACK = [
     {id:"1", label:"1 · Administrador", q:"1 administrador admin"},
     {id:"2", label:"2 · Coordinador de transformación digital", q:"2 ctd coordinador"},
@@ -636,6 +699,85 @@ JS = r"""
     if (!cur.oae && !cur.perfil) delete map[pid];
     else map[pid] = cur;
     saveRowMap(map);
+  }
+  function loadBodyMap() {
+    try { return JSON.parse(sessionStorage.getItem(BODY_STORE) || "{}"); }
+    catch (e) { return {}; }
+  }
+  function saveBodyMap(map) {
+    sessionStorage.setItem(BODY_STORE, JSON.stringify(map || {}));
+  }
+  function setRowBody(pid, text) {
+    const map = loadBodyMap();
+    if (!String(text || "").trim()) delete map[pid];
+    else map[pid] = text;
+    saveBodyMap(map);
+  }
+  function wantsBodyEditor(el) {
+    const method = (el.getAttribute("data-method") || "GET").toUpperCase();
+    return method === "POST" || method === "PUT" || method === "PATCH";
+  }
+  function defaultBodyOf(el) {
+    try {
+      const raw = el.getAttribute("data-default-body") || "";
+      if (!raw) return {};
+      return JSON.parse(raw);
+    } catch (e) { return {}; }
+  }
+  function missingOf(el) {
+    return (el.getAttribute("data-missing") || "").split(",").map(function (s) {
+      return s.trim();
+    }).filter(Boolean);
+  }
+  function mergeMissing(obj, missing) {
+    const out = (obj && typeof obj === "object" && !Array.isArray(obj)) ? Object.assign({}, obj) : {};
+    (missing || []).forEach(function (key) {
+      if (!(key in out)) out[key] = null;
+    });
+    return out;
+  }
+  function seedTextarea(ta, el, pid) {
+    const saved = loadBodyMap()[pid];
+    if (saved) {
+      try {
+        ta.value = JSON.stringify(mergeMissing(JSON.parse(saved), missingOf(el)), null, 2);
+      } catch (e) {
+        ta.value = saved;
+      }
+      return;
+    }
+    ta.value = JSON.stringify(mergeMissing(defaultBodyOf(el), missingOf(el)), null, 2);
+  }
+  function showBodyNote(pid, msg) {
+    const el = document.getElementById("probe-" + pid);
+    const note = el && el.querySelector(".probe-body-note");
+    if (!note) return;
+    note.hidden = !msg;
+    note.textContent = msg || "";
+  }
+  function packProbeBody(pid) {
+    const el = document.getElementById("probe-" + pid);
+    const ta = el && el.querySelector("textarea.probe-body");
+    if (!ta) return { send: false, value: null, error: "" };
+    const raw = ta.value.trim();
+    if (!raw) return { send: true, value: {}, error: "" };
+    try {
+      return { send: true, value: JSON.parse(raw), error: "" };
+    } catch (e) {
+      return { send: false, value: null, error: "JSON inválido: corrige el recuadro y vuelve a Probar." };
+    }
+  }
+  function probePostOpts(probeId) {
+    const headers = smokeHeaders(probeId);
+    const opts = { method: "POST", headers: headers };
+    if (!probeId) return { opts: opts, error: "" };
+    const packed = packProbeBody(probeId);
+    if (packed.error) return { opts: null, error: packed.error };
+    if (packed.send) {
+      headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify({ json_body: packed.value });
+    }
+    return { opts: opts, error: "" };
   }
   function filterOpts(kind, needle) {
     const n = String(needle || "").trim().toLowerCase();
@@ -723,7 +865,16 @@ JS = r"""
           '<label>Perfil esta fila<div class="combo" data-combo="row-perfil">' +
           '<input class="combo-q row-perfil-q" type="search" placeholder="Usa la barra, o elige otro" autocomplete="off">' +
           '<div class="combo-menu" hidden></div></div></label>' +
-          '<button type="button" class="ghost row-ctx-clear">Usar barra</button>';
+          '<button type="button" class="ghost row-ctx-clear">Usar barra</button>' +
+          (wantsBodyEditor(el)
+            ? '<label class="probe-body-wrap">JSON de esta prueba<textarea class="probe-body" spellcheck="false"></textarea></label>' +
+              '<p class="probe-body-hint">' +
+              (el.getAttribute("data-non-operate") === "1"
+                ? "Esta fila no envía JWT ni escribe: encola o muta si se ejerciera. El recuadro es solo para ver el body."
+                : "Completa los campos que el API marcó como faltantes (quedan en null) y pulsa Probar. Un 400 de correo o fechas no escribe en cert.") +
+              "</p>" +
+              '<p class="probe-body-note" hidden></p>'
+            : "");
         body.insertBefore(box, body.firstChild);
         const oaeCombo = box.querySelector("[data-combo=row-oae]");
         const perfilCombo = box.querySelector("[data-combo=row-perfil]");
@@ -748,6 +899,14 @@ JS = r"""
           paintRowBox(el, pid);
           paintCurls();
         });
+        const ta = box.querySelector("textarea.probe-body");
+        if (ta) {
+          seedTextarea(ta, el, pid);
+          ta.addEventListener("input", function () {
+            setRowBody(pid, ta.value);
+            showBodyNote(pid, "");
+          });
+        }
       }
       paintRowBox(el, pid);
     });
@@ -1059,7 +1218,14 @@ JS = r"""
     startPoll();
     try {
       await ensureToken();
-      await fetch(url, { method: "POST", headers: smokeHeaders(probeId) });
+      const posted = probePostOpts(probeId);
+      if (posted.error) {
+        showBodyNote(probeId, posted.error);
+        setBusy(false);
+        stopPoll();
+        return;
+      }
+      await fetch(url, posted.opts);
       const data = await fetchView();
       applyView(data);
       if (data.running) startPoll();
@@ -1132,14 +1298,21 @@ JS = r"""
       e.preventDefault();
       const id = probeJson.getAttribute("data-probe-json");
       ensureToken().then(function () {
-        return fetch("/_smoke/probe/" + id + ".json", { method: "POST", headers: smokeHeaders(id) });
+        const posted = probePostOpts(id);
+        if (posted.error) {
+          showBodyNote(id, posted.error);
+          return null;
+        }
+        return fetch("/_smoke/probe/" + id + ".json", posted.opts);
       })
-        .then(function (res) { return res.text(); })
+        .then(function (res) { return res ? res.text() : null; })
         .then(function (text) {
+          if (!text) return null;
           const blob = new Blob([text], { type: "application/json" });
           window.open(URL.createObjectURL(blob), "_blank");
           return fetchView();
         })
+        .then(function (data) { if (data) applyView(data); });
         .then(function (data) { if (data) applyView(data); });
     }
   });
@@ -1323,7 +1496,8 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     <h1>Cert, tal como corre hoy</h1>
     <p class="sub">
       Empieza por <strong>Firmar token</strong> (o la guía). El JWT queda en este navegador, no en la URL.
-      El JSON de la corrida es <a href="/_smoke/json">/_smoke/json</a>.
+      Abre una fila para ver qué pasó, qué corregir y —en escrituras— editar el JSON.
+      La corrida cruda está en <a href="/_smoke/json">/_smoke/json</a>.
     </p>
     <div class="btn-row">
       <form method="get" action="/_smoke" data-run="guia">
@@ -1356,9 +1530,10 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     <section class="panel is-on" id="guia">
       <h2>Cómo probarlo</h2>
       <p class="sub">
-        "Ocho pasos. Firmar token (arriba) deja el JWT en este navegador. Un 200 aquí sí significa "
-        "que el flujo se puede ejercer. El servidor no pinta el JWT en el HTML."
+        Ocho pasos. Firmar token (arriba) deja el JWT en este navegador. Un 200 aquí sí significa
+        que el flujo se puede ejercer. El servidor no pinta el JWT en el HTML.
       </p>
+      {_howto_html()}
       {_tab_run_html("guia", disabled)}
       <div id="rows-guia">{guide}</div>
     </section>
@@ -1367,7 +1542,8 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
       <h2>Sesión y JWT</h2>
       <p class="sub">
         Cómo se firma el token de prueba. Pulsa Firmar token arriba: queda en el campo, caduca en 15 min.
-        Probar esta pestaña pide la ficha y espera 200.
+        Probar esta pestaña pide la ficha (<code>GET /usuarios/{{rut}}</code>) y espera 200.
+        El login real de la app sigue siendo ClaveÚnica; esto no la sustituye.
       </p>
       {_tab_run_html("sesion", disabled)}
       <div id="rows-sesion">{sesion}</div>
@@ -1376,17 +1552,19 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     <section class="panel" id="puerta">
       <h2>Puerta</h2>
       <p class="sub">
-        <strong>Probar esta pestaña</strong> firma si el campo está vacío y se queda aquí.
+        Candado y listados. <strong>Probar esta pestaña</strong> firma si el campo está vacío y se queda aquí.
         Los GET de listado con sesión deben ser <strong>200</strong>. Las filas de escritura
         <strong>no envían</strong> el token: un 401 ahí es candado, no “la firma falló”.
+        Si una escritura con sesión nombra campos faltantes, edita el JSON de esa fila y vuelve a Probar.
       </p>
       {_tab_run_html("puerta", disabled)}
       <div class="codes">
         <table>
-          <tr><td>200</td><td>Con sesión, la ruta opera. Es el objetivo de Probar.</td></tr>
+          <tr><td>200</td><td>Con sesión, la ruta opera. Es el objetivo de Probar en GET.</td></tr>
+          <tr><td>400</td><td>Schema. Campos ausentes → FALLO (completa el recuadro JSON). Correo/fechas inválidos → OK, no se escribe.</td></tr>
           <tr><td>401</td><td>Candado: esa fila no envía el token (escrituras). Si un GET de listado da 401 con el campo firmado, ahí sí falló el JWT.</td></tr>
-          <tr><td>403</td><td>La sesión llegó; institución o perfil no alcanzan (usa 578 / 1).</td></tr>
-          <tr><td>422</td><td>Faltan headers rut / oae / perfil.</td></tr>
+          <tr><td>403</td><td>La sesión llegó; institución o perfil no alcanzan (prueba real: 578 / 1).</td></tr>
+          <tr><td>422</td><td>Faltan headers rut / oae / perfil, o no son enteros.</td></tr>
           <tr><td>500</td><td>Excepción del handler. Abre la fila: fundamento y corrección.</td></tr>
         </table>
       </div>
@@ -1402,8 +1580,10 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     <section class="panel" id="negocio">
       <h2>Negocio (con sesión)</h2>
       <p class="sub">
-        Mismas URLs que el SPA, con JWT + rut/oae/perfil. Aquí un 200 confirma
-        que opera. Si falla, la fila dice qué pasó y qué corregir.
+        Mismas URLs que el SPA, con JWT + rut/oae/perfil. Un GET 200 confirma que opera.
+        En POST/PUT/PATCH el recuadro JSON cubre el formulario: el resultado bueno es un 400 de
+        regla de negocio (no un campo ausente) para no escribir en cert.
+        Si falla, la fila dice qué pasó, qué campo falta y qué corregir.
       </p>
       {_tab_run_html("negocio", disabled)}
       <div class="filters">
