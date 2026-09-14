@@ -90,17 +90,53 @@ button.ghost { background: #e8e6e0; color: var(--ink); }
 .combo-menu button:hover, .combo-menu button.is-on { background: #e8e6e0; }
 .combo-menu .empty { padding: .5rem .6rem; color: var(--muted); font-size: .82rem; }
 .probe-ctx {
-  display: flex; flex-wrap: wrap; gap: .45rem .65rem; align-items: end;
+  display: grid;
+  grid-template-columns: minmax(6.5rem, .7fr) minmax(10rem, 1.2fr) minmax(9rem, 1fr) auto;
+  gap: .45rem .65rem;
+  align-items: end;
+  align-content: start;
   margin: 0 0 .85rem; padding: .65rem .7rem; background: #fafaf8;
   border: 1px dashed var(--line); border-radius: 6px;
 }
-.probe-ctx .combo { flex: 1 1 12rem; }
+.probe-ctx .combo { min-width: 0; }
 .probe-ctx label {
   display: flex; flex-direction: column; gap: .15rem;
   font-size: .72rem; font-weight: 650; color: var(--muted);
 }
 .probe-ctx.is-local { border-color: var(--navy); background: #f3f6fa; }
-.probe-ctx .probe-body-wrap { flex: 1 1 100%; }
+.probe-ctx-legend,
+.probe-req,
+.probe-auth,
+.probe-body-wrap,
+.probe-body-hint,
+.probe-body-note { grid-column: 1 / -1; }
+.probe-ctx-legend {
+  margin: 0; font-size: .78rem; font-weight: 450; color: var(--muted); line-height: 1.4;
+}
+.probe-ctx .row-ctx-clear {
+  height: 2.35rem; margin: 0; justify-self: start; align-self: end;
+}
+.probe-req {
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(8rem, 1fr);
+  gap: .45rem .65rem; align-items: end;
+}
+.probe-req-line {
+  margin: 0; padding: .5rem .6rem; background: #fff;
+  border: 1px solid var(--line); border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .8rem; color: var(--ink); overflow-x: auto; white-space: nowrap;
+}
+.probe-ctx input.probe-hdr-rut,
+.probe-ctx input.probe-query {
+  height: 2.35rem; border: 1px solid var(--line); border-radius: 6px;
+  padding: 0 .55rem; font: inherit; background: #fff; color: var(--ink); min-width: 0;
+}
+.probe-ctx label.probe-auth {
+  flex-direction: row; align-items: center; gap: .45rem;
+  font-size: .82rem; font-weight: 450; color: var(--ink);
+}
+.probe-ctx label.probe-auth input { width: 1rem; height: 1rem; }
+.probe-body-wrap { min-width: 0; }
 textarea.probe-body {
   display: block; width: 100%; min-height: 8rem; margin-top: .15rem;
   padding: .5rem .6rem; resize: vertical;
@@ -336,6 +372,8 @@ section { margin: 2.25rem 0 0; scroll-margin-top: 11rem; }
   .ctx-bar { grid-template-columns: 1fr 1fr; }
   .ctx-bar label:first-child { grid-column: 1 / -1; }
   .guide-step .actions { grid-column: 1 / -1; align-items: stretch; }
+  .probe-ctx, .probe-req { grid-template-columns: 1fr; }
+  .probe-ctx .row-ctx-clear { justify-self: stretch; }
 }
 """
 
@@ -369,8 +407,8 @@ def _howto_html() -> str:
         "<ol>"
         "<li><strong>Firmar token</strong> arriba. Queda 15 min en este navegador, no en la URL.</li>"
         "<li>Sigue la <strong>Guía</strong> (8 pasos). Un 200 ahí sí ejerce el flujo.</li>"
-        "<li>Abre una fila: <em>Qué pasó</em> y <em>Qué corregir</em>. "
-        "En POST/PUT/PATCH hay un recuadro JSON editable.</li>"
+        "<li>Abre una fila: edita query, RUT, institución, perfil y si se envía Authorization. "
+        "En POST/PUT/PATCH también el JSON. «Como arriba» vuelve a la barra.</li>"
         "<li>La barra de progreso nombra la pestaña que está corriendo (Puerta, Negocio, Guía…). "
         "No mezcla las otras.</li>"
         "</ol>"
@@ -412,9 +450,10 @@ def _ctx_bar_html(result: dict | None) -> str:
         '<button type="button" class="ghost" id="smoke-token-toggle">Ver token</button>'
         "</form>"
         '<p class="ctx-help">Firmar deja el JWT en este campo (15 min, este navegador). '
-        "Institución y perfil se buscan por ID o nombre. Un cambio rearma rut/oae/perfil de todas las filas, "
-        "salvo override en una fila. En Puerta, un 401 de escritura es candado (esa fila no envía Bearer). "
-        "En POST/PUT/PATCH el recuadro JSON se manda al pulsar Probar. "
+        "Institución y perfil se buscan por ID o nombre. En cada fila puedes cambiar query, RUT, "
+        "institución, perfil y si se envía Authorization; «Como arriba» vuelve a esta barra. "
+        "En Puerta, un 401 de escritura con Authorization apagado es candado. "
+        "En POST/PUT/PATCH el JSON se manda al pulsar Probar. "
         "Guía escrita: el contrato también está en el repo (<code>docs/smoke.md</code>).</p>"
     )
 
@@ -445,6 +484,27 @@ def _mark(row: dict) -> tuple[str, str]:
 
 def _row_tab(row: dict) -> str:
     return tab_for(row)
+
+
+def _row_query(row: dict) -> str:
+    q = str(row.get("query") or "").strip()
+    if q:
+        return q if q.startswith("?") else "?" + q
+    url = str(row.get("url") or "")
+    if "?" in url:
+        return "?" + url.split("?", 1)[1]
+    return ""
+
+
+def _send_auth_default(row: dict) -> str:
+    if row.get("non_operate"):
+        return "0"
+    method = (row.get("method") or "GET").upper()
+    if method in {"GET", "HEAD"}:
+        return "1"
+    if row.get("request_body"):
+        return "1"
+    return "0"
 
 
 def _probes_html(result: dict, tab: str | None = None) -> str:
@@ -486,11 +546,15 @@ def _probes_html(result: dict, tab: str | None = None) -> str:
             req_body = row.get("request_body")
             default_txt = "{}" if req_body is None else json.dumps(req_body, ensure_ascii=True, separators=(",", ":"))
             non_op = "1" if row.get("non_operate") else "0"
+            path = row.get("path") or ""
+            query = _row_query(row)
+            send_default = _send_auth_default(row)
             chunks.append(
                 f'<details class="probe" data-state="{klass}" data-kind="{_esc(kind)}" '
                 f'data-needs-auth="{needs}" data-tab="{_esc(row_tab)}" id="probe-{_esc(pid)}" '
-                f'data-method="{_esc(method)}" data-missing="{_esc(missing_csv)}" '
-                f'data-non-operate="{non_op}" data-default-body="{_esc(default_txt)}">'
+                f'data-method="{_esc(method)}" data-path="{_esc(path)}" data-query="{_esc(query)}" '
+                f'data-missing="{_esc(missing_csv)}" data-non-operate="{non_op}" '
+                f'data-send-auth-default="{send_default}" data-default-body="{_esc(default_txt)}">'
                 f"<summary><span class=\"mark {klass}\">{label}</span>"
                 f"<span>{_esc(row.get('title') or row.get('name'))}</span>"
                 f"<span class=\"st\">{_esc(status_txt)}</span>"
@@ -696,9 +760,9 @@ JS = r"""
   function setRowOverride(pid, key, value) {
     const map = loadRowMap();
     const cur = Object.assign({}, map[pid] || {});
-    if (!value) delete cur[key];
+    if (value === undefined || value === null || value === "") delete cur[key];
     else cur[key] = String(value);
-    if (!cur.oae && !cur.perfil) delete map[pid];
+    if (!Object.keys(cur).length) delete map[pid];
     else map[pid] = cur;
     saveRowMap(map);
   }
@@ -771,15 +835,35 @@ JS = r"""
   }
   function probePostOpts(probeId) {
     const headers = smokeHeaders(probeId);
+    headers["Content-Type"] = "application/json";
     const opts = { method: "POST", headers: headers };
     if (!probeId) return { opts: opts, error: "" };
+    const el = document.getElementById("probe-" + probeId);
     const packed = packProbeBody(probeId);
     if (packed.error) return { opts: null, error: packed.error };
-    if (packed.send) {
-      headers["Content-Type"] = "application/json";
-      opts.body = JSON.stringify({ json_body: packed.value });
-    }
+    const ov = rowOverride(probeId);
+    const qEl = el && el.querySelector(".probe-query");
+    const payload = {
+      send_auth: rowSendsAuth(el, probeId),
+      query: qEl ? qEl.value : (ov.query || (el && el.getAttribute("data-query")) || ""),
+      headers: {
+        rut: (ov.rut || (rutEl && rutEl.value) || "").trim(),
+        oae: (ov.oae || (oaeEl && oaeEl.value) || "").trim(),
+        perfil: (ov.perfil || (perfilEl && perfilEl.value) || "").trim()
+      }
+    };
+    if (packed.send) payload.json_body = packed.value;
+    opts.body = JSON.stringify(payload);
     return { opts: opts, error: "" };
+  }
+  function rowSendsAuth(el, pid) {
+    if (!el || el.getAttribute("data-non-operate") === "1") return false;
+    const cb = el.querySelector(".probe-send-auth");
+    if (cb) return !!cb.checked;
+    const ov = rowOverride(pid);
+    if (ov.send_auth === "0") return false;
+    if (ov.send_auth === "1") return true;
+    return el.getAttribute("data-send-auth-default") === "1";
   }
   function filterOpts(kind, needle) {
     const n = String(needle || "").trim().toLowerCase();
@@ -855,29 +939,56 @@ JS = r"""
       const pid = (el.id || "").replace(/^probe-/, "");
       if (!pid) return;
       let box = el.querySelector(".probe-ctx");
+      if (box && !box.querySelector(".probe-query")) {
+        box.parentNode.removeChild(box);
+        box = null;
+      }
       if (!box) {
         const body = el.querySelector(".body");
         if (!body) return;
         box = document.createElement("div");
         box.className = "probe-ctx";
+        const method = (el.getAttribute("data-method") || "GET").toUpperCase();
+        const path = el.getAttribute("data-path") || "";
+        const nonOp = el.getAttribute("data-non-operate") === "1";
         box.innerHTML =
+          '<p class="probe-ctx-legend">Esta petición. Cambia query, cabeceras o el envío del token y pulsa Probar.</p>' +
+          '<div class="probe-req">' +
+          '<p class="probe-req-line">' + method + " " + (path || "—") + "</p>" +
+          '<label>Query<input class="probe-query" type="text" spellcheck="false" autocomplete="off" placeholder="?oae_id=578"></label>' +
+          "</div>" +
+          '<label>RUT esta fila<input class="probe-hdr-rut" type="text" inputmode="numeric" autocomplete="off"></label>' +
           '<label>Institución esta fila<div class="combo" data-combo="row-oae">' +
-          '<input class="combo-q row-oae-q" type="search" placeholder="Usa la barra, o elige otra" autocomplete="off">' +
+          '<input class="combo-q row-oae-q" type="search" placeholder="La de arriba, o elige otra" autocomplete="off">' +
           '<div class="combo-menu" hidden></div></div></label>' +
           '<label>Perfil esta fila<div class="combo" data-combo="row-perfil">' +
-          '<input class="combo-q row-perfil-q" type="search" placeholder="Usa la barra, o elige otro" autocomplete="off">' +
+          '<input class="combo-q row-perfil-q" type="search" placeholder="El de arriba, o elige otro" autocomplete="off">' +
           '<div class="combo-menu" hidden></div></div></label>' +
-          '<button type="button" class="ghost row-ctx-clear">Usar barra</button>' +
-          (wantsBodyEditor(el)
-            ? '<label class="probe-body-wrap">JSON de esta prueba<textarea class="probe-body" spellcheck="false"></textarea></label>' +
-              '<p class="probe-body-hint">' +
-              (el.getAttribute("data-non-operate") === "1"
-                ? "Esta fila no envía JWT ni escribe: encola o muta si se ejerciera. El recuadro es solo para ver el body."
-                : "Completa los campos que el API marcó como faltantes (quedan en null) y pulsa Probar. Un 400 de correo o fechas no escribe en cert.") +
-              "</p>" +
-              '<p class="probe-body-note" hidden></p>'
-            : "");
+          '<button type="button" class="ghost row-ctx-clear" title="Quita los cambios de esta fila y usa la barra de arriba">Como arriba</button>' +
+          '<label class="probe-auth"><input type="checkbox" class="probe-send-auth"' +
+          (nonOp ? " disabled" : "") +
+          "> Enviar Authorization (el token de arriba; no se pinta aquí)</label>" +
+          (nonOp
+            ? '<p class="probe-body-hint">Esta fila no envía JWT ni escribe: encola o muta si se ejerciera.</p>'
+            : '<p class="probe-body-hint">Probar manda estos valores. En candado de escritura deja Authorization apagado.</p>') +
+          '<p class="probe-body-note" hidden></p>';
         body.insertBefore(box, body.firstChild);
+        if (wantsBodyEditor(el)) {
+          const wrap = document.createElement("label");
+          wrap.className = "probe-body-wrap";
+          wrap.appendChild(document.createTextNode("JSON de esta prueba"));
+          const ta = document.createElement("textarea");
+          ta.className = "probe-body";
+          ta.setAttribute("spellcheck", "false");
+          wrap.appendChild(ta);
+          const hint = box.querySelector(".probe-body-hint");
+          box.insertBefore(wrap, hint || null);
+          seedTextarea(ta, el, pid);
+          ta.addEventListener("input", function () {
+            setRowBody(pid, ta.value);
+            showBodyNote(pid, "");
+          });
+        }
         const oaeCombo = box.querySelector("[data-combo=row-oae]");
         const perfilCombo = box.querySelector("[data-combo=row-perfil]");
         bindCombo(oaeCombo, "oae", function () {
@@ -901,12 +1012,28 @@ JS = r"""
           paintRowBox(el, pid);
           paintCurls();
         });
-        const ta = box.querySelector("textarea.probe-body");
-        if (ta) {
-          seedTextarea(ta, el, pid);
-          ta.addEventListener("input", function () {
-            setRowBody(pid, ta.value);
-            showBodyNote(pid, "");
+        const qInp = box.querySelector(".probe-query");
+        if (qInp) {
+          qInp.addEventListener("input", function () {
+            setRowOverride(pid, "query", qInp.value);
+            paintRowBox(el, pid);
+            paintCurls();
+          });
+        }
+        const rutInp = box.querySelector(".probe-hdr-rut");
+        if (rutInp) {
+          rutInp.addEventListener("input", function () {
+            setRowOverride(pid, "rut", rutInp.value.trim());
+            paintRowBox(el, pid);
+            paintCurls();
+          });
+        }
+        const authCb = box.querySelector(".probe-send-auth");
+        if (authCb) {
+          authCb.addEventListener("change", function () {
+            setRowOverride(pid, "send_auth", authCb.checked ? "1" : "0");
+            paintRowBox(el, pid);
+            paintCurls();
           });
         }
       }
@@ -917,13 +1044,33 @@ JS = r"""
     const box = el.querySelector(".probe-ctx");
     if (!box) return;
     const ov = rowOverride(pid);
-    box.classList.toggle("is-local", !!(ov.oae || ov.perfil));
+    const nonOp = el.getAttribute("data-non-operate") === "1";
+    box.classList.toggle("is-local", !!(ov.oae || ov.perfil || ov.rut || ov.query || ov.send_auth));
     const oaeId = ov.oae || (oaeEl && oaeEl.value) || "";
     const perfilId = ov.perfil || (perfilEl && perfilEl.value) || "";
     const oaeInp = box.querySelector(".row-oae-q");
     const perfilInp = box.querySelector(".row-perfil-q");
     if (oaeInp) oaeInp.value = labelFor("oae", oaeId) || oaeId;
     if (perfilInp) perfilInp.value = labelFor("perfil", perfilId) || perfilId;
+    const rutInp = box.querySelector(".probe-hdr-rut");
+    if (rutInp && document.activeElement !== rutInp) {
+      rutInp.value = ov.rut || (rutEl && rutEl.value) || "";
+    }
+    const qInp = box.querySelector(".probe-query");
+    if (qInp && document.activeElement !== qInp) {
+      qInp.value = ov.query != null && ov.query !== "" ? ov.query : (el.getAttribute("data-query") || "");
+    }
+    const authCb = box.querySelector(".probe-send-auth");
+    if (authCb) {
+      if (nonOp) {
+        authCb.checked = false;
+        authCb.disabled = true;
+      } else if (document.activeElement !== authCb) {
+        if (ov.send_auth === "0") authCb.checked = false;
+        else if (ov.send_auth === "1") authCb.checked = true;
+        else authCb.checked = el.getAttribute("data-send-auth-default") === "1";
+      }
+    }
   }
   async function loadCatalog() {
     if (!restoreTokenField()) {
@@ -1049,7 +1196,7 @@ JS = r"""
     const pid = probeEl && probeEl.id ? probeEl.id.replace(/^probe-/, "") : "";
     const ov = rowOverride(pid);
     const hdrs = [shellH("Authorization", "Bearer " + t)];
-    const rut = rutEl && rutEl.value.trim();
+    const rut = (ov.rut || (rutEl && rutEl.value) || "").trim();
     const oae = (ov.oae || (oaeEl && oaeEl.value) || "").trim();
     const perfil = (ov.perfil || (perfilEl && perfilEl.value) || "").trim();
     if (rut && !/(^|[\s'"])rut:/i.test(out)) hdrs.push(shellH("rut", rut));
@@ -1063,8 +1210,8 @@ JS = r"""
     document.querySelectorAll("pre[data-curl]").forEach(function (pre) {
       if (!pre.getAttribute("data-src")) pre.setAttribute("data-src", pre.textContent || "");
       const probe = pre.closest(".probe");
-      const need = pre.getAttribute("data-needs-auth") === "1"
-        || !!(probe && probe.getAttribute("data-needs-auth") === "1");
+      const pid = probe && probe.id ? probe.id.replace(/^probe-/, "") : "";
+      const need = rowSendsAuth(probe, pid);
       pre.textContent = injectAuth(pre.getAttribute("data-src") || "", need, probe);
     });
   }
@@ -1072,8 +1219,9 @@ JS = r"""
     const h = {};
     const t = restoreTokenField();
     if (t) h.Authorization = "Bearer " + t;
-    if (rutEl && rutEl.value.trim()) h["X-Smoke-Rut"] = rutEl.value.trim();
     const ov = rowOverride(probeId);
+    const rut = (ov.rut || (rutEl && rutEl.value) || "").trim();
+    if (rut) h["X-Smoke-Rut"] = rut;
     const oae = (ov.oae || (oaeEl && oaeEl.value) || "").trim();
     const perfil = (ov.perfil || (perfilEl && perfilEl.value) || "").trim();
     if (oae) h["X-Smoke-Oae"] = oae;
@@ -1293,7 +1441,8 @@ JS = r"""
     if (copyBtn) {
       e.preventDefault();
       const probe = copyBtn.closest(".probe");
-      const force = !!(probe && probe.getAttribute("data-needs-auth") === "1");
+      const pid = probe && probe.id ? probe.id.replace(/^probe-/, "") : "";
+      const force = rowSendsAuth(probe, pid);
       navigator.clipboard.writeText(injectAuth(copyBtn.getAttribute("data-copy") || "", force, probe));
       copyBtn.textContent = "Copiado";
       setTimeout(function () {
@@ -1550,7 +1699,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     <h1>Cert, tal como corre hoy</h1>
     <p class="sub">
       Empieza por <strong>Firmar token</strong> (o la guía). El JWT queda en este navegador, no en la URL.
-      Abre una fila para ver qué pasó, qué corregir y —en escrituras— editar el JSON.
+      Abre una fila para editar query, cabeceras y —en escrituras— el JSON, y pulsa Probar.
       La barra de progreso nombra la pestaña que está corriendo; no mezcla las otras.
       La corrida cruda está en <a href="/_smoke/json">/_smoke/json</a>.
     </p>

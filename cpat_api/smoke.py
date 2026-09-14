@@ -764,6 +764,7 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
         row.update(advice_for(probe=bound, status=0, authed=authed, row=row))
         row["request_body"] = _redact_request_body(bound.json_body)
         row["non_operate"] = bound.id in NON_OPERATE_IDS
+        row["query"] = bound.query or ""
         return row
     row = evaluate(bound, status, ctype, body, authed=authed)
     full_text = body.decode("utf-8", "replace")
@@ -804,6 +805,7 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
     row["authed"] = authed
     row["request_body"] = _redact_request_body(bound.json_body)
     row["non_operate"] = bound.id in NON_OPERATE_IDS
+    row["query"] = bound.query or ""
     if bound.id in DOC_S3_PROBE_IDS and status == 200 and authed:
         leak = _foreign_s3_verdict(snippet)
         if leak:
@@ -831,6 +833,8 @@ def _operate_ctx(probe: Probe, ctx: dict | None) -> dict:
         return merge_ctx(ctx)
     if probe.kind in OPERATE_KINDS and probe.method in {"GET", "HEAD"}:
         return merge_ctx(ctx)
+    if probe.kind == "flask400" and probe.method in {"GET", "HEAD"}:
+        return merge_ctx(ctx)
     if (
         ctx
         and ctx.get("jwt")
@@ -840,6 +844,33 @@ def _operate_ctx(probe: Probe, ctx: dict | None) -> dict:
     ):
         return merge_ctx(ctx)
     return {}
+
+
+def _as_send_auth(value):
+    if value is True or value in (1, "1", "true", "True"):
+        return True
+    if value is False or value in (0, "0", "false", "False"):
+        return False
+    return None
+
+
+def resolve_operate_ctx(probe: Probe, ctx: dict | None, send_auth=None) -> dict:
+    """JWT hacia el API destino. NON_OPERATE nunca. send_auth fuerza o apaga el Bearer."""
+    if probe.id in NON_OPERATE_IDS:
+        return {}
+    flag = _as_send_auth(send_auth)
+    if flag is False:
+        return {}
+    if flag is True:
+        return merge_ctx(ctx)
+    return _operate_ctx(probe, ctx)
+
+
+def _norm_query(raw) -> str:
+    q = "" if raw is None else str(raw).strip()
+    if not q:
+        return ""
+    return q if q.startswith("?") else "?" + q
 
 
 def run_http_suite(chk: Check, scope: str, ctx: dict | None = None) -> None:
@@ -1103,7 +1134,13 @@ def execute_suite(*, public_only: bool, ctx: dict | None = None) -> Check:
     return chk
 
 
-def execute_one(probe_id: str, ctx: dict | None = None, json_override=_UNSET) -> dict:
+def execute_one(
+    probe_id: str,
+    ctx: dict | None = None,
+    json_override=_UNSET,
+    send_auth=_UNSET,
+    query_override=_UNSET,
+) -> dict:
     probe = probe_by_id(probe_id)
     if probe is None:
         return {
@@ -1115,8 +1152,14 @@ def execute_one(probe_id: str, ctx: dict | None = None, json_override=_UNSET) ->
         }
     if json_override is not _UNSET:
         probe = replace(probe, json_body=json_override)
+    if query_override is not _UNSET:
+        probe = replace(probe, query=_norm_query(query_override))
     api, front = _bases("incluster")
-    bound = _operate_ctx(probe, ctx)
+    bound = resolve_operate_ctx(
+        probe,
+        ctx,
+        None if send_auth is _UNSET else send_auth,
+    )
     if probe.kind == "session200":
         prev = ((_LAST or {}).get("session") or {}).get("oae")
         if prev and not (ctx or {}).get("oae"):
@@ -1503,7 +1546,23 @@ class SmokeHandler(BaseHTTPRequestHandler):
             if probe_id.endswith(".json"):
                 probe_id = probe_id[: -len(".json")]
             override = posted["json_body"] if "json_body" in posted else _UNSET
-            row = execute_one(probe_id, ctx, json_override=override)
+            send_auth = posted["send_auth"] if "send_auth" in posted else _UNSET
+            query = posted["query"] if "query" in posted else _UNSET
+            extra = posted.get("headers")
+            if isinstance(extra, dict):
+                merged = dict(ctx or {})
+                for key in ("rut", "oae", "perfil"):
+                    val = extra.get(key)
+                    if val not in (None, ""):
+                        merged[key] = str(val)
+                ctx = merge_ctx(merged)
+            row = execute_one(
+                probe_id,
+                ctx,
+                json_override=override,
+                send_auth=send_auth,
+                query_override=query,
+            )
             _upsert_row(row)
             self._send(
                 200,
