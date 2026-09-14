@@ -1298,6 +1298,26 @@ def tab_for(probe_or_row) -> str:
     return "puerta"
 
 
+def norm_tab_scope(scope: str | None) -> str:
+    s = (scope or "all").strip().lower().replace("sesión", "sesion")
+    if s in ("", "run"):
+        return "all"
+    return s
+
+
+def row_in_tab_scope(row: dict | None, scope: str | None) -> bool:
+    """Si la fila cuenta en la barra de esa pestaña. Guía reusa ids de Puerta/Negocio."""
+    scope = norm_tab_scope(scope)
+    if scope == "all":
+        return True
+    pid = (row or {}).get("id") or ""
+    if scope == "guia":
+        return pid in tutorial_probe_ids()
+    if scope == "sesion":
+        return pid == "ses-whoami"
+    return tab_for(row) == scope
+
+
 
 def is_spa_html(body: bytes) -> bool:
     head = body[:400].lstrip().lower()

@@ -34,6 +34,8 @@ El JWT de prueba **no se imprime** en el HTML. Vive en el campo Token de tu nave
 | **Infra** | Redis, workers RQ, IRSA, bucket | PONG, 4 workers, prefijos S3 |
 | **Ambiente** | Mapa cert vs devel/prod (un host, ALB, un Flask) | Lectura; no es una prueba |
 
+**Probar esta pestaña** nombra esa pestaña en la barra (`Puerta · ejecutando 8/40`). Las filas de las otras pestañas se quedan; no entran en el porcentaje.
+
 ---
 
 ## Cómo leer una fila

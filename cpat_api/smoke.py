@@ -41,6 +41,7 @@ from cpat_api.smoke_catalog import (
     evaluate,
     probe_by_id,
     probes_for,
+    row_in_tab_scope,
     tab_for,
 )
 from cpat_api.smoke_ui import render_page, view_payload
@@ -243,7 +244,7 @@ def expected_count(kind: str = "all") -> int:
     if kind in ("all", "run", ""):
         return len(HTTP_PROBES) + len(SESSION_PROBES) + INFRA_N
     if kind == "puerta":
-        return len(HTTP_PROBES)
+        return sum(1 for p in HTTP_PROBES if tab_for(p) == "puerta")
     if kind == "negocio":
         return len(SESSION_PROBES)
     if kind == "infra":
@@ -255,7 +256,7 @@ def expected_count(kind: str = "all") -> int:
     return 0
 
 
-def _empty_payload(expected: int) -> dict:
+def _empty_payload(expected: int, scope: str = "all") -> dict:
     return {
         "when": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
         "elapsed_s": 0,
@@ -266,13 +267,45 @@ def _empty_payload(expected: int) -> dict:
         "rows": [],
         "session": {},
         "expected": expected,
+        "meter_scope": scope or "all",
     }
 
 
-def _reset_live(expected: int) -> None:
+def _reset_live(expected: int, scope: str = "all") -> None:
     global _LAST
     with _LOCK:
-        _LAST = _empty_payload(expected)
+        _LAST = _empty_payload(expected, scope)
+
+
+def _prepare_scope_run(scope: str) -> None:
+    """Corrida de una pestaña: la barra cuenta solo esa; las otras filas se quedan."""
+    global _LAST
+    scope = (scope or "all").strip().lower().replace("sesión", "sesion")
+    if scope not in _TAB_IDS:
+        scope = "all"
+    if scope == "all":
+        _reset_live(expected_count("all"), "all")
+        return
+    expected = expected_count(scope)
+    with _LOCK:
+        prev = _LAST or _empty_payload(expected, scope)
+        rows = [r for r in (prev.get("rows") or []) if not row_in_tab_scope(r, scope)]
+        failed = [r for r in rows if not r.get("ok")]
+        warned = [r for r in rows if r.get("ok") and r.get("warn")]
+        passed = [r for r in rows if r.get("ok") and not r.get("warn")]
+        _LAST = {
+            **prev,
+            "rows": rows,
+            "passed": len(passed),
+            "warned": len(warned),
+            "failed": len(failed),
+            "ok": not failed,
+            "elapsed_s": 0,
+            "expected": expected,
+            "meter_scope": scope,
+            "when": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+            "session": summarize_session(rows),
+        }
 
 
 def _set_running(on: bool, focus: str | None = None) -> bool:
@@ -1144,6 +1177,7 @@ def _store(chk: Check, elapsed_s: float) -> dict:
         "rows": chk.rows,
         "session": summarize_session(chk.rows),
         "expected": ((_LAST or {}).get("expected") or expected_count("all") or len(chk.rows)),
+        "meter_scope": ((_LAST or {}).get("meter_scope") or "all"),
     }
     with _LOCK:
         _LAST = payload
@@ -1189,8 +1223,8 @@ def run_and_store(ctx: dict | None = None, focus: str | None = None, claimed: bo
     if not claimed:
         if not _set_running(True, focus or "#guia"):
             return _LAST or {}
+        _reset_live(expected_count("all"), "all")
     try:
-        _reset_live(expected_count("all"))
         started = time.time()
         chk = execute_suite(public_only=False, ctx=ctx)
         return _store(chk, time.time() - started)
@@ -1204,9 +1238,8 @@ def run_tab_and_store(tab: str, ctx: dict | None = None, claimed: bool = False) 
     if not claimed:
         if not _set_running(True, focus):
             return _LAST or {}
+        _prepare_scope_run(tab if tab in _TAB_IDS else "guia")
     try:
-        if not _LAST:
-            _reset_live(expected_count(tab))
         started = time.time()
         chk = execute_tab(tab, ctx)
         if _LAST:
@@ -1222,9 +1255,8 @@ def run_tutorial_and_store(ctx: dict | None = None, claimed: bool = False) -> di
     if not claimed:
         if not _set_running(True, "#guia"):
             return _LAST or {}
+        _prepare_scope_run("guia")
     try:
-        if not _LAST:
-            _reset_live(expected_count("guia"))
         started = time.time()
         chk = execute_tutorial(ctx)
         if _LAST:
@@ -1239,6 +1271,7 @@ def run_tutorial_and_store(ctx: dict | None = None, claimed: bool = False) -> di
 def spawn_run(ctx: dict | None = None, focus: str | None = None) -> bool:
     if not _set_running(True, focus or "#guia"):
         return False
+    _reset_live(expected_count("all"), "all")
     threading.Thread(
         target=run_and_store,
         kwargs={"ctx": ctx, "focus": focus or "#guia", "claimed": True},
@@ -1252,6 +1285,7 @@ def spawn_tab(tab: str, ctx: dict | None = None) -> bool:
     focus = "#" + (tab if tab in _TAB_IDS else "guia")
     if not _set_running(True, focus):
         return False
+    _prepare_scope_run(tab if tab in _TAB_IDS else "guia")
     threading.Thread(
         target=run_tab_and_store,
         kwargs={"tab": tab, "ctx": ctx, "claimed": True},
@@ -1263,6 +1297,7 @@ def spawn_tab(tab: str, ctx: dict | None = None) -> bool:
 def spawn_tutorial(ctx: dict | None = None) -> bool:
     if not _set_running(True, "#guia"):
         return False
+    _prepare_scope_run("guia")
     threading.Thread(
         target=run_tutorial_and_store,
         kwargs={"ctx": ctx, "claimed": True},
@@ -1383,6 +1418,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             if qs.get("sesion") == ["1"]:
+                _prepare_scope_run("sesion")
                 row = execute_one("ses-whoami", ctx_from_headers(self.headers))
                 _upsert_row(row)
                 self.send_response(303)
@@ -1452,6 +1488,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
             self.end_headers()
             return
         if path in ("/_smoke/sesion", "/_smoke/sesion.json"):
+            _prepare_scope_run("sesion")
             row = execute_one("ses-whoami", ctx)
             payload = _upsert_row(row)
             if path.endswith(".json"):

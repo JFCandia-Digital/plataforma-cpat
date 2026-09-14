@@ -136,5 +136,61 @@ class SmokeUiJsTest(unittest.TestCase):
         self.assertIn("data-default-body=", html)
 
 
+class MeterScopeTest(unittest.TestCase):
+    def test_tab_meter_ignores_other_tabs(self):
+        from cpat_api.smoke_ui import meter_stats
+
+        result = {
+            "meter_scope": "puerta",
+            "expected": 2,
+            "elapsed_s": 1.2,
+            "rows": [
+                {"id": "salud-health", "ok": True, "warn": False, "kind": "public", "group": "salud"},
+                {"id": "ses-whoami", "ok": True, "warn": False, "kind": "session200", "group": "Sesión"},
+                {"id": "infra-redis", "ok": False, "group": "Redis y workers"},
+            ],
+        }
+        stats = meter_stats(result, running=True)
+        self.assertEqual(stats["done"], 1)
+        self.assertEqual(stats["expected"], 2)
+        self.assertEqual(stats["pending"], 1)
+        self.assertEqual(stats["failed"], 0)
+        self.assertIn("Puerta", stats["summary"])
+        self.assertIn("Puerta", stats["wait"])
+        self.assertIn("esta pestaña", stats["wait"])
+
+    def test_prepare_tab_run_drops_only_that_tab(self):
+        from cpat_api import smoke
+
+        prev = smoke._LAST
+        try:
+            smoke._LAST = {
+                "rows": [
+                    {"id": "salud-health", "ok": True, "kind": "public", "group": "salud"},
+                    {"id": "ses-transacciones", "ok": True, "kind": "session200", "group": "Sesión"},
+                ],
+                "expected": 99,
+                "meter_scope": "all",
+            }
+            smoke._prepare_scope_run("puerta")
+            ids = [r["id"] for r in smoke._LAST["rows"]]
+            self.assertNotIn("salud-health", ids)
+            self.assertIn("ses-transacciones", ids)
+            self.assertEqual(smoke._LAST["meter_scope"], "puerta")
+            self.assertEqual(smoke._LAST["expected"], smoke.expected_count("puerta"))
+            self.assertGreater(smoke._LAST["expected"], 0)
+        finally:
+            smoke._LAST = prev
+
+    def test_expected_puerta_matches_catalog(self):
+        from cpat_api.smoke import expected_count
+        from cpat_api.smoke_catalog import HTTP_PROBES, tab_for
+
+        self.assertEqual(
+            expected_count("puerta"),
+            sum(1 for p in HTTP_PROBES if tab_for(p) == "puerta"),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

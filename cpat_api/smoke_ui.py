@@ -9,7 +9,7 @@ import html
 import json
 from collections import defaultdict
 
-from cpat_api.smoke_catalog import TUTORIAL_STEPS, tab_for
+from cpat_api.smoke_catalog import TUTORIAL_STEPS, row_in_tab_scope, tab_for
 
 KUBECTL_TOKEN = (
     "kubectl -n cpat-cert exec deploy/cpat-smoke -- "
@@ -346,11 +346,11 @@ def _esc(value) -> str:
 
 def _tab_run_html(tab: str, disabled: str) -> str:
     notes = {
-        "guia": "Se queda aquí. En estos ocho pasos el resultado bueno es 200.",
-        "sesion": "Se queda aquí. GET /usuarios/{rut} con el JWT de prueba debe ser 200.",
-        "puerta": "Se queda aquí. GET de listado: 200. Escritura sin Bearer: 401 es candado.",
-        "negocio": "Se queda aquí. GET: 200. Escritura: 400 de schema (no de campo ausente).",
-        "infra": "Se queda aquí. Redis, workers y bucket; no llevan JWT.",
+        "guia": "Se queda aquí. La barra cuenta solo la Guía. En estos ocho pasos el resultado bueno es 200.",
+        "sesion": "Se queda aquí. La barra cuenta solo Sesión. GET /usuarios/{rut} con el JWT de prueba debe ser 200.",
+        "puerta": "Se queda aquí. La barra cuenta solo Puerta. GET de listado: 200. Escritura sin Bearer: 401 es candado.",
+        "negocio": "Se queda aquí. La barra cuenta solo Negocio. GET: 200. Escritura: 400 de schema (no de campo ausente).",
+        "infra": "Se queda aquí. La barra cuenta solo Infra. Redis, workers y bucket; no llevan JWT.",
     }
     note = notes.get(tab, "Se queda aquí.")
     return (
@@ -371,6 +371,8 @@ def _howto_html() -> str:
         "<li>Sigue la <strong>Guía</strong> (8 pasos). Un 200 ahí sí ejerce el flujo.</li>"
         "<li>Abre una fila: <em>Qué pasó</em> y <em>Qué corregir</em>. "
         "En POST/PUT/PATCH hay un recuadro JSON editable.</li>"
+        "<li>La barra de progreso nombra la pestaña que está corriendo (Puerta, Negocio, Guía…). "
+        "No mezcla las otras.</li>"
         "</ol>"
         "<table>"
         "<tr><td>OK</td><td>El contrato de esa fila se cumplió.</td></tr>"
@@ -1109,7 +1111,7 @@ JS = r"""
       applyFilter(panel, (map && map[panel.id]) || panel.getAttribute("data-filter-current") || "all");
     });
   }
-  function setBusy(on) {
+  function setBusy(on, msg) {
     document.querySelectorAll("form[data-run] button, [data-run-probe]").forEach(function (b) {
       b.disabled = !!on;
     });
@@ -1117,7 +1119,7 @@ JS = r"""
     if (wait) {
       wait.hidden = !on;
       if (on) {
-        wait.textContent = "Ejecutando las pruebas… la barra y las filas se actualizan aquí, sin recargar.";
+        wait.textContent = msg || "Ejecutando las pruebas… la barra y las filas se actualizan aquí, sin recargar.";
       }
     }
   }
@@ -1139,6 +1141,11 @@ JS = r"""
     }
     const when = document.getElementById("smoke-when");
     if (when && data.when) when.textContent = "Última corrida: " + data.when;
+    const wait = document.getElementById("smoke-wait");
+    if (wait && data.running && data.wait) {
+      wait.hidden = false;
+      wait.textContent = data.wait;
+    }
   }
   function applyView(data) {
     if (!data) return;
@@ -1155,7 +1162,7 @@ JS = r"""
     paintCurls();
     hydrateRowCtx();
     show();
-    setBusy(!!data.running);
+    setBusy(!!data.running, data.wait);
   }
   async function fetchView() {
     const res = await fetch("/_smoke/view.json", { cache: "no-store" });
@@ -1214,7 +1221,22 @@ JS = r"""
   }
   async function kickoff(url, hash, probeId) {
     if (hash) location.hash = hash;
-    setBusy(true);
+    const TAB_NAMES = {
+      guia: "Guía", sesion: "Sesión", puerta: "Puerta", negocio: "Negocio",
+      infra: "Infra", run: "todo el contrato",
+    };
+    let waitMsg = "Ejecutando las pruebas… la barra y las filas se actualizan aquí, sin recargar.";
+    if (url.indexOf("/_smoke/tab/") === 0) {
+      const tab = (hash || "").replace("#", "");
+      waitMsg = "Ejecutando " + (TAB_NAMES[tab] || tab) + "… la barra cuenta solo esta pestaña.";
+    } else if (url.indexOf("/_smoke/guia") === 0) {
+      waitMsg = "Ejecutando Guía… la barra cuenta solo esta pestaña.";
+    } else if (url.indexOf("/_smoke/sesion") === 0) {
+      waitMsg = "Ejecutando Sesión… la barra cuenta solo esta pestaña.";
+    } else if (url.indexOf("/_smoke/run") === 0) {
+      waitMsg = "Ejecutando todo el contrato…";
+    }
+    setBusy(true, waitMsg);
     startPoll();
     try {
       await ensureToken();
@@ -1346,41 +1368,67 @@ JS = r"""
 
 
 
+SCOPE_LABELS = {
+    "all": "Todo el contrato",
+    "guia": "Guía",
+    "sesion": "Sesión",
+    "puerta": "Puerta",
+    "negocio": "Negocio",
+    "infra": "Infra",
+}
+
+
 def meter_stats(result: dict | None, running: bool = False) -> dict:
-    """Porcentajes fieles a las filas: ok / aviso / fallo / pendiente."""
-    rows = (result or {}).get("rows") or []
+    """Porcentajes fieles a las filas de la pestaña en curso, no de todo el contrato."""
+    data = result or {}
+    scope = (data.get("meter_scope") or "all").strip().lower().replace("sesión", "sesion")
+    if scope in ("", "run"):
+        scope = "all"
+    if scope not in SCOPE_LABELS:
+        scope = "all"
+    scope_label = SCOPE_LABELS[scope]
+    rows = [r for r in (data.get("rows") or []) if row_in_tab_scope(r, scope)]
     passed = sum(1 for r in rows if r.get("ok") and not r.get("warn"))
     warned = sum(1 for r in rows if r.get("ok") and r.get("warn"))
     failed = sum(1 for r in rows if not r.get("ok"))
     done = passed + warned + failed
-    expected = int((result or {}).get("expected") or 0) or done
+    expected = int(data.get("expected") or 0) or done
     den = max(expected, done, 1)
     pending = max(expected - done, 0)
 
     def pct(n: int) -> float:
         return round(100.0 * n / den, 1)
 
-    elapsed = (result or {}).get("elapsed_s")
+    elapsed = data.get("elapsed_s")
+    counts = f"{passed} ok · {warned} avisos · {failed} fallos"
     if running:
         tone = "run"
-        summary = f"ejecutando {done}/{expected} · {passed} ok · {warned} avisos · {failed} fallos"
+        summary = f"{scope_label} · ejecutando {done}/{expected} · {counts}"
+        wait = (
+            f"Ejecutando {scope_label}… {done}/{expected}. "
+            "La barra cuenta solo esta pestaña; las otras no se mezclan."
+        )
     elif not rows:
         tone = "neutral"
-        summary = "sin datos"
+        summary = f"{scope_label} · sin datos"
+        wait = ""
     elif failed:
         tone = "fail"
-        summary = f"{passed} ok · {warned} avisos · {failed} fallos"
+        summary = f"{scope_label} · {counts}"
+        wait = ""
     elif warned:
         tone = "warn"
-        summary = f"{passed} ok · {warned} avisos · {failed} fallos"
+        summary = f"{scope_label} · {counts}"
+        wait = ""
     else:
         tone = "ok"
-        summary = f"{passed} ok · {warned} avisos · {failed} fallos"
-    if elapsed not in (None, ""):
+        summary = f"{scope_label} · {counts}"
+        wait = ""
+    if elapsed not in (None, "") and rows:
         summary += f" · {elapsed}s"
     pending_txt = f" · {pending} pendientes" if pending else ""
     label = (
-        f"{passed} ok ({pct(passed)}%) · {warned} avisos ({pct(warned)}%) · "
+        f"{scope_label} · {passed} ok ({pct(passed)}%) · {warned} avisos ({pct(warned)}%) · "
         f"{failed} fallos ({pct(failed)}%) · {done}/{expected}{pending_txt}"
     )
     return {
@@ -1397,8 +1445,10 @@ def meter_stats(result: dict | None, running: bool = False) -> dict:
         "tone": tone,
         "summary": summary,
         "label": label,
+        "wait": wait,
+        "meter_scope": scope,
         "running": running,
-        "when": (result or {}).get("when") or "todavía no hay una corrida",
+        "when": data.get("when") or "todavía no hay una corrida",
     }
 
 
@@ -1422,6 +1472,8 @@ def view_payload(result: dict | None, running: bool, focus: str = "#guia") -> di
         },
         **stats,
         "focus": focus,
+        "wait": stats.get("wait") or "",
+        "meter_scope": stats.get("meter_scope") or "all",
     }
 
 
@@ -1449,8 +1501,11 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     infra = _probes_html(result, "infra") if rows else empty
     guide = _tutorial_html(result)
     sesion = _session_html(result)
+    wait_txt = stats.get("wait") or (
+        "Ejecutando las pruebas… la barra y las filas se actualizan aquí, sin recargar."
+    )
     wait = (
-        '<p id="smoke-wait">Ejecutando las pruebas… la barra y las filas se actualizan aquí, sin recargar.</p>'
+        f'<p id="smoke-wait">{html.escape(wait_txt)}</p>'
         if running
         else '<p id="smoke-wait" hidden></p>'
     )
@@ -1496,6 +1551,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
     <p class="sub">
       Empieza por <strong>Firmar token</strong> (o la guía). El JWT queda en este navegador, no en la URL.
       Abre una fila para ver qué pasó, qué corregir y —en escrituras— editar el JSON.
+      La barra de progreso nombra la pestaña que está corriendo; no mezcla las otras.
       La corrida cruda está en <a href="/_smoke/json">/_smoke/json</a>.
     </p>
     <div class="btn-row">
