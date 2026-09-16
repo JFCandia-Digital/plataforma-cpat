@@ -15,6 +15,7 @@ from flask_talisman import Talisman
 from jwt_connector.connector import jwtConfigs
 
 from backend.auth_local import bp as auth_local_bp
+from backend.swagger_policy import install_swagger_aliases, openapi_app_config, talisman_csp
 from backend.modules.administracion.routes.administracion import blp as administracion_blp
 from backend.modules.auditoria.routes.auditoria import app as auditoria_blp
 from backend.modules.autenticacion.config.cache import cache
@@ -42,22 +43,14 @@ def create_app():
         strict_transport_security={"max-age": 31536000, "includeSubDomains": True}
         if force_https
         else False,
-        content_security_policy={
-            "default-src": ["'self'", "*.digital.gob.cl"],
-            "frame-ancestors": ["'self'", "*.digital.gob.cl"],
-        },
+        # CDN + inline de swagger-ui: backend/swagger_policy.py · docs/devel-es-la-ley.md § Swagger.
+        content_security_policy=talisman_csp(),
         x_xss_protection=True,
         session_cookie_secure=force_https,
     )
 
     app.config["PROPAGATE_EXCEPTIONS"] = True
-    app.config["API_TITLE"] = "CPAT API"
-    app.config["API_VERSION"] = "v1"
-    app.config["OPENAPI_VERSION"] = "3.0.3"
-    # Mismo contrato que projects/autenticacion en devel: Swagger UI en /docs.
-    app.config["OPENAPI_URL_PREFIX"] = "/"
-    app.config["OPENAPI_SWAGGER_UI_PATH"] = "/docs"
-    app.config["OPENAPI_SWAGGER_UI_URL"] = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
+    app.config.update(openapi_app_config())
     app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "dev")
     # El redirect de autenticacion (devel) no pasa refresh_token al SPA.
     # Extracto y justificación: docs/devel-es-la-ley.md § JWT de 4 horas.
@@ -88,6 +81,7 @@ def create_app():
     api.register_blueprint(autenticacion_blp, url_prefix=os.getenv("PREFIX") or None)
 
     app.register_blueprint(auth_local_bp)
+    install_swagger_aliases(app)
 
     @app.get("/health")
     def health():

@@ -113,6 +113,8 @@ ingress:
       pathType: Prefix
     - path: /docs
       pathType: Prefix
+    - path: /docs-spec
+      pathType: Prefix
     - path: /openapi.json
       pathType: Prefix
     - path: /oauth

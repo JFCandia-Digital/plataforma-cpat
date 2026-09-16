@@ -184,4 +184,4 @@ Postgres de compose (`--profile local-postgres`) es una base **vacía**. No es c
 - [ ] `CLAVE_UNICA_REDIRECT_URI` apunta al **API** (`…/callback/claveunica`), no al Nuxt
 - [ ] Front `API_OAUTH` = mismo host del API
 - [ ] Redis local arriba (puerto host **6380**)
-- [ ] Swagger: `GET /docs` (ya no `/docs-spec/docs`)
+- [ ] Swagger: `GET /docs` (no `/docs-spec` salvo que te redirija). Si queda en blanco, `docs/devel-es-la-ley.md` § Swagger — no apagues Talisman.

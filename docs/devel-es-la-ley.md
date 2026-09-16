@@ -53,7 +53,27 @@ app.config["OPENAPI_URL_PREFIX"] = "/"
 app.config["OPENAPI_SWAGGER_UI_PATH"] = "/docs"
 ```
 
-**cert** (`backend/app.py`): las mismas dos claves. UI en `GET /docs`, spec en `GET /openapi.json`.
+**cert** (`backend/swagger_policy.py` → `backend/app.py`): las mismas dos claves. UI en `GET /docs`, spec en `GET /openapi.json`.
+
+Talisman es **delta de cert** (el MS de devel no lo trae). Flask-smorest pinta la UI con JS/CSS de `cdn.jsdelivr.net` y un script inline. Si la CSP queda en `default-src 'self'`, el HTML llega 200 y **la página se ve en blanco**; la consola dice que el CDN está bloqueado. No se apaga Talisman: `talisman_csp()` admite ese CDN y `'unsafe-inline'` solo para poder arrancar SwaggerUI.
+
+El bookmark viejo `/docs-spec/docs` **redirige** a `/docs` (`install_swagger_aliases`). No hay una segunda UI.
+
+#### Cómo comprobarlo (en este orden)
+
+1. **Sin cluster** (cualquier laptop):  
+   `python3 -m unittest tests.test_swagger_ui tests.test_auth_module.AuthModuleAlignmentTest.test_factory_uses_devel_swagger_and_autenticacion_prefix`
+2. **Laptop con el API arriba**: `python3 scripts/dev_up.py` → http://127.0.0.1:8000/docs  
+   Tiene que verse Swagger UI, no un JSON 404 ni una hoja en blanco. F12 → Consola: cero errores de Content-Security-Policy.
+3. **Cert, tras deploy de esta rama**: https://cpat.cert.digital.gob.cl/docs  
+   El alias https://cpat.cert.digital.gob.cl/docs-spec/docs debe 302 a `/docs`.
+4. **Smoke** (panel `/_smoke`, pestaña Salud): filas `salud-docs` y `salud-docs-alias`.
+
+| Qué ves | Qué es | Qué no hacer |
+|---|---|---|
+| `{"code":404}` en `/docs` | Imagen anterior: la UI vivía en `/docs-spec/docs` | No inventar otro prefijo OpenAPI |
+| HTML en blanco + consola `cdn.jsdelivr.net` / `default-src 'self'` | Talisman sin la política de `swagger_policy.py` | No poner `content_security_policy=False` |
+| HTML de Nuxt en `/docs` | El Ingress no manda `/docs` al API | No “arreglarlo” en el front |
 
 ### Logs y auditoría
 
@@ -166,7 +186,7 @@ Aliases viejos del primer empaquetado (`CU_*`, `REDIRECT_URL`, `LOG_CONFIG`, `DO
 
 1. Pegá el `.env` (formato `KEY=value`) en `scripts/env.local`.
 2. `python3 scripts/dev_up.py` (Windows: `py -3 scripts\dev_up.py` o `scripts\dev-up.cmd`).
-3. Swagger: http://127.0.0.1:8000/docs
+3. Swagger: http://127.0.0.1:8000/docs  (si queda en blanco, docs/devel-es-la-ley.md § Swagger)
 4. Front: `API_OAUTH=http://127.0.0.1:8000` → el login es **su** `/oauth`.
 
 Si algo del negocio se siente distinto a devel, primero mirá esta página. Si no está acá, es un bug o un pedido nuevo: no “otra arquitectura”.

@@ -211,8 +211,18 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "GET",
         "/docs",
         "swagger",
-        "flask-smorest: OPENAPI_URL_PREFIX=/ y SWAGGER_UI_PATH=/docs (mismo contrato que autenticacion en devel).",
-        "200 con swagger-ui en /docs. El Ingress publica /docs y /openapi.json.",
+        "flask-smorest en /docs (devel). Talisman debe dejar pasar cdn.jsdelivr.net; si no, pantalla en blanco. Política: backend/swagger_policy.py.",
+        "200 HTML swagger-ui y CSP con cdn.jsdelivr.net. 404 = imagen vieja (la UI estaba en /docs-spec/docs).",
+    ),
+    _p(
+        "salud-docs-alias",
+        "Salud",
+        "Alias /docs-spec/docs → /docs",
+        "GET",
+        "/docs-spec/docs",
+        "redirect",
+        "Bookmark del empaquetado anterior. No es una segunda UI. install_swagger_aliases en swagger_policy.",
+        "302 a /docs. Si es HTML de Nuxt, el Ingress no publica /docs-spec.",
     ),
     _p(
         "auth-local-apagado",
@@ -1399,7 +1409,14 @@ def auth_meta(probe: Probe) -> dict:
     return {"auth": auth, "public": public, "bypass": bypass}
 
 
-def evaluate(probe: Probe, status: int, ctype: str, body: bytes, authed: bool = False) -> dict:
+def evaluate(
+    probe: Probe,
+    status: int,
+    ctype: str,
+    body: bytes,
+    authed: bool = False,
+    headers: dict | None = None,
+) -> dict:
     spa = is_spa_html(body)
     snippet = body[:1500].decode("utf-8", "replace")
     base = {
@@ -1442,8 +1459,32 @@ def evaluate(probe: Probe, status: int, ctype: str, body: bytes, authed: bool = 
             "verdict": "SPA" if ok else f"status {status} type={ctype} (no parece Nuxt)",
         }
     if kind == "swagger":
+        from backend.swagger_policy import csp_allows_swagger_ui
+
+        if status == 404:
+            return {
+                **base,
+                "ok": False,
+                "warn": False,
+                "verdict": "404 en /docs: imagen anterior (UI en /docs-spec/docs). Tras el deploy debe ser 200.",
+            }
         ok = status == 200 and is_swagger(body) and not spa
-        return {**base, "ok": ok, "warn": False, "verdict": "Swagger" if ok else "no es swagger-ui"}
+        if not ok:
+            return {**base, "ok": False, "warn": False, "verdict": "no es swagger-ui"}
+        csp = ""
+        for key, val in (headers or {}).items():
+            if str(key).lower() == "content-security-policy":
+                csp = val
+                break
+        csp_ok, csp_why = csp_allows_swagger_ui(csp)
+        if not csp_ok:
+            return {
+                **base,
+                "ok": False,
+                "warn": False,
+                "verdict": csp_why,
+            }
+        return {**base, "ok": True, "warn": False, "verdict": "Swagger UI (CSP admite el CDN)"}
     if kind == "json400":
         ok = status in {400, 415}
         return {**base, "ok": ok, "warn": False, "verdict": "validación de body" if ok else f"status {status}"}

@@ -1,0 +1,79 @@
+"""Swagger UI: política consultable, sin magia. No necesita RDS ni el cluster."""
+
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+from backend.smoke_catalog import evaluate, probe_by_id
+from backend.swagger_policy import (
+    LEGACY_SWAGGER_PATHS,
+    csp_allows_swagger_ui,
+    csp_header,
+    openapi_app_config,
+    talisman_csp,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class SwaggerPolicyTest(unittest.TestCase):
+    def test_openapi_matches_devel_docs_not_docs_spec_prefix(self):
+        cfg = openapi_app_config()
+        self.assertEqual(cfg["OPENAPI_URL_PREFIX"], "/")
+        self.assertEqual(cfg["OPENAPI_SWAGGER_UI_PATH"], "/docs")
+        self.assertIn("cdn.jsdelivr.net", cfg["OPENAPI_SWAGGER_UI_URL"])
+
+    def test_csp_admits_swagger_cdn_and_inline(self):
+        ok, why = csp_allows_swagger_ui(csp_header())
+        self.assertTrue(ok, why)
+        self.assertIn("cdn.jsdelivr.net", csp_header(talisman_csp()))
+
+    def test_csp_self_only_is_the_blank_page(self):
+        ok, why = csp_allows_swagger_ui("default-src 'self'")
+        self.assertFalse(ok)
+        self.assertIn("jsdelivr", why)
+
+    def test_legacy_bookmark_paths(self):
+        self.assertEqual(LEGACY_SWAGGER_PATHS, ("/docs-spec", "/docs-spec/docs"))
+
+    def test_evaluate_404_explains_old_image(self):
+        probe = probe_by_id("salud-docs")
+        row = evaluate(probe, 404, "application/json", b'{"code":404,"status":"Not Found"}')
+        self.assertFalse(row["ok"])
+        self.assertIn("docs-spec", row["verdict"])
+
+    def test_evaluate_200_without_jsdelivr_csp_fails(self):
+        probe = probe_by_id("salud-docs")
+        html = b'<html><title>CPAT API</title><script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui-bundle.js"></script></html>'
+        row = evaluate(
+            probe,
+            200,
+            "text/html",
+            html,
+            headers={"Content-Security-Policy": "default-src 'self'"},
+        )
+        self.assertFalse(row["ok"])
+        self.assertIn("jsdelivr", row["verdict"])
+
+    def test_evaluate_200_with_policy_passes(self):
+        probe = probe_by_id("salud-docs")
+        html = b'<html><title>CPAT API</title><script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui-bundle.js"></script></html>'
+        row = evaluate(
+            probe,
+            200,
+            "text/html",
+            html,
+            headers={"Content-Security-Policy": csp_header()},
+        )
+        self.assertTrue(row["ok"], row.get("verdict"))
+
+    def test_docs_point_to_policy(self):
+        ley = (ROOT / "docs" / "devel-es-la-ley.md").read_text(encoding="utf-8")
+        self.assertIn("swagger_policy", ley)
+        self.assertIn("cdn.jsdelivr.net", ley)
+        self.assertIn("python3 -m unittest tests.test_swagger_ui", ley)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -827,7 +827,7 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
         row["non_operate"] = bound.id in NON_OPERATE_IDS
         row["query"] = bound.query or ""
         return row
-    row = evaluate(bound, status, ctype, body, authed=authed)
+    row = evaluate(bound, status, ctype, body, authed=authed, headers=resp_headers)
     full_text = body.decode("utf-8", "replace")
     snippet = _redact_json_secrets(full_text[:8000])
     if bound.kind == "session200" and status == 200:
@@ -843,6 +843,7 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
         for k, v in (resp_headers or {}).items()
         if k.lower()
         in {
+            "content-security-policy",
             "content-type",
             "content-length",
             "location",

@@ -1,0 +1,71 @@
+"""Swagger UI (flask-smorest) y la CSP de Talisman.
+
+Devel registra la UI en GET /docs. Cert añade Talisman: si `default-src` queda
+solo `'self'`, el HTML carga en blanco y la consola dice que
+`cdn.jsdelivr.net` está bloqueado.
+
+No desactivar Talisman ni relajar CSP “a ojo” en app.py. Esta política es la
+fuente; tests y smoke la leen. Guía: docs/devel-es-la-ley.md § Swagger.
+"""
+
+from __future__ import annotations
+
+SWAGGER_UI_CDN = "https://cdn.jsdelivr.net"
+SWAGGER_UI_DIST = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
+OPENAPI_URL_PREFIX = "/"
+OPENAPI_SWAGGER_UI_PATH = "/docs"
+# Bookmark del empaquetado anterior (OPENAPI_URL_PREFIX=/docs-spec).
+LEGACY_SWAGGER_PATHS = ("/docs-spec", "/docs-spec/docs")
+
+
+def openapi_app_config() -> dict[str, str]:
+    return {
+        "API_TITLE": "CPAT API",
+        "API_VERSION": "v1",
+        "OPENAPI_VERSION": "3.0.3",
+        "OPENAPI_URL_PREFIX": OPENAPI_URL_PREFIX,
+        "OPENAPI_SWAGGER_UI_PATH": OPENAPI_SWAGGER_UI_PATH,
+        "OPENAPI_SWAGGER_UI_URL": SWAGGER_UI_DIST,
+    }
+
+
+def talisman_csp() -> dict[str, list[str]]:
+    """CSP del proceso API. El SPA tiene la suya en nginx; esto solo cubre HTML de Flask."""
+    return {
+        "default-src": ["'self'", "*.digital.gob.cl"],
+        "script-src": ["'self'", "'unsafe-inline'", SWAGGER_UI_CDN],
+        "style-src": ["'self'", "'unsafe-inline'", SWAGGER_UI_CDN],
+        "img-src": ["'self'", "data:", SWAGGER_UI_CDN],
+        "font-src": ["'self'", "data:", SWAGGER_UI_CDN],
+        "connect-src": ["'self'"],
+        "frame-ancestors": ["'self'", "*.digital.gob.cl"],
+    }
+
+
+def csp_header(policy: dict[str, list[str]] | None = None) -> str:
+    policy = policy or talisman_csp()
+    return "; ".join(f"{directive} {' '.join(sources)}" for directive, sources in policy.items())
+
+
+def csp_allows_swagger_ui(header: str) -> tuple[bool, str]:
+    """Si el navegador puede pintar swagger-ui-dist (CDN + inline del template de smorest)."""
+    text = (header or "").lower()
+    if not text.strip():
+        return False, "sin Content-Security-Policy (con Talisman siempre hay header)"
+    if "cdn.jsdelivr.net" not in text:
+        return False, "CSP no admite cdn.jsdelivr.net — la UI queda en blanco"
+    if "unsafe-inline" not in text:
+        return False, "CSP bloquea el script inline con que flask-smorest arranca SwaggerUI"
+    return True, "CSP admite swagger-ui"
+
+
+def install_swagger_aliases(app) -> None:
+    """GET /docs-spec y /docs-spec/docs → /docs. No es una segunda UI."""
+    from flask import redirect
+
+    def _to_docs():
+        return redirect("/docs", code=302)
+
+    for path in LEGACY_SWAGGER_PATHS:
+        endpoint = "swagger_legacy_" + path.strip("/").replace("/", "_")
+        app.add_url_rule(path, endpoint=endpoint, view_func=_to_docs)
