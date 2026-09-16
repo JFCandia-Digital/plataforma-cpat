@@ -3,7 +3,7 @@ name = "cpat-api"
 version = "0.1.0"
 description = "API monolito CPAT — un proyecto, un Docker"
 authors = ["cpat"]
-packages = [{ include = "cpat_api" }]
+packages = [{ include = "backend" }]
 
 [tool.poetry.dependencies]
 python = "^3.13"
@@ -15,7 +15,7 @@ flask-sqlalchemy = "^3.1.1"
 flask-jwt-extended = "^4.7.4"
 flask-migrate = "^4.0.4"
 gunicorn = "22.0.0"
-psycopg2-binary = { version = "^2.9.5", markers = "sys_platform == 'darwin'" }
+psycopg2-binary = { version = "^2.9.5", markers = "sys_platform == 'darwin' or sys_platform == 'win32'" }
 psycopg2 = { version = "^2.9.5", markers = "sys_platform == 'linux'" }
 flask-caching = "^2.3.0"
 redis = "^5.0.0"

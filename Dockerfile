@@ -28,10 +28,10 @@ RUN mkdir -p /opt/cpat && ln -s /opt/cpat/libs /opt/pysetup/libs \
 
 COPY docker/docker-entrypoint.sh /docker-entrypoint.sh
 COPY docker/gunicorn_conf.py /gunicorn_conf.py
-COPY cpat_api /opt/cpat/cpat_api
+COPY backend /opt/cpat/backend
 RUN chmod +x /docker-entrypoint.sh
 
 WORKDIR /opt/cpat
 EXPOSE 8000
 ENTRYPOINT ["sh", "/docker-entrypoint.sh"]
-CMD gunicorn --config /gunicorn_conf.py cpat_api.wsgi:application
+CMD gunicorn --config /gunicorn_conf.py backend.wsgi:application

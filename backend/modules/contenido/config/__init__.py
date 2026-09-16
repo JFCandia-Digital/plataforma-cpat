@@ -1,0 +1,1 @@
+from backend.modules.contenido.config.check_permission import check_permission

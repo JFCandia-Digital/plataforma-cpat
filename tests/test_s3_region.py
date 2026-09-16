@@ -6,7 +6,7 @@ from botocore.exceptions import ClientError
 
 class ParseS3UrlTest(unittest.TestCase):
     def test_virtual_host_us_east_1(self):
-        from cpat_api.modules.reporte.utils.s3 import parse_s3_url
+        from backend.modules.reporte.utils.s3 import parse_s3_url
 
         bucket, key = parse_s3_url(
             "https://bucket-cpat-cert.s3.amazonaws.com/reports/Consolidado.xlsx?X-Amz-Algorithm=AWS4-HMAC-SHA256"
@@ -15,7 +15,7 @@ class ParseS3UrlTest(unittest.TestCase):
         self.assertEqual(key, "reports/Consolidado.xlsx")
 
     def test_virtual_host_regional(self):
-        from cpat_api.modules.reporte.utils.s3 import parse_s3_url
+        from backend.modules.reporte.utils.s3 import parse_s3_url
 
         bucket, key = parse_s3_url(
             "https://bucket-cpat-cert.s3.us-west-2.amazonaws.com/reports/a.xlsx"
@@ -24,14 +24,14 @@ class ParseS3UrlTest(unittest.TestCase):
         self.assertEqual(key, "reports/a.xlsx")
 
     def test_path_style(self):
-        from cpat_api.modules.reporte.utils.s3 import parse_s3_url
+        from backend.modules.reporte.utils.s3 import parse_s3_url
 
         bucket, key = parse_s3_url("https://s3.us-west-2.amazonaws.com/bucket-cpat-cert/reports/a.xlsx")
         self.assertEqual(bucket, "bucket-cpat-cert")
         self.assertEqual(key, "reports/a.xlsx")
 
     def test_not_s3(self):
-        from cpat_api.modules.reporte.utils.s3 import parse_s3_url
+        from backend.modules.reporte.utils.s3 import parse_s3_url
 
         self.assertIsNone(parse_s3_url("https://cpat.cert.digital.gob.cl/reportes"))
 
@@ -40,7 +40,7 @@ class ReportS3RegionTest(unittest.TestCase):
     def setUp(self):
         self._region = os.environ.get("AWS_REGION")
         self._default = os.environ.get("AWS_DEFAULT_REGION")
-        from cpat_api.modules.reporte.utils import s3 as s3_mod
+        from backend.modules.reporte.utils import s3 as s3_mod
 
         s3_mod._BUCKET_REGION_CACHE.clear()
 
@@ -55,7 +55,7 @@ class ReportS3RegionTest(unittest.TestCase):
             os.environ["AWS_DEFAULT_REGION"] = self._default
 
     def _patch_clients(self, header_region="us-west-2"):
-        from cpat_api.modules.reporte.utils import s3 as s3_mod
+        from backend.modules.reporte.utils import s3 as s3_mod
 
         probe = MagicMock()
         probe.head_bucket.return_value = {
@@ -74,7 +74,7 @@ class ReportS3RegionTest(unittest.TestCase):
         return patch.object(s3_mod, "boto3") , factory, signer
 
     def test_bucket_header_wins_over_env_us_east_1(self):
-        from cpat_api.modules.reporte.utils import s3 as s3_mod
+        from backend.modules.reporte.utils import s3 as s3_mod
 
         os.environ["AWS_REGION"] = "us-east-1"
         os.environ.pop("AWS_DEFAULT_REGION", None)
@@ -91,7 +91,7 @@ class ReportS3RegionTest(unittest.TestCase):
         signer.generate_presigned_url.assert_called_once()
 
     def test_head_redirect_header(self):
-        from cpat_api.modules.reporte.utils import s3 as s3_mod
+        from backend.modules.reporte.utils import s3 as s3_mod
 
         os.environ["AWS_REGION"] = "us-east-1"
         probe = MagicMock()
@@ -107,7 +107,7 @@ class ReportS3RegionTest(unittest.TestCase):
             self.assertEqual(s3_mod.bucket_region("bucket-cpat-cert"), "us-west-2")
 
     def test_unsubstituted_token_falls_back_when_probe_fails(self):
-        from cpat_api.modules.reporte.utils import s3 as s3_mod
+        from backend.modules.reporte.utils import s3 as s3_mod
 
         os.environ["AWS_REGION"] = "#{AWS_REGION}#"
         os.environ.pop("AWS_DEFAULT_REGION", None)
@@ -125,7 +125,7 @@ class ReportS3RegionTest(unittest.TestCase):
             self.assertEqual(s3_mod.bucket_region("bucket-cpat-cert"), "us-west-2")
 
     def test_resign_parses_wrong_region_url(self):
-        from cpat_api.modules.reporte.utils import s3 as s3_mod
+        from backend.modules.reporte.utils import s3 as s3_mod
 
         os.environ["AWS_REGION"] = "us-east-1"
         boto_patch, factory, signer = self._patch_clients("us-west-2")

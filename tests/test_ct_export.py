@@ -11,7 +11,7 @@ if LIB not in sys.path:
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from cpat_api.modules.reporte.service.ct_export import (
+from backend.modules.reporte.service.ct_export import (
     ct_sql_params,
     headers_and_keys,
     is_central_filter,

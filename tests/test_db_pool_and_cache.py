@@ -177,7 +177,7 @@ class CacheRedisPoolTest(unittest.TestCase):
 
 class ListCacheTest(unittest.TestCase):
     def test_table_get_hit_skips_loader(self):
-        from cpat_api.modules.administracion.utils import list_cache
+        from backend.modules.administracion.utils import list_cache
 
         class Mem:
             def __init__(self):
@@ -221,7 +221,7 @@ class ListCacheTest(unittest.TestCase):
             self.assertEqual(calls['n'], 2)
 
     def test_does_not_cache_non_200(self):
-        from cpat_api.modules.administracion.utils import list_cache
+        from backend.modules.administracion.utils import list_cache
 
         class Mem:
             def __init__(self):

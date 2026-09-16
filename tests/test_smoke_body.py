@@ -7,8 +7,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from cpat_api.smoke import _bind, _coerce_json_ids, _format_json_body, _operate_ctx
-from cpat_api.smoke_catalog import (
+from backend.smoke import _bind, _coerce_json_ids, _format_json_body, _operate_ctx
+from backend.smoke_catalog import (
     DOC_POST_BODY,
     Probe,
     evaluate,
@@ -103,7 +103,7 @@ class SmokeUiJsTest(unittest.TestCase):
         import subprocess
         import tempfile
 
-        from cpat_api.smoke_ui import JS, _probes_html
+        from backend.smoke_ui import JS, _probes_html
 
         self.assertNotIn("});\n        .then(", JS)
         node = shutil.which("node")
@@ -138,7 +138,7 @@ class SmokeUiJsTest(unittest.TestCase):
 
 class MeterScopeTest(unittest.TestCase):
     def test_tab_meter_ignores_other_tabs(self):
-        from cpat_api.smoke_ui import meter_stats
+        from backend.smoke_ui import meter_stats
 
         result = {
             "meter_scope": "puerta",
@@ -160,7 +160,7 @@ class MeterScopeTest(unittest.TestCase):
         self.assertIn("esta pestaña", stats["wait"])
 
     def test_prepare_tab_run_drops_only_that_tab(self):
-        from cpat_api import smoke
+        from backend import smoke
 
         prev = smoke._LAST
         try:
@@ -183,8 +183,8 @@ class MeterScopeTest(unittest.TestCase):
             smoke._LAST = prev
 
     def test_expected_puerta_matches_catalog(self):
-        from cpat_api.smoke import expected_count
-        from cpat_api.smoke_catalog import HTTP_PROBES, tab_for
+        from backend.smoke import expected_count
+        from backend.smoke_catalog import HTTP_PROBES, tab_for
 
         self.assertEqual(
             expected_count("puerta"),

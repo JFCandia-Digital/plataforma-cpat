@@ -7,7 +7,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from cpat_api.modules.administracion.utils.period_overlap import (
+from backend.modules.administracion.utils.period_overlap import (
     format_period_range,
     overlap_forbidden_message,
 )

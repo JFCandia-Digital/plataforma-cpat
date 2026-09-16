@@ -9,7 +9,7 @@ on:
     branches:
       - cert
     paths:
-      - "cpat_api/**"
+      - "backend/**"
       - "docker/**"
       - "libs/**"
       - "helm/**"
@@ -291,7 +291,7 @@ jobs:
         aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
         kubectl -n ${{ env.NAMESPACE }} rollout status deploy/cpat-smoke --timeout=120s
         kubectl -n ${{ env.NAMESPACE }} exec deploy/cpat-smoke -- \
-          /opt/pysetup/.venv/bin/python -m cpat_api.smoke --guia
+          /opt/pysetup/.venv/bin/python -m backend.smoke --guia
 
     - name: run full in-cluster contract (report)
       continue-on-error: true
@@ -299,7 +299,7 @@ jobs:
         set -euo pipefail
         aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
         kubectl -n ${{ env.NAMESPACE }} exec deploy/cpat-smoke -- \
-          /opt/pysetup/.venv/bin/python -m cpat_api.smoke
+          /opt/pysetup/.venv/bin/python -m backend.smoke
 
     - name: run public ALB contract
       run: |
@@ -311,7 +311,7 @@ jobs:
         ok=0
         for i in $(seq 1 8); do
           if kubectl -n ${{ env.NAMESPACE }} exec deploy/cpat-smoke -- \
-            /opt/pysetup/.venv/bin/python -m cpat_api.smoke --public-only; then
+            /opt/pysetup/.venv/bin/python -m backend.smoke --public-only; then
             ok=1
             break
           fi
