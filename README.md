@@ -29,7 +29,15 @@ pyproject.toml
 
 ## Mañana, en el laptop
 
-Pegá el `.env` (`KEY=value`) en `scripts/env.local` y:
+El `.env` **no va a git**. Copiá la plantilla y completá secretos (o usá el archivo que te pasen):
+
+```bash
+cp .env.example .env
+docker compose up --build -d
+# http://127.0.0.1:8000/docs
+```
+
+Si el contenedor no llega al RDS (VPN), API en el host:
 
 | Equipo | Comando |
 |---|---|
@@ -37,7 +45,7 @@ Pegá el `.env` (`KEY=value`) en `scripts/env.local` y:
 | Linux Intel | `./scripts/dev-up.sh` |
 | Windows Intel | `scripts\dev-up.cmd` |
 
-Detalle de SO, Poetry, Docker y WeasyPrint: **[scripts/README.md](scripts/README.md)**. VPN + SSO: **[docs/local-env.md](docs/local-env.md)**.
+Detalle: **[docs/local-env.md](docs/local-env.md)** · **[scripts/README.md](scripts/README.md)**.
 
 Swagger: http://127.0.0.1:8000/docs  
 Login: el de devel, `GET /oauth`. Atajo de laptop si ClaveÚnica no tiene localhost: `POST /auth/local`.

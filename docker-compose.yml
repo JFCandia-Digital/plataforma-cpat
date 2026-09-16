@@ -1,13 +1,193 @@
-name: "cpat-api"
-
-# Flujo del equipo: Redis local + API en el host + RDS/S3 remotos (VPN + SSO).
-# Un comando: python3 scripts/dev_up.py  ·  Windows: scripts\dev-up.cmd
+# =============================================================================
+# CPAT API · Compose de desarrollo (laptop)
+# =============================================================================
+#
+# Código = devel. Datos = RDS y S3 de cert (VPN + SSO). Redis sí es local.
 # Guía: docs/local-env.md · docs/devel-es-la-ley.md
 #
-# Postgres de compose es opcional (perfil local-postgres). No es la base de cert.
-# Workers: docker compose --profile workers up
+# El archivo `.env` NO va a git (está en .gitignore). Copiá la plantilla,
+# completá secretos y, si querés, pasáselo al resto del equipo por un canal
+# privado (no por el repo):
+#
+#   cp .env.example .env
+#   # editá DB_PASS, JWT_SECRET_KEY, CLAVE_UNICA_*
+#
+# Levantar el stack de diario (Redis + API):
+#
+#   docker compose up --build -d
+#   # API:     http://127.0.0.1:8000
+#   # Swagger: http://127.0.0.1:8000/docs
+#   # Redis:   127.0.0.1:6380  (por si corrés el API en el host con scripts/dev_up.py)
+#
+# Workers RQ (mismo .env, mismas RDS/S3):
+#
+#   docker compose --profile workers up --build -d
+#
+# Postgres de juguete (base VACÍA, no es cert). El equipo no la usa:
+#
+#   docker compose --profile local-postgres up -d
+#
+# Cortar:
+#
+#   docker compose down
+#
+# Windows Intel / Mac Intel / Mac M / Linux Intel: misma receta. Redis 7-alpine
+# es multi-arch; NO pongas `platform: linux/amd64` (en Apple Silicon se pone
+# lento o se cae).
+#
+# VPN: el RDS está en 10.x. Si el contenedor no le pega, usá el API en el host
+# (`python3 scripts/dev_up.py`) y dejá solo Redis acá:
+#
+#   docker compose up -d cpat-redis
+#
+# S3 desde el contenedor: el SSO del laptop NO entra solo. O montás ~/.aws
+# (descomentado abajo, solo lectura) o ponés keys en el `.env` gitignored
+# (usuario local de cert; nunca las subas).
+# =============================================================================
+
+name: "cpat-api"
+
+# Redis adentro del compose (hostname cpat-redis). El .env del host suele
+# traer 127.0.0.1:6380 para scripts/dev_up.py; adentro del contenedor eso
+# NO funciona. Estas tres claves pisan al env_file.
+x-redis-en-compose: &redis-en-compose
+  REDIS_HOST: cpat-redis
+  REDIS_PORT: "6379"
+  REDIS_URL: redis://cpat-redis:6379/0
+
+x-api-env: &api-env
+  <<: *redis-en-compose
+  FORCE_HTTPS: "false"
+  ENVIRONMENT: local
+  PYTHONPATH: /opt/cpat
+  PORT: "8000"
+  HOST: 0.0.0.0
 
 services:
+  # ---------------------------------------------------------------------------
+  # Redis — cache y colas RQ. Puerto host 6380 para no pelear con un Redis
+  # que alguien tenga en 6379. Desde el laptop: 127.0.0.1:6380.
+  # ---------------------------------------------------------------------------
+  cpat-redis:
+    image: redis:7-alpine
+    container_name: cpat-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
+  # API Flask (gunicorn). Mismo Dockerfile que cert.
+  # Lee secretos desde `.env` (gitignored). Redis se pisa con el ancla de
+  # arriba. RDS/S3 salen de ese .env (VPN para el RDS).
+  # ---------------------------------------------------------------------------
+  cpat-api:
+    image: cpat-api:local
+    build: .
+    container_name: cpat-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      <<: *api-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Descomentá si vas a usar SSO del laptop para S3 (no se commitea nada):
+    # volumes:
+    #   - ${HOME}/.aws:/root/.aws:ro
+    depends_on:
+      cpat-redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/opt/pysetup/.venv/bin/python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 40s
+
+  # ---------------------------------------------------------------------------
+  # Workers RQ — mismo image, distinto WORKER_MODULE. Perfil `workers`.
+  # ---------------------------------------------------------------------------
+  cpat-worker-administracion:
+    image: cpat-api:local
+    build: .
+    command: python -m backend.worker
+    env_file: [.env]
+    environment:
+      <<: *api-env
+      WORKER_MODULE: administracion
+      QUEUE_NAME: administracion_process
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      cpat-redis:
+        condition: service_healthy
+    profiles: ["workers"]
+
+  cpat-worker-auditoria:
+    image: cpat-api:local
+    build: .
+    command: python -m backend.worker
+    env_file: [.env]
+    environment:
+      <<: *api-env
+      WORKER_MODULE: auditoria
+      QUEUE_NAME: auditoria
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      cpat-redis:
+        condition: service_healthy
+    profiles: ["workers"]
+
+  cpat-worker-caracterizacion:
+    image: cpat-api:local
+    build: .
+    command: python -m backend.worker
+    env_file: [.env]
+    environment:
+      <<: *api-env
+      WORKER_MODULE: caracterizacion
+      QUEUE_NAME: rnt_integracion
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      cpat-redis:
+        condition: service_healthy
+    profiles: ["workers"]
+
+  cpat-worker-reporte:
+    image: cpat-api:local
+    build: .
+    command: python -m backend.worker
+    env_file: [.env]
+    environment:
+      <<: *api-env
+      WORKER_MODULE: reporte
+      QUEUE_NAME: reportes
+      AWS_REGION: ${AWS_REGION:-us-west-2}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      cpat-redis:
+        condition: service_healthy
+    profiles: ["workers"]
+
+  # ---------------------------------------------------------------------------
+  # Postgres 15 vacío. NO es cert. Perfil `local-postgres`.
+  # ---------------------------------------------------------------------------
   cpat-postgres:
     image: postgres:15.13
     container_name: cpat-postgres
@@ -25,85 +205,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-
-  cpat-redis:
-    # Imagen multi-arch (amd64 Intel + arm64 Apple Silicon). No fijar platform.
-    image: redis:7-alpine
-    container_name: cpat-redis
-    ports:
-      - "6380:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-
-  cpat-api:
-    image: cpat-api:local
-    build: .
-    container_name: cpat-api
-    profiles: ["docker-api"]
-    ports:
-      - "8010:8000"
-    env_file:
-      - .env
-    environment:
-      FORCE_HTTPS: "false"
-      PYTHONPATH: /opt/cpat
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    depends_on:
-      cpat-redis:
-        condition: service_healthy
-
-  cpat-worker-administracion:
-    image: cpat-api:local
-    command: python -m backend.worker
-    env_file: [.env]
-    environment:
-      WORKER_MODULE: administracion
-      QUEUE_NAME: administracion_process
-    depends_on:
-      cpat-redis:
-        condition: service_healthy
-    profiles: ["workers"]
-
-  cpat-worker-auditoria:
-    image: cpat-api:local
-    command: python -m backend.worker
-    env_file: [.env]
-    environment:
-      WORKER_MODULE: auditoria
-      QUEUE_NAME: auditoria
-    depends_on:
-      cpat-redis:
-        condition: service_healthy
-    profiles: ["workers"]
-
-  cpat-worker-caracterizacion:
-    image: cpat-api:local
-    command: python -m backend.worker
-    env_file: [.env]
-    environment:
-      WORKER_MODULE: caracterizacion
-      QUEUE_NAME: rnt_integracion
-    depends_on:
-      cpat-redis:
-        condition: service_healthy
-    profiles: ["workers"]
-
-  cpat-worker-reporte:
-    image: cpat-api:local
-    command: python -m backend.worker
-    env_file: [.env]
-    environment:
-      WORKER_MODULE: reporte
-      QUEUE_NAME: reportes
-      AWS_REGION: ${AWS_REGION:-us-west-2}
-    depends_on:
-      cpat-redis:
-        condition: service_healthy
-    profiles: ["workers"]
 
 volumes:
   cpat_pgdata:

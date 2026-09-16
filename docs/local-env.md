@@ -14,6 +14,18 @@ No hay script que “materialice” un `.env` desde AWS. Pegá el `.env` que te 
 
 ## 0. Un comando (recomendado)
 
+**Opción A — Docker (Redis + API)**
+
+```bash
+cd cpat-ms-backend-api
+cp .env.example .env          # gitignored; acá van los secretos
+# completá DB_PASS, JWT_SECRET_KEY, CLAVE_UNICA_*
+docker compose up --build -d
+# http://127.0.0.1:8000/docs
+```
+
+**Opción B — API en el host** (si el contenedor no llega al RDS por la VPN):
+
 ```bash
 cd cpat-ms-backend-api
 cp scripts/env.local.example scripts/env.local
@@ -143,22 +155,24 @@ Login: entra a la app → `/auth/forward` → `{API_OAUTH}/oauth`.
 
 ---
 
-## 5. API también en Docker (opcional)
+## 5. API en Docker (Compose de desarrollo)
+
+Todo el comentario de `docker-compose.yml` está en español: qué servicio es, por qué Redis se pisa adentro del contenedor, y cómo cortar.
 
 ```bash
-docker compose --profile docker-api up --build
-# API en http://localhost:8010  (el host 8010 → contenedor 8000)
+docker compose up --build -d
+# API + Redis. Swagger: http://127.0.0.1:8000/docs
+docker compose --profile workers up --build -d   # + colas RQ
+docker compose down
 ```
 
-En el `.env` **dentro** de compose, Redis es el hostname del servicio:
+El `.env` (gitignored) es el mismo archivo que te puede pasar el equipo. Compose **pisa** `REDIS_*` a `cpat-redis:6379` para que el contenedor no intente `127.0.0.1`.
 
-```
-REDIS_HOST=cpat-redis
-REDIS_PORT=6379
-REDIS_URL=redis://cpat-redis:6379/0
-```
+Si el contenedor **no llega** al RDS (VPN solo en el host), volvé al arranque del §0 opción B (`scripts/dev_up.py`) y dejá solo Redis:
 
-Si el contenedor **no llega** al RDS (VPN solo en el host), volvé al arranque del §0 / §3.
+```bash
+docker compose up -d cpat-redis
+```
 
 Postgres de compose (`--profile local-postgres`) es una base **vacía**. No es cert. El equipo no la usa.
 

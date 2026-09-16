@@ -32,3 +32,5 @@ Python **3.13** es el de `pyproject`. 3.14 puede no tener rueda de WeasyPrint.
 Detalle del producto y deltas vs devel: [docs/devel-es-la-ley.md](../docs/devel-es-la-ley.md).
 
 Front (otro repo): `cpat-front` → `cp .env.example .env` → `yarn dev`. `API_OAUTH=http://127.0.0.1:8000`.
+
+Stack Docker (mismo `.env` gitignored): `docker compose up --build -d` → http://127.0.0.1:8000/docs
