@@ -55,7 +55,7 @@ app.config["OPENAPI_SWAGGER_UI_PATH"] = "/docs"
 
 **cert** (`backend/swagger_policy.py` → `backend/app.py`): las mismas dos claves. UI en `GET /docs`, spec en `GET /openapi.json`.
 
-Talisman es **delta de cert** (el MS de devel no lo trae). Flask-smorest pinta la UI con JS/CSS de `cdn.jsdelivr.net` y un script inline. Si la CSP queda en `default-src 'self'`, el HTML llega 200 y **la página se ve en blanco**; la consola dice que el CDN está bloqueado. No se apaga Talisman: `talisman_csp()` admite ese CDN y `'unsafe-inline'` solo para poder arrancar SwaggerUI.
+Talisman es **delta de cert** (el MS de devel no lo trae). Flask-smorest pinta la UI con JS/CSS de `cdn.jsdelivr.net`, un script inline y, en DevTools, pide `swagger-ui.css.map`. Si la CSP queda en `default-src 'self'` (o `connect-src 'self'`), o la página se ve en blanco o queda un rojo en Consola. No se apaga Talisman: `talisman_csp()` admite ese CDN en `script-src` / `style-src` / `connect-src` y `'unsafe-inline'` para arrancar SwaggerUI.
 
 El bookmark viejo `/docs-spec/docs` **redirige** a `/docs` (`install_swagger_aliases`). No hay una segunda UI.
 
@@ -72,7 +72,7 @@ El bookmark viejo `/docs-spec/docs` **redirige** a `/docs` (`install_swagger_ali
 | Qué ves | Qué es | Qué no hacer |
 |---|---|---|
 | `{"code":404}` en `/docs` | Imagen anterior: la UI vivía en `/docs-spec/docs` | No inventar otro prefijo OpenAPI |
-| HTML en blanco + consola `cdn.jsdelivr.net` / `default-src 'self'` | Talisman sin la política de `swagger_policy.py` | No poner `content_security_policy=False` |
+| HTML en blanco o consola `cdn.jsdelivr.net` / `default-src 'self'` / `connect-src 'self'` (el `.css.map`) | Talisman sin la política de `swagger_policy.py` | No poner `content_security_policy=False` |
 | HTML de Nuxt en `/docs` | El Ingress no manda `/docs` al API | No “arreglarlo” en el front |
 
 ### Logs y auditoría

@@ -37,7 +37,7 @@ def talisman_csp() -> dict[str, list[str]]:
         "style-src": ["'self'", "'unsafe-inline'", SWAGGER_UI_CDN],
         "img-src": ["'self'", "data:", SWAGGER_UI_CDN],
         "font-src": ["'self'", "data:", SWAGGER_UI_CDN],
-        "connect-src": ["'self'"],
+        "connect-src": ["'self'", SWAGGER_UI_CDN],
         "frame-ancestors": ["'self'", "*.digital.gob.cl"],
     }
 
@@ -47,8 +47,17 @@ def csp_header(policy: dict[str, list[str]] | None = None) -> str:
     return "; ".join(f"{directive} {' '.join(sources)}" for directive, sources in policy.items())
 
 
+def _csp_directive(header: str, name: str) -> str | None:
+    needle = name.lower() + " "
+    for part in header.split(";"):
+        chunk = part.strip().lower()
+        if chunk.startswith(needle) or chunk == name.lower():
+            return chunk
+    return None
+
+
 def csp_allows_swagger_ui(header: str) -> tuple[bool, str]:
-    """Si el navegador puede pintar swagger-ui-dist (CDN + inline del template de smorest)."""
+    """Si el navegador puede pintar swagger-ui-dist (CDN + inline + source maps)."""
     text = (header or "").lower()
     if not text.strip():
         return False, "sin Content-Security-Policy (con Talisman siempre hay header)"
@@ -56,6 +65,12 @@ def csp_allows_swagger_ui(header: str) -> tuple[bool, str]:
         return False, "CSP no admite cdn.jsdelivr.net — la UI queda en blanco"
     if "unsafe-inline" not in text:
         return False, "CSP bloquea el script inline con que flask-smorest arranca SwaggerUI"
+    connect = _csp_directive(text, "connect-src")
+    if connect and "cdn.jsdelivr.net" not in connect:
+        return False, (
+            "connect-src no admite cdn.jsdelivr.net — DevTools pide swagger-ui.css.map "
+            "y la consola marca un rojo (la UI igual pinta)"
+        )
     return True, "CSP admite swagger-ui"
 
 

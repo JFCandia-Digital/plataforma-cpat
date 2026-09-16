@@ -28,11 +28,23 @@ class SwaggerPolicyTest(unittest.TestCase):
         ok, why = csp_allows_swagger_ui(csp_header())
         self.assertTrue(ok, why)
         self.assertIn("cdn.jsdelivr.net", csp_header(talisman_csp()))
+        self.assertIn("connect-src", csp_header())
 
     def test_csp_self_only_is_the_blank_page(self):
         ok, why = csp_allows_swagger_ui("default-src 'self'")
         self.assertFalse(ok)
         self.assertIn("jsdelivr", why)
+
+    def test_csp_connect_src_self_blocks_sourcemap(self):
+        header = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "connect-src 'self'"
+        )
+        ok, why = csp_allows_swagger_ui(header)
+        self.assertFalse(ok)
+        self.assertIn("connect-src", why)
 
     def test_legacy_bookmark_paths(self):
         self.assertEqual(LEGACY_SWAGGER_PATHS, ("/docs-spec", "/docs-spec/docs"))
