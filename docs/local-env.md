@@ -1,84 +1,187 @@
 # Entorno local del API CPAT (cert)
 
-Hay **tres** archivos gitignored. No los subas a git ni los pegues en el chat.
+El código es **devel**. Los datos del laptop son **cert**:
 
-| Archivo | Uso |
-|---|---|
-| `.github/github-env-cpat-api-cert.env` | Inventario 1:1 del Environment GH + Helm de **cert**. |
-| `.github/github-env-cpat-api-local.env` | Gemelo para **docker compose** en el laptop (Postgres/Redis locales + keys S3). |
-| `.env.cert.local` | Overlay laptop → RDS cert (VPN). No es compose. |
+- **RDS cert** (Postgres) — VPN
+- **S3** `bucket-cpat-cert` — AWS SSO
+- **Redis** en el laptop (solo cache / colas)
 
-## 1. Portal local (Postgres + Redis de compose)
+Mapa del producto y deltas justificados: **[devel-es-la-ley.md](devel-es-la-ley.md)**.
+
+No hay script que “materialice” un `.env` desde AWS. Pegá el `.env` que te pasaron en `scripts/env.local` (gitignored). SGD §10: no dumps de cert/prod ni commits de secretos.
+
+---
+
+## 0. Un comando (recomendado)
 
 ```bash
 cd cpat-ms-backend-api
-cp .github/github-env-cpat-api-local.env .env
-docker compose up --build
-# workers de reportes:
-docker compose --profile workers up
+cp scripts/env.local.example scripts/env.local
+# pegá KEY=value (DB_PASS, JWT_SECRET_KEY, CLAVE_UNICA_* de cert)
+./scripts/dev-up.sh          # Mac / Linux
+scripts\dev-up.cmd           # Windows Intel
 ```
 
-API en `http://localhost:8010`. Login de desarrollo: `POST /auth/local` (`ENVIRONMENT=local`).
+Tabla por SO (Python 3.13, Poetry, Docker, WeasyPrint, waitress en Windows): **[scripts/README.md](../scripts/README.md)**.
 
-Si el inventario local aún no existe:
+`--check` valida Redis/RDS y no arranca el API. `--init` crea `env.local` vacío. No pegues un `kubectl describe` de devel: el script lo rechaza.
+
+---
+
+## 1. Una vez en la máquina
+
+1. VPN a la VPC compartida (`10.77.40.0/24`). Sin VPN el RDS no responde. El SG **no** se abre a `0.0.0.0/0`.
+2. AWS SSO:
 
 ```bash
 aws sso login --profile ctw_cpat_cert
 eval "$(aws configure export-credentials --profile ctw_cpat_cert --format env)"
 export AWS_REGION=us-west-2
-python3 scripts/materialize-cert-env.py
+export AWS_PAGER=""
 ```
 
-### S3 para tu compañero (compose, sin SSO)
+3. Python **3.13** + Poetry en este repo + Node/Yarn en `cpat-front`.
+4. Docker Desktop (o engine + compose) para Redis.
 
-El cluster sigue con IRSA. Para el laptop hay un IAM user `cpat-cert-local-s3` (solo `bucket-cpat-cert`). Las access keys están en:
+---
 
-- Secrets Manager `cpat-cert/local-s3`
-- el archivo `.github/github-env-cpat-api-local.env` (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`)
+## 2. Completar el `.env` (si no te pasaron uno)
 
-Pásale **ese archivo** (1Password / canal interno), no el de cert (ese trae RDS/JWT/ClaveÚnica). Él:
+| Variable | Dónde salen | Notas |
+|---|---|---|
+| `DB_PASS` | Secrets Manager `rds-cpat-cert/user=app_cpat_cert` (campo password) | Usuario `app_cpat_cert` |
+| `JWT_SECRET_KEY` | GitHub Environment `cert` **o** ConfigMap `cpat-api` en `cpat-cert` | Tiene que ser **el mismo** que el cluster si vas a mezclar tokens |
+| `CLAVE_UNICA_CLIENT_ID` / `_SECRET` | GitHub Environment `cert` | Mismo client que el cluster |
+| `AWS_PROFILE` | `ctw_cpat_cert` | boto3 usa SSO. **No** pongas `AWS_ACCESS_KEY_ID` en el archivo |
+
+Comandos útiles (el output tiene secretos: no lo pegues en el chat ni en git):
 
 ```bash
-cp .github/github-env-cpat-api-local.env .env
-docker compose up --build
+aws secretsmanager get-secret-value \
+  --secret-id 'rds-cpat-cert/user=app_cpat_cert' \
+  --profile ctw_cpat_cert --region us-west-2 \
+  --query SecretString --output text
 ```
 
-No hace falta `~/.aws` ni `AWS_PROFILE`. IaC: `ctw-cpat-cert/4_s3/cpat-cert/local_s3_user.tf`.
-
-## 2. Completar el inventario de cert (RDS / JWT)
+JWT del cluster (si tenés kubeconfig del runner/SSO):
 
 ```bash
-aws sso login --profile ctw_cpat_cert
-eval "$(aws configure export-credentials --profile ctw_cpat_cert --format env)"
-export AWS_REGION=us-west-2
-python3 scripts/materialize-cert-env.py
+kubectl -n cpat-cert get cm cpat-api -o jsonpath='{.data.JWT_SECRET_KEY}'
 ```
 
-Eso refresca cert env, overlay RDS y el inventario local compose.
+El script traduce aliases del módulo autenticacion (`CU_*` → `CLAVE_UNICA_*`, `DB_PASSWORD` → `DB_PASS`), pone Redis en `127.0.0.1:6380`, `ENVIRONMENT=local`, `FORCE_HTTPS=false` y el slash de `BASE_URL`.
 
-## 3. Laptop contra la base de cert
+### ClaveÚnica en el laptop
 
-No es el modo por defecto. Hace falta:
+El módulo `autenticacion` (el de devel) hace:
 
-1. VPN a la VPC compartida (`10.77.40.0/24`). El SG de RDS **no** se abre a `0.0.0.0/0`.
-2. `aws sso login --profile ctw_cpat_cert`
-3. Redis local: `docker compose up cpat-redis` (puerto host `6380`)
-4. Arrancar el API **sin** el Postgres de compose, usando el overlay:
+1. Front → `GET {API}/oauth`
+2. API → ClaveÚnica
+3. ClaveÚnica → `CLAVE_UNICA_REDIRECT_URI` = **`{API}/callback/claveunica`**
+4. API → `{BASE_URL}auth/callback?token=…&rut=…`  (`BASE_URL` **con slash final**)
+
+En local eso implica que el client de ClaveÚnica tenga registrado
+
+`http://127.0.0.1:8000/callback/claveunica`
+
+Si **no** está registrado (lo habitual), usá el atajo de laptop:
 
 ```bash
-set -a
-source .env.cert.local
-set +a
-# DB_HOST debe ser rds-cpat-cert.… y REDIS_HOST=127.0.0.1
-poetry run gunicorn --config docker/gunicorn_conf.py cpat_api.wsgi:application
+curl -s -X POST http://127.0.0.1:8000/auth/local \
+  -H 'Content-Type: application/json' \
+  -d '{"rut":"44444444"}'
 ```
 
-No mezcles `.env` (compose) y `.env.cert.local` en el mismo `docker compose up`: el hostname `cpat-postgres` y el RDS no son intercambiables.
+Solo funciona con `ENVIRONMENT=local` (o `dev`/`devel`). En el cluster cert es **404**. Pegá `token` y `rut` en el SPA o en las cabeceras.
 
-SGD §10: no hagas dump/restore de cert hacia otro ambiente ni commits de estos archivos.
+---
 
-## 4. Qué no hacer
+## 3. Arranque a mano (si no usás el script)
 
-- Crear un IAM user extra ni rotar keys a ciegas. El de compose ya está: `cpat-cert-local-s3` (TF + SM). No pegar keys en git/chat.
-- Poner `DB_PASS` / `JWT_SECRET_KEY` / `CLAVE_UNICA_CLIENT_SECRET` / `AWS_SECRET_ACCESS_KEY` en git o en el chat.
-- Apuntar pytest al RDS o al Postgres de compose (`live-data-safety`).
+Redis en Docker, API con Poetry, para que la VPN y el SSO del host lleguen a RDS y S3.
+
+```bash
+cd cpat-ms-backend-api
+docker compose up -d cpat-redis
+poetry install
+# Windows: poetry run python -c "from waitress import serve; from backend.wsgi import application; serve(application, listen='0.0.0.0:8000')"
+poetry run gunicorn --config docker/gunicorn_conf.py backend.wsgi:application
+# API en http://127.0.0.1:8000   Swagger: http://127.0.0.1:8000/docs
+```
+
+Probar RDS y S3 (sin imprimir datos de negocio):
+
+```bash
+poetry run python -c "from db_connector.connector import DbConnector
+with DbConnector() as c:
+    print('rds', c.execute('select 1 as ok').fetchone())"
+poetry run python -c "import boto3; boto3.client('s3').head_bucket(Bucket='bucket-cpat-cert'); print('s3 ok')"
+```
+
+Workers (mismo `.env`, mismas RDS/S3):
+
+```bash
+docker compose --profile workers up --build
+```
+
+---
+
+## 4. Front en el laptop
+
+```bash
+cd cpat-front
+cp .env.example .env
+# ENV=local
+# API_BASE=http://127.0.0.1:8000
+# API_OAUTH=http://127.0.0.1:8000
+yarn install
+yarn dev
+# http://localhost:3000
+```
+
+Login: entra a la app → `/auth/forward` → `{API_OAUTH}/oauth`.
+
+---
+
+## 5. API también en Docker (opcional)
+
+```bash
+docker compose --profile docker-api up --build
+# API en http://localhost:8010  (el host 8010 → contenedor 8000)
+```
+
+En el `.env` **dentro** de compose, Redis es el hostname del servicio:
+
+```
+REDIS_HOST=cpat-redis
+REDIS_PORT=6379
+REDIS_URL=redis://cpat-redis:6379/0
+```
+
+Si el contenedor **no llega** al RDS (VPN solo en el host), volvé al arranque del §0 / §3.
+
+Postgres de compose (`--profile local-postgres`) es una base **vacía**. No es cert. El equipo no la usa.
+
+---
+
+## 6. Qué no hacer
+
+- No copiar dumps de prod/cert al laptop ni a devel.
+- No commitear `.env`, `scripts/env.local`, passwords, JWT ni keys de IAM.
+- No reintroducir `scripts/materialize-cert-env.py` ni inventarios `.github/github-env-*.env`.
+- No apuntar pytest al RDS ni al Postgres de compose (`live-data-safety`).
+- No abrir el security group de RDS a internet.
+- No importar Aurora devel: el código es devel; los datos del laptop son cert.
+
+---
+
+## 7. Ajustes que suelen faltar (checklist)
+
+- [ ] VPN conectada; el script hace TCP al `DB_HOST` (o `nc -vz rds-cpat-cert.cvkeeokq0jg3.us-west-2.rds.amazonaws.com 5432`)
+- [ ] `aws sso login --profile ctw_cpat_cert` vigente
+- [ ] `DB_PASS` y `JWT_SECRET_KEY` en `scripts/env.local`
+- [ ] `BASE_URL` del API termina en `/` (si no, el redirect a `auth/callback` se pega al host)
+- [ ] `CLAVE_UNICA_REDIRECT_URI` apunta al **API** (`…/callback/claveunica`), no al Nuxt
+- [ ] Front `API_OAUTH` = mismo host del API
+- [ ] Redis local arriba (puerto host **6380**)
+- [ ] Swagger: `GET /docs` (ya no `/docs-spec/docs`)

@@ -279,7 +279,7 @@ Leyenda de “candado”: si el módulo lee `/estado-periodo` o `period.habilita
 
 | # | Superficie | Contrato | Candado | Qué verificar |
 |---|---|---|---|---|
-| A1 | ClaveÚnica | Front `/callback/claveunica` → `POST /auth/login` | no | Redirect URI idéntica en front, CU y API. |
+| A1 | ClaveÚnica | Front `GET /oauth` → API `/callback/claveunica` → SPA `/auth/callback?token=&rut=` | no | `CLAVE_UNICA_REDIRECT_URI` = API. `BASE_URL` con `/`. |
 | A2 | `/auth/profile` | Combo OAE+perfil | no | **No** llama `/estado-periodo`. |
 | A3 | HeaderUser | `GET /estado-periodo` al montar layout | sí | Tras PATCH Procesos hace falta reload. Fallo → `habilitado:false`. |
 | A4 | `blockedByMissingTeam` | perfiles 2/3/4/8 | no | Admin 1 e IG 6 no se miden por `teamCount`. Access-denied cierra sesión. |
@@ -413,11 +413,11 @@ No tocar en este mapa: Pug, `hasNotAccess`, `view_reports` vs `view_records`, S3
 
 | Pieza | Path |
 |---|---|
-| Toggle Procesos | `cpat_api/modules/administracion/models/db_manager_process.py` |
+| Toggle Procesos | `backend/modules/administracion/models/db_manager_process.py` |
 | Periodo + `/estado-periodo` | `.../db_manager_periods.py` (`PeriodStatus.get`) |
 | `get_period` / disponibles | `.../utils/queries.py` |
-| Loopback | `cpat_api/modules/caracterizacion/actions/periodos_service.py` (copias en transaccion y contenido) |
-| Habilitada + save | `cpat_api/modules/caracterizacion/bussines/formulario.py` |
+| Loopback | `backend/modules/caracterizacion/actions/periodos_service.py` (copias en transaccion y contenido) |
+| Habilitada + save | `backend/modules/caracterizacion/bussines/formulario.py` |
 | Cierre RQ | `.../administracion/scripts/code_generator.py` |
 | Front Procesos | `cpat-front/pages/management/processes/detail/components/ProcessesTableDetail.vue` |
 | Front diálogo | `cpat-front/pages/management/periods/newperiod/components/ProcessesDialog.vue` (y `periods/edit/...`) |

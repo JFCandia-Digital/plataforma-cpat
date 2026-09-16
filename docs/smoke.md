@@ -4,7 +4,7 @@ Panel: [https://cpat.cert.digital.gob.cl/_smoke](https://cpat.cert.digital.gob.c
 
 Sirve para ver **si cert opera** (API, front, Redis, S3) y **qué corregir** cuando una fila falla. No sustituye el login de ClaveÚnica ni escribe datos de negocio a propósito.
 
-El JWT de prueba **no se imprime** en el HTML. Vive en el campo Token de tu navegador (15 min).
+El JWT de prueba **no se imprime** en el HTML. Vive en el campo Token de tu navegador (15 min, mint del smoke). El SPA de cert usa access de 4 h (el módulo autenticacion no pasa `refresh_token` en el redirect).
 
 ---
 
@@ -93,7 +93,7 @@ Aunque edites el JSON, estas filas **no** mandan Bearer: encolar o mutar cert no
 
 ## Endpoints del pod smoke
 
-El release `cpat-smoke` (misma imagen que el API, `python -m cpat_api.smoke --idle`) publica:
+El release `cpat-smoke` (misma imagen que el API, `python -m backend.smoke --idle`) publica:
 
 | Ruta | Uso |
 |---|---|
@@ -115,11 +115,11 @@ Ingress order **15** = `/_smoke`. Order 20 = API. Order 100 = front.
 ```bash
 # Firmar JWT (no lo pegues en tickets ni en git)
 kubectl -n cpat-cert exec deploy/cpat-smoke -- \
-  /opt/pysetup/.venv/bin/python -c "from cpat_api.smoke import mint_access_token; print(mint_access_token('44444444'))"
+  /opt/pysetup/.venv/bin/python -c "from backend.smoke import mint_access_token; print(mint_access_token('44444444'))"
 
 # Re-correr el contrato in-cluster
 kubectl -n cpat-cert exec deploy/cpat-smoke -- \
-  /opt/pysetup/.venv/bin/python -m cpat_api.smoke
+  /opt/pysetup/.venv/bin/python -m backend.smoke
 ```
 
 El workflow de `cert` también pega `--public-only` contra el ALB.
@@ -130,9 +130,9 @@ El workflow de `cert` también pega `--public-only` contra el ALB.
 
 | Pieza | Archivo |
 |---|---|
-| Runner HTTP + JWT + bind del body | `cpat_api/smoke.py` |
-| Catálogo de filas y veredictos | `cpat_api/smoke_catalog.py` |
-| Panel HTML | `cpat_api/smoke_ui.py` |
+| Runner HTTP + JWT + bind del body | `backend/smoke.py` |
+| Catálogo de filas y veredictos | `backend/smoke_catalog.py` |
+| Panel HTML | `backend/smoke_ui.py` |
 | Tests del JSON / campos faltantes | `tests/test_smoke_body.py` |
 | Helm | `helm/values-cpat-smoke-cert.yaml` |
 

@@ -26,28 +26,31 @@ flowchart LR
 
 ## Código
 
-Un paquete Flask: `cpat_api`. El negocio está en `modules/`. Auth del SPA en `cpat_api/auth.py`.
+Un paquete Flask: `backend`. El negocio está en `modules/`. El login es `modules/autenticacion` (contrato devel: `/oauth`, `/callback/claveunica`, `/refresh`). `auth_local.py` solo existe para el laptop.
 
 | Proceso | Comando |
 |---|---|
-| API | gunicorn, puerto 8000 (`cpat_api.wsgi`) |
-| Worker | `python -m cpat_api.worker` |
+| API | gunicorn, puerto 8000 (`backend.wsgi`) |
+| Worker | `python -m backend.worker` |
 
 `WORKER_MODULE` solo admite `administracion`, `auditoria`, `caracterizacion`, `reporte`. Si la variable existe vacía, el proceso sale: `getenv` no aplica el default.
 
-Local: `docker compose up` (API en `:8010`). Colas: `docker compose --profile workers up`.  
-Variables: `.env.example` + `docs/local-env.md`. Overlay cert (RDS, gitignored): `python3 scripts/materialize-cert-env.py`.  
+Local: API en el host + Redis compose, contra RDS/S3 de cert. Guía: [docs/local-env.md](local-env.md).  
 `POST /auth/local` responde solo si `ENVIRONMENT` es `local`, `dev` o `devel`. En cert es 404.
 
 ---
 
 ## Login
 
-ClaveÚnica debe devolver a **esta** URL, en las tres puntas (front `LOGIN_URI`, registro en ClaveÚnica, API `REDIRECT_URL` / `CLAVE_UNICA_REDIRECT_URI`):
+Mismo flujo que `projects/autenticacion` en devel. ClaveÚnica debe devolver a **esta** URL (registro en ClaveÚnica + `CLAVE_UNICA_REDIRECT_URI`):
 
 `https://cpat.cert.digital.gob.cl/callback/claveunica`
 
-Esa ruta es el SPA (`pages/callback/claveunica`). El front hace `POST /auth/login` con `{code, state}`. El API canjea el code con el mismo `redirect_uri`, sin volver a encodearlo.
+Esa ruta la atiende el **API** (Ingress order 20). El API redirige al SPA:
+
+`https://cpat.cert.digital.gob.cl/auth/callback?token=…&rut=…`
+
+`BASE_URL` en Helm termina en `/`. El front entra con `GET {API_OAUTH}/oauth`.
 
 ```mermaid
 sequenceDiagram
@@ -58,16 +61,15 @@ sequenceDiagram
   participant API as API
 
   U->>SPA: Entra
-  SPA->>CU: authorize, redirect_uri /callback/claveunica
+  SPA->>API: GET /oauth
+  API->>CU: authorize, redirect_uri API /callback/claveunica
   CU->>ALB: GET /callback/claveunica
-  ALB->>SPA: pagina Vue
-  SPA->>API: POST /auth/login
+  ALB->>API: Flask autenticacion
   API->>CU: canje del code
-  CU-->>API: token
-  API-->>SPA: token y rut
+  API->>SPA: redirect /auth/callback?token=&rut=
 ```
 
-El Ingress de la API no publica `/callback` ni `/auth` como Prefix: la vuelta de ClaveÚnica la atiende el front. En la API solo quedan `/auth/login`, `/auth/refresh`, `/auth/verify`, `/auth/local`.
+No hay `POST /auth/login`. El Ingress del API **sí** publica `/callback/claveunica` y `/oauth`. El SPA queda en `/auth/callback`.
 
 ---
 
@@ -78,10 +80,10 @@ Mismo `group.name` (`cpat-cert`). Gana el `group.order` más bajo si dos Prefix 
 | | order | paths |
 |---|---|---|
 | Smoke | 15 | `/_smoke` (informe visual del contrato) |
-| API | 20 | `/health`, `/ready`, `/docs`, `/docs-spec` (Swagger UI en `/docs-spec/docs`), `/auth/login|refresh|verify|local`, negocio (`/usuarios`, `/transacciones`, `/auditoria`, `/grupos`, `/carga-masiva`, `/tareas-programadas`, `/integracion`, `/superset`, `/proceso`, `/estado-cumplimiento`, `/envio_notificacion`, …) |
-| Front | 100 | `/` (incluye `/callback/claveunica`) |
+| API | 20 | `/health`, `/ready`, `/docs`, `/openapi.json`, `/oauth`, `/callback/claveunica`, `/refresh`, `/auth/local`, negocio (`/usuarios`, `/transacciones`, `/auditoria`, `/grupos`, `/carga-masiva`, `/tareas-programadas`, `/integracion`, `/superset`, `/proceso`, `/estado-cumplimiento`, `/envio_notificacion`, …) |
+| Front | 100 | `/` (incluye `/auth/callback`) |
 
-No publicar `/callback` en el Ingress del API: ClaveÚnica debe caer en el SPA.
+No publicar `/auth/callback` en el Ingress del API: esa vuelta es el SPA. `/callback/claveunica` sí va en el API.
 
 IRSA: ServiceAccount `cpat-api` → rol `cpat-cert-api-s3` sobre `bucket-cpat-cert`. Workers y `cpat-smoke` reusan esa SA.
 
@@ -154,7 +156,7 @@ Guía para leer el panel (pestañas, marcas, JSON editable, 400 de schema vs cam
 
 Informe: https://cpat.cert.digital.gob.cl/_smoke
 
-Release persistente `cpat-smoke` (misma imagen, `python -m cpat_api.smoke --idle`). El workflow hace `kubectl exec` in-cluster y `--public-only` contra el ALB.
+Release persistente `cpat-smoke` (misma imagen, `python -m backend.smoke --idle`). El workflow hace `kubectl exec` in-cluster y `--public-only` contra el ALB.
 
 | Pestaña | Qué prueba | Bueno |
 |---|---|---|
@@ -178,12 +180,12 @@ Respaldo kubectl (el valor no va a git ni a tickets):
 
 ```
 kubectl -n cpat-cert exec deploy/cpat-smoke -- \
-  /opt/pysetup/.venv/bin/python -c "from cpat_api.smoke import mint_access_token; print(mint_access_token('44444444'))"
+  /opt/pysetup/.venv/bin/python -c "from backend.smoke import mint_access_token; print(mint_access_token('44444444'))"
 ```
 
-Login real del SPA: ClaveÚnica. `POST /auth/local` es 404 en cert.
+Login real del SPA: ClaveÚnica vía `GET /oauth`. `POST /auth/local` es 404 en cert.
 
-Re-correr CLI: `kubectl -n cpat-cert exec deploy/cpat-smoke -- /opt/pysetup/.venv/bin/python -m cpat_api.smoke`
+Re-correr CLI: `kubectl -n cpat-cert exec deploy/cpat-smoke -- /opt/pysetup/.venv/bin/python -m backend.smoke`
 
 S3: prefijos `cargas/ documentos/ errores/ plantillas/ reports/ transacciones/ versiones/` más canario `_smoke/` (se borra).
 
@@ -195,7 +197,7 @@ S3: prefijos `cargas/ documentos/ errores/ plantillas/ reports/ transacciones/ v
 |---|---|
 | Workflow | `.github/workflows/cpat-api-cert.yaml` |
 | Values API / worker / Redis / smoke | `helm/values-cpat-api-cert.yaml`, `values-cpat-api-worker-cert.yaml`, `values-cpat-redis-cert.yaml`, `values-cpat-smoke-cert.yaml` |
-| App, auth, worker, contrato | `cpat_api/app.py`, `auth.py`, `worker.py`, `smoke.py` · guía [docs/smoke.md](smoke.md) |
+| App, auth, worker, contrato | `backend/app.py`, `modules/autenticacion/`, `auth_local.py`, `worker.py`, `smoke.py` · guía [docs/smoke.md](smoke.md) |
 | Imagen | `Dockerfile`, `docker-compose.yml` |
 
-`.env` y `.github/github-env-*.env` no se commitean. Un cambio solo en `docs/` no dispara el pipeline.
+`.env` no se commitea. Un cambio solo en `docs/` no dispara el pipeline.

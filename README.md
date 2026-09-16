@@ -1,42 +1,70 @@
 # CPAT API
 
-Un proyecto, un paquete, un Docker. Auth + negocio en el mismo Flask.
+Un proyecto, un paquete, un Docker. El negocio es el de **devel**: autenticación, administración, caracterización, contenidos, transacciones, reportes, auditoría. Cert solo empaqueta (un Flask, un host, sin Envoy).
+
+Leé primero **[docs/devel-es-la-ley.md](docs/devel-es-la-ley.md)** — ahí está el mapa, los extractos comparativos y los únicos deltas justificados.
 
 ```
-cpat_api/
-  app.py              # create_app — registra todos los blueprints
-  auth.py             # /auth/login /refresh /verify
+backend/
+  app.py              # create_app — blueprints de negocio + autenticacion
+  auth_local.py       # POST /auth/local (solo ENVIRONMENT=local|dev|devel)
   wsgi.py
   worker.py           # RQ (WORKER_MODULE)
   modules/
+    autenticacion/    # GET /oauth · GET /callback/claveunica · POST /refresh
     administracion/
     auditoria/
-    autenticacion/    # oauth legacy
     caracterizacion/
     contenido/
     migracion/
     reporte/
     transaccion/
   workers/
-libs/                 # paquetes compartidos (db, jwt, claveunica, …)
+libs/                 # db, jwt, claveunica, log-connector, …
+scripts/dev_up.py     # un comando para levantar en el laptop
 Dockerfile
 docker-compose.yml
 pyproject.toml
 ```
 
-```bash
-cp .env.example .env
-docker compose build
-docker compose up
-# workers RQ: docker compose --profile workers up
+## Mañana, en el laptop
+
+Pegá el `.env` (`KEY=value`) en `scripts/env.local` y:
+
+| Equipo | Comando |
+|---|---|
+| macOS Intel / Apple Silicon | `./scripts/dev-up.sh` |
+| Linux Intel | `./scripts/dev-up.sh` |
+| Windows Intel | `scripts\dev-up.cmd` |
+
+Detalle de SO, Poetry, Docker y WeasyPrint: **[scripts/README.md](scripts/README.md)**. VPN + SSO: **[docs/local-env.md](docs/local-env.md)**.
+
+Swagger: http://127.0.0.1:8000/docs  
+Login: el de devel, `GET /oauth`. Atajo de laptop si ClaveÚnica no tiene localhost: `POST /auth/local`.
+
+Front: en `cpat-front`, `API_BASE` y `API_OAUTH` = `http://127.0.0.1:8000`, `yarn dev`.
+
+## Login (contrato devel)
+
+```
+SPA  GET {API}/oauth
+API  → ClaveÚnica
+CU   GET {API}/callback/claveunica     (CLAVE_UNICA_REDIRECT_URI)
+API  → {BASE_URL}auth/callback?token=&rut=
+SPA  guarda token + rut
 ```
 
-Front: `API_BASE=http://127.0.0.1:8000` y `API_AUTH` al mismo host.
+`BASE_URL` **debe terminar en `/`**. Swagger: `GET /docs` (OpenAPI `GET /openapi.json`).
 
-## Cert
+## Cert (cluster)
 
-[docs/cert-refactor.md](docs/cert-refactor.md) (empaquetado). [docs/smoke.md](docs/smoke.md) (cómo leer `/_smoke`).
+[docs/cert-refactor.md](docs/cert-refactor.md) · [docs/smoke.md](docs/smoke.md)
 
-Push a `cert` → `.github/workflows/cpat-api-cert.yaml`. Secretos en el Environment `cert` de GitHub.
+Push a `cert` → `.github/workflows/cpat-api-cert.yaml`. Secretos en el Environment `cert` de GitHub (no en git).
 
-Panel de contrato: https://cpat.cert.digital.gob.cl/_smoke — Firmar token, Guía de 8 pasos, JSON editable en escrituras.
+Panel: https://cpat.cert.digital.gob.cl/_smoke
+
+## Variables
+
+Usadas: `.env.example` sección A y `helm/values-cpat-api-cert.yaml`.  
+Deprecadas (no copiarlas): sección B de `.env.example` (`CU_*`, `REDIRECT*`, `LOG_CONFIG`, `DOMAIN_API`, `POST /auth/login|refresh|verify`, etc.).
