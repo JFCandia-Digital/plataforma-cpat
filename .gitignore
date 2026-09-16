@@ -25,6 +25,9 @@ ENV/
 .env.*.local
 .github/github-env-*.env
 .github/*.local.md
+scripts/env.local
+scripts/.env
+!scripts/env.local.example
 node_modules/
 package-lock.json
 package.json
@@ -36,4 +39,4 @@ package.json
 # Reportes generados (no plantillas del paquete)
 *.xlsx
 **/*.xlsx
-!cpat_api/**/templates/*.xlsx
+!backend/**/templates/*.xlsx

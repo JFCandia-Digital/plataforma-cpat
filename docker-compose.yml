@@ -1,8 +1,17 @@
 name: "cpat-api"
+
+# Flujo del equipo: Redis local + API en el host + RDS/S3 remotos (VPN + SSO).
+# Un comando: python3 scripts/dev_up.py  ·  Windows: scripts\dev-up.cmd
+# Guía: docs/local-env.md · docs/devel-es-la-ley.md
+#
+# Postgres de compose es opcional (perfil local-postgres). No es la base de cert.
+# Workers: docker compose --profile workers up
+
 services:
   cpat-postgres:
     image: postgres:15.13
     container_name: cpat-postgres
+    profiles: ["local-postgres"]
     ports:
       - "5432:5432"
     environment:
@@ -18,7 +27,8 @@ services:
       retries: 20
 
   cpat-redis:
-    image: redis
+    # Imagen multi-arch (amd64 Intel + arm64 Apple Silicon). No fijar platform.
+    image: redis:7-alpine
     container_name: cpat-redis
     ports:
       - "6380:6379"
@@ -32,6 +42,7 @@ services:
     image: cpat-api:local
     build: .
     container_name: cpat-api
+    profiles: ["docker-api"]
     ports:
       - "8010:8000"
     env_file:
@@ -39,72 +50,57 @@ services:
     environment:
       FORCE_HTTPS: "false"
       PYTHONPATH: /opt/cpat
-      LOG_CONFIG: /opt/cpat/cpat_api/modules/transaccion/config/log_config.yaml
-      CARACTERIZACION_URL: http://cpat-api:8000/caracterizacion/verificar-registros
-      CONTENIDOS_URL: http://cpat-api:8000
-      TRANSACCIONES_URL: http://cpat-api:8000
-      REPORTES_URL: http://cpat-api:8000
-      PERIODOS_SRV_URL: http://cpat-api:8000/estado-periodo
-      AWS_REGION: ${AWS_REGION:-us-west-2}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
-      cpat-postgres:
-        condition: service_healthy
       cpat-redis:
         condition: service_healthy
 
   cpat-worker-administracion:
     image: cpat-api:local
-    command: python -m cpat_api.worker
+    command: python -m backend.worker
     env_file: [.env]
     environment:
       WORKER_MODULE: administracion
       QUEUE_NAME: administracion_process
     depends_on:
-      cpat-postgres:
-        condition: service_healthy
       cpat-redis:
         condition: service_healthy
     profiles: ["workers"]
 
   cpat-worker-auditoria:
     image: cpat-api:local
-    command: python -m cpat_api.worker
+    command: python -m backend.worker
     env_file: [.env]
     environment:
       WORKER_MODULE: auditoria
       QUEUE_NAME: auditoria
     depends_on:
-      cpat-postgres:
-        condition: service_healthy
       cpat-redis:
         condition: service_healthy
     profiles: ["workers"]
 
   cpat-worker-caracterizacion:
     image: cpat-api:local
-    command: python -m cpat_api.worker
+    command: python -m backend.worker
     env_file: [.env]
     environment:
       WORKER_MODULE: caracterizacion
       QUEUE_NAME: rnt_integracion
     depends_on:
-      cpat-postgres:
-        condition: service_healthy
       cpat-redis:
         condition: service_healthy
     profiles: ["workers"]
 
   cpat-worker-reporte:
     image: cpat-api:local
-    command: python -m cpat_api.worker
+    command: python -m backend.worker
     env_file: [.env]
     environment:
       WORKER_MODULE: reporte
       QUEUE_NAME: reportes
       AWS_REGION: ${AWS_REGION:-us-west-2}
     depends_on:
-      cpat-postgres:
-        condition: service_healthy
       cpat-redis:
         condition: service_healthy
     profiles: ["workers"]

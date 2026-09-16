@@ -1,0 +1,184 @@
+"""scripts/dev_up.py — parseo, aliases devel y defensas (sin Docker ni RDS)."""
+
+from __future__ import annotations
+
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_dev_up():
+    path = ROOT / "scripts" / "dev_up.py"
+    spec = importlib.util.spec_from_file_location("cpat_dev_up", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+du = load_dev_up()
+
+
+class ParseDotenvTest(unittest.TestCase):
+    def test_quotes_export_and_crlf(self):
+        text = 'export JWT_SECRET_KEY="abc"\r\nDB_PASS=xyz\r\n# comment\r\nEMPTY=\r\n'
+        data = du.parse_dotenv(text)
+        self.assertEqual(data["JWT_SECRET_KEY"], "abc")
+        self.assertEqual(data["DB_PASS"], "xyz")
+        self.assertEqual(data["EMPTY"], "")
+
+    def test_aliases_fill_autenticacion_names(self):
+        merged, notes = du.apply_aliases(
+            {
+                "CU_CLIENT_ID": "id-1",
+                "CU_CLIENT_SECRET": "s",
+                "REDIRECT_URL": "http://127.0.0.1:8000/callback/claveunica",
+                "DB_PASSWORD": "p",
+            }
+        )
+        self.assertEqual(merged["CLAVE_UNICA_CLIENT_ID"], "id-1")
+        self.assertEqual(merged["CLAVE_UNICA_CLIENT_SECRET"], "s")
+        self.assertEqual(merged["CLAVE_UNICA_REDIRECT_URI"], "http://127.0.0.1:8000/callback/claveunica")
+        self.assertEqual(merged["DB_PASS"], "p")
+        self.assertTrue(any("CU_CLIENT_ID" in n for n in notes))
+
+    def test_aliases_do_not_clobber_canonical(self):
+        merged, _ = du.apply_aliases(
+            {"CU_CLIENT_ID": "old", "CLAVE_UNICA_CLIENT_ID": "canon"}
+        )
+        self.assertEqual(merged["CLAVE_UNICA_CLIENT_ID"], "canon")
+
+
+class GuardrailsTest(unittest.TestCase):
+    def test_kubectl_describe_is_detected(self):
+        dump = "Name: cpat-api\nNamespace: cpat\n----\nData\n====\nDB_HOST: 1\n"
+        self.assertTrue(du.looks_like_kubectl_describe(dump))
+        self.assertFalse(du.looks_like_kubectl_describe("JWT_SECRET_KEY=x\nDB_HOST=y\n"))
+
+    def test_devel_rds_rejected(self):
+        self.assertTrue(du.looks_like_devel_rds("cpat-devel.cluster-abc.rds.amazonaws.com"))
+        self.assertTrue(du.looks_like_devel_rds("something.aurora.amazonaws.com"))
+        self.assertFalse(du.looks_like_devel_rds("rds-cpat-cert.cvkeeokq0jg3.us-west-2.rds.amazonaws.com"))
+
+    def test_cert_bucket_ok_devel_bucket_flagged(self):
+        self.assertFalse(du.looks_like_non_cert_bucket("bucket-cpat-cert"))
+        self.assertTrue(du.looks_like_non_cert_bucket("contenidos.cpat.devel.dgd.cl"))
+
+    def test_cluster_redis_remapped(self):
+        out = {"REDIS_HOST": "redis", "REDIS_URL": "redis://redis:6379/0"}
+        self.assertTrue(du.remap_cluster_redis(out))
+        self.assertEqual(out["REDIS_HOST"], "127.0.0.1")
+        self.assertEqual(out["REDIS_PORT"], "6380")
+        self.assertEqual(out["REDIS_URL"], "redis://127.0.0.1:6380/0")
+
+    def test_redis_url_without_host_key(self):
+        out = {"REDIS_URL": "redis://cpat-redis:6379/0"}
+        self.assertTrue(du.remap_cluster_redis(out))
+        self.assertEqual(out["REDIS_URL"], "redis://127.0.0.1:6380/0")
+
+    def test_local_redis_untouched(self):
+        out = {"REDIS_HOST": "127.0.0.1", "REDIS_URL": "redis://127.0.0.1:6380/0"}
+        self.assertFalse(du.remap_cluster_redis(out))
+
+
+class IngestPasteTest(unittest.TestCase):
+    def test_kubectl_file_dies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cm.txt"
+            path.write_text(
+                "Name: foo\nNamespace: cpat\n----\nData\n====\nDB_HOST:\n----\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(SystemExit):
+                du.ingest_paste(path)
+
+    def test_devel_db_host_dies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "env"
+            path.write_text(
+                "JWT_SECRET_KEY=x\nDB_HOST=foo.aurora.amazonaws.com\nDB_PASS=p\nDB_USER=u\nDB_DATABASE=cpat\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(SystemExit):
+                du.ingest_paste(path)
+
+    def test_utf16_and_laptop_tweaks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "env.txt"
+            body = (
+                "JWT_SECRET_KEY=secret\n"
+                "DB_HOST=rds-cpat-cert.cvkeeokq0jg3.us-west-2.rds.amazonaws.com\n"
+                "DB_USER=app_cpat_cert\n"
+                "DB_PASS=hidden\n"
+                "DB_DATABASE=cpat\n"
+                "ENVIRONMENT=cert\n"
+                "FORCE_HTTPS=true\n"
+                "BASE_URL=http://localhost:3000\n"
+                "REDIS_HOST=redis\n"
+                "CU_CLIENT_ID=cid\n"
+            )
+            path.write_bytes(body.encode("utf-16"))
+            values = du.ingest_paste(path)
+        self.assertEqual(values["ENVIRONMENT"], "local")
+        self.assertEqual(values["FORCE_HTTPS"], "false")
+        self.assertTrue(values["BASE_URL"].endswith("/"))
+        self.assertEqual(values["REDIS_URL"], "redis://127.0.0.1:6380/0")
+        self.assertEqual(values["CLAVE_UNICA_CLIENT_ID"], "cid")
+        self.assertEqual(du.missing_required(values), [])
+
+    def test_write_env_uses_example_order_without_alias_dupes(self):
+        orig_dest, orig_example = du.DEST_ENV, du.EXAMPLE
+        with tempfile.TemporaryDirectory() as tmp:
+            example = Path(tmp) / ".env.example"
+            dest = Path(tmp) / ".env"
+            example.write_text("JWT_SECRET_KEY=\nDB_HOST=\n# fin\n", encoding="utf-8")
+            du.EXAMPLE = example
+            du.DEST_ENV = dest
+            try:
+                du.write_env(
+                    {
+                        "JWT_SECRET_KEY": "s",
+                        "DB_HOST": "h",
+                        "CU_CLIENT_ID": "should-not-appear",
+                        "EXTRA_TEAM": "ok",
+                    }
+                )
+            finally:
+                du.DEST_ENV = orig_dest
+                du.EXAMPLE = orig_example
+            text = dest.read_text(encoding="utf-8")
+        self.assertIn("JWT_SECRET_KEY=s", text)
+        self.assertIn("DB_HOST=h", text)
+        self.assertIn("EXTRA_TEAM=ok", text)
+        self.assertNotIn("CU_CLIENT_ID=", text)
+        self.assertIn("No commitear", text)
+
+
+class LayoutTest(unittest.TestCase):
+    def test_wrappers_and_gitignore(self):
+        self.assertTrue((ROOT / "scripts" / "dev_up.py").is_file())
+        self.assertTrue((ROOT / "scripts" / "dev-up.cmd").is_file())
+        self.assertTrue((ROOT / "scripts" / "dev-up.sh").is_file())
+        self.assertTrue((ROOT / "scripts" / "dev-up.ps1").is_file())
+        self.assertTrue((ROOT / "scripts" / "env.local.example").is_file())
+        gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn("scripts/env.local", gitignore)
+        example = (ROOT / "scripts" / "env.local.example").read_text(encoding="utf-8")
+        self.assertIn("JWT_SECRET_KEY=", example)
+        self.assertIn("rds-cpat-cert", example)
+
+    def test_docs_exist(self):
+        self.assertTrue((ROOT / "docs" / "devel-es-la-ley.md").is_file())
+        compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+        self.assertIn("redis:7-alpine", compose)
+        src = (ROOT / "scripts" / "dev_up.py").read_text(encoding="utf-8")
+        self.assertIn("from waitress import serve", src)
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn("win32", pyproject)
+        self.assertIn("waitress", pyproject)
+
+
+if __name__ == "__main__":
+    unittest.main()
