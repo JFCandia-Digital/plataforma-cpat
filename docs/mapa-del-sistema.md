@@ -1,5 +1,18 @@
 # Mapa del sistema · CPAT cert
 
+1. [Contexto](#1-contexto-dónde-corre-cada-pieza)
+2. [Actores](#2-actores)
+3. [Casos de uso](#3-casos-de-uso)
+4. [Secuencias](#4-secuencias)
+5. [Flujos](#5-flujos-de-decisión)
+6. [Módulos](#6-mapa-de-módulos--prefix-http)
+7. [Datos](#7-datos-un-bucket-un-schema-un-pool)
+8. [Índice de código](#8-cómo-leer-el-código-mañana)
+9. [Fichas de caso](#9-fichas-de-caso-para-revisar)
+10. [Más secuencias](#10-más-secuencias)
+11. [Estados](#11-estados)
+12. [Sesión en el SPA](#12-sesión-en-el-spa)
+
 Para entender **este repo** (`cpat-ms-backend-api`, rama `cert`) y revisarlo con el equipo.
 Los deltas justificados (por qué cert no es un copy-paste de devel) están en [devel-es-la-ley.md](devel-es-la-ley.md). El cluster: [cert-refactor.md](cert-refactor.md). Laptop: [local-env.md](local-env.md).
 
@@ -557,3 +570,301 @@ Variables de bucket (`S3_BUCKET_NAME`, `S3_UPLOAD_BUCKET`, `S3_REPORTS_BUCKET`) 
 | ¿El front pega bien? | `cpat-front`: `API_OAUTH` + `/oauth`, menú `/reportes` |
 
 Si el negocio se siente distinto a devel y **no** está en devel-es-la-ley, es bug o pedido nuevo: no “otra arquitectura”.
+
+---
+
+## 9. Fichas de caso (para revisar)
+
+Cada ficha: actor, disparo, éxito, fallos que **el código ya tiene**. No son deseos.
+
+### UC0 · Iniciar sesión con ClaveÚnica
+
+| | |
+|---|---|
+| Actor | Visitante |
+| Disparo | SPA `GET {API_OAUTH}/oauth` |
+| Éxito | 302 a `{BASE_URL}auth/callback?token=&rut=` · usuario activo en `cpat.usuarios` |
+| Fallos | state vencido → 400 · RUT ausente/inactivo → `/auth/error` · canje CU falla → 500 |
+| No está | `POST /auth/login` · `refresh_token` en el redirect |
+| Código | `autenticacion/routes/autenticacion.py` |
+
+### UC0b · Atajo laptop
+
+| | |
+|---|---|
+| Actor | Dev con `ENVIRONMENT=local\|dev\|devel` |
+| Disparo | `POST /auth/local` `{rut}` |
+| Éxito | `{token, rut}` |
+| Fallos | cluster cert → 404 · rut vacío → 400 · inactivo → 404 |
+| Código | `backend/auth_local.py` |
+
+### UC3 · Abrir o editar periodo
+
+| | |
+|---|---|
+| Actor | Administrador |
+| Disparo | `POST /periodos` o `PUT /periodos/<id>` |
+| Éxito | 2xx, `bust_tables('periodos')` |
+| Fallo de negocio | 403 `{fechas:[…solapan…]}` · `period_overlap.overlap_forbidden_message` |
+| Detalle | POST no excluye id. PUT excluye el propio. `?current_cpat_period=` es auditoría, no el id a excluir. |
+| Código | `administracion/routes` + `utils/period_overlap.py` |
+
+### UC4 · ¿Hay ventana abierta?
+
+| | |
+|---|---|
+| Actor | Cualquier JWT |
+| Disparo | `GET /estado-periodo?…` + headers rut/oae/perfil |
+| Éxito | JSON de ventana actual |
+| Fallos | args inválidos → 400 · sin JWT → 401 · `oae_id` undefined → 400 schema |
+| Prohibido | Cache Redis · llamarlo desde `/auth/profile` (el layout aún no eligió OAE) |
+| Código | `administracion.py` `period_status` |
+
+### UC7 · Formulario de un PA
+
+| | |
+|---|---|
+| Actor | Funcionario / CTD / editor con OAE |
+| Disparo | `GET …/formulario/pregunta/<cod_pa>` luego `GET …/formulario/respuesta/<pa_id>` luego `PUT` respuestas |
+| Éxito | Preguntas 200 lista o `[]` · respuestas **siempre 200 []** si no hay filas (nunca 404 vacío) |
+| Fallos | PUT audita `caracterizacion/registro` · Integrity → 4xx de negocio |
+| Admin | query `oae_id_admin` para ver otra OAE |
+| Código | `caracterizacion/routes` + `bussines/formulario.py` + `utils/respuesta_rows.py` |
+
+### UC7b · Filtro PA (combo instituciones)
+
+| | |
+|---|---|
+| Actor | Solo perfiles 1, 6, 7 (Admin / IG / IM) |
+| Disparo | `GET /caracterizacion/filtro-pa` |
+| Éxito | 200 `[{key,value}]` o 204 sin OAEs |
+| Front | No llamar este GET con editor/CTD/AI. Un 403 no se “arregla” inventando política. |
+| Código | `list_pas_filter` → `get_pas_filter` |
+
+### UC9 · Carga de transacciones
+
+| | |
+|---|---|
+| Actor | Editor / quien tenga `create_transactions` |
+| Disparo | `uploadurl` → PUT S3 → `validacion` → `datos` |
+| Fallos | Periodo cerrado → “Fuera de periodo” · sin permiso → “No cuenta con los permisos…” (no es `upload_file: inactivo`) |
+| Front | No pedir `/transacciones/filtro` |
+| Código | `transaccion/routes/transaccion.py` |
+
+### UC11 · Job de reporte
+
+| | |
+|---|---|
+| Actor | Quien tenga `view_reports` (el gate de página **no** es `view_records`) |
+| Disparo | Encolar + poll `GET /reports/jobs/<id>` |
+| Éxito | `finished` + URL re-firmada (región del **bucket**) |
+| Fallo | `failed` + `error` corto · job inexistente → `error: No se encontró el trabajo` |
+| Front | Menú `/reportes`, axios `/reports` |
+| Código | `reporte/routes/reporte.py` + `workers/reporte.py` |
+
+---
+
+## 10. Más secuencias
+
+### 10.1 Formulario PA (respuestas vacías = 200)
+
+Si esto vuelve 404, el SPA no pide `/pregunta` y el menú queda en 0%.
+
+```mermaid
+sequenceDiagram
+  actor U as Funcionario
+  participant SPA as Front ficha PA
+  participant API as caracterizacion
+  participant Cache as Redis formulario_*
+  participant RDS as Postgres
+
+  U->>SPA: Abre PA
+  SPA->>API: GET /caracterizacion/formulario/pregunta/cod
+  API->>Cache: table_get formulario_preguntas
+  alt miss
+    API->>RDS: get_preguntas + procesar_preguntas
+    Note over API: sin filas = 200 []
+  end
+  API-->>SPA: 200 preguntas o []
+  SPA->>API: GET /caracterizacion/formulario/respuesta/pa_id
+  alt pa_id no es int
+    API-->>SPA: 200 []
+  else
+    API->>RDS: get_all_respuestas
+    Note over API: None o 0 filas = 200 []
+    API-->>SPA: 200 array
+  end
+  U->>SPA: Guardar
+  SPA->>API: PUT respuesta + headers rut oae perfil
+  API->>RDS: upsert
+  API->>Cache: bust formulario_respuestas
+  Note over API: @audit.web_audit seccion caracterizacion/registro
+  API-->>SPA: 2xx
+```
+
+### 10.2 Carga masiva de usuarios
+
+```mermaid
+sequenceDiagram
+  actor A as Administrador
+  participant SPA as Front
+  participant API as administracion
+  participant S3 as cargas/usuarios
+  participant RDS as Postgres
+
+  A->>SPA: Bajar plantilla
+  SPA->>API: GET /carga-masiva/plantillas/usuarios
+  API->>S3: objeto plantilla
+  API-->>SPA: archivo
+  A->>SPA: Subir Excel
+  SPA->>API: POST /carga-masiva/usuarios
+  API->>S3: PUT cargas/usuarios
+  API->>RDS: valida e inserta
+  alt filas malas
+    API-->>SPA: 4xx de negocio
+  else
+    API-->>SPA: 2xx
+    SPA->>API: GET /carga-masiva/carga-archivo/usuarios
+  end
+```
+
+Caracterización masiva: mismas rutas con `…/caracterizacion` y prefijo `cargas/caracterizacion/`.
+
+### 10.3 Integración RNT (job, no sync)
+
+```mermaid
+sequenceDiagram
+  actor A as Admin o CTD
+  participant SPA as Front
+  participant API as POST /integracion/tramites
+  participant Q as Redis RQ
+  participant W as worker caracterizacion
+
+  A->>SPA: Cargar tramites RNT
+  SPA->>API: POST /integracion/tramites
+  API->>Q: enqueue load_rnt_data timeout 1800
+  API-->>SPA: 202 {task_id}
+  SPA->>API: GET /integracion/tramites/id/status
+  opt cancelar
+    SPA->>API: DELETE /integracion/tramites/id
+    API->>Q: job.cancel + delete
+  end
+  W->>Q: dequeue
+  W-->>Q: result
+```
+
+Superset: `POST /superset` + `GET /superset/<tarea_id>/status`, mismo patrón de cola.
+
+### 10.4 Auditoría (lectura)
+
+Las escrituras de negocio ya dejaron fila vía `@audit.web_audit`. Este módulo solo lee.
+
+```mermaid
+sequenceDiagram
+  actor A as Quien ve auditoria
+  participant SPA as Front
+  participant API as auditoria
+  participant RDS as tablas auditoria
+
+  A->>SPA: Filtros seccion / fechas
+  SPA->>API: GET /auditoria/filtros/seccion
+  API-->>SPA: secciones
+  SPA->>API: GET /auditoria/registros + headers + qs
+  alt fechas invalidas
+    API-->>SPA: 400
+  else
+    API->>RDS: read_audit_register
+    API-->>SPA: pagina
+  end
+  SPA->>API: GET /auditoria/registros/detalle?registro_id
+  API-->>SPA: detalle
+```
+
+### 10.5 Notificación de contenido
+
+```mermaid
+sequenceDiagram
+  actor A as Admin contenidos
+  participant SPA as Front
+  participant API as contenido
+  participant RDS as plantillas
+  participant Mail as notificador externo
+
+  A->>SPA: ABM plantilla
+  SPA->>API: POST/PUT /contenidos/notificaciones
+  API->>RDS: guarda
+  A->>SPA: Enviar
+  SPA->>API: POST /contenidos/enviar_notificacion
+  API->>Mail: NOTIFICADOR_SRV_URL
+  API-->>SPA: 2xx
+```
+
+Automáticas: `/contenidos/notificaciones_automaticas` + `/contenidos/auto_notification`. Apertura/cierre de periodo también programa tareas (`/tareas-programadas`) vía worker administración.
+
+---
+
+## 11. Estados
+
+### 11.1 Job RQ (reportes / RNT / Superset)
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued: enqueue
+  queued --> started: worker toma
+  started --> finished: S3 o result
+  started --> failed: excepcion
+  queued --> canceled: DELETE task
+  finished --> [*]
+  failed --> [*]
+  canceled --> [*]
+```
+
+Poll: `GET /reports/jobs/<id>` o `…/status`. `finished` en reportes **re-firma** la URL (región del bucket, no `AWS_REGION` a ciegas).
+
+### 11.2 Periodo
+
+```mermaid
+stateDiagram-v2
+  [*] --> Borrador: POST sin solape
+  Borrador --> Abierto: fecha_inicio
+  Abierto --> Cerrado: fecha_fin o cierre
+  Borrador --> Rechazado: POST/PUT con solape 403
+  Rechazado --> Borrador: otras fechas
+  Cerrado --> [*]
+```
+
+“Fuera de periodo” en transacciones es este estado, no un permiso `upload_file`.
+
+### 11.3 PA / procedimiento
+
+```mermaid
+stateDiagram-v2
+  [*] --> Pendiente: alta caracterizacion
+  Pendiente --> Borrado: DELETE
+  Borrado --> Pendiente: PUT change_pa_status
+```
+
+---
+
+## 12. Sesión en el SPA
+
+El API no “elige perfil”. El front manda `rut`, `oae`, `perfil` en headers (`SecurityHeaders`). Sin OAE numérico no hay que pegarle a `/estado-periodo`.
+
+```mermaid
+flowchart TD
+  T[JWT en sessionStorage] --> P{Hay oae_id numerico y perfil?}
+  P -->|no| Home[Home / selector institucion]
+  P -->|si| EP[GET /estado-periodo]
+  EP --> Menu[Menu segun politicas]
+  Menu --> G{usePolicie / teamCount}
+  G -->|perfil 1 o 6| Ok[Entra: no rige teamCount]
+  G -->|CTD 2 sin equipo 3/4/8| Deny[access-denied - cierra sesion]
+  G -->|editor 4 transacciones| Trx[No llama /transacciones/filtro]
+  G -->|filtro-pa y no es 1/6/7| Skip[No llama GET /caracterizacion/filtro-pa]
+```
+
+`/auth/access-denied` **cierra la sesión**. Un 403 de negocio (solape, NotAdmin, periodo) debe mostrarse en la pantalla, no mandar a access-denied.
+
+---
+
+Fin del mapa. Deltas de empaque: [devel-es-la-ley.md](devel-es-la-ley.md). Cluster: [cert-refactor.md](cert-refactor.md).

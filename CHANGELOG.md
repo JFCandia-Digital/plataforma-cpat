@@ -35,5 +35,6 @@ Validar: `python3 -m unittest tests.test_libs_alignment`.
 ### Mapa del sistema
 
 [docs/mapa-del-sistema.md](docs/mapa-del-sistema.md): actores, casos de uso, secuencias
-(login, JWT+pool, periodos, transacciones, documentos, reportes, Swagger) y flujos
-(Ingress, arranque laptop, deploy). No cambia comportamiento.
+(login, JWT+pool, periodos, transacciones, documentos, reportes, Swagger, formulario PA,
+carga masiva, RNT, auditoría) y flujos (Ingress, sesión SPA, estados de job/periodo).
+No cambia comportamiento.
