@@ -32,6 +32,13 @@ Validar: `python3 -m unittest tests.test_libs_alignment`.
 
 Validar: `python3 -m unittest tests.test_libs_alignment`.
 
+### Cerca de cómo trabajaban antes
+
+[docs/bienvenida.md](docs/bienvenida.md): `projects/<modulo>` → `backend/modules/<modulo>`.
+Compose publica 8000–8007 (los puertos de cada MS) al mismo API, alias de
+hostname `cpat-administracion`, workers con los nombres de siempre, y volumen
+de `backend/` con `--reload`. En el host, el script abre los mismos alias.
+
 ### Arranque local a elección
 
 `scripts/dev_up.py` (sin flags) abre un menú: todo Docker, API en el host,

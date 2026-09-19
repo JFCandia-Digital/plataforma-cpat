@@ -2,15 +2,11 @@
 
 Un proceso Flask: autenticación, administración, caracterización, contenidos, transacciones, reportes, auditoría.
 
-Para entender el sistema: **[docs/mapa-del-sistema.md](docs/mapa-del-sistema.md)**. Arranque: **[docs/local-env.md](docs/local-env.md)**.
+Si venías de varios microservicios: **[docs/bienvenida.md](docs/bienvenida.md)** (dónde quedó cada `projects/…`, mismos puertos).  
+Mapa: **[docs/mapa-del-sistema.md](docs/mapa-del-sistema.md)**. Arranque: **[docs/local-env.md](docs/local-env.md)**.
 
 ```
-backend/
-  app.py              # create_app — blueprints de negocio + autenticacion
-  auth_local.py       # POST /auth/local (solo ENVIRONMENT=local|dev|devel)
-  wsgi.py
-  worker.py           # RQ (WORKER_MODULE)
-  modules/
+backend/modules/      # lo que era projects/<modulo>/<modulo>/
     autenticacion/    # GET /oauth · GET /callback/claveunica · POST /refresh
     administracion/
     auditoria/

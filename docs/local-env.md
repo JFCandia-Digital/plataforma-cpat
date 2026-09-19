@@ -4,7 +4,7 @@
 - **Postgres**: el de este compose, o uno que ya tengas (lo completás en el `.env`)
 - **S3** (si subís archivos): el bucket que indiques en el `.env`
 
-Mapa del producto: **[mapa-del-sistema.md](mapa-del-sistema.md)**.
+Si venías de varios MS: **[bienvenida.md](bienvenida.md)**. Mapa: **[mapa-del-sistema.md](mapa-del-sistema.md)**.
 
 No hay script que “materialice” un `.env` desde AWS. Pegá el `.env` que te pasaron en `scripts/env.local` (gitignored). SGD §10: no dumps de cert/prod ni commits de secretos.
 

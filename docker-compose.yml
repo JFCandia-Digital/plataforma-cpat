@@ -96,21 +96,45 @@ services:
     image: cpat-api:local
     build: .
     container_name: cpat-api
+    # Hostnames que el equipo ya usaba entre MS (mismo proceso, puerto 8000 adentro).
+    hostname: cpat-api
     restart: unless-stopped
+    # 8000 es el API. 8001–8007 son los puertos de cada MS de antes: mismo backend.
     ports:
       - "8000:8000"
+      - "8001:8000"
+      - "8002:8000"
+      - "8003:8000"
+      - "8004:8000"
+      - "8005:8000"
+      - "8006:8000"
+      - "8007:8000"
     env_file:
       - .env
     environment:
       <<: *api-env
+      WEB_CONCURRENCY: "1"
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    # Descomentá si vas a usar SSO del laptop para S3 (no se commitea nada):
-    # volumes:
-    #   - ${HOME}/.aws:/root/.aws:ro
+    volumes:
+      - ./backend:/opt/cpat/backend
+      # Descomentá SSO del laptop para S3:
+      # - ${HOME}/.aws:/root/.aws:ro
+    command: gunicorn --config /gunicorn_conf.py --reload backend.wsgi:application
     depends_on:
       cpat-redis:
         condition: service_healthy
+    networks:
+      default:
+        aliases:
+          - cpat-autenticacion
+          - cpat-administracion
+          - cpat-caracterizacion
+          - cpat-transaccion
+          - cpat-contenido
+          - cpat-migracion
+          - cpat-auditoria
+          - cpat-reporte
     healthcheck:
       test:
         [
@@ -130,6 +154,7 @@ services:
   cpat-worker-administracion:
     image: cpat-api:local
     build: .
+    container_name: cpat-administracion-worker
     command: python -m backend.worker
     env_file: [.env]
     environment:
@@ -146,6 +171,7 @@ services:
   cpat-worker-auditoria:
     image: cpat-api:local
     build: .
+    container_name: cpat-auditoria-worker
     command: python -m backend.worker
     env_file: [.env]
     environment:
@@ -162,6 +188,7 @@ services:
   cpat-worker-caracterizacion:
     image: cpat-api:local
     build: .
+    container_name: cpat-caracterizacion-worker
     command: python -m backend.worker
     env_file: [.env]
     environment:
@@ -178,6 +205,7 @@ services:
   cpat-worker-reporte:
     image: cpat-api:local
     build: .
+    container_name: cpat-reporte-worker
     command: python -m backend.worker
     env_file: [.env]
     environment:
