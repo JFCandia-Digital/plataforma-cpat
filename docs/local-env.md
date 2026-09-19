@@ -12,32 +12,20 @@ No hay script que “materialice” un `.env` desde AWS. Pegá el `.env` que te 
 
 ## 0. Un comando (recomendado)
 
-**Opción A — Docker (Redis + API)**
-
 ```bash
-cd cpat-ms-backend-api
-cp .env.example .env          # gitignored
-# JWT_SECRET_KEY; DB_* solo si usás un Postgres que ya corre
-docker compose up --build -d
-# http://127.0.0.1:8000/docs
+./scripts/dev-up.sh          # menú: Docker / host / tu Postgres / workers
+scripts\dev-up.cmd           # Windows
 ```
 
-Postgres de este repo + API en Docker:
+Atajos:
 
-```bash
-docker compose --profile local-postgres -f docker-compose.yml -f docker-compose.postgres.yml up --build -d
-```
-
-**Opción B — API en el host**
-
-```bash
-cd cpat-ms-backend-api
-cp scripts/env.local.example scripts/env.local
-# JWT_SECRET_KEY; DB_* si --postgres env
-./scripts/dev-up.sh --postgres local    # Mac / Linux · Docker Postgres :5433
-./scripts/dev-up.sh --postgres env      # el Postgres del .env
-scripts\dev-up.cmd --postgres local     # Windows
-```
+| Qué querés | Comando |
+|---|---|
+| Todo en Docker | `--stack docker` |
+| API en el host + DB Docker | `--stack host-local-db` |
+| Tu Postgres (completo `DB_*`) | `--stack host-env-db` |
+| API Docker + tu Postgres | `--stack docker-env-db` |
+| También workers RQ | sumá `--workers` |
 
 Tabla por SO (Python 3.13, Poetry, Docker, WeasyPrint, waitress en Windows): **[scripts/README.md](../scripts/README.md)**.
 

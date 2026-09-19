@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Levanta CPAT API en el laptop (Windows / Linux / Mac Intel / Mac M).
 
-  1. Pegá el .env (KEY=value) en scripts/env.local o en .env
-  2. Elegí Postgres: uno en Docker, o el que ya tengas (DB_* en el .env)
-  3. python3 scripts/dev_up.py
-     Windows: py -3 scripts\\dev_up.py   o   scripts\\dev-up.cmd
+Sin flags, si hay terminal, ofrece un menú (Docker, host, tu Postgres, workers).
 
-  --postgres local   Docker (vacío, host 5433, usuario cpat / cpat_local)
-  --postgres env     El Postgres de tu .env (RDS u otro que ya corre)
+  python3 scripts/dev_up.py
+  Windows: py -3 scripts\\dev_up.py   o   scripts\\dev-up.cmd
 
-Sin flag, si hay terminal pregunta. CPAT_POSTGRES=local|env también vale.
+  --stack docker          Redis + Postgres + API en Docker
+  --stack host-local-db   API en el host, Redis y Postgres en Docker
+  --stack host-env-db     API en el host, Redis Docker, tu Postgres (.env)
+  --stack docker-env-db   API y Redis en Docker, tu Postgres (.env)
+  --stack prepare         Solo arma el .env
+  --workers               También los workers RQ
+  --postgres local|env    Atajo (equivale a host-local-db / host-env-db)
 
 No imprime secretos. Guía: docs/local-env.md
 """
@@ -59,6 +62,14 @@ ALIASES = {
 }
 
 POSTGRES_MODES = ("local", "env")
+STACKS = ("docker", "host-local-db", "host-env-db", "docker-env-db", "prepare")
+STACK_POSTGRES = {
+    "docker": "local",
+    "host-local-db": "local",
+    "host-env-db": "env",
+    "docker-env-db": "env",
+    "prepare": None,
+}
 
 # API en el host → este Postgres (puerto publicado 5433).
 COMPOSE_POSTGRES = {
@@ -393,20 +404,76 @@ def apply_compose_postgres(values: dict[str, str]) -> dict[str, str]:
     return out
 
 
-def prompt_postgres_mode(values: dict[str, str]) -> str:
+def prompt_yes_no(question: str, *, default: bool = False) -> bool:
+    hint = "S/n" if default else "s/N"
+    raw = input(f"{question} [{hint}]: ").strip().lower()
+    if not raw:
+        return default
+    return raw in {"s", "si", "sí", "y", "yes"}
+
+
+def prompt_stack(values: dict[str, str]) -> tuple[str, bool]:
     has_db = bool(str(values.get("DB_HOST") or "").strip())
-    default = "2" if has_db else "1"
+    default = "3" if has_db else "1"
     print()
-    print("Postgres — ¿cuál usamos?")
-    print("  1) Docker de este repo (base vacía, puerto 5433, usuario cpat / cpat_local)")
-    print("  2) Uno que ya corre: completo DB_HOST, DB_PORT, DB_USER, DB_PASS, DB_DATABASE en el .env")
+    print("Cómo querés levantar el ambiente (elegí una; no hay camino único)")
+    print("  1) Todo en Docker          Redis + Postgres + API")
+    print("  2) API en el host          Redis + Postgres de Docker")
+    print("  3) API en el host          Redis Docker + tu Postgres (DB_* en el .env)")
+    print("  4) API en Docker           Redis Docker + tu Postgres")
+    print("  5) Solo armar el .env      no arranca servicios")
     print()
-    raw = input(f"Elegí 1 o 2 [{default}]: ").strip() or default
-    if raw in {"1", "local"}:
-        return "local"
-    if raw in {"2", "env"}:
-        return "env"
-    die("Opción no válida. Usá 1 (Docker) o 2 (el de tu .env).")
+    raw = input(f"Elegí 1-5 [{default}]: ").strip() or default
+    mapping = {
+        "1": "docker",
+        "2": "host-local-db",
+        "3": "host-env-db",
+        "4": "docker-env-db",
+        "5": "prepare",
+        "docker": "docker",
+        "local": "host-local-db",
+        "env": "host-env-db",
+    }
+    stack = mapping.get(raw)
+    if stack is None:
+        die("Opción no válida. Usá 1 a 5.")
+    workers = False
+    if stack in {"docker", "docker-env-db", "host-local-db", "host-env-db"}:
+        workers = prompt_yes_no("¿También workers RQ (reportes, RNT, tareas)?", default=False)
+    return stack, workers
+
+
+def resolve_stack(
+    explicit_stack: str | None,
+    explicit_postgres: str | None,
+    values: dict[str, str],
+    *,
+    interactive: bool,
+) -> tuple[str, str | None]:
+    """Devuelve (stack, postgres_mode)."""
+    if explicit_stack in STACKS:
+        return explicit_stack, STACK_POSTGRES[explicit_stack]
+    env_stack = (os.environ.get("CPAT_STACK") or values.get("CPAT_STACK") or "").strip()
+    if env_stack in STACKS:
+        return env_stack, STACK_POSTGRES[env_stack]
+    if explicit_postgres in POSTGRES_MODES:
+        stack = "host-local-db" if explicit_postgres == "local" else "host-env-db"
+        return stack, explicit_postgres
+    for candidate in (
+        (os.environ.get("CPAT_POSTGRES") or "").strip().lower(),
+        (values.get("CPAT_POSTGRES") or "").strip().lower(),
+    ):
+        if candidate in POSTGRES_MODES:
+            stack = "host-local-db" if candidate == "local" else "host-env-db"
+            return stack, candidate
+    if str(values.get("DB_HOST") or "").strip() and not interactive:
+        return "host-env-db", "env"
+    if not interactive:
+        die(
+            "Elegí un stack: --stack docker|host-local-db|host-env-db|docker-env-db|prepare "
+            "(o corré el script en una terminal y te pregunta)."
+        )
+    return "", None
 
 
 def resolve_postgres_mode(
@@ -415,22 +482,60 @@ def resolve_postgres_mode(
     *,
     interactive: bool,
 ) -> str:
-    if explicit in POSTGRES_MODES:
-        return explicit
-    for candidate in (
-        (os.environ.get("CPAT_POSTGRES") or "").strip().lower(),
-        (values.get("CPAT_POSTGRES") or "").strip().lower(),
-    ):
-        if candidate in POSTGRES_MODES:
-            return candidate
-    if interactive:
-        return prompt_postgres_mode(values)
-    if str(values.get("DB_HOST") or "").strip():
-        return "env"
-    die(
-        "Indicá Postgres: --postgres local (Docker) o --postgres env (el de tu .env), "
-        "o exportá CPAT_POSTGRES=local|env."
-    )
+    _stack, mode = resolve_stack(None, explicit, values, interactive=interactive)
+    if mode is None:
+        if str(values.get("DB_HOST") or "").strip():
+            return "env"
+        die("Indicá --postgres local|env o --stack …")
+    return mode
+
+
+def compose_up_args(stack: str, *, workers: bool, root: Path | None = None) -> list[str]:
+    base = root or ROOT
+    args = ["-f", str(base / "docker-compose.yml")]
+    if stack == "docker":
+        args += ["-f", str(base / "docker-compose.postgres.yml"), "--profile", "local-postgres"]
+    if workers and stack in {"docker", "docker-env-db"}:
+        args += ["--profile", "workers"]
+    args += ["up", "--build", "-d"]
+    return args
+
+
+def start_compose_stack(stack: str, *, workers: bool) -> None:
+    compose = docker_compose()
+    extra = compose_up_args(stack, workers=workers)
+    info("docker compose " + " ".join(extra))
+    proc = run(compose + extra, check=False)
+    if proc.returncode != 0:
+        die("Compose no pudo levantar el stack. ¿Docker está corriendo?")
+    if not wait_port("127.0.0.1", 8000, 90):
+        warn("El API aún no abre :8000. docker compose logs cpat-api")
+        return
+    info("API en http://127.0.0.1:8000  ·  Swagger /docs")
+
+
+def minimal_env() -> dict[str, str]:
+    values = load_example_defaults()
+    values["ENVIRONMENT"] = "local"
+    values["FORCE_HTTPS"] = "false"
+    remap_cluster_redis(values)
+    if not str(values.get("JWT_SECRET_KEY") or "").strip():
+        values["JWT_SECRET_KEY"] = LOCAL_JWT_PLACEHOLDER
+    return values
+
+
+def print_ready(values: dict[str, str], stack: str) -> None:
+    print()
+    info("Listo para trabajar")
+    info("  Swagger   http://127.0.0.1:8000/docs")
+    info("  Login     GET /oauth  ·  atajo POST /auth/local")
+    info(f"  Redis     {values.get('REDIS_HOST', '127.0.0.1')}:{values.get('REDIS_PORT', '6380')}")
+    info(f"  Postgres  {values.get('DB_HOST', '?')}:{values.get('DB_PORT', '?')}")
+    if stack == "docker":
+        info("  API en Docker. Cortar: docker compose down")
+    elif stack.startswith("host"):
+        info("  API en este proceso. Ctrl+C corta el API (Redis/Postgres siguen).")
+    info("  Front: API_BASE=http://127.0.0.1:8000")
 
 
 def start_postgres() -> None:
@@ -522,7 +627,15 @@ def cmd_help_paste() -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Levantar CPAT API local (Redis Docker + Postgres a elección).",
+        description="Levantar CPAT en el laptop. Sin flags, un menú de opciones.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Ejemplos:\n"
+            "  python3 scripts/dev_up.py\n"
+            "  python3 scripts/dev_up.py --stack docker\n"
+            "  python3 scripts/dev_up.py --stack host-env-db --from scripts/env.local\n"
+            "  python3 scripts/dev_up.py --stack docker --workers\n"
+        ),
     )
     p.add_argument(
         "--from",
@@ -530,18 +643,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="Archivo KEY=value (si omitís, usa scripts/env.local o .env)",
     )
     p.add_argument(
+        "--stack",
+        choices=STACKS,
+        help="Cómo armar el ambiente. Sin esto (y sin --postgres), pregunta.",
+    )
+    p.add_argument(
+        "--workers",
+        action="store_true",
+        help="También levanta workers RQ (en Docker, o te avisa si el API va en el host).",
+    )
+    p.add_argument(
         "--postgres",
         choices=POSTGRES_MODES,
-        help="local = Postgres de Docker (5433). env = DB_* del .env. Sin flag, pregunta.",
+        help="Atajo: local → host-local-db. env → host-env-db.",
     )
-    p.add_argument("--check", action="store_true", help="Valida .env, Redis y RDS. No arranca Gunicorn.")
+    p.add_argument("--check", action="store_true", help="Valida .env y puertos. No arranca el API.")
     p.add_argument("--no-redis", action="store_true", help="No toca Docker Redis.")
     p.add_argument(
         "--no-postgres",
         action="store_true",
-        help="No levanta el Postgres de Docker (modo local: asume que ya está en 5433).",
+        help="No levanta el Postgres de Docker (si ya está en 5433).",
     )
-    p.add_argument("--no-start", action="store_true", help="Prepara .env y Redis; no arranca el API.")
+    p.add_argument("--no-start", action="store_true", help="Prepara .env; no arranca el API.")
     p.add_argument("--install", action="store_true", help="Fuerza poetry install.")
     p.add_argument("--skip-install", action="store_true", help="No corre poetry install.")
     p.add_argument(
@@ -568,61 +691,78 @@ def main(argv: list[str] | None = None) -> int:
 
     src = pick_paste(args.src)
     if src is None:
-        hinted = (args.postgres or os.environ.get("CPAT_POSTGRES") or "").strip().lower()
-        if hinted == "local":
-            info("No hay .env: armo uno mínimo para Postgres de Docker.")
-            values = load_example_defaults()
-            values["ENVIRONMENT"] = "local"
-            values["FORCE_HTTPS"] = "false"
-            remap_cluster_redis(values)
-        else:
-            warn("No hay scripts/env.local ni .env.")
-            print("  python3 scripts/dev_up.py --init")
-            print("  Pegá KEY=value en scripts/env.local  (o --postgres local si no tenés base)")
-            print("  python3 scripts/dev_up.py")
-            return 2
+        info("No hay .env todavía: armo uno mínimo (gitignored). Completá lo que quieras después.")
+        values = minimal_env()
     else:
         info(f"Leo {path_for_log(src)}")
         values = ingest_paste(src)
 
     interactive = sys.stdin.isatty() and not args.check
-    mode = resolve_postgres_mode(args.postgres, values, interactive=interactive)
-    info(f"Postgres: {'Docker de este repo (:5433)' if mode == 'local' else 'el de tu .env'}")
+    stack, mode = resolve_stack(args.stack, args.postgres, values, interactive=interactive)
+    workers = bool(args.workers)
+    if not stack and interactive:
+        stack, workers = prompt_stack(values)
+        mode = STACK_POSTGRES[stack]
+        workers = workers or bool(args.workers)
+    if not stack:
+        die("No hay stack elegido.")
+    if mode is None and stack != "prepare":
+        mode = "env" if str(values.get("DB_HOST") or "").strip() else "local"
+
+    info(
+        f"Stack {stack}"
+        + (f" · Postgres {'Docker :5433' if mode == 'local' else 'el de tu .env'}" if mode else "")
+        + (" · workers" if workers else "")
+    )
     if mode == "local":
         values = apply_compose_postgres(values)
-        if not args.no_postgres:
-            start_postgres()
-    values["CPAT_POSTGRES"] = mode
+    values["CPAT_POSTGRES"] = mode or ""
+    values["CPAT_STACK"] = stack
 
     write_env(values)
     info(f"Escribí {DEST_ENV.name} (gitignored).")
 
-    miss = missing_required(values)
-    if miss:
-        hint = (
-            "o corré --postgres local"
-            if "DB_HOST" in miss or "DB_PASS" in miss
-            else "completalos en scripts/env.local"
-        )
-        die(
-            "Faltan valores en el .env (no se muestran): "
-            + ", ".join(miss)
-            + f".\n  {hint}."
-        )
-
-    present = [k for k in REQUIRED if str(values.get(k) or "").strip()]
-    info("Claves listas: " + ", ".join(present) + " (valores ocultos).")
-
-    if not args.no_redis:
-        start_redis()
-    check_postgres(values, mode=mode)
-
-    if args.check or args.no_start:
-        info("Listo. Arranque: python3 scripts/dev_up.py")
-        info("Front: en cpat-front, API_BASE=http://127.0.0.1:8000 y yarn dev")
+    if stack == "prepare" or args.no_start:
+        print_ready(values, stack)
         return 0
 
+    if mode == "env":
+        miss = missing_required(values)
+        if miss:
+            die(
+                "Para usar tu Postgres hacen falta (valores ocultos): "
+                + ", ".join(miss)
+                + ".\n  Completalos en el .env o elegí stack docker / host-local-db."
+            )
+
+    if stack in {"docker", "docker-env-db"}:
+        if stack == "docker" and not args.no_postgres:
+            pass  # compose_up trae postgres
+        start_compose_stack(stack, workers=workers)
+        check_postgres(values, mode=mode or "local")
+        print_ready(values, stack)
+        if workers and stack == "docker-env-db":
+            info("Workers en el mismo compose.")
+        return 0
+
+    if mode == "local" and not args.no_postgres:
+        start_postgres()
+    if not args.no_redis:
+        start_redis()
+    check_postgres(values, mode=mode or "env")
+
+    if args.check:
+        print_ready(values, stack)
+        return 0
+
+    if workers:
+        info("API en el host: los workers se levantan aparte.")
+        info("  docker compose --profile workers up -d")
+        if mode == "local":
+            info("  (con Postgres Docker: agregá -f docker-compose.postgres.yml --profile local-postgres)")
+
     ensure_poetry_install(skip=args.skip_install, force=args.install)
+    print_ready(values, stack)
     start_api(values)
     return 0
 

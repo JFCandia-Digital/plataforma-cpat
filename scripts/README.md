@@ -1,9 +1,9 @@
 # Laptop — un comando
 
-Redis en Docker. Postgres: el de este repo o el que ya tengas.
+Sin flags abre un menú: todo Docker, API en el host, tu Postgres, workers. No hay un único camino.
 
-1. Copiá `env.local.example` → `env.local` y pegá `KEY=value` (al menos `JWT_SECRET_KEY` si no usás `--postgres local`).
-2. Levantá:
+1. (Opcional) Copiá `env.local.example` → `env.local` si ya tenés `DB_*` o ClaveÚnica.
+2. Levantá y elegí:
 
 | Equipo | Comando |
 |---|---|
@@ -11,7 +11,7 @@ Redis en Docker. Postgres: el de este repo o el que ya tengas.
 | Linux Intel | `./scripts/dev-up.sh` o `python3 scripts/dev_up.py` |
 | Windows Intel | `scripts\dev-up.cmd` o `py -3 scripts\dev_up.py` |
 
-Flags: `--postgres local` (Docker, puerto **5433**, usuario `cpat` / `cpat_local`) · `--postgres env` (DB_* del `.env`) · sin flag, pregunta. `--init` · `--check` · `--from ruta` · `--no-redis` · `--no-postgres`.
+`--stack docker|host-local-db|host-env-db|docker-env-db|prepare` · `--workers` · `--postgres local|env` (atajo) · `--init` · `--check` · `--from ruta`.
 
 `scripts/env.local` está gitignored. El script no imprime secretos.
 

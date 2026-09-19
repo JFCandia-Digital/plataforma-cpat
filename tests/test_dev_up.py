@@ -234,6 +234,35 @@ class PostgresChoiceTest(unittest.TestCase):
         args = du.build_parser().parse_args(["--postgres", "local", "--check"])
         self.assertEqual(args.postgres, "local")
 
+    def test_resolve_stack_from_flags(self):
+        self.assertEqual(
+            du.resolve_stack("docker", None, {}, interactive=False),
+            ("docker", "local"),
+        )
+        self.assertEqual(
+            du.resolve_stack(None, "env", {}, interactive=False),
+            ("host-env-db", "env"),
+        )
+        self.assertEqual(
+            du.resolve_stack(None, None, {"CPAT_STACK": "prepare"}, interactive=False),
+            ("prepare", None),
+        )
+
+    def test_compose_up_args_docker_and_workers(self):
+        args = du.compose_up_args("docker", workers=True, root=ROOT)
+        joined = " ".join(args)
+        self.assertIn("docker-compose.yml", joined)
+        self.assertIn("docker-compose.postgres.yml", joined)
+        self.assertIn("local-postgres", joined)
+        self.assertIn("workers", joined)
+        host_db = du.compose_up_args("docker-env-db", workers=False, root=ROOT)
+        self.assertNotIn("postgres.yml", " ".join(host_db))
+
+    def test_parser_accepts_stack_and_workers(self):
+        args = du.build_parser().parse_args(["--stack", "docker", "--workers"])
+        self.assertEqual(args.stack, "docker")
+        self.assertTrue(args.workers)
+
 
 if __name__ == "__main__":
     unittest.main()

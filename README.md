@@ -1,10 +1,8 @@
 # CPAT API
 
-Un proyecto, un paquete, un Docker. El negocio es el de **devel**: autenticación, administración, caracterización, contenidos, transacciones, reportes, auditoría. Cert solo empaqueta (un Flask, un host, sin Envoy).
+Un proceso Flask: autenticación, administración, caracterización, contenidos, transacciones, reportes, auditoría.
 
-Leé primero **[docs/devel-es-la-ley.md](docs/devel-es-la-ley.md)** — extractos comparativos y los únicos deltas justificados.
-
-Para entender el sistema (actores, casos de uso, secuencias, flujos): **[docs/mapa-del-sistema.md](docs/mapa-del-sistema.md)**.
+Para entender el sistema: **[docs/mapa-del-sistema.md](docs/mapa-del-sistema.md)**. Arranque: **[docs/local-env.md](docs/local-env.md)**.
 
 ```
 backend/
@@ -31,25 +29,21 @@ pyproject.toml
 
 ## Mañana, en el laptop
 
-El `.env` **no va a git**. Copiá la plantilla y completá secretos (o usá el archivo que te pasen):
-
-```bash
-cp .env.example .env
-# JWT_SECRET_KEY. DB_* solo si ya tenés un Postgres.
-docker compose up --build -d
-# http://127.0.0.1:8000/docs
-```
-
-Postgres de este repo: `./scripts/dev-up.sh --postgres local`  
-Postgres que ya corre: completá `DB_*` en `.env` y `./scripts/dev-up.sh --postgres env`
-
-Si el contenedor no llega al RDS (VPN), API en el host:
+El `.env` **no va a git**. Un comando, un menú (Docker, API en el host, tu Postgres, workers):
 
 | Equipo | Comando |
 |---|---|
-| macOS Intel / Apple Silicon | `./scripts/dev-up.sh` |
-| Linux Intel | `./scripts/dev-up.sh` |
-| Windows Intel | `scripts\dev-up.cmd` |
+| macOS / Linux | `./scripts/dev-up.sh` |
+| Windows | `scripts\dev-up.cmd` |
+
+Atajos si no querés el menú:
+
+```bash
+./scripts/dev-up.sh --stack docker              # Redis + Postgres + API
+./scripts/dev-up.sh --stack host-local-db       # API en el host, DB Docker
+./scripts/dev-up.sh --stack host-env-db         # tu Postgres (DB_* en .env)
+./scripts/dev-up.sh --stack docker --workers    # lo mismo + RQ
+```
 
 Detalle: **[docs/local-env.md](docs/local-env.md)** · **[scripts/README.md](scripts/README.md)**.
 
