@@ -32,12 +32,11 @@ Validar: `python3 -m unittest tests.test_libs_alignment`.
 
 Validar: `python3 -m unittest tests.test_libs_alignment`.
 
-### Cerca de cómo trabajaban antes
+### Nueva estructura (sin simular los MS)
 
-[docs/bienvenida.md](docs/bienvenida.md): `projects/<modulo>` → `backend/modules/<modulo>`.
-Compose publica 8000–8007 (los puertos de cada MS) al mismo API, alias de
-hostname `cpat-administracion`, workers con los nombres de siempre, y volumen
-de `backend/` con `--reload`. En el host, el script abre los mismos alias.
+[docs/bienvenida.md](docs/bienvenida.md): el código de cada módulo está en
+`backend/modules/`. Un host, puerto **8000**. No se publican 8001–8007 ni
+alias `cpat-administracion`: hay que apuntar el front a este API.
 
 ### Arranque local a elección
 

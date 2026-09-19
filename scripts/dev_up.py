@@ -82,9 +82,6 @@ COMPOSE_POSTGRES = {
 
 LOCAL_JWT_PLACEHOLDER = "local-dev-not-for-cluster"
 
-# Puertos de cada MS de antes; el monolito escucha 8000 y estos alias apuntan ahí.
-FAMILIAR_API_PORTS = (8001, 8002, 8003, 8004, 8005, 8006, 8007)
-
 SECRET_KEYS = {
     "DB_PASS",
     "DB_PASSWORD",
@@ -539,8 +536,8 @@ def print_ready(values: dict[str, str], stack: str) -> None:
         info("  API en Docker. Cortar: docker compose down")
     elif stack.startswith("host"):
         info("  API en este proceso. Ctrl+C corta el API (Redis/Postgres siguen).")
-    info("  Front: API_* → http://127.0.0.1:8000 (o 8001–8007, los de siempre)")
-    info("  Módulos: docs/bienvenida.md")
+    info("  Front: API_* → http://127.0.0.1:8000")
+    info("  Estructura: docs/bienvenida.md")
 
 
 def start_postgres() -> None:
@@ -586,50 +583,6 @@ def check_postgres(values: dict[str, str], *, mode: str) -> None:
     )
 
 
-def start_familiar_port_aliases(canonical: int = 8000) -> None:
-    """8001–8007 → 8000, como los microservicios de antes (front viejo no se rompe)."""
-    import threading
-
-    def _pump(src, dst) -> None:
-        try:
-            while True:
-                chunk = src.recv(65536)
-                if not chunk:
-                    break
-                dst.sendall(chunk)
-        except OSError:
-            pass
-        finally:
-            for sock in (src, dst):
-                try:
-                    sock.close()
-                except OSError:
-                    pass
-
-    def _serve(listen_port: int) -> None:
-        srv = socket.socket()
-        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            srv.bind(("127.0.0.1", listen_port))
-        except OSError:
-            warn(f"Puerto {listen_port} ocupado: no pude aliasar al API :{canonical}.")
-            return
-        srv.listen(64)
-        info(f"Alias :{listen_port} → :{canonical} (puerto de antes)")
-        while True:
-            client, _ = srv.accept()
-            try:
-                upstream = socket.create_connection(("127.0.0.1", canonical), timeout=5)
-            except OSError:
-                client.close()
-                continue
-            threading.Thread(target=_pump, args=(client, upstream), daemon=True).start()
-            threading.Thread(target=_pump, args=(upstream, client), daemon=True).start()
-
-    for port in FAMILIAR_API_PORTS:
-        threading.Thread(target=_serve, args=(port,), daemon=True).start()
-
-
 def start_api(values: dict[str, str]) -> None:
     py = resolve_python()
     port = str(values.get("PORT") or "8000")
@@ -653,8 +606,7 @@ def start_api(values: dict[str, str]) -> None:
     print()
     info(f"Swagger: http://127.0.0.1:{port}/docs")
     info("Login: GET /oauth  ·  atajo laptop: POST /auth/local")
-    info("Módulos: backend/modules/<el de siempre>  ·  docs/bienvenida.md")
-    start_familiar_port_aliases(int(port))
+    info("Un API en este puerto. Módulos: backend/modules/  ·  docs/bienvenida.md")
     info("Ctrl+C para cortar.")
     print()
     raise SystemExit(subprocess.call(cmd, cwd=str(ROOT), env=env))

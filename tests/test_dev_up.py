@@ -179,14 +179,11 @@ class LayoutTest(unittest.TestCase):
         self.assertIn("postgres-init", compose)
         self.assertNotIn("8010:8000", compose)
         self.assertIn("8000:8000", compose)
-        self.assertIn("8001:8000", compose)
-        self.assertIn("8007:8000", compose)
-        self.assertIn("cpat-administracion", compose)
-        self.assertIn("cpat-administracion-worker", compose)
+        self.assertNotIn("8001:8000", compose)
         self.assertTrue((ROOT / "docs" / "bienvenida.md").is_file())
         welcome = (ROOT / "docs" / "bienvenida.md").read_text(encoding="utf-8")
-        self.assertIn("projects/administracion", welcome)
-        self.assertIn("8001", welcome)
+        self.assertIn("backend/modules/", welcome)
+        self.assertIn("127.0.0.1:8000", welcome)
         override = (ROOT / "docker-compose.postgres.yml").read_text(encoding="utf-8")
         self.assertIn("DB_HOST: cpat-postgres", override)
         init_sql = (ROOT / "docker" / "postgres-init" / "01-schema.sql").read_text(
@@ -270,9 +267,6 @@ class PostgresChoiceTest(unittest.TestCase):
         args = du.build_parser().parse_args(["--stack", "docker", "--workers"])
         self.assertEqual(args.stack, "docker")
         self.assertTrue(args.workers)
-
-    def test_familiar_ports_are_the_old_ms_ports(self):
-        self.assertEqual(du.FAMILIAR_API_PORTS, (8001, 8002, 8003, 8004, 8005, 8006, 8007))
 
 
 if __name__ == "__main__":
