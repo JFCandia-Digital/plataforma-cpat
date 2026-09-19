@@ -1,0 +1,64 @@
+# API (y workers) hablando al Postgres de este compose, no al DB_HOST del .env.
+#
+#   docker compose --profile local-postgres \
+#     -f docker-compose.yml -f docker-compose.postgres.yml up --build -d
+#
+# El script `scripts/dev_up.py --postgres local` ya levanta Redis + este
+# Postgres y deja el .env para el API en el host (127.0.0.1:5433).
+# Este archivo es solo si el API también corre en Docker.
+
+services:
+  cpat-api:
+    environment:
+      DB_HOST: cpat-postgres
+      DB_PORT: "5432"
+      DB_USER: cpat
+      DB_PASS: cpat_local
+      DB_DATABASE: cpat
+    depends_on:
+      cpat-postgres:
+        condition: service_healthy
+
+  cpat-worker-administracion:
+    environment:
+      DB_HOST: cpat-postgres
+      DB_PORT: "5432"
+      DB_USER: cpat
+      DB_PASS: cpat_local
+      DB_DATABASE: cpat
+    depends_on:
+      cpat-postgres:
+        condition: service_healthy
+
+  cpat-worker-auditoria:
+    environment:
+      DB_HOST: cpat-postgres
+      DB_PORT: "5432"
+      DB_USER: cpat
+      DB_PASS: cpat_local
+      DB_DATABASE: cpat
+    depends_on:
+      cpat-postgres:
+        condition: service_healthy
+
+  cpat-worker-caracterizacion:
+    environment:
+      DB_HOST: cpat-postgres
+      DB_PORT: "5432"
+      DB_USER: cpat
+      DB_PASS: cpat_local
+      DB_DATABASE: cpat
+    depends_on:
+      cpat-postgres:
+        condition: service_healthy
+
+  cpat-worker-reporte:
+    environment:
+      DB_HOST: cpat-postgres
+      DB_PORT: "5432"
+      DB_USER: cpat
+      DB_PASS: cpat_local
+      DB_DATABASE: cpat
+    depends_on:
+      cpat-postgres:
+        condition: service_healthy

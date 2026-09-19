@@ -1,12 +1,10 @@
-# Entorno local del API CPAT (cert)
+# Entorno local del API CPAT
 
-El código es **devel**. Los datos del laptop son **cert**:
+- **Redis** en Docker (cache / colas, host `6380`)
+- **Postgres**: el de este compose, o uno que ya tengas (lo completás en el `.env`)
+- **S3** (si subís archivos): el bucket que indiques en el `.env`
 
-- **RDS cert** (Postgres) — VPN
-- **S3** `bucket-cpat-cert` — AWS SSO
-- **Redis** en el laptop (solo cache / colas)
-
-Mapa del producto y deltas justificados: **[devel-es-la-ley.md](devel-es-la-ley.md)**.
+Mapa del producto: **[mapa-del-sistema.md](mapa-del-sistema.md)**.
 
 No hay script que “materialice” un `.env` desde AWS. Pegá el `.env` que te pasaron en `scripts/env.local` (gitignored). SGD §10: no dumps de cert/prod ni commits de secretos.
 
@@ -18,20 +16,27 @@ No hay script que “materialice” un `.env` desde AWS. Pegá el `.env` que te 
 
 ```bash
 cd cpat-ms-backend-api
-cp .env.example .env          # gitignored; acá van los secretos
-# completá DB_PASS, JWT_SECRET_KEY, CLAVE_UNICA_*
+cp .env.example .env          # gitignored
+# JWT_SECRET_KEY; DB_* solo si usás un Postgres que ya corre
 docker compose up --build -d
 # http://127.0.0.1:8000/docs
 ```
 
-**Opción B — API en el host** (si el contenedor no llega al RDS por la VPN):
+Postgres de este repo + API en Docker:
+
+```bash
+docker compose --profile local-postgres -f docker-compose.yml -f docker-compose.postgres.yml up --build -d
+```
+
+**Opción B — API en el host**
 
 ```bash
 cd cpat-ms-backend-api
 cp scripts/env.local.example scripts/env.local
-# pegá KEY=value (DB_PASS, JWT_SECRET_KEY, CLAVE_UNICA_* de cert)
-./scripts/dev-up.sh          # Mac / Linux
-scripts\dev-up.cmd           # Windows Intel
+# JWT_SECRET_KEY; DB_* si --postgres env
+./scripts/dev-up.sh --postgres local    # Mac / Linux · Docker Postgres :5433
+./scripts/dev-up.sh --postgres env      # el Postgres del .env
+scripts\dev-up.cmd --postgres local     # Windows
 ```
 
 Tabla por SO (Python 3.13, Poetry, Docker, WeasyPrint, waitress en Windows): **[scripts/README.md](../scripts/README.md)**.
@@ -191,11 +196,11 @@ Postgres de compose (`--profile local-postgres`) es una base **vacía**. No es c
 
 ## 7. Ajustes que suelen faltar (checklist)
 
-- [ ] VPN conectada; el script hace TCP al `DB_HOST` (o `nc -vz rds-cpat-cert.cvkeeokq0jg3.us-west-2.rds.amazonaws.com 5432`)
-- [ ] `aws sso login --profile ctw_cpat_cert` vigente
-- [ ] `DB_PASS` y `JWT_SECRET_KEY` en `scripts/env.local`
+- [ ] Postgres: `--postgres local` (TCP 127.0.0.1:5433) o `--postgres env` (TCP a tu `DB_HOST`)
+- [ ] S3: SSO/perfil del `.env` si vas a subir archivos
+- [ ] `JWT_SECRET_KEY` en `scripts/env.local` (y `DB_*` si usás un Postgres propio)
 - [ ] `BASE_URL` del API termina en `/` (si no, el redirect a `auth/callback` se pega al host)
 - [ ] `CLAVE_UNICA_REDIRECT_URI` apunta al **API** (`…/callback/claveunica`), no al Nuxt
 - [ ] Front `API_OAUTH` = mismo host del API
 - [ ] Redis local arriba (puerto host **6380**)
-- [ ] Swagger: `GET /docs` (no `/docs-spec` salvo que te redirija). Si queda en blanco, `docs/devel-es-la-ley.md` § Swagger — no apagues Talisman.
+- [ ] Swagger: `GET /docs` (no `/docs-spec` salvo que te redirija). Si queda en blanco, no apagues Talisman: `backend/swagger_policy.py`.

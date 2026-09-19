@@ -2,8 +2,9 @@
 # CPAT API · Compose de desarrollo (laptop)
 # =============================================================================
 #
-# Código = devel. Datos = RDS y S3 de cert (VPN + SSO). Redis sí es local.
-# Guía: docs/local-env.md · docs/devel-es-la-ley.md
+# Redis siempre local. Postgres: o el de este compose, o el que indiques
+# en el .env (RDS, otra máquina, uno que ya tengas en 5432).
+# Guía: docs/local-env.md · scripts/dev_up.py --postgres local|env
 #
 # El archivo `.env` NO va a git (está en .gitignore). Copiá la plantilla,
 # completá secretos y, si querés, pasáselo al resto del equipo por un canal
@@ -23,9 +24,15 @@
 #
 #   docker compose --profile workers up --build -d
 #
-# Postgres de juguete (base VACÍA, no es cert). El equipo no la usa:
+# Postgres propio (base vacía, schema cpat). Puerto host 5433 para no
+# pisar un Postgres que ya tengas en 5432:
 #
 #   docker compose --profile local-postgres up -d
+#   # o: python3 scripts/dev_up.py --postgres local
+#
+# API en Docker + este Postgres (pisa DB_* del .env adentro del contenedor):
+#
+#   docker compose --profile local-postgres -f docker-compose.yml -f docker-compose.postgres.yml up --build -d
 #
 # Cortar:
 #
@@ -186,20 +193,22 @@ services:
     profiles: ["workers"]
 
   # ---------------------------------------------------------------------------
-  # Postgres 15 vacío. NO es cert. Perfil `local-postgres`.
+  # Postgres 15 vacío (schema cpat). Perfil `local-postgres`.
+  # Host 5433 → 5432 del contenedor. Usuario cpat / clave cpat_local.
   # ---------------------------------------------------------------------------
   cpat-postgres:
     image: postgres:15.13
     container_name: cpat-postgres
     profiles: ["local-postgres"]
     ports:
-      - "5432:5432"
+      - "5433:5432"
     environment:
       POSTGRES_USER: cpat
       POSTGRES_PASSWORD: cpat_local
       POSTGRES_DB: cpat
     volumes:
       - cpat_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cpat -d cpat"]
       interval: 5s

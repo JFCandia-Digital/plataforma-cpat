@@ -94,15 +94,15 @@ class IngestPasteTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 du.ingest_paste(path)
 
-    def test_devel_db_host_dies(self):
+    def test_devel_db_host_is_a_warning_not_a_stop(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "env"
             path.write_text(
                 "JWT_SECRET_KEY=x\nDB_HOST=foo.aurora.amazonaws.com\nDB_PASS=p\nDB_USER=u\nDB_DATABASE=cpat\n",
                 encoding="utf-8",
             )
-            with self.assertRaises(SystemExit):
-                du.ingest_paste(path)
+            values = du.ingest_paste(path)
+        self.assertEqual(values["DB_HOST"], "foo.aurora.amazonaws.com")
 
     def test_utf16_and_laptop_tweaks(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -167,7 +167,7 @@ class LayoutTest(unittest.TestCase):
         self.assertIn("scripts/env.local", gitignore)
         example = (ROOT / "scripts" / "env.local.example").read_text(encoding="utf-8")
         self.assertIn("JWT_SECRET_KEY=", example)
-        self.assertIn("rds-cpat-cert", example)
+        self.assertIn("--postgres local", example)
 
     def test_docs_exist(self):
         self.assertTrue((ROOT / "docs" / "devel-es-la-ley.md").is_file())
@@ -175,8 +175,16 @@ class LayoutTest(unittest.TestCase):
         self.assertIn("redis:7-alpine", compose)
         self.assertIn("env_file:", compose)
         self.assertIn("REDIS_HOST: cpat-redis", compose)
+        self.assertIn("5433:5432", compose)
+        self.assertIn("postgres-init", compose)
         self.assertNotIn("8010:8000", compose)
         self.assertIn("8000:8000", compose)
+        override = (ROOT / "docker-compose.postgres.yml").read_text(encoding="utf-8")
+        self.assertIn("DB_HOST: cpat-postgres", override)
+        init_sql = (ROOT / "docker" / "postgres-init" / "01-schema.sql").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("CREATE SCHEMA IF NOT EXISTS cpat", init_sql)
         gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
         self.assertIn("**/.env", gitignore)
         self.assertIn("scripts/env.local", gitignore)
@@ -185,6 +193,46 @@ class LayoutTest(unittest.TestCase):
         pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         self.assertIn("win32", pyproject)
         self.assertIn("waitress", pyproject)
+
+
+class PostgresChoiceTest(unittest.TestCase):
+    def test_apply_compose_postgres_fills_local_db(self):
+        out = du.apply_compose_postgres({"JWT_SECRET_KEY": "s", "DB_HOST": "old"})
+        self.assertEqual(out["DB_HOST"], "127.0.0.1")
+        self.assertEqual(out["DB_PORT"], "5433")
+        self.assertEqual(out["DB_USER"], "cpat")
+        self.assertEqual(out["DB_PASS"], "cpat_local")
+        self.assertEqual(out["DB_DATABASE"], "cpat")
+        self.assertEqual(out["CPAT_POSTGRES"], "local")
+        self.assertEqual(out["JWT_SECRET_KEY"], "s")
+
+    def test_apply_compose_postgres_placeholder_jwt(self):
+        out = du.apply_compose_postgres({})
+        self.assertEqual(out["JWT_SECRET_KEY"], du.LOCAL_JWT_PLACEHOLDER)
+
+    def test_resolve_explicit_and_env(self):
+        self.assertEqual(
+            du.resolve_postgres_mode("local", {}, interactive=False),
+            "local",
+        )
+        self.assertEqual(
+            du.resolve_postgres_mode("env", {"DB_HOST": "h"}, interactive=False),
+            "env",
+        )
+        self.assertEqual(
+            du.resolve_postgres_mode(None, {"CPAT_POSTGRES": "local"}, interactive=False),
+            "local",
+        )
+        self.assertEqual(
+            du.resolve_postgres_mode(None, {"DB_HOST": "10.0.0.5"}, interactive=False),
+            "env",
+        )
+        with self.assertRaises(SystemExit):
+            du.resolve_postgres_mode(None, {}, interactive=False)
+
+    def test_parser_accepts_postgres_flag(self):
+        args = du.build_parser().parse_args(["--postgres", "local", "--check"])
+        self.assertEqual(args.postgres, "local")
 
 
 if __name__ == "__main__":

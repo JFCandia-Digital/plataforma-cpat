@@ -32,6 +32,12 @@ Validar: `python3 -m unittest tests.test_libs_alignment`.
 
 Validar: `python3 -m unittest tests.test_libs_alignment`.
 
+### Postgres a elección en el laptop
+
+`scripts/dev_up.py --postgres local` levanta el Postgres de Compose (host
+**5433**, schema `cpat`). `--postgres env` usa `DB_*` del `.env`. Sin flag,
+pregunta. Override `docker-compose.postgres.yml` si el API también va en Docker.
+
 ### Mapa del sistema
 
 [docs/mapa-del-sistema.md](docs/mapa-del-sistema.md): actores, casos de uso, secuencias

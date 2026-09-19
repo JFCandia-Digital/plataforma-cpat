@@ -35,9 +35,13 @@ El `.env` **no va a git**. Copiá la plantilla y completá secretos (o usá el a
 
 ```bash
 cp .env.example .env
+# JWT_SECRET_KEY. DB_* solo si ya tenés un Postgres.
 docker compose up --build -d
 # http://127.0.0.1:8000/docs
 ```
+
+Postgres de este repo: `./scripts/dev-up.sh --postgres local`  
+Postgres que ya corre: completá `DB_*` en `.env` y `./scripts/dev-up.sh --postgres env`
 
 Si el contenedor no llega al RDS (VPN), API en el host:
 

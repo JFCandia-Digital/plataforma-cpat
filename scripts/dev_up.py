@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Levanta CPAT API en el laptop (Windows / Linux / Mac Intel / Mac M).
 
-Devel es la ley del código. Este script solo arma el entorno: Redis local,
-RDS y S3 de cert, el .env que te pasaron.
-
-  1. Pegá el .env (KEY=value) en scripts/env.local
-  2. python3 scripts/dev_up.py
+  1. Pegá el .env (KEY=value) en scripts/env.local o en .env
+  2. Elegí Postgres: uno en Docker, o el que ya tengas (DB_* en el .env)
+  3. python3 scripts/dev_up.py
      Windows: py -3 scripts\\dev_up.py   o   scripts\\dev-up.cmd
 
-No imprime secretos. No materializa nada desde AWS.
-Guía: docs/local-env.md · docs/devel-es-la-ley.md
+  --postgres local   Docker (vacío, host 5433, usuario cpat / cpat_local)
+  --postgres env     El Postgres de tu .env (RDS u otro que ya corre)
+
+Sin flag, si hay terminal pregunta. CPAT_POSTGRES=local|env también vale.
+
+No imprime secretos. Guía: docs/local-env.md
 """
 
 from __future__ import annotations
@@ -55,6 +57,19 @@ ALIASES = {
     "CLAVEUNICA_AUTH_ENDPOINT": "CLAVE_UNICA_AUTH_ENDPOINT",
     "DB_TARGET_SESSION_ATTRS": "TARGET_SESSION_ATTRS",
 }
+
+POSTGRES_MODES = ("local", "env")
+
+# API en el host → este Postgres (puerto publicado 5433).
+COMPOSE_POSTGRES = {
+    "DB_HOST": "127.0.0.1",
+    "DB_PORT": "5433",
+    "DB_USER": "cpat",
+    "DB_PASS": "cpat_local",
+    "DB_DATABASE": "cpat",
+}
+
+LOCAL_JWT_PLACEHOLDER = "local-dev-not-for-cluster"
 
 SECRET_KEYS = {
     "DB_PASS",
@@ -172,7 +187,7 @@ def load_example_defaults() -> dict[str, str]:
 def write_env(values: dict[str, str]) -> None:
     lines = [
         "# Generado por scripts/dev_up.py. No commitear.",
-        "# Código = devel. Datos = RDS/S3 cert. docs/devel-es-la-ley.md",
+        "# Postgres: CPAT_POSTGRES=local (compose :5433) o env (DB_* tuyos).",
         "",
     ]
     example_text = EXAMPLE.read_text(encoding="utf-8") if EXAMPLE.is_file() else ""
@@ -329,31 +344,27 @@ def ingest_paste(path: Path) -> dict[str, str]:
     text = read_text_smart(path)
     if looks_like_kubectl_describe(text):
         die(
-            f"{path_for_log(path)} parece un ConfigMap de kubectl describe (devel), no un .env.\n"
-            "  El código es devel; los datos del laptop son RDS/S3 de cert.\n"
-            "  Copiá scripts/env.local.example a scripts/env.local y pegá KEY=value "
-            "(DB_PASS, JWT_SECRET_KEY, CLAVE_UNICA_* de cert)."
+            f"{path_for_log(path)} parece un ConfigMap de kubectl describe, no un .env.\n"
+            "  Copiá scripts/env.local.example a scripts/env.local y pegá KEY=value."
         )
     parsed = parse_dotenv(text)
     if not parsed:
         die(f"{path_for_log(path)} no tiene líneas KEY=value. Pegá el .env en formato dotenv.")
     merged, notes = apply_aliases(parsed)
     if notes:
-        info("Nombres de devel autenticacion: " + ", ".join(notes))
+        info("Nombres canónicos: " + ", ".join(notes))
     defaults = load_example_defaults()
     out = dict(defaults)
     out.update({k: v for k, v in merged.items() if str(v).strip() != ""})
     if looks_like_devel_rds(out.get("DB_HOST") or ""):
-        die(
-            "DB_HOST parece de devel (Aurora / cluster devel). "
-            "En el laptop la base es RDS cert (rds-cpat-cert…). "
-            "El código es devel; los datos no se mezclan. docs/devel-es-la-ley.md"
+        warn(
+            "DB_HOST parece Aurora/devel. Si era a propósito, seguí. "
+            "Si no, usá --postgres local o el host de tu propia base."
         )
     for key in ("S3_BUCKET_NAME", "S3_UPLOAD_BUCKET", "S3_REPORTS_BUCKET", "S3_UPLOAD_BUCKET_PA"):
         if looks_like_non_cert_bucket(out.get(key) or ""):
             warn(
-                f"{key} no es bucket-cpat-cert. En cert hay un solo bucket. "
-                "Revisá docs/devel-es-la-ley.md § Un bucket S3."
+                f"{key} no es bucket-cpat-cert. En este ambiente hay un solo bucket."
             )
     if remap_cluster_redis(out):
         info("REDIS_* apuntaban al cluster; las dejé en Redis local (127.0.0.1:6380).")
@@ -371,6 +382,71 @@ def ingest_paste(path: Path) -> dict[str, str]:
     return out
 
 
+def apply_compose_postgres(values: dict[str, str]) -> dict[str, str]:
+    """DB_* del Postgres de compose (API en el host → 127.0.0.1:5433)."""
+    out = dict(values)
+    out.update(COMPOSE_POSTGRES)
+    out["CPAT_POSTGRES"] = "local"
+    if not str(out.get("JWT_SECRET_KEY") or "").strip():
+        out["JWT_SECRET_KEY"] = LOCAL_JWT_PLACEHOLDER
+        warn("JWT_SECRET_KEY vacío: puse un valor solo para laptop. Cambialo si no es local.")
+    return out
+
+
+def prompt_postgres_mode(values: dict[str, str]) -> str:
+    has_db = bool(str(values.get("DB_HOST") or "").strip())
+    default = "2" if has_db else "1"
+    print()
+    print("Postgres — ¿cuál usamos?")
+    print("  1) Docker de este repo (base vacía, puerto 5433, usuario cpat / cpat_local)")
+    print("  2) Uno que ya corre: completo DB_HOST, DB_PORT, DB_USER, DB_PASS, DB_DATABASE en el .env")
+    print()
+    raw = input(f"Elegí 1 o 2 [{default}]: ").strip() or default
+    if raw in {"1", "local"}:
+        return "local"
+    if raw in {"2", "env"}:
+        return "env"
+    die("Opción no válida. Usá 1 (Docker) o 2 (el de tu .env).")
+
+
+def resolve_postgres_mode(
+    explicit: str | None,
+    values: dict[str, str],
+    *,
+    interactive: bool,
+) -> str:
+    if explicit in POSTGRES_MODES:
+        return explicit
+    for candidate in (
+        (os.environ.get("CPAT_POSTGRES") or "").strip().lower(),
+        (values.get("CPAT_POSTGRES") or "").strip().lower(),
+    ):
+        if candidate in POSTGRES_MODES:
+            return candidate
+    if interactive:
+        return prompt_postgres_mode(values)
+    if str(values.get("DB_HOST") or "").strip():
+        return "env"
+    die(
+        "Indicá Postgres: --postgres local (Docker) o --postgres env (el de tu .env), "
+        "o exportá CPAT_POSTGRES=local|env."
+    )
+
+
+def start_postgres() -> None:
+    compose = docker_compose()
+    info("docker compose --profile local-postgres up -d cpat-postgres (host 5433)")
+    proc = run(
+        compose + ["--profile", "local-postgres", "up", "-d", "cpat-postgres"],
+        check=False,
+    )
+    if proc.returncode != 0:
+        die("No pude levantar Postgres. ¿Docker está corriendo? ¿El puerto 5433 está libre?")
+    if not wait_port("127.0.0.1", 5433, 50):
+        die("Postgres no abrió 127.0.0.1:5433. docker compose logs cpat-postgres")
+    info("Postgres listo en 127.0.0.1:5433 (usuario cpat, base cpat, schema cpat).")
+
+
 def start_redis() -> None:
     compose = docker_compose()
     info("docker compose up -d cpat-redis (puerto host 6380)")
@@ -382,18 +458,21 @@ def start_redis() -> None:
     info("Redis listo en 127.0.0.1:6380")
 
 
-def check_rds(values: dict[str, str]) -> None:
+def check_postgres(values: dict[str, str], *, mode: str) -> None:
     host = values.get("DB_HOST") or ""
     port = int(values.get("DB_PORT") or "5432")
     if not host:
         return
-    info(f"TCP a RDS {host}:{port} (sin imprimir password)")
+    info(f"TCP a Postgres {host}:{port} (sin imprimir password)")
     if check_tcp(host, port, 6):
-        info("RDS alcanzable. VPN OK.")
+        info("Postgres alcanzable.")
+        return
+    if mode == "local":
+        warn("No hay TCP a 127.0.0.1:5433. docker compose logs cpat-postgres")
         return
     warn(
-        "No hay TCP al RDS. Conectá la VPN (10.77.40.0/24) y reintentá. "
-        "El security group no se abre a internet."
+        f"No hay TCP a {host}:{port}. Si es un RDS, VPN. "
+        "Si es local, confirmá que el servicio está arriba o usá --postgres local."
     )
 
 
@@ -419,7 +498,7 @@ def start_api(values: dict[str, str]) -> None:
         cmd = py + ["-m", "gunicorn", "--config", str(gconf), "backend.wsgi:application"]
     print()
     info(f"Swagger: http://127.0.0.1:{port}/docs")
-    info("Login devel: GET /oauth  ·  atajo laptop: POST /auth/local")
+    info("Login: GET /oauth  ·  atajo laptop: POST /auth/local")
     info("Ctrl+C para cortar.")
     print()
     raise SystemExit(subprocess.call(cmd, cwd=str(ROOT), env=env))
@@ -443,15 +522,25 @@ def cmd_help_paste() -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Levantar CPAT API local (Redis Docker + RDS/S3 cert). Devel es la ley del código.",
+        description="Levantar CPAT API local (Redis Docker + Postgres a elección).",
     )
     p.add_argument(
         "--from",
         dest="src",
         help="Archivo KEY=value (si omitís, usa scripts/env.local o .env)",
     )
+    p.add_argument(
+        "--postgres",
+        choices=POSTGRES_MODES,
+        help="local = Postgres de Docker (5433). env = DB_* del .env. Sin flag, pregunta.",
+    )
     p.add_argument("--check", action="store_true", help="Valida .env, Redis y RDS. No arranca Gunicorn.")
-    p.add_argument("--no-redis", action="store_true", help="No toca Docker.")
+    p.add_argument("--no-redis", action="store_true", help="No toca Docker Redis.")
+    p.add_argument(
+        "--no-postgres",
+        action="store_true",
+        help="No levanta el Postgres de Docker (modo local: asume que ya está en 5433).",
+    )
     p.add_argument("--no-start", action="store_true", help="Prepara .env y Redis; no arranca el API.")
     p.add_argument("--install", action="store_true", help="Fuerza poetry install.")
     p.add_argument("--skip-install", action="store_true", help="No corre poetry install.")
@@ -479,24 +568,46 @@ def main(argv: list[str] | None = None) -> int:
 
     src = pick_paste(args.src)
     if src is None:
-        warn("No hay scripts/env.local ni .env.")
-        print("  python3 scripts/dev_up.py --init")
-        print("  Pegá el .env (KEY=value) en scripts/env.local")
-        print("  python3 scripts/dev_up.py")
-        return 2
+        hinted = (args.postgres or os.environ.get("CPAT_POSTGRES") or "").strip().lower()
+        if hinted == "local":
+            info("No hay .env: armo uno mínimo para Postgres de Docker.")
+            values = load_example_defaults()
+            values["ENVIRONMENT"] = "local"
+            values["FORCE_HTTPS"] = "false"
+            remap_cluster_redis(values)
+        else:
+            warn("No hay scripts/env.local ni .env.")
+            print("  python3 scripts/dev_up.py --init")
+            print("  Pegá KEY=value en scripts/env.local  (o --postgres local si no tenés base)")
+            print("  python3 scripts/dev_up.py")
+            return 2
+    else:
+        info(f"Leo {path_for_log(src)}")
+        values = ingest_paste(src)
 
-    info(f"Leo {path_for_log(src)}")
-    values = ingest_paste(src)
+    interactive = sys.stdin.isatty() and not args.check
+    mode = resolve_postgres_mode(args.postgres, values, interactive=interactive)
+    info(f"Postgres: {'Docker de este repo (:5433)' if mode == 'local' else 'el de tu .env'}")
+    if mode == "local":
+        values = apply_compose_postgres(values)
+        if not args.no_postgres:
+            start_postgres()
+    values["CPAT_POSTGRES"] = mode
+
     write_env(values)
     info(f"Escribí {DEST_ENV.name} (gitignored).")
 
     miss = missing_required(values)
     if miss:
+        hint = (
+            "o corré --postgres local"
+            if "DB_HOST" in miss or "DB_PASS" in miss
+            else "completalos en scripts/env.local"
+        )
         die(
             "Faltan valores en el .env (no se muestran): "
             + ", ".join(miss)
-            + ".\n  Completalos en scripts/env.local y reejecutá. "
-            "DB_PASS / JWT_SECRET_KEY / CLAVE_UNICA_* salen del Environment cert o de SM."
+            + f".\n  {hint}."
         )
 
     present = [k for k in REQUIRED if str(values.get(k) or "").strip()]
@@ -504,7 +615,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.no_redis:
         start_redis()
-    check_rds(values)
+    check_postgres(values, mode=mode)
 
     if args.check or args.no_start:
         info("Listo. Arranque: python3 scripts/dev_up.py")

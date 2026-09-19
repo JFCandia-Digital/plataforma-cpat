@@ -1,8 +1,8 @@
 # Laptop — un comando
 
-Devel es la ley del código. Este script solo arma el entorno: Redis local, RDS y S3 de **cert**.
+Redis en Docker. Postgres: el de este repo o el que ya tengas.
 
-1. Copiá `env.local.example` → `env.local` y pegá el `.env` que te pasaron (`KEY=value`). No pegues un `kubectl describe` de devel.
+1. Copiá `env.local.example` → `env.local` y pegá `KEY=value` (al menos `JWT_SECRET_KEY` si no usás `--postgres local`).
 2. Levantá:
 
 | Equipo | Comando |
@@ -11,7 +11,7 @@ Devel es la ley del código. Este script solo arma el entorno: Redis local, RDS 
 | Linux Intel | `./scripts/dev-up.sh` o `python3 scripts/dev_up.py` |
 | Windows Intel | `scripts\dev-up.cmd` o `py -3 scripts\dev_up.py` |
 
-Flags útiles: `--init` crea `env.local` · `--check` valida y no arranca el API · `--from ruta` si el archivo no está en `scripts/env.local` · `--no-redis` si Docker no aplica.
+Flags: `--postgres local` (Docker, puerto **5433**, usuario `cpat` / `cpat_local`) · `--postgres env` (DB_* del `.env`) · sin flag, pregunta. `--init` · `--check` · `--from ruta` · `--no-redis` · `--no-postgres`.
 
 `scripts/env.local` está gitignored. El script no imprime secretos.
 
@@ -25,11 +25,11 @@ Flags útiles: `--init` crea `env.local` · `--check` valida y no arranca el API
 | WeasyPrint (sistema) | [docs oficiales](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html) | `libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0` | `brew install pango gdk-pixbuf libffi` | igual |
 | Postgres driver | `psycopg2-binary` (pyproject `win32`) | `psycopg2` | `psycopg2-binary` | `psycopg2-binary` |
 | API process | **waitress** (gunicorn no hace fork) | gunicorn | gunicorn | gunicorn |
-| Red | VPN `10.77.40.0/24` + `aws sso login --profile ctw_cpat_cert` | igual | igual | igual |
+| Red | Si el Postgres es remoto: VPN/red de esa base. S3: `aws sso login` del perfil que usen | igual | igual | igual |
 
 Python **3.13** es el de `pyproject`. 3.14 puede no tener rueda de WeasyPrint.
 
-Detalle del producto y deltas vs devel: [docs/devel-es-la-ley.md](../docs/devel-es-la-ley.md).
+Mapa del sistema: [docs/mapa-del-sistema.md](../docs/mapa-del-sistema.md). Arranque: [docs/local-env.md](../docs/local-env.md).
 
 Front (otro repo): `cpat-front` → `cp .env.example .env` → `yarn dev`. `API_OAUTH=http://127.0.0.1:8000`.
 
