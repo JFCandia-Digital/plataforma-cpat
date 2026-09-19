@@ -8,6 +8,8 @@ Si algo no está en esta página, es que **sigue a devel**. Si hay un delta, est
 
 Arranque en el laptop (Windows / Linux / Mac Intel / Mac M): [`scripts/dev_up.py`](../scripts/dev_up.py). Pegá el `.env` en `scripts/env.local`.
 
+Diagramas (contexto, casos de uso, secuencias, flujos): [`mapa-del-sistema.md`](mapa-del-sistema.md).
+
 ---
 
 ## Lo que vas a reconocer

@@ -31,3 +31,9 @@ Validar: `python3 -m unittest tests.test_libs_alignment`.
 - `libs/db-connector` **no** se iguala al de devel: el pool y `Cache` en el conector son delta de un solo gunicorn. Código + § 10 de [devel-es-la-ley.md](docs/devel-es-la-ley.md).
 
 Validar: `python3 -m unittest tests.test_libs_alignment`.
+
+### Mapa del sistema
+
+[docs/mapa-del-sistema.md](docs/mapa-del-sistema.md): actores, casos de uso, secuencias
+(login, JWT+pool, periodos, transacciones, documentos, reportes, Swagger) y flujos
+(Ingress, arranque laptop, deploy). No cambia comportamiento.

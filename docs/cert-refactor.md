@@ -2,6 +2,8 @@
 
 Rama `cert` de este repo. Corre en `eks-cpat-cert-2026`, namespace `cpat-cert`.
 
+Mapa para entender el producto (casos de uso y secuencias): [mapa-del-sistema.md](mapa-del-sistema.md).
+
 | | |
 |---|---|
 | URL | https://cpat.cert.digital.gob.cl |

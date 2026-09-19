@@ -2,7 +2,9 @@
 
 Un proyecto, un paquete, un Docker. El negocio es el de **devel**: autenticación, administración, caracterización, contenidos, transacciones, reportes, auditoría. Cert solo empaqueta (un Flask, un host, sin Envoy).
 
-Leé primero **[docs/devel-es-la-ley.md](docs/devel-es-la-ley.md)** — ahí está el mapa, los extractos comparativos y los únicos deltas justificados.
+Leé primero **[docs/devel-es-la-ley.md](docs/devel-es-la-ley.md)** — extractos comparativos y los únicos deltas justificados.
+
+Para entender el sistema (actores, casos de uso, secuencias, flujos): **[docs/mapa-del-sistema.md](docs/mapa-del-sistema.md)**.
 
 ```
 backend/
