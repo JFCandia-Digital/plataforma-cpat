@@ -180,6 +180,14 @@ Comprobar: `python3 -m unittest tests.test_libs_alignment`.
 
 Lo que **sí** queda de más en `pyproject.toml` es empaque de un solo proceso (no son libs de negocio): `gunicorn`, `waitress`, `flask-talisman`. Ver § Swagger y el Compose.
 
+### 10. `db-connector`: pool, no un TCP por request
+
+**devel** (`libs/db-connector/db_connector/connector.py`): cada `with DbConnector()` abre `psycopg2.connect`. `Cache` vive en `caracterizacion/utils/db.py`.
+
+**cert**: el mismo conector, más `ThreadedConnectionPool` (`DB_POOL_MIN` / `DB_POOL_MAX`) y `Cache` en el mismo archivo. Motivo: un solo proceso gunicorn + varios módulos; sin pool se acaba el RDS. `DB_PORT` (nunca el `PORT` de gunicorn). Tras fork: `reset_pools()`.
+
+El yaml `backend/modules/transaccion/config/log_config.yaml` era leftover del MS: el formato lo fija `log-connector` al importar `backend/app.py`. No se reintroduce.
+
 ---
 
 ## Variables: las de devel, con nombres del módulo autenticacion

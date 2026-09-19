@@ -24,3 +24,10 @@ siguen en `pyproject.toml` porque cert es un solo proceso + Swagger con CSP.
 Justificación: [devel-es-la-ley.md](docs/devel-es-la-ley.md) § Swagger y § 9.
 
 Validar: `python3 -m unittest tests.test_libs_alignment`.
+
+### Residual de logging por MS + `db-connector`
+
+- Se elimina `backend/modules/transaccion/config/log_config.yaml` (devel no lo tiene; nadie lo leía). El log lo abre `log-connector`.
+- `libs/db-connector` **no** se iguala al de devel: el pool y `Cache` en el conector son delta de un solo gunicorn. Código + § 10 de [devel-es-la-ley.md](docs/devel-es-la-ley.md).
+
+Validar: `python3 -m unittest tests.test_libs_alignment`.

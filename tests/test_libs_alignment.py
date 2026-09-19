@@ -66,6 +66,21 @@ class LibsAlignmentTest(unittest.TestCase):
                     hits.append(f"{path.relative_to(ROOT)}:{token}")
         self.assertEqual(hits, [])
 
+    def test_no_per_module_log_config_yaml(self):
+        leftover = list((ROOT / "backend").rglob("log_config.yaml"))
+        self.assertEqual(leftover, [])
+
+    def test_db_connector_pool_is_documented_cert_delta(self):
+        connector = (
+            ROOT / "libs" / "db-connector" / "db_connector" / "connector.py"
+        ).read_text(encoding="utf-8")
+        docs = (ROOT / "docs" / "devel-es-la-ley.md").read_text(encoding="utf-8")
+        self.assertIn("ThreadedConnectionPool", connector)
+        self.assertIn("class Cache", connector)
+        self.assertIn("devel-es-la-ley.md", connector)
+        self.assertIn("ThreadedConnectionPool", docs)
+        self.assertIn("log_config.yaml", docs)
+
 
 if __name__ == "__main__":
     unittest.main()
