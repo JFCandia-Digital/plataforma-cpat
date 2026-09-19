@@ -168,6 +168,18 @@ El código es devel. Los datos del laptop no son Aurora devel ni los buckets dev
 
 VPN (`10.77.40.0/24`) + SSO `ctw_cpat_cert`. Redis sí es local (Docker, puerto host **6380**).
 
+### 9. Libs = las de devel
+
+**devel** (`cpat-ms-backend-api-devel/libs`): `auditoria-service`, `check_permission`, `claveunica`, `constantes`, `db-connector`, `jwt-connector`, `log-connector`, `logger`.
+
+**cert** queda con las mismas. Se sacaron las que devel ya no tiene y que `backend/` no importaba:
+
+`smorest-crud`, `flask-acl`, `base-models`, `roles_and_permissions`, `sqlalchemy-softdelete`.
+
+Comprobar: `python3 -m unittest tests.test_libs_alignment`.
+
+Lo que **sí** queda de más en `pyproject.toml` es empaque de un solo proceso (no son libs de negocio): `gunicorn`, `waitress`, `flask-talisman`. Ver § Swagger y el Compose.
+
 ---
 
 ## Variables: las de devel, con nombres del módulo autenticacion
