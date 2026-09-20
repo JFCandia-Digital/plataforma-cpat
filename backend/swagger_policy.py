@@ -5,7 +5,7 @@ solo `'self'`, el HTML carga en blanco y la consola dice que
 `cdn.jsdelivr.net` está bloqueado.
 
 No desactivar Talisman ni relajar CSP “a ojo” en app.py. Esta política es la
-fuente; tests y smoke la leen. Guía: docs/devel-es-la-ley.md § Swagger.
+fuente; tests y smoke la leen.
 """
 
 from __future__ import annotations

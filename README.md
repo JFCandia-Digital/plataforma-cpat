@@ -48,7 +48,7 @@ Login: el de devel, `GET /oauth`. Atajo de laptop si ClaveÚnica no tiene localh
 
 Front: en `cpat-front`, `API_BASE` y `API_OAUTH` = `http://127.0.0.1:8000`, `yarn dev`.
 
-## Login (contrato devel)
+## Login
 
 ```
 SPA  GET {API}/oauth
@@ -62,11 +62,9 @@ SPA  guarda token + rut
 
 ## Cert (cluster)
 
-[docs/cert-refactor.md](docs/cert-refactor.md) · [docs/smoke.md](docs/smoke.md)
+[docs/cert-refactor.md](docs/cert-refactor.md)
 
 Push a `cert` → `.github/workflows/cpat-api-cert.yaml`. Secretos en el Environment `cert` de GitHub (no en git).
-
-Panel: https://cpat.cert.digital.gob.cl/_smoke
 
 ## Variables
 

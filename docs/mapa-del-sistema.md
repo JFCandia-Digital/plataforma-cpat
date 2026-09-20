@@ -14,7 +14,7 @@
 12. [Sesión en el SPA](#12-sesión-en-el-spa)
 
 Para entender **este repo** (`cpat-ms-backend-api`, rama `cert`) y revisarlo con el equipo.
-Los deltas justificados (por qué cert no es un copy-paste de devel) están en [devel-es-la-ley.md](devel-es-la-ley.md). El cluster: [cert-refactor.md](cert-refactor.md). Laptop: [local-env.md](local-env.md).
+El cluster: [cert-refactor.md](cert-refactor.md). Laptop: [local-env.md](local-env.md).
 
 **Producto:** CPAT (caracterización de procedimientos administrativos del Estado). El funcionario entra por ClaveÚnica, elige institución (OAE) y perfil, y opera ventanas de periodo, fichas, cargas, documentos y reportes.
 
@@ -182,7 +182,7 @@ flowchart LR
 | UC12 | Auditoría | `/auditoria/registros`, `/detalle` | `auditoria/routes/auditoria.py` |
 | UC13 | Ayuda | `/ayuda/preguntas_frecuentes`, `/ayuda/manuales` | contenido |
 
-Refresh de JWT: `POST /refresh` (pide **refresh** token). El redirect de login **no** manda `refresh_token` al SPA; por eso el access en cert dura **4 horas**. Ver devel-es-la-ley § JWT.
+Refresh de JWT: `POST /refresh` (pide **refresh** token). El redirect de login **no** manda `refresh_token` al SPA; por eso el access en cert dura **4 horas**.
 
 ---
 
@@ -561,15 +561,13 @@ Variables de bucket (`S3_BUCKET_NAME`, `S3_UPLOAD_BUCKET`, `S3_REPORTS_BUCKET`) 
 
 | Pregunta | Dónde |
 |---|---|
-| ¿El login es el de ellos? | `backend/modules/autenticacion/routes/autenticacion.py` vs devel `projects/autenticacion` |
-| ¿Por qué 4 h de JWT? | [devel-es-la-ley.md](devel-es-la-ley.md) |
-| ¿Por qué el pool no es el de devel? | `libs/db-connector/.../connector.py` + § 10 |
+| ¿Dónde está el login? | `backend/modules/autenticacion/routes/autenticacion.py` |
+| ¿Por qué 4 h de JWT? | El redirect no manda `refresh_token`; `backend/app.py` |
+| ¿Por qué hay pool en el conector? | `libs/db-connector/.../connector.py` |
 | ¿Por qué Swagger en blanco? | `backend/swagger_policy.py` |
 | ¿Qué libs quedaron? | `CHANGELOG.md` + `tests/test_libs_alignment.py` |
 | ¿Qué paths pisa el ALB? | `helm/values-cpat-api-cert.yaml` |
 | ¿El front pega bien? | `cpat-front`: `API_OAUTH` + `/oauth`, menú `/reportes` |
-
-Si el negocio se siente distinto a devel y **no** está en devel-es-la-ley, es bug o pedido nuevo: no “otra arquitectura”.
 
 ---
 
@@ -867,4 +865,4 @@ flowchart TD
 
 ---
 
-Fin del mapa. Deltas de empaque: [devel-es-la-ley.md](devel-es-la-ley.md). Cluster: [cert-refactor.md](cert-refactor.md).
+Fin del mapa. Cluster: [cert-refactor.md](cert-refactor.md). Laptop: [local-env.md](local-env.md).

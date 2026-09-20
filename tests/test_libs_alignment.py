@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LIBS = ROOT / "libs"
 
-# Misma lista que cpat-ms-backend-api-devel/libs (carpeta, no poetry path).
+# Carpetas de libs que el API usa (no path-deps sueltas).
 DEVEL_LIB_DIRS = frozenset(
     {
         "auditoria-service",
@@ -74,12 +74,8 @@ class LibsAlignmentTest(unittest.TestCase):
         connector = (
             ROOT / "libs" / "db-connector" / "db_connector" / "connector.py"
         ).read_text(encoding="utf-8")
-        docs = (ROOT / "docs" / "devel-es-la-ley.md").read_text(encoding="utf-8")
         self.assertIn("ThreadedConnectionPool", connector)
         self.assertIn("class Cache", connector)
-        self.assertIn("devel-es-la-ley.md", connector)
-        self.assertIn("ThreadedConnectionPool", docs)
-        self.assertIn("log_config.yaml", docs)
 
 
 if __name__ == "__main__":

@@ -34,7 +34,6 @@ class AuthModuleAlignmentTest(unittest.TestCase):
         self.assertIn("talisman_csp()", text)
         self.assertIn("install_swagger_aliases(app)", text)
         self.assertNotIn("content_security_policy=False", text)
-        self.assertIn("docs/devel-es-la-ley.md", text)
         self.assertIn("timedelta(hours=4)", text)
         self.assertIn("autenticacion_blp", text)
         self.assertIn("auth_local_bp", text)

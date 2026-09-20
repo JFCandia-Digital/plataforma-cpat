@@ -1,6 +1,4 @@
-# Delta de cert (docs/devel-es-la-ley.md § 10): pool + Cache acá.
-# Devel abre un TCP por with y deja Cache en caracterizacion/utils/db.py.
-# Un solo gunicorn no puede abrir conexión a RDS en cada request.
+# Pool + Cache en el conector: un solo gunicorn no abre TCP a RDS en cada request.
 import logging
 import os
 import json

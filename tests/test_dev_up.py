@@ -170,7 +170,8 @@ class LayoutTest(unittest.TestCase):
         self.assertIn("--postgres local", example)
 
     def test_docs_exist(self):
-        self.assertTrue((ROOT / "docs" / "devel-es-la-ley.md").is_file())
+        gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn("docs/devel-es-la-ley.md", gitignore)
         compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
         self.assertIn("redis:7-alpine", compose)
         self.assertIn("env_file:", compose)

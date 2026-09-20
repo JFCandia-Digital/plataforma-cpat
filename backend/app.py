@@ -43,7 +43,7 @@ def create_app():
         strict_transport_security={"max-age": 31536000, "includeSubDomains": True}
         if force_https
         else False,
-        # CDN + inline de swagger-ui: backend/swagger_policy.py · docs/devel-es-la-ley.md § Swagger.
+        # CDN + inline de swagger-ui: backend/swagger_policy.py
         content_security_policy=talisman_csp(),
         x_xss_protection=True,
         session_cookie_secure=force_https,
@@ -52,8 +52,7 @@ def create_app():
     app.config["PROPAGATE_EXCEPTIONS"] = True
     app.config.update(openapi_app_config())
     app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "dev")
-    # El redirect de autenticacion (devel) no pasa refresh_token al SPA.
-    # Extracto y justificación: docs/devel-es-la-ley.md § JWT de 4 horas.
+    # El redirect de autenticacion no pasa refresh_token al SPA.
     app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=4)
     app.config["JWT_REFRESH_TOKEN_EXPIRES"] = timedelta(hours=4)
     app.config["SQLALCHEMY_DATABASE_URI"] = (
@@ -77,7 +76,7 @@ def create_app():
     api.register_blueprint(auditoria_blp)
     api.register_blueprint(reporte_blp)
     api.register_blueprint(migracion_blp)
-    # PREFIX vacío: docs/devel-es-la-ley.md § PREFIX. Rutas /oauth, /callback/claveunica, /refresh.
+    # PREFIX vacío: rutas /oauth, /callback/claveunica, /refresh.
     api.register_blueprint(autenticacion_blp, url_prefix=os.getenv("PREFIX") or None)
 
     app.register_blueprint(auth_local_bp)

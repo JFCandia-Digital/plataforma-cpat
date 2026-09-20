@@ -81,10 +81,11 @@ class SwaggerPolicyTest(unittest.TestCase):
         self.assertTrue(row["ok"], row.get("verdict"))
 
     def test_docs_point_to_policy(self):
-        ley = (ROOT / "docs" / "devel-es-la-ley.md").read_text(encoding="utf-8")
-        self.assertIn("swagger_policy", ley)
-        self.assertIn("cdn.jsdelivr.net", ley)
-        self.assertIn("python3 -m unittest tests.test_swagger_ui", ley)
+        policy = (ROOT / "backend" / "swagger_policy.py").read_text(encoding="utf-8")
+        self.assertIn("OPENAPI_SWAGGER_UI_PATH", policy)
+        self.assertIn("cdn.jsdelivr.net", policy)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("/docs", readme)
 
 
 if __name__ == "__main__":

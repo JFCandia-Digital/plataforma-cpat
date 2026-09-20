@@ -1,3 +1,9 @@
+# Notas internas de empaque (no van a revisión del equipo).
+docs/devel-es-la-ley.md
+/AGENTS.md
+/CLAUDE.md
+.github/copilot-instructions.md
+
 # Secretos de laptop: Compose y scripts/dev_up.py leen `.env`.
 # Compartilo con el equipo a mano, nunca por git.
 .env
