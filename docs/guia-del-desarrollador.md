@@ -46,7 +46,7 @@ Python **3.13** (el de `pyproject.toml`; 3.14 puede no tener rueda de WeasyPrint
 
 | | Windows | Linux | macOS |
 |---|---|---|---|
-| Python | 3.13 de python.org, marca PATH | 3.13 (deadsnakes / pyenv) | `brew install python@3.13` |
+| Python | 3.13 de python.org, marca PATH | 3.13 (deadsnakes / pyenv). psycopg: `libpq-dev` o `libpq-devel` | `brew install python@3.13`. Apple Silicon: `/opt/homebrew`. Intel: `/usr/local` |
 | Poetry | [instalador oficial](https://python-poetry.org/docs/#installation) | igual | igual |
 | Docker | Docker Desktop | engine + plugin compose | Docker Desktop. En Apple Silicon no fijes `platform: linux/amd64` (Redis `7-alpine` ya es multi-arch) |
 | WeasyPrint | [docs oficiales](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html) | `libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0` | `brew install pango gdk-pixbuf libffi` |
@@ -92,11 +92,15 @@ Para crear el archivo vacío: `python3 scripts/dev_up.py --init`.
 
 ### 1.3 Arranque
 
-```bash
-python3 scripts/dev_up.py --stack host-env-db
-```
+| Equipo | Comando |
+|---|---|
+| macOS (Intel o Apple Silicon) | `python3 scripts/dev_up.py --stack host-env-db` |
+| Linux | `python3 scripts/dev_up.py --stack host-env-db` |
+| Windows | `py -3 scripts\dev_up.py --stack host-env-db` |
 
-En Windows: `py -3 scripts/dev_up.py --stack host-env-db`.
+Si en macOS `python3` es el del sistema, usa `python3.13`. Homebrew queda en `/opt/homebrew` (Apple Silicon) o `/usr/local` (Intel). Los paquetes son los mismos: `pango`, `gdk-pixbuf`, `libffi`.
+
+El script detecta el equipo. En Windows arranca waitress; en Linux y macOS, gunicorn. Avisa si falta pango o libpq. En Apple Silicon no fijes `platform: linux/amd64`: Redis `7-alpine` ya es multi-arch.
 
 Redis queda en Docker (desde tu máquina, puerto `6380`). El API queda en http://127.0.0.1:8000, contra el Postgres del `.env`.
 
@@ -109,6 +113,8 @@ cp .env.example .env
 yarn install
 yarn dev
 ```
+
+En Windows, en lugar de `cp`: `copy .env.example .env`.
 
 `.env.example` ya deja todas las `API_*` en `http://127.0.0.1:8000`. No las partas en varios hosts. La web queda en http://localhost:3000. Necesitas Node.js 18 y Yarn.
 

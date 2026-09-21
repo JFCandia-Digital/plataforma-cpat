@@ -35,7 +35,7 @@
 #
 #   docker compose down
 #
-# Windows Intel / Mac Intel / Mac M / Linux Intel: misma receta. Redis 7-alpine
+# Windows, Linux, macOS Intel y macOS Apple Silicon: misma receta. Redis 7-alpine
 # es multi-arch; NO pongas `platform: linux/amd64` (en Apple Silicon se pone
 # lento o se cae).
 #
@@ -44,9 +44,7 @@
 #
 #   docker compose up -d cpat-redis
 #
-# S3 desde el contenedor: el SSO del notebook NO entra solo. O montas ~/.aws
-# (descomentado abajo, solo lectura) o pones llaves en el `.env` (fuera de git;
-# usuario local de cert; nunca las subas).
+# S3: AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY en el `.env` (fuera de git).
 # =============================================================================
 
 name: "cpat-api"
@@ -105,8 +103,6 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./backend:/opt/cpat/backend
-      # Descomenta el SSO del notebook para S3:
-      # - ${HOME}/.aws:/root/.aws:ro
     command: gunicorn --config /gunicorn_conf.py --reload backend.wsgi:application
     depends_on:
       cpat-redis:

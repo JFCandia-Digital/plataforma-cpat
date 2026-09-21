@@ -4,6 +4,10 @@ Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/map
 
 ## 2026-09-21
 
+### Notebook en Windows, Linux y macOS
+
+El arranque nombra los tres sistemas: `python3` en Linux y macOS (Intel o Apple Silicon; si `python3` es el del sistema, `python3.13`) y `py -3` en Windows. El script elige waitress o gunicorn, busca Python 3.13, y avisa si falta pango o libpq.
+
 ### Credenciales del notebook
 
 La base se configura con `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` y `DB_DATABASE`. S3, con `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` en el mismo `.env`. No hace falta un perfil ni la CLI de AWS.

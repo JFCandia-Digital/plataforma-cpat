@@ -186,6 +186,14 @@ class LayoutTest(unittest.TestCase):
         self.assertFalse((ROOT / "scripts" / "README.md").is_file())
         guide = (ROOT / "docs" / "guia-del-desarrollador.md").read_text(encoding="utf-8")
         self.assertIn("python3 scripts/dev_up.py --stack host-env-db", guide)
+        self.assertIn("py -3 scripts\\dev_up.py --stack host-env-db", guide)
+        self.assertIn("Linux", guide)
+        self.assertIn("macOS", guide)
+        self.assertIn("Windows", guide)
+        self.assertIn("Apple Silicon", guide)
+        self.assertNotIn("SSO", compose)
+        self.assertNotIn(".aws", compose)
+        self.assertIn("AWS_ACCESS_KEY_ID", compose)
         self.assertIn("backend/app.py", guide)
         self.assertIn("backend/modules/", guide)
         self.assertIn("GET /oauth", guide)
@@ -277,6 +285,66 @@ class PostgresChoiceTest(unittest.TestCase):
         args = du.build_parser().parse_args(["--stack", "docker", "--workers"])
         self.assertEqual(args.stack, "docker")
         self.assertTrue(args.workers)
+
+    def test_compose_file_args_use_forward_slashes(self):
+        args = du.compose_up_args("docker", workers=False, root=Path("/tmp/cpat-os"))
+        joined = " ".join(args)
+        self.assertIn("/tmp/cpat-os/docker-compose.yml", joined)
+        self.assertIn("/tmp/cpat-os/docker-compose.postgres.yml", joined)
+        self.assertNotIn("\\", joined)
+
+
+class PlatformHelpersTest(unittest.TestCase):
+    def test_interpreter_313_windows_and_unix(self):
+        self.assertEqual(
+            du.interpreter_313_command(
+                "Windows", lambda name: "C:/py.exe" if name == "py" else None
+            ),
+            ["C:/py.exe", "-3.13"],
+        )
+        self.assertEqual(
+            du.interpreter_313_command(
+                "Darwin",
+                lambda name: "/opt/homebrew/bin/python3.13" if name == "python3.13" else None,
+            ),
+            ["/opt/homebrew/bin/python3.13"],
+        )
+        self.assertIsNone(du.interpreter_313_command("Linux", lambda _name: None))
+
+    def test_python313_hint_by_chip(self):
+        self.assertIn("/opt/homebrew", du.python313_hint("Darwin", "arm64"))
+        self.assertIn("/usr/local", du.python313_hint("Darwin", "x86_64"))
+        self.assertIn("python3.13", du.python313_hint("Linux", "x86_64"))
+        self.assertIn("py -3.13", du.python313_hint("Windows", "AMD64"))
+
+    def test_brew_lib_dir(self):
+        self.assertEqual(du.brew_lib_dir("/opt/homebrew"), "/opt/homebrew/lib")
+        self.assertEqual(du.brew_lib_dir("/usr/local"), "/usr/local/lib")
+        self.assertIsNone(du.brew_lib_dir(None))
+        self.assertIsNone(du.brew_lib_dir("  "))
+
+    def test_linux_docker_socket_message(self):
+        msg = du.compose_failure_message(
+            "permission denied while trying to connect to the Docker daemon socket",
+            system="Linux",
+        )
+        self.assertIn("grupo docker", msg)
+        other = du.compose_failure_message(
+            "Cannot connect to the Docker daemon", system="Darwin"
+        )
+        self.assertIn("corriendo", other)
+
+    def test_poetry_cmd_on_windows(self):
+        cmd = du.poetry_install_command(
+            r"C:\Users\dev\AppData\Roaming\Python\Scripts\poetry.cmd",
+            windows=True,
+        )
+        joined = " ".join(cmd or [])
+        self.assertIn("/c", joined)
+        self.assertIn("poetry.cmd", joined)
+        self.assertIn("install", joined)
+        direct = du.poetry_install_command("/usr/local/bin/poetry", windows=False)
+        self.assertEqual(direct, ["/usr/local/bin/poetry", "install"])
 
 
 if __name__ == "__main__":

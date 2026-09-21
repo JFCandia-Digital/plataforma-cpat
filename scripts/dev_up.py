@@ -3,8 +3,9 @@
 
 Sin flags, si hay terminal, ofrece un menú (Docker, host, tu Postgres, workers).
 
-  python3 scripts/dev_up.py --stack host-env-db
-  Windows: py -3 scripts\\dev_up.py --stack host-env-db
+  macOS / Linux:  python3 scripts/dev_up.py --stack host-env-db
+  macOS, si python3 es el del sistema:  python3.13 scripts/dev_up.py --stack host-env-db
+  Windows:  py -3 scripts\\dev_up.py --stack host-env-db
 
   --stack host-env-db     API en tu máquina, Redis Docker, Postgres del .env
   --stack host-local-db   API en tu máquina, Redis y Postgres Docker (schema vacío)
@@ -253,6 +254,167 @@ def which(cmd: str) -> str | None:
     return shutil.which(cmd)
 
 
+def python313_hint(system: str, machine: str) -> str:
+    mach = (machine or "").lower()
+    if system == "Darwin":
+        if mach in {"arm64", "aarch64"}:
+            return "/opt/homebrew/bin/python3.13"
+        return "/usr/local/bin/python3.13"
+    if system == "Windows":
+        return "py -3.13 (instala 3.13 desde python.org y marca Add python.exe to PATH)"
+    return "python3.13 (pyenv o deadsnakes)"
+
+
+def interpreter_313_command(system: str, lookup) -> list[str] | None:
+    """Comando para lanzar 3.13, sin comprobar que esa versión esté instalada."""
+    if system == "Windows":
+        py = lookup("py")
+        if py:
+            return [py, "-3.13"]
+        return None
+    found = lookup("python3.13")
+    if found:
+        return [found]
+    return None
+
+
+def python_313_runs(launch: list[str]) -> bool:
+    proc = subprocess.run(
+        launch + ["-c", "import sys; raise SystemExit(0 if sys.version_info[:2]==(3,13) else 1)"],
+        capture_output=True,
+        text=True,
+    )
+    return proc.returncode == 0
+
+
+def maybe_reexec_python313() -> None:
+    """Una vez: si este intérprete no es 3.13 y hay otro 3.13, sigue con ese."""
+    if os.environ.get("CPAT_PY_REEXEC") == "1":
+        return
+    if sys.version_info[:2] == (3, 13):
+        return
+    launch = interpreter_313_command(platform.system(), which)
+    if not launch or not python_313_runs(launch):
+        return
+    script = str(Path(__file__).resolve())
+    argv = launch + [script, *sys.argv[1:]]
+    env = os.environ.copy()
+    env["CPAT_PY_REEXEC"] = "1"
+    info(f"Este Python es {platform.python_version()}. Sigo con {' '.join(launch)}.")
+    if is_windows():
+        raise SystemExit(subprocess.call(argv, env=env))
+    os.execvpe(argv[0], argv, env)
+
+
+def brew_lib_dir(prefix: str | None) -> str | None:
+    if not prefix or not str(prefix).strip():
+        return None
+    return str(Path(str(prefix).strip()) / "lib")
+
+
+def brew_prefix() -> str | None:
+    brew = which("brew")
+    if not brew:
+        return None
+    proc = subprocess.run([brew, "--prefix"], capture_output=True, text=True)
+    if proc.returncode != 0:
+        return None
+    text = (proc.stdout or "").strip()
+    return text or None
+
+
+def macos_pango_present(prefix: str | None) -> bool:
+    lib = brew_lib_dir(prefix)
+    if not lib:
+        return False
+    folder = Path(lib)
+    if not folder.is_dir():
+        return False
+    return any(folder.glob("libpango-1.0*.dylib"))
+
+
+def apply_macos_library_path(env: dict[str, str]) -> None:
+    if platform.system() != "Darwin":
+        return
+    lib = brew_lib_dir(brew_prefix())
+    if not lib or not Path(lib).is_dir():
+        return
+    key = "DYLD_FALLBACK_LIBRARY_PATH"
+    parts = [p for p in env.get(key, "").split(":") if p]
+    if lib not in parts:
+        parts.insert(0, lib)
+    env[key] = ":".join(parts)
+
+
+def warn_native_deps() -> None:
+    system = platform.system()
+    if system == "Linux" and not which("pg_config"):
+        warn(
+            "Linux: psycopg2 se compila acá. Instala libpq-dev (Debian/Ubuntu) "
+            "o libpq-devel (Fedora) y vuelve a correr el script."
+        )
+    if system == "Darwin" and not macos_pango_present(brew_prefix()):
+        warn("macOS: brew install pango gdk-pixbuf libffi")
+
+
+def native_dep_hint() -> str:
+    system = platform.system()
+    if system == "Windows":
+        return (
+            "WeasyPrint: https://doc.courtbouillon.org/weasyprint/stable/first_steps.html"
+        )
+    if system == "Darwin":
+        return "WeasyPrint: brew install pango gdk-pixbuf libffi"
+    return (
+        "Linux: libpq-dev o libpq-devel, y "
+        "libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0"
+    )
+
+
+def poetry_argv(
+    poetry_path: str | None, extra: list[str], *, windows: bool
+) -> list[str] | None:
+    """En Windows un poetry.cmd no arranca con subprocess sin shell."""
+    if not poetry_path:
+        return None
+    if windows and poetry_path.lower().endswith((".bat", ".cmd")):
+        exe = Path(poetry_path).with_suffix(".exe")
+        if exe.is_file():
+            return [str(exe), *extra]
+        comspec = os.environ.get("COMSPEC") or "cmd.exe"
+        quoted = subprocess.list2cmdline([poetry_path, *extra])
+        return [comspec, "/d", "/s", "/c", quoted]
+    return [poetry_path, *extra]
+
+
+def poetry_install_command(poetry_path: str | None, *, windows: bool) -> list[str] | None:
+    return poetry_argv(poetry_path, ["install"], windows=windows)
+
+
+def compose_failure_message(stderr: str, *, system: str | None = None) -> str:
+    system = system if system is not None else platform.system()
+    low = (stderr or "").lower()
+    if system == "Linux" and "permission denied" in low and "docker" in low:
+        return (
+            "Docker rechazó el socket. En Linux tu usuario tiene que estar en el grupo docker "
+            "(sudo usermod -aG docker $USER y vuelve a entrar a la sesión)."
+        )
+    return "Compose no pudo levantar el stack. ¿Docker está corriendo?"
+
+
+def run_visible(cmd: list[str]) -> subprocess.CompletedProcess:
+    proc = run(cmd, check=False, capture_output=True, text=True)
+    if proc.stdout:
+        sys.stdout.write(proc.stdout)
+        if not proc.stdout.endswith("\n"):
+            sys.stdout.write("\n")
+    if proc.stderr:
+        sys.stderr.write(proc.stderr)
+        if not proc.stderr.endswith("\n"):
+            sys.stderr.write("\n")
+    return proc
+
+
 def run(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, cwd=str(ROOT), **kwargs)
 
@@ -301,7 +463,9 @@ def resolve_python() -> list[str]:
         return [str(venv)]
     poetry = which("poetry")
     if poetry:
-        return [poetry, "run", "python"]
+        cmd = poetry_argv(poetry, ["run", "python"], windows=is_windows())
+        if cmd:
+            return cmd
     return [sys.executable]
 
 
@@ -321,22 +485,18 @@ def ensure_poetry_install(*, skip: bool, force: bool) -> None:
     if venv_python() is not None and not force:
         info("venv ya existe (.venv). Salto poetry install. Usa --install para forzar.")
         return
-    poetry = which("poetry")
-    if not poetry:
+    warn_native_deps()
+    cmd = poetry_install_command(which("poetry"), windows=is_windows())
+    if not cmd:
         warn(
-            "Poetry no está en el PATH. Instalá https://python-poetry.org/docs/#installation "
+            "Poetry no está en el PATH. Instala https://python-poetry.org/docs/#installation "
             "y corre: poetry install"
         )
         return
     info("poetry install (primera vez puede tardar; WeasyPrint pide pango/cairo del sistema)")
-    proc = run([poetry, "install"], check=False)
+    proc = run(cmd, check=False)
     if proc.returncode != 0:
-        die(
-            "poetry install falló. Windows Intel usa psycopg2-binary (pyproject). "
-            "WeasyPrint: Mac `brew install pango gdk-pixbuf libffi`; "
-            "Ubuntu `sudo apt-get install -y libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0`; "
-            "Windows: https://doc.courtbouillon.org/weasyprint/stable/first_steps.html"
-        )
+        die("poetry install falló. " + native_dep_hint())
 
 
 def pick_paste(explicit: str | None) -> Path | None:
@@ -491,11 +651,21 @@ def resolve_postgres_mode(
     return mode
 
 
+def compose_up_file_args(root: Path | None = None) -> list[str]:
+    base = root or ROOT
+    return ["-f", (base / "docker-compose.yml").as_posix()]
+
+
 def compose_up_args(stack: str, *, workers: bool, root: Path | None = None) -> list[str]:
     base = root or ROOT
-    args = ["-f", str(base / "docker-compose.yml")]
+    args = compose_up_file_args(base)
     if stack == "docker":
-        args += ["-f", str(base / "docker-compose.postgres.yml"), "--profile", "local-postgres"]
+        args += [
+            "-f",
+            (base / "docker-compose.postgres.yml").as_posix(),
+            "--profile",
+            "local-postgres",
+        ]
     if workers and stack in {"docker", "docker-env-db"}:
         args += ["--profile", "workers"]
     args += ["up", "--build", "-d"]
@@ -506,9 +676,10 @@ def start_compose_stack(stack: str, *, workers: bool) -> None:
     compose = docker_compose()
     extra = compose_up_args(stack, workers=workers)
     info("docker compose " + " ".join(extra))
-    proc = run(compose + extra, check=False)
+    proc = run_visible(compose + extra)
     if proc.returncode != 0:
-        die("Compose no pudo levantar el stack. ¿Docker está corriendo?")
+        err = (proc.stderr or "") + "\n" + (proc.stdout or "")
+        die(compose_failure_message(err))
     if not wait_port("127.0.0.1", 8000, 90):
         warn("El API aún no abre :8000. docker compose logs cpat-api")
         return
@@ -543,12 +714,14 @@ def print_ready(values: dict[str, str], stack: str) -> None:
 def start_postgres() -> None:
     compose = docker_compose()
     info("docker compose --profile local-postgres up -d cpat-postgres (host 5433)")
-    proc = run(
-        compose + ["--profile", "local-postgres", "up", "-d", "cpat-postgres"],
-        check=False,
+    proc = run_visible(
+        compose
+        + compose_up_file_args()
+        + ["--profile", "local-postgres", "up", "-d", "cpat-postgres"]
     )
     if proc.returncode != 0:
-        die("No pude levantar Postgres. ¿Docker está corriendo? ¿El puerto 5433 está libre?")
+        err = (proc.stderr or "") + "\n" + (proc.stdout or "")
+        die(compose_failure_message(err) + " ¿El puerto 5433 está libre?")
     if not wait_port("127.0.0.1", 5433, 50):
         die("Postgres no abrió 127.0.0.1:5433. docker compose logs cpat-postgres")
     info("Postgres listo en 127.0.0.1:5433 (usuario cpat, base cpat, schema cpat).")
@@ -557,9 +730,10 @@ def start_postgres() -> None:
 def start_redis() -> None:
     compose = docker_compose()
     info("docker compose up -d cpat-redis (puerto host 6380)")
-    proc = run(compose + ["up", "-d", "cpat-redis"], check=False)
+    proc = run_visible(compose + compose_up_file_args() + ["up", "-d", "cpat-redis"])
     if proc.returncode != 0:
-        die("No pude levantar Redis. ¿Docker Desktop / el daemon está corriendo?")
+        err = (proc.stderr or "") + "\n" + (proc.stdout or "")
+        die("No pude levantar Redis. " + compose_failure_message(err))
     if not wait_port("127.0.0.1", 6380, 40):
         die("Redis no abrió 127.0.0.1:6380. docker compose logs cpat-redis")
     info("Redis listo en 127.0.0.1:6380")
@@ -591,6 +765,7 @@ def start_api(values: dict[str, str]) -> None:
     for key, val in values.items():
         env[str(key)] = str(val)
     env["PORT"] = port
+    apply_macos_library_path(env)
     if is_windows():
         info(f"Windows: waitress en 0.0.0.0:{port} (gunicorn no hace fork acá)")
         boot = (
@@ -634,9 +809,10 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Ejemplos:\n"
-            "  python3 scripts/dev_up.py --stack host-env-db\n"
+            "  macOS / Linux:  python3 scripts/dev_up.py --stack host-env-db\n"
+            "  macOS, si python3 es el del sistema:  python3.13 scripts/dev_up.py --stack host-env-db\n"
+            "  Windows:  py -3 scripts\\dev_up.py --stack host-env-db\n"
             "  python3 scripts/dev_up.py --stack host-env-db --from scripts/env.local\n"
-            "  python3 scripts/dev_up.py --stack host-env-db --workers\n"
             "  python3 scripts/dev_up.py --stack host-local-db\n"
             "La base Docker (--stack host-local-db o docker) solo crea el schema cpat, vacío.\n"
         ),
@@ -680,13 +856,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if argv is None:
+        maybe_reexec_python313()
     args = build_parser().parse_args(argv)
     info(f"Equipo: {platform_label()} · Python {platform.python_version()}")
     if sys.version_info[:2] != (3, 13):
+        hint = python313_hint(platform.system(), platform.machine())
         warn(
             f"Python {platform.python_version()} — pyproject pide 3.13. "
             "En 3.12- o 3.14 WeasyPrint/psycopg pueden no tener rueda. "
-            "Mac: brew install python@3.13 · Windows: python.org 3.13 · Linux: pyenv o deadsnakes."
+            f"Usa {hint}."
         )
 
     if args.init:
