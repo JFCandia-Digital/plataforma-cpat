@@ -14,7 +14,7 @@
 12. [Sesión en el SPA](#12-sesión-en-el-spa)
 
 Para entender **este repo** (`cpat-ms-backend-api`, rama `cert`) y revisarlo con el equipo.
-El cluster: [cert-refactor.md](cert-refactor.md). Laptop: [local-env.md](local-env.md).
+Primero la hoja de ruta: [guia-del-desarrollador.md](guia-del-desarrollador.md). El cluster: [cert-refactor.md](cert-refactor.md). Laptop: [local-env.md](local-env.md).
 
 **Producto:** CPAT (caracterización de procedimientos administrativos del Estado). El funcionario entra por ClaveÚnica, elige institución (OAE) y perfil, y opera ventanas de periodo, fichas, cargas, documentos y reportes.
 
@@ -558,6 +558,8 @@ Variables de bucket (`S3_BUCKET_NAME`, `S3_UPLOAD_BUCKET`, `S3_REPORTS_BUCKET`) 
 ---
 
 ## 8. Cómo leer el código mañana
+
+Orden de entrada: [guia-del-desarrollador.md](guia-del-desarrollador.md).
 
 | Pregunta | Dónde |
 |---|---|

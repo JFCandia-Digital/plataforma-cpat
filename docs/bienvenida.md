@@ -40,4 +40,4 @@ Workers: un contenedor por oficio, nombres nuevos (`cpat-worker-administracion`,
 
 Redis: `cpat-redis`. Postgres: el del menú (Docker o el tuyo). No se simula un MS por puerto.
 
-Mapa: [mapa-del-sistema.md](mapa-del-sistema.md). Laptop: [local-env.md](local-env.md).
+Hoja de ruta: [guia-del-desarrollador.md](guia-del-desarrollador.md). Mapa: [mapa-del-sistema.md](mapa-del-sistema.md). Laptop: [local-env.md](local-env.md).

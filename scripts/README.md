@@ -29,7 +29,7 @@ Sin flags abre un menú: todo Docker, API en el host, tu Postgres, workers. No h
 
 Python **3.13** es el de `pyproject`. 3.14 puede no tener rueda de WeasyPrint.
 
-Mapa del sistema: [docs/mapa-del-sistema.md](../docs/mapa-del-sistema.md). Arranque: [docs/local-env.md](../docs/local-env.md).
+Hoja de ruta: [docs/guia-del-desarrollador.md](../docs/guia-del-desarrollador.md). Mapa: [docs/mapa-del-sistema.md](../docs/mapa-del-sistema.md). Arranque: [docs/local-env.md](../docs/local-env.md).
 
 Front (otro repo): `cpat-front` → `cp .env.example .env` → `yarn dev`. `API_OAUTH=http://127.0.0.1:8000`.
 

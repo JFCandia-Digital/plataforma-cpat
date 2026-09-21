@@ -185,6 +185,13 @@ class LayoutTest(unittest.TestCase):
         welcome = (ROOT / "docs" / "bienvenida.md").read_text(encoding="utf-8")
         self.assertIn("backend/modules/", welcome)
         self.assertIn("127.0.0.1:8000", welcome)
+        guide = (ROOT / "docs" / "guia-del-desarrollador.md").read_text(encoding="utf-8")
+        self.assertIn("backend/app.py", guide)
+        self.assertIn("backend/modules/", guide)
+        self.assertIn("GET /oauth", guide)
+        self.assertIn("cpat-front", guide)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("docs/guia-del-desarrollador.md", readme)
         override = (ROOT / "docker-compose.postgres.yml").read_text(encoding="utf-8")
         self.assertIn("DB_HOST: cpat-postgres", override)
         init_sql = (ROOT / "docker" / "postgres-init" / "01-schema.sql").read_text(
