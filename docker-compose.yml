@@ -1,36 +1,36 @@
 # =============================================================================
-# CPAT API · Compose de desarrollo (laptop)
+# CPAT API · Compose de desarrollo (notebook)
 # =============================================================================
 #
 # Redis siempre local. Postgres: o el de este compose, o el que indiques
 # en el .env (RDS, otra máquina, uno que ya tengas en 5432).
 # Guía: docs/local-env.md · scripts/dev_up.py --postgres local|env
 #
-# El archivo `.env` NO va a git (está en .gitignore). Copiá la plantilla,
-# completá secretos y, si querés, pasáselo al resto del equipo por un canal
-# privado (no por el repo):
+# El archivo `.env` NO va a git (está en .gitignore). Copia la plantilla,
+# completa los secretos y, si quieres, pásaselo al resto del equipo por un
+# canal privado (no por el repositorio):
 #
 #   cp .env.example .env
-#   # editá DB_PASS, JWT_SECRET_KEY, CLAVE_UNICA_*
+#   # edita DB_PASS, JWT_SECRET_KEY, CLAVE_UNICA_*
 #
 # Levantar el stack de diario (Redis + API):
 #
 #   docker compose up --build -d
 #   # API:     http://127.0.0.1:8000
 #   # Swagger: http://127.0.0.1:8000/docs
-#   # Redis:   127.0.0.1:6380  (por si corrés el API en el host con scripts/dev_up.py)
+#   # Redis:   127.0.0.1:6380  (por si corres el API en tu máquina con scripts/dev_up.py)
 #
-# Workers RQ (mismo .env, mismas RDS/S3):
+# Workers de cola (mismo .env, misma base y mismo S3):
 #
 #   docker compose --profile workers up --build -d
 #
-# Postgres propio (base vacía, schema cpat). Puerto host 5433 para no
+# Postgres propio (base vacía, schema cpat). Puerto del host 5433 para no
 # pisar un Postgres que ya tengas en 5432:
 #
 #   docker compose --profile local-postgres up -d
 #   # o: python3 scripts/dev_up.py --postgres local
 #
-# API en Docker + este Postgres (pisa DB_* del .env adentro del contenedor):
+# API en Docker + este Postgres (reescribe DB_* del .env adentro del contenedor):
 #
 #   docker compose --profile local-postgres -f docker-compose.yml -f docker-compose.postgres.yml up --build -d
 #
@@ -42,14 +42,14 @@
 # es multi-arch; NO pongas `platform: linux/amd64` (en Apple Silicon se pone
 # lento o se cae).
 #
-# VPN: el RDS está en 10.x. Si el contenedor no le pega, usá el API en el host
-# (`python3 scripts/dev_up.py`) y dejá solo Redis acá:
+# VPN: la base remota está en 10.x. Si el contenedor no le llega, usa el API
+# en tu máquina (`python3 scripts/dev_up.py`) y deja solo Redis acá:
 #
 #   docker compose up -d cpat-redis
 #
-# S3 desde el contenedor: el SSO del laptop NO entra solo. O montás ~/.aws
-# (descomentado abajo, solo lectura) o ponés keys en el `.env` gitignored
-# (usuario local de cert; nunca las subas).
+# S3 desde el contenedor: el SSO del notebook NO entra solo. O montas ~/.aws
+# (descomentado abajo, solo lectura) o pones llaves en el `.env` (fuera de git;
+# usuario local de cert; nunca las subas).
 # =============================================================================
 
 name: "cpat-api"
@@ -73,7 +73,7 @@ x-api-env: &api-env
 services:
   # ---------------------------------------------------------------------------
   # Redis — cache y colas RQ. Puerto host 6380 para no pelear con un Redis
-  # que alguien tenga en 6379. Desde el laptop: 127.0.0.1:6380.
+  # que alguien tenga en 6379. Desde el notebook: 127.0.0.1:6380.
   # ---------------------------------------------------------------------------
   cpat-redis:
     image: redis:7-alpine
@@ -108,7 +108,7 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./backend:/opt/cpat/backend
-      # Descomentá SSO del laptop para S3:
+      # Descomenta el SSO del notebook para S3:
       # - ${HOME}/.aws:/root/.aws:ro
     command: gunicorn --config /gunicorn_conf.py --reload backend.wsgi:application
     depends_on:

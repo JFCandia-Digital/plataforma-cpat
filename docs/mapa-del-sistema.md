@@ -13,14 +13,13 @@
 11. [Estados](#11-estados)
 12. [Sesión en el SPA](#12-sesión-en-el-spa)
 
-Para entender **este repo** (`cpat-ms-backend-api`, rama `cert`) y revisarlo con el equipo.
-Primero la hoja de ruta: [guia-del-desarrollador.md](guia-del-desarrollador.md). El cluster: [cert-refactor.md](cert-refactor.md). Laptop: [local-env.md](local-env.md).
+Este documento es el atlas del producto en el repositorio `cpat-ms-backend-api`, rama `cert`: actores, casos de uso, secuencias y estados. Si recién llegas, empieza por la [guía del desarrollador](guia-del-desarrollador.md). El cluster está en [cert-refactor.md](cert-refactor.md). El notebook, en [local-env.md](local-env.md).
 
-**Producto:** CPAT (caracterización de procedimientos administrativos del Estado). El funcionario entra por ClaveÚnica, elige institución (OAE) y perfil, y opera ventanas de periodo, fichas, cargas, documentos y reportes.
+**Producto:** CPAT (caracterización de procedimientos administrativos del Estado). El funcionario entra con ClaveÚnica, elige su institución —en el código, OAE: organismo de la administración del Estado— y un perfil, y desde ahí trabaja periodos, fichas, cargas, documentos y reportes.
 
-**Este proceso:** un Flask (`backend/app.py`), un host `cpat.cert.digital.gob.cl`, sin Envoy. En devel el mismo negocio vive en varios microservicios bajo `projects/`.
+**Este proceso:** un Flask (`backend/app.py`) en el host `cpat.cert.digital.gob.cl`, sin proxy Envoy. El mismo negocio, cuando se trabajaba como microservicios, vivía en carpetas `projects/`.
 
-Fuente de las rutas: `backend/modules/*/routes/*.py` y `helm/values-cpat-api-cert.yaml` (Ingress order 20).
+Las rutas están en `backend/modules/*/routes/*.py`. El balanceador las publica según `helm/values-cpat-api-cert.yaml` (el API tiene prioridad 20).
 
 ---
 

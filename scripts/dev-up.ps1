@@ -10,4 +10,4 @@ if (Get-Command python -ErrorAction SilentlyContinue) {
     & python scripts\dev_up.py @args
     exit $LASTEXITCODE
 }
-Write-Error "No encuentro Python. Instala 3.13 desde https://www.python.org/downloads/windows/ (tildá Add python.exe to PATH)."
+Write-Error "No encuentro Python. Instala 3.13 desde https://www.python.org/downloads/windows/ (marca Add python.exe to PATH)."

@@ -1,13 +1,13 @@
 # CPAT API
 
-Un proceso Flask: autenticación, administración, caracterización, contenidos, transacciones, reportes, auditoría.
+Un proceso Flask: autenticación, administración, caracterización, contenidos, transacciones, reportes y auditoría.
 
-Hoja de ruta para entrar al código: **[docs/guia-del-desarrollador.md](docs/guia-del-desarrollador.md)**.  
-Si venías de varios microservicios: **[docs/bienvenida.md](docs/bienvenida.md)** (nueva estructura; un API en :8000).  
-Mapa: **[docs/mapa-del-sistema.md](docs/mapa-del-sistema.md)**. Arranque: **[docs/local-env.md](docs/local-env.md)**.
+Para entrar al código con calma: **[docs/guia-del-desarrollador.md](docs/guia-del-desarrollador.md)**.  
+Si venías de varios microservicios: **[docs/bienvenida.md](docs/bienvenida.md)** (un API en el puerto 8000).  
+Atlas del producto: **[docs/mapa-del-sistema.md](docs/mapa-del-sistema.md)**. Arranque en el notebook: **[docs/local-env.md](docs/local-env.md)**.
 
 ```
-backend/modules/      # lo que era projects/<modulo>/<modulo>/
+backend/modules/      # lo que antes vivía en projects/<modulo>/<modulo>/
     autenticacion/    # GET /oauth · GET /callback/claveunica · POST /refresh
     administracion/
     auditoria/
@@ -17,57 +17,57 @@ backend/modules/      # lo que era projects/<modulo>/<modulo>/
     reporte/
     transaccion/
   workers/
-libs/                 # db, jwt, claveunica, log-connector, …
-scripts/dev_up.py     # un comando para levantar en el laptop
+libs/                 # base, JWT, ClaveÚnica, logs
+scripts/dev_up.py     # un comando para levantar el ambiente en el notebook
 Dockerfile
 docker-compose.yml
 pyproject.toml
 ```
 
-## Mañana, en el laptop
+## En el notebook
 
-El `.env` **no va a git**. Un comando, un menú (Docker, API en el host, tu Postgres, workers):
+El `.env` **no va a git**. Un comando abre un menú (Docker, API en tu máquina, tu Postgres, workers):
 
 | Equipo | Comando |
 |---|---|
 | macOS / Linux | `./scripts/dev-up.sh` |
 | Windows | `scripts\dev-up.cmd` |
 
-Atajos si no querés el menú:
+Atajos si no quieres el menú:
 
 ```bash
 ./scripts/dev-up.sh --stack docker              # Redis + Postgres + API
-./scripts/dev-up.sh --stack host-local-db       # API en el host, DB Docker
-./scripts/dev-up.sh --stack host-env-db         # tu Postgres (DB_* en .env)
-./scripts/dev-up.sh --stack docker --workers    # lo mismo + RQ
+./scripts/dev-up.sh --stack host-local-db       # API en tu máquina, base Docker
+./scripts/dev-up.sh --stack host-env-db         # tu Postgres (DB_* en el .env)
+./scripts/dev-up.sh --stack docker --workers    # lo mismo + colas
 ```
 
 Detalle: **[docs/local-env.md](docs/local-env.md)** · **[scripts/README.md](scripts/README.md)**.
 
 Swagger: http://127.0.0.1:8000/docs  
-Login: el de devel, `GET /oauth`. Atajo de laptop si ClaveÚnica no tiene localhost: `POST /auth/local`.
+Login: `GET /oauth` (ClaveÚnica). Atajo en el notebook si ClaveÚnica no tiene localhost: `POST /auth/local`.
 
 Front: en `cpat-front`, `API_BASE` y `API_OAUTH` = `http://127.0.0.1:8000`, `yarn dev`.
 
 ## Login
 
 ```
-SPA  GET {API}/oauth
-API  → ClaveÚnica
-CU   GET {API}/callback/claveunica     (CLAVE_UNICA_REDIRECT_URI)
-API  → {BASE_URL}auth/callback?token=&rut=
-SPA  guarda token + rut
+Aplicación web  GET {API}/oauth
+API             → ClaveÚnica
+ClaveÚnica      GET {API}/callback/claveunica     (CLAVE_UNICA_REDIRECT_URI)
+API             → {BASE_URL}auth/callback?token=&rut=
+Aplicación web  guarda token y rut
 ```
 
-`BASE_URL` **debe terminar en `/`**. Swagger: `GET /docs` (OpenAPI `GET /openapi.json`).
+`BASE_URL` **debe terminar en `/`**. Swagger: `GET /docs` (OpenAPI en `GET /openapi.json`).
 
 ## Cert (cluster)
 
-[docs/cert-refactor.md](docs/cert-refactor.md)
+Cómo está armado el ambiente: [docs/cert-refactor.md](docs/cert-refactor.md).
 
-Push a `cert` → `.github/workflows/cpat-api-cert.yaml`. Secretos en el Environment `cert` de GitHub (no en git).
+Un push a `cert` dispara `.github/workflows/cpat-api-cert.yaml`. Las claves viven en el Environment `cert` de GitHub, no en el git.
 
 ## Variables
 
-Usadas: `.env.example` sección A y `helm/values-cpat-api-cert.yaml`.  
-Deprecadas (no copiarlas): sección B de `.env.example` (`CU_*`, `REDIRECT*`, `LOG_CONFIG`, `DOMAIN_API`, `POST /auth/login|refresh|verify`, etc.).
+Las que se usan: `.env.example` sección A y `helm/values-cpat-api-cert.yaml`.  
+Las que ya no se copian: sección B de `.env.example` (`CU_*`, `REDIRECT*`, `LOG_CONFIG`, `DOMAIN_API`, `POST /auth/login`, etc.).

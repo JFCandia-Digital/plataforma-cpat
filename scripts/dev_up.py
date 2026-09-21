@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Levanta CPAT API en el laptop (Windows / Linux / Mac Intel / Mac M).
+"""Levanta CPAT API en el notebook (Windows / Linux / Mac Intel / Mac M).
 
 Sin flags, si hay terminal, ofrece un menú (Docker, host, tu Postgres, workers).
 
@@ -272,7 +272,7 @@ def docker_compose() -> list[str]:
         return [old]
     die(
         "No encuentro Docker Compose. Instalalo (Docker Desktop en Windows/Mac, "
-        "o el plugin compose en Linux) y volvé a correr este script."
+        "o el plugin compose en Linux) y vuelve a correr este script."
     )
 
 
@@ -319,13 +319,13 @@ def ensure_poetry_install(*, skip: bool, force: bool) -> None:
     if skip and not force:
         return
     if venv_python() is not None and not force:
-        info("venv ya existe (.venv). Salto poetry install. Usá --install para forzar.")
+        info("venv ya existe (.venv). Salto poetry install. Usa --install para forzar.")
         return
     poetry = which("poetry")
     if not poetry:
         warn(
             "Poetry no está en el PATH. Instalá https://python-poetry.org/docs/#installation "
-            "y corré: poetry install"
+            "y corre: poetry install"
         )
         return
     info("poetry install (primera vez puede tardar; WeasyPrint pide pango/cairo del sistema)")
@@ -356,11 +356,11 @@ def ingest_paste(path: Path) -> dict[str, str]:
     if looks_like_kubectl_describe(text):
         die(
             f"{path_for_log(path)} parece un ConfigMap de kubectl describe, no un .env.\n"
-            "  Copiá scripts/env.local.example a scripts/env.local y pegá KEY=value."
+            "  Copia scripts/env.local.example a scripts/env.local y pega KEY=value."
         )
     parsed = parse_dotenv(text)
     if not parsed:
-        die(f"{path_for_log(path)} no tiene líneas KEY=value. Pegá el .env en formato dotenv.")
+        die(f"{path_for_log(path)} no tiene líneas KEY=value. Pega el .env en formato dotenv.")
     merged, notes = apply_aliases(parsed)
     if notes:
         info("Nombres canónicos: " + ", ".join(notes))
@@ -369,8 +369,8 @@ def ingest_paste(path: Path) -> dict[str, str]:
     out.update({k: v for k, v in merged.items() if str(v).strip() != ""})
     if looks_like_devel_rds(out.get("DB_HOST") or ""):
         warn(
-            "DB_HOST parece Aurora/devel. Si era a propósito, seguí. "
-            "Si no, usá --postgres local o el host de tu propia base."
+            "DB_HOST parece Aurora/devel. Si era a propósito, sigue. "
+            "Si no, usa --postgres local o el host de tu propia base."
         )
     for key in ("S3_BUCKET_NAME", "S3_UPLOAD_BUCKET", "S3_REPORTS_BUCKET", "S3_UPLOAD_BUCKET_PA"):
         if looks_like_non_cert_bucket(out.get(key) or ""):
@@ -381,11 +381,11 @@ def ingest_paste(path: Path) -> dict[str, str]:
         info("REDIS_* apuntaban al cluster; las dejé en Redis local (127.0.0.1:6380).")
     if out.get("FORCE_HTTPS", "").lower() == "true":
         out["FORCE_HTTPS"] = "false"
-        info("FORCE_HTTPS=false en el laptop (Talisman no debe redirigir /health).")
+        info("FORCE_HTTPS=false en el notebook (Talisman no debe redirigir /health).")
     env_name = (out.get("ENVIRONMENT") or "").lower()
     if env_name in {"cert", "prod", "production"}:
         out["ENVIRONMENT"] = "local"
-        info("ENVIRONMENT=local en el laptop (así /auth/local existe; en el cluster cert sigue 404).")
+        info("ENVIRONMENT=local en el notebook (así /auth/local existe; en el cluster cert sigue 404).")
     base = (out.get("BASE_URL") or "").strip()
     if base and not base.endswith("/"):
         out["BASE_URL"] = base + "/"
@@ -400,7 +400,7 @@ def apply_compose_postgres(values: dict[str, str]) -> dict[str, str]:
     out["CPAT_POSTGRES"] = "local"
     if not str(out.get("JWT_SECRET_KEY") or "").strip():
         out["JWT_SECRET_KEY"] = LOCAL_JWT_PLACEHOLDER
-        warn("JWT_SECRET_KEY vacío: puse un valor solo para laptop. Cambialo si no es local.")
+        warn("JWT_SECRET_KEY vacío: puse un valor solo para el notebook. Cámbialo si no es local.")
     return out
 
 
@@ -416,7 +416,7 @@ def prompt_stack(values: dict[str, str]) -> tuple[str, bool]:
     has_db = bool(str(values.get("DB_HOST") or "").strip())
     default = "3" if has_db else "1"
     print()
-    print("Cómo querés levantar el ambiente")
+    print("Cómo quieres levantar el ambiente")
     print("(mismo CPAT de siempre: un proceso, las rutas no cambian)")
     print("  1) Todo en Docker          Redis + Postgres + API")
     print("  2) API en el host          Redis + Postgres de Docker")
@@ -424,7 +424,7 @@ def prompt_stack(values: dict[str, str]) -> tuple[str, bool]:
     print("  4) API en Docker           Redis Docker + tu Postgres")
     print("  5) Solo armar el .env      no arranca servicios")
     print()
-    raw = input(f"Elegí 1-5 [{default}]: ").strip() or default
+    raw = input(f"Elige 1-5 [{default}]: ").strip() or default
     mapping = {
         "1": "docker",
         "2": "host-local-db",
@@ -437,7 +437,7 @@ def prompt_stack(values: dict[str, str]) -> tuple[str, bool]:
     }
     stack = mapping.get(raw)
     if stack is None:
-        die("Opción no válida. Usá 1 a 5.")
+        die("Opción no válida. Usa 1 a 5.")
     workers = False
     if stack in {"docker", "docker-env-db", "host-local-db", "host-env-db"}:
         workers = prompt_yes_no("¿También workers RQ (reportes, RNT, tareas)?", default=False)
@@ -471,8 +471,8 @@ def resolve_stack(
         return "host-env-db", "env"
     if not interactive:
         die(
-            "Elegí un stack: --stack docker|host-local-db|host-env-db|docker-env-db|prepare "
-            "(o corré el script en una terminal y te pregunta)."
+            "Elige un stack: --stack docker|host-local-db|host-env-db|docker-env-db|prepare "
+            "(o corre el script en una terminal y te pregunta)."
         )
     return "", None
 
@@ -579,7 +579,7 @@ def check_postgres(values: dict[str, str], *, mode: str) -> None:
         return
     warn(
         f"No hay TCP a {host}:{port}. Si es un RDS, VPN. "
-        "Si es local, confirmá que el servicio está arriba o usá --postgres local."
+        "Si es local, confirma que el servicio está arriba o usa --postgres local."
     )
 
 
@@ -605,7 +605,7 @@ def start_api(values: dict[str, str]) -> None:
         cmd = py + ["-m", "gunicorn", "--config", str(gconf), "backend.wsgi:application"]
     print()
     info(f"Swagger: http://127.0.0.1:{port}/docs")
-    info("Login: GET /oauth  ·  atajo laptop: POST /auth/local")
+    info("Login: GET /oauth  ·  atajo del notebook: POST /auth/local")
     info("Un API en este puerto. Módulos: backend/modules/  ·  docs/bienvenida.md")
     info("Ctrl+C para cortar.")
     print()
@@ -615,22 +615,22 @@ def start_api(values: dict[str, str]) -> None:
 def cmd_help_paste() -> None:
     dest = SCRIPTS / "env.local"
     if dest.exists():
-        info(f"Ya existe {dest}. Editá ese archivo y corré de nuevo.")
+        info(f"Ya existe {dest}. Edita ese archivo y corre de nuevo.")
         return
     example = SCRIPTS / "env.local.example"
     if example.is_file():
         dest.write_text(example.read_text(encoding="utf-8"), encoding="utf-8")
     else:
         dest.write_text(
-            "# Pegá acá KEY=value. No subas este archivo a git.\n",
+            "# Pega acá KEY=value. No subas este archivo a git.\n",
             encoding="utf-8",
         )
-    info(f"Creé {dest}. Pegá el .env y corré: python3 scripts/dev_up.py")
+    info(f"Creé {dest}. Pega el .env y corre: python3 scripts/dev_up.py")
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Levantar CPAT en el laptop. Sin flags, un menú de opciones.",
+        description="Levantar CPAT en el notebook. Sin flags, un menú de opciones.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Ejemplos:\n"

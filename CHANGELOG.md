@@ -38,7 +38,7 @@ alias `cpat-administracion`: hay que apuntar el front a este API.
 ### Arranque local a elección
 
 `scripts/dev_up.py` (sin flags) abre un menú: todo Docker, API en el host,
-tu Postgres, o solo el `.env`. `--stack` y `--workers` si no querés preguntar.
+tu Postgres, o solo el `.env`. `--stack` y `--workers` si no quieres el menú.
 Postgres Docker en **5433**. La base Docker sale vacía.
 
 ### Mapa del sistema

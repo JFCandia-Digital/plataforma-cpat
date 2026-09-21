@@ -5,7 +5,7 @@ docs/devel-es-la-ley.md
 .github/copilot-instructions.md
 
 # Secretos de laptop: Compose y scripts/dev_up.py leen `.env`.
-# Compartilo con el equipo a mano, nunca por git.
+# Compártelo con el equipo a mano, nunca por git.
 .env
 **/.env
 scripts/env.local

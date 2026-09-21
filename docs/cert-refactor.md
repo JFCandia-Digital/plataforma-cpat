@@ -1,8 +1,8 @@
 # Cert · CPAT API
 
-Rama `cert` de este repo. Corre en `eks-cpat-cert-2026`, namespace `cpat-cert`.
+Cómo está armado el ambiente cert de este repositorio. Corre en el clúster `eks-cpat-cert-2026`, namespace `cpat-cert`.
 
-Mapa para entender el producto (casos de uso y secuencias): [mapa-del-sistema.md](mapa-del-sistema.md).
+Para entrar al código: [guia-del-desarrollador.md](guia-del-desarrollador.md). Atlas del producto (casos de uso y secuencias): [mapa-del-sistema.md](mapa-del-sistema.md).
 
 | | |
 |---|---|
@@ -28,7 +28,7 @@ flowchart LR
 
 ## Código
 
-Un paquete Flask: `backend`. El negocio está en `modules/`. El login es `modules/autenticacion` (contrato devel: `/oauth`, `/callback/claveunica`, `/refresh`). `auth_local.py` solo existe para el laptop.
+Un paquete Flask: `backend`. El negocio está en `modules/`. El login es `modules/autenticacion` (`/oauth`, `/callback/claveunica`, `/refresh`). `auth_local.py` es solo un atajo para el notebook.
 
 | Proceso | Comando |
 |---|---|
@@ -37,8 +37,8 @@ Un paquete Flask: `backend`. El negocio está en `modules/`. El login es `module
 
 `WORKER_MODULE` solo admite `administracion`, `auditoria`, `caracterizacion`, `reporte`. Si la variable existe vacía, el proceso sale: `getenv` no aplica el default.
 
-Local: API en el host + Redis compose, contra RDS/S3 de cert. Guía: [docs/local-env.md](local-env.md).  
-`POST /auth/local` responde solo si `ENVIRONMENT` es `local`, `dev` o `devel`. En cert es 404.
+En el notebook: API en tu máquina + Redis de compose, contra la base y el S3 de cert. Guía: [local-env.md](local-env.md).  
+`POST /auth/local` responde solo si `ENVIRONMENT` es `local`, `dev` o `devel`. En el cluster es 404.
 
 ---
 

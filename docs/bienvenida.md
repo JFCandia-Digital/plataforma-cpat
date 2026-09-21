@@ -1,19 +1,19 @@
 # Bienvenida · un API, esta estructura
 
-El negocio es el que ya conocés. La **arquitectura** es nueva y es la que hay que usar de ahora en adelante: un proceso Flask, un host, un `.env`, un Swagger.
+El negocio de CPAT es el que ya conoces. Lo que cambió —y es lo que hay que usar de ahora en adelante— es la **arquitectura**: un proceso Flask, un host, un `.env` y un solo Swagger.
 
-No hay ocho contenedores ni ocho puertos. Si el front o un script todavía apuntan a `:8001` / `cpat-administracion`, hay que pasarlos a **este** API.
+Antes cada módulo corría como microservicio (varios contenedores, varios puertos). Hoy todo eso vive en **este** API, en el puerto **8000**. Si el front o un script todavía apuntan a `:8001` o a un nombre como `cpat-administracion`, hay que cambiarlos para que hablen con este proceso.
 
 ```
 Dónde estaba el código              Dónde se trabaja ahora
 projects/<modulo>/<modulo>/   →     backend/modules/<modulo>/
-projects/<modulo>/app.py      →     no aplica (la factory es backend/app.py)
-un .env por proyecto          →     un .env en la raíz
-poetry en cada projects/      →     poetry una vez en la raíz
-Swagger en cada MS            →     GET /docs en :8000
+projects/<modulo>/app.py      →     ya no: la aplicación se crea en backend/app.py
+un .env por proyecto          →     un .env en la raíz de este repo
+poetry en cada projects/      →     poetry una sola vez, en la raíz
+Swagger en cada microservicio →     GET /docs en :8000
 ```
 
-Los `routes/*.py` de cada módulo siguen ahí. El import cambió de paquete (`backend.modules.administracion…`).
+Los archivos `routes/*.py` de cada módulo siguen existiendo. Cambió el paquete de importación: ahora es `backend.modules.administracion…` (y lo mismo para el resto).
 
 ---
 
@@ -21,23 +21,23 @@ Los `routes/*.py` de cada módulo siguen ahí. El import cambió de paquete (`ba
 
 | | |
 |---|---|
-| Host laptop | `http://127.0.0.1:8000` |
-| Host cert | `https://cpat.cert.digital.gob.cl` |
-| Login | `GET /oauth` (mismo contrato) |
+| En tu notebook | `http://127.0.0.1:8000` |
+| En el ambiente cert | `https://cpat.cert.digital.gob.cl` |
+| Login | `GET /oauth` (el mismo contrato de siempre: ClaveÚnica) |
 | Swagger | `GET /docs` |
-| Front | `API_BASE` y `API_OAUTH` (y el resto de `API_*` si existen) → **ese** host, puerto **8000** |
+| Front | `API_BASE` y `API_OAUTH` (y el resto de `API_*` si existen) apuntan a **ese** host, puerto **8000** |
 
-Workers: un contenedor por oficio, nombres nuevos (`cpat-worker-administracion`, …), misma imagen que el API, `WORKER_MODULE=…`.
+Los workers (reportes, integración, tareas) son un contenedor por oficio, con nombres como `cpat-worker-administracion`. Usan la **misma** imagen que el API; lo que cambia es la variable `WORKER_MODULE`.
 
 ---
 
 ## Cómo levantarlo
 
 ```bash
-./scripts/dev-up.sh          # menú: Docker, host, tu Postgres, workers
+./scripts/dev-up.sh          # menú: Docker, API en tu máquina, tu Postgres, workers
 ./scripts/dev-up.sh --stack docker
 ```
 
-Redis: `cpat-redis`. Postgres: el del menú (Docker o el tuyo). No se simula un MS por puerto.
+Redis queda en el contenedor `cpat-redis`. Postgres es el que elijas en el menú (Docker o el tuyo). No se simula un microservicio por puerto.
 
-Hoja de ruta: [guia-del-desarrollador.md](guia-del-desarrollador.md). Mapa: [mapa-del-sistema.md](mapa-del-sistema.md). Laptop: [local-env.md](local-env.md).
+Para entrar al código con un orden sugerido: [guia-del-desarrollador.md](guia-del-desarrollador.md). El atlas de casos de uso: [mapa-del-sistema.md](mapa-del-sistema.md). El detalle del notebook: [local-env.md](local-env.md).
