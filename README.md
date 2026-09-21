@@ -4,7 +4,7 @@ Un proceso Flask: autenticación, administración, caracterización, contenidos,
 
 Entrada al código: **[docs/guia-del-desarrollador.md](docs/guia-del-desarrollador.md)**.  
 Si venías de varios microservicios: **[docs/bienvenida.md](docs/bienvenida.md)** (un API en el puerto 8000).  
-Atlas del producto: **[docs/mapa-del-sistema.md](docs/mapa-del-sistema.md)**. Arranque en el notebook: **[docs/local-env.md](docs/local-env.md)**.
+Atlas del producto: **[docs/mapa-del-sistema.md](docs/mapa-del-sistema.md)** (un paso por dibujo). Arranque en el notebook: **[docs/local-env.md](docs/local-env.md)**.
 
 ```
 backend/modules/      # lo que antes vivía en projects/<modulo>/<modulo>/

@@ -14,11 +14,15 @@ Para entrar al código: [guia-del-desarrollador.md](guia-del-desarrollador.md). 
 No hay Envoy, WAF ni CloudFront. TLS y rutas: ALB del Ingress `cpat-cert-external`.
 
 ```mermaid
-flowchart LR
-  Front --> ALB[ALB]
-  ALB --> API[cpat-api]
+flowchart TB
+  U[Usuario] --> ALB[ALB]
   ALB --> Front
-  API --> PG[(Postgres)]
+  ALB --> API[cpat-api]
+```
+
+```mermaid
+flowchart TB
+  API[cpat-api] --> PG[(Postgres)]
   API --> RD[Redis]
   W[workers RQ] --> RD
   W --> PG
@@ -56,19 +60,20 @@ Esa ruta la atiende el **API** (Ingress order 20). El API redirige al SPA:
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor U as Usuario
   participant SPA as Front
-  participant ALB as ALB
-  participant CU as ClaveUnica
   participant API as API
+  participant CU as ClaveUnica
 
   U->>SPA: Entra
   SPA->>API: GET /oauth
-  API->>CU: authorize, redirect_uri API /callback/claveunica
-  CU->>ALB: GET /callback/claveunica
-  ALB->>API: Flask autenticacion
+  API-->>U: 302 ClaveUnica  redirect_uri /callback/claveunica
+  U->>CU: Autoriza
+  CU->>API: GET /callback/claveunica
+  Note over API: Ingress order 20
   API->>CU: canje del code
-  API->>SPA: redirect /auth/callback?token=&rut=
+  API-->>SPA: 302 /auth/callback?token=&rut=
 ```
 
 No hay `POST /auth/login`. El Ingress del API **sí** publica `/callback/claveunica` y `/oauth`. El SPA queda en `/auth/callback`.
@@ -102,20 +107,19 @@ El workflow hace UPSERT del A-record al hostname del Ingress. Un apply de `7_rou
 Push a `cert` que toque `backend/`, `libs/`, `helm/`, `docker/`, `Dockerfile`, `pyproject.toml` o este YAML; o `workflow_dispatch`. Un push solo de docs, scripts o `docker-compose.yml` no corre el job. Runner `ctw-cpat-cert`. Chart: `common-helm-chart` (repo `infra-ctw-github-actions`). Este repo solo aporta values.
 
 ```mermaid
-flowchart TD
+flowchart TB
   A[Valida Environment] --> B[Imagen a ECR]
-  B --> C[Rellena tokens en Helm]
-  C --> D[Copia chart de workers]
-  D --> E[Redis]
-  E --> F[API]
-  F --> G[DNS al ALB]
-  G --> H[Cuatro workers]
-  H --> I[cpat-smoke]
-  I --> J[contrato in-cluster]
-  J --> K[contrato ALB]
+  B --> C[Tokens Helm]
+  C --> D[Redis]
+  D --> E[API]
+  E --> F[DNS al ALB]
+  F --> G[Cuatro workers]
+  G --> H[cpat-smoke]
+  H --> I[contrato in-cluster]
+  I --> J[contrato ALB]
 ```
 
-`install-chart` aplana el chart y le pone los values de la API. Redis y workers se instalan **antes** de eso / desde la copia `worker-chart`. Después del flatten esa carpeta ya no sirve para workers (mezcla sondas HTTP de gunicorn con `exec` de RQ; Helm lo rechaza).
+El job copia el chart de workers **antes** de aplanar el de la API (`install-chart`). Redis y workers se instalan desde esa copia `worker-chart`. Después del flatten esa carpeta ya no sirve para workers (mezcla sondas HTTP de gunicorn con `exec` de RQ; Helm lo rechaza).
 
 ### Qué interpola GitHub y qué no
 

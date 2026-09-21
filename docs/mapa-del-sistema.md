@@ -25,56 +25,33 @@ Las rutas están en `backend/modules/*/routes/*.py`. El balanceador las publica 
 
 ## 1. Contexto (dónde corre cada pieza)
 
+El funcionario entra por HTTPS. El ALB reparte según el path. El notebook no pasa por el ALB: VPN + SSO al API, Redis de compose (`:6380`).
+
 ```mermaid
 flowchart TB
-  subgraph usuarios [Personas]
-    F[Funcionario con ClaveUnica]
-    Dev[Dev en laptop]
-  end
+  F[Funcionario] --> ALB[ALB cpat-cert]
+  CU[ClaveUnica] --> ALB
+  ALB --> SPA[Front  orden 100]
+  ALB --> API[API :8000  orden 20]
+  ALB --> SM[Smoke /_smoke  orden 15]
+```
 
-  subgraph borde [Un host HTTPS]
-    ALB[ALB Ingress group cpat-cert]
-    SPA[cpat-front Nuxt]
-    API[cpat-api Gunicorn :8000]
-    SM[cpat-smoke /_smoke]
-  end
+```mermaid
+flowchart TB
+  API[cpat-api] --> RDS[(Postgres schema cpat)]
+  API --> S3[(S3 bucket-cpat-cert)]
+  API --> RD[(Redis)]
+```
 
-  subgraph datos [Datos de cert - no son devel]
-    RDS[(RDS Postgres schema cpat)]
-    S3[(S3 bucket-cpat-cert + prefijos)]
-    RD[(Redis ns cpat)]
-  end
-
-  subgraph async [Misma imagen, otro comando]
-    W1[worker administracion]
-    W2[worker auditoria]
-    W3[worker caracterizacion]
-    W4[worker reporte]
-  end
-
-  CU[ClaveUnica]
-
-  F --> ALB
-  Dev -->|VPN + SSO| API
-  Dev -->|compose :6380| RD
-  ALB -->|order 100 /| SPA
-  ALB -->|order 20 /oauth /usuarios /docs ...| API
-  ALB -->|order 15 /_smoke| SM
-  SPA -->|API_OAUTH + API_BASE| API
-  F --> CU
-  CU -->|GET /callback/claveunica| ALB
-  API --> RDS
-  API --> S3
-  API --> RD
-  W1 --> RD
-  W2 --> RD
-  W3 --> RD
-  W4 --> RD
-  W1 --> RDS
-  W2 --> RDS
-  W3 --> RDS
-  W4 --> RDS
-  W4 --> S3
+```mermaid
+flowchart TB
+  IMG[Misma imagen Docker]
+  IMG --> API[gunicorn :8000]
+  IMG --> W[python -m backend.worker]
+  W --> A[administracion]
+  W --> B[auditoria]
+  W --> C[caracterizacion]
+  W --> D[reporte]
 ```
 
 | Pieza | Qué es | Qué no es |
@@ -109,55 +86,50 @@ Los perfiles viven en `cpat.perfiles` / políticas (`check_permission`). No inve
 
 ## 3. Casos de uso
 
-Cada óvalo es un caso que el código atiende hoy. La flecha es “el actor lo dispara”.
+Cada bloque es un actor. Los recuadros son los casos que el código atiende hoy. El detalle de ruta y archivo está en la tabla.
 
 ```mermaid
-flowchart LR
-  subgraph fuera [Fuera de sesion]
-    UC0((Iniciar sesion ClaveUnica))
-    UC0b((Atajo laptop auth/local))
-    UC0c((Ver Swagger /docs))
-  end
+flowchart TB
+  V[Visitante] --> UC0[Iniciar sesion ClaveUnica]
+  V --> UC0c[Ver Swagger /docs]
+```
 
-  subgraph admin [Administracion]
-    UC1((ABM instituciones))
-    UC2((ABM usuarios y grupos))
-    UC3((Abrir o cerrar periodo))
-    UC4((Ver estado-periodo))
-    UC5((Carga masiva Excel))
-    UC6((Tareas programadas))
-  end
+```mermaid
+flowchart TB
+  Dev[Dev laptop] --> UC0b[Atajo auth/local]
+```
 
-  subgraph negocio [Negocio del periodo]
-    UC7((Caracterizar PA / formulario))
-    UC8((Integrar tramites / Superset))
-    UC9((Subir y validar transacciones))
-    UC10((Publicar y previsualizar documentos))
-    UC11((Pedir reporte y bajar job))
-    UC12((Consultar auditoria))
-    UC13((Ayuda FAQ / manuales))
-  end
+```mermaid
+flowchart TB
+  A[Administrador] --> UC1[ABM instituciones]
+  A --> UC2[ABM usuarios y grupos]
+  A --> UC3[Abrir o cerrar periodo]
+  A --> UC5[Carga masiva Excel]
+  A --> UC6[Tareas programadas]
+```
 
-  V[Visitante] --> UC0
-  V --> UC0c
-  Dev[Dev laptop] --> UC0b
-  A[Administrador] --> UC1
-  A --> UC2
-  A --> UC3
-  A --> UC5
-  A --> UC6
-  F[Funcionario] --> UC4
-  F --> UC7
-  F --> UC9
-  F --> UC10
-  F --> UC11
-  F --> UC12
-  F --> UC13
-  CTD[CTD / Editor] --> UC7
-  CTD --> UC8
-  CTD --> UC9
-  IG[Invitado general] --> UC4
-  IG --> UC7
+```mermaid
+flowchart TB
+  F[Funcionario] --> UC4[Ver estado-periodo]
+  F --> UC7[Caracterizar PA / formulario]
+  F --> UC9[Subir y validar transacciones]
+  F --> UC10[Publicar y previsualizar documentos]
+  F --> UC11[Pedir reporte y bajar job]
+  F --> UC12[Consultar auditoria]
+  F --> UC13[Ayuda FAQ / manuales]
+```
+
+```mermaid
+flowchart TB
+  CTD[CTD / Editor] --> UC7b[Caracterizar PA / formulario]
+  CTD --> UC8[Integrar tramites / Superset]
+  CTD --> UC9b[Subir y validar transacciones]
+```
+
+```mermaid
+flowchart TB
+  IG[Invitado general] --> UC4b[Ver estado-periodo]
+  IG --> UC7c[Caracterizar PA / formulario]
 ```
 
 ### Contrato por caso (ruta + archivo)
@@ -193,37 +165,28 @@ Refresh de JWT: `POST /refresh` (pide **refresh** token). El redirect de login *
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor U as Usuario
-  participant SPA as cpat-front
-  participant ALB as ALB
-  participant API as cpat-api autenticacion
-  participant Redis as Redis cache state
+  participant SPA as Front
+  participant API as API autenticacion
   participant CU as ClaveUnica
-  participant RDS as Postgres usuarios
 
   U->>SPA: Entra / login
-  SPA->>ALB: GET {API_OAUTH}/oauth
-  ALB->>API: GET /oauth
-  API->>API: generate_state
-  API->>Redis: SET state 1800s
-  API-->>U: 302 a ClaveUnica authorize
+  SPA->>API: GET /oauth
+  API->>API: state en Redis 1800s
+  API-->>U: 302 a ClaveUnica
   U->>CU: Autoriza
-  CU->>ALB: GET /callback/claveunica?code&state
-  Note over ALB: Ingress API order 20
-  ALB->>API: Flask autenticacion
-  API->>Redis: GET state
+  CU->>API: GET /callback/claveunica
+  Note over API: Ingress order 20
   alt state vencido
     API-->>U: 400 Expired State
-  end
-  API->>CU: canje code por access_token CU
-  API->>CU: userinfo RolUnico.numero
-  API->>RDS: UsuariosRepositorio.verificar_usuario
-  alt RUT no existe o inactivo
-    API-->>SPA: 302 {BASE_URL}auth/error
+  else RUT inactivo
+    API-->>SPA: 302 auth/error
   else ok
-    API->>API: create_access_token identity=rut
-    API-->>SPA: 302 {BASE_URL}auth/callback?token=&rut=
-    Note over SPA: No llega refresh_token. JWT cert 4h.
+    API->>CU: canje + userinfo
+    API->>API: busca RUT en Postgres
+    API-->>SPA: 302 auth/callback?token=&rut=
+    Note over SPA: Sin refresh_token. JWT cert 4h.
   end
 ```
 
@@ -231,6 +194,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor Dev as Dev
   participant API as cpat-api
   participant RDS as Postgres
@@ -256,39 +220,27 @@ Casi todos los GET de tablas pasan por `list_cache` (Redis TTL ~180 s) excepto `
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor U as Funcionario
   participant SPA as Front
-  participant API as Blueprint
-  participant JWT as flask-jwt-extended
-  participant ACL as check_permission
-  participant Cache as Redis list_cache
-  participant Pool as DbConnector pool
+  participant API as API
   participant RDS as Postgres
-  participant Aud as auditoria_service
 
   U->>SPA: Accion de pantalla
   SPA->>API: HTTP + Bearer + oae/perfil
-  API->>JWT: identity = RUT
-  alt sin header
+  alt sin JWT
     API-->>SPA: 401 Missing Authorization Header
-  end
-  API->>ACL: politica del endpoint
-  alt no autorizado
+  else sin permiso
     API-->>SPA: 403
-  end
-  opt listado cacheable
-    API->>Cache: GET list:tabla:oae:perfil:qs
-    alt hit
-      API-->>SPA: 200 JSON
+  else listado en cache Redis
+    API-->>SPA: 200 JSON
+  else
+    API->>RDS: SQL schema cpat  pool 1-8
+    opt escritura
+      API->>API: bust Redis + auditoria
     end
+    API-->>SPA: 200 o 4xx de negocio
   end
-  API->>Pool: getconn DB_POOL_MIN/MAX
-  Pool->>RDS: SQL schema cpat
-  opt escritura
-    API->>Cache: bust_tables
-    API->>Aud: @audit.web_audit
-  end
-  API-->>SPA: 200/4xx de negocio
 ```
 
 ### 4.4 Abrir un periodo (solape = regla, no bug)
@@ -297,16 +249,15 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor A as Administrador
   participant SPA as Front
   participant API as POST /periodos
-  participant Val as period_overlap
   participant RDS as Postgres
 
   A->>SPA: Guardar ventana
   SPA->>API: body fechas
-  API->>Val: hay otra ventana que se pisa?
-  alt solape
+  alt solape period_overlap
     API-->>SPA: 403 {fechas: Las fechas se solapan}
     Note over SPA: Mostrar el JSON. No relajar la regla.
   else
@@ -319,6 +270,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor E as Editor
   participant SPA as Front
   participant API as transaccion
@@ -349,6 +301,7 @@ Cert **presigna y streaema** con `S3_BUCKET_NAME=bucket-cpat-cert`, no con el ho
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor U as Funcionario
   participant SPA as Front vue-pdf
   participant API as contenido
@@ -371,32 +324,38 @@ sequenceDiagram
 
 El menú del SPA es `/reportes`. El axios pega a `API_REPORTES + /reports`.
 
+El worker corre en paralelo. Primero el pedido; después lo que escribe el worker.
+
 ```mermaid
 sequenceDiagram
+  autonumber
   actor U as Funcionario
   participant SPA as Front /reportes
   participant API as reporte
-  participant Q as Redis cola RQ
-  participant W as worker reporte
-  participant RDS as Postgres
-  participant S3 as reports/
 
   U->>SPA: Pedir consolidado / archivo
   SPA->>API: POST que encola
-  API->>Q: job
   API-->>SPA: job_id
   loop poll
     SPA->>API: GET /reports/jobs/{id}
-    API->>Q: fetch_job
     alt finished
-      API->>S3: resign_s3_get_url region del bucket
-      API-->>SPA: status finished + URL
+      API-->>SPA: URL re-firmada region del bucket
     else failed
       API-->>SPA: error sin traceback crudo
     else
       API-->>SPA: queued / started
     end
   end
+```
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant W as worker reporte
+  participant Q as Redis cola RQ
+  participant RDS as Postgres
+  participant S3 as reports/
+
   W->>Q: dequeue
   W->>RDS: cursor servidor + xlsxwriter
   W->>S3: PUT reports/
@@ -406,8 +365,11 @@ Timeout CT 3600 s. Worker reporte va a 4Gi. Filtro de municipalidades: el SQL es
 
 ### 4.8 Swagger en cert (Talisman + CDN)
 
+Camino que funciona. Si ves JSON 404, la imagen es vieja (`OPENAPI /docs-spec`). Si ves el HTML del front, el Ingress mandó `/docs` al Nuxt. Bookmark viejo: `GET /docs-spec/docs` → 302 `/docs`.
+
 ```mermaid
 sequenceDiagram
+  autonumber
   actor Dev as Persona
   participant Nav as Navegador
   participant API as GET /docs
@@ -415,19 +377,9 @@ sequenceDiagram
 
   Dev->>Nav: abre /docs
   Nav->>API: GET /docs
-  alt imagen vieja OPENAPI /docs-spec
-    API-->>Nav: JSON 404
-  else Ingress manda al Nuxt
-    API-->>Nav: HTML del front
-  else ok
-    API-->>Nav: HTML SwaggerUI + CSP con jsdelivr
-    Nav->>CDN: swagger-ui js/css
-    Nav->>API: GET /openapi.json
-    opt bookmark viejo
-      Dev->>API: GET /docs-spec/docs
-      API-->>Nav: 302 /docs
-    end
-  end
+  API-->>Nav: HTML SwaggerUI + CSP jsdelivr
+  Nav->>CDN: swagger-ui js/css
+  Nav->>API: GET /openapi.json
 ```
 
 ---
@@ -437,49 +389,59 @@ sequenceDiagram
 ### 5.1 ¿Quién atiende la URL?
 
 ```mermaid
-flowchart TD
+flowchart TB
   R[Request a cpat.cert.digital.gob.cl]
   R --> P{path}
-  P -->|/_smoke| S[cpat-smoke order 15]
-  P -->|/oauth /callback/claveunica /docs /usuarios /reports ...| A[cpat-api order 20]
-  P -->|/auth/callback y el resto SPA| F[cpat-front order 100]
-  P -->|/reports como pagina Nuxt| X[ERROR: el API devuelve JSON items]
-  X --> Y[Usar menu /reportes]
+  P -->|/_smoke| S[cpat-smoke orden 15]
+  P -->|/oauth /callback /docs /usuarios /reports| A[cpat-api orden 20]
+  P -->|/auth/callback y el resto| F[cpat-front orden 100]
 ```
+
+`/reports` como página del Nuxt no existe: el API responde JSON `items`. El menú es `/reportes`.
 
 ### 5.2 ¿Login o 404?
 
+En el cluster:
+
 ```mermaid
-flowchart TD
-  L[Quiere sesion]
-  L --> C{cluster ENVIRONMENT=cert?}
-  C -->|si| O[GET /oauth]
-  C -->|laptop local/dev/devel| Q{ClaveUnica tiene localhost?}
-  Q -->|si| O
-  Q -->|no| AL[POST /auth/local]
+flowchart TB
+  L[Quiere sesion] --> O[GET /oauth]
   O --> CU[ClaveUnica]
   CU --> CB[GET /callback/claveunica]
-  CB --> U{usuario en cpat.usuarios activo?}
+  CB --> U{usuario activo?}
   U -->|no| E[/auth/error]
   U -->|si| T[/auth/callback?token&rut]
+```
+
+En el laptop (`ENVIRONMENT=local|dev|devel`), si ClaveÚnica no tiene localhost:
+
+```mermaid
+flowchart TB
+  L[Quiere sesion] --> AL[POST /auth/local]
   AL --> U2{rut activo?}
-  U2 -->|no| 404
+  U2 -->|no| E[404]
   U2 -->|si| JSON[token + rut]
 ```
 
 ### 5.3 Arranque laptop vs cluster
 
+Cluster:
+
 ```mermaid
-flowchart TD
-  start[Quiero el API]
-  start --> where{Donde}
-  where -->|cluster| helm[Push cert con backend/libs/helm - workflow cpat-api-cert]
-  where -->|laptop| vpn{VPN 10.77.40.0/24 + SSO ctw_cpat_cert?}
+flowchart TB
+  start[Quiero el API] --> helm[Push cert con backend/libs/helm]
+```
+
+Laptop:
+
+```mermaid
+flowchart TB
+  start[Quiero el API] --> vpn{VPN 10.77.40.0/24 + SSO ctw_cpat_cert?}
   vpn -->|no| stop[Parar: los datos son RDS/S3 cert]
-  vpn -->|si| env[Copiar .env.example a .env - no commitear]
+  vpn -->|si| env[Copiar .env.example a .env]
   env --> reach{El contenedor llega al RDS?}
   reach -->|si| dc[docker compose up --build -d]
-  reach -->|no| host[docker compose up -d cpat-redis + python3 scripts/dev_up.py]
+  reach -->|no| host[compose cpat-redis + scripts/dev_up.py]
   dc --> docs[http://127.0.0.1:8000/docs]
   host --> docs
 ```
@@ -487,7 +449,7 @@ flowchart TD
 ### 5.4 Deploy (mismo orden que cert-refactor)
 
 ```mermaid
-flowchart TD
+flowchart TB
   A[Valida Environment GitHub cert] --> B[Build imagen ECR cpat-cert-api]
   B --> C[Tokens Helm]
   C --> D[Redis]
@@ -506,49 +468,48 @@ flowchart TD
 Todos se registran en `backend/app.py`. Autenticación usa `PREFIX` (vacío en cert).
 
 ```mermaid
-flowchart LR
+flowchart TB
   APP[create_app]
-  APP --> ADM[administracion /instituciones /usuarios /periodos ...]
-  APP --> CAR[caracterizacion /caracterizacion /integracion /superset]
-  APP --> TRX[transaccion /transacciones]
-  APP --> CON[contenido /contenidos /ayuda]
-  APP --> AUD[auditoria /auditoria]
-  APP --> REP[reporte /reports]
+  APP --> AUTH[autenticacion  /oauth /callback /refresh]
+  APP --> LOC[auth_local  /auth/local]
+  APP --> SW[swagger  /docs]
+```
+
+```mermaid
+flowchart TB
+  APP[create_app]
+  APP --> ADM[administracion  /instituciones /usuarios /periodos]
+  APP --> CAR[caracterizacion  /caracterizacion /integracion /superset]
+  APP --> TRX[transaccion  /transacciones]
+  APP --> CON[contenido  /contenidos /ayuda]
+  APP --> AUD[auditoria  /auditoria]
+  APP --> REP[reporte  /reports]
   APP --> MIG[migracion]
-  APP --> AUTH[autenticacion /oauth /callback/claveunica /refresh]
-  APP --> LOC[auth_local /auth/local]
-  APP --> SW[swagger /docs]
 ```
 
 ---
 
 ## 7. Datos: un bucket, un schema, un pool
 
+Un bucket. Cada módulo usa un prefijo:
+
 ```mermaid
 flowchart TB
-  subgraph s3 [bucket-cpat-cert]
-    D[documentos/]
-    T[transacciones/cargas/oae/]
-    P[plantillas/]
-    C[cargas/usuarios y caracterizacion/]
-    R[reports/]
-    V[versiones/]
-  end
-
-  CON[contenido] --> D
-  TRX[transaccion] --> T
-  ADM[administracion] --> P
-  ADM --> C
-  REP[reporte + worker] --> R
-
-  subgraph pg [RDS]
-    SCH[search_path=cpat]
-  end
-
-  Pool[ThreadedConnectionPool] --> SCH
-  Note1[Devel abre un TCP por with]
-  Note1 -.-> Pool
+  S3[bucket-cpat-cert]
+  S3 --> D[documentos/  contenido]
+  S3 --> T[transacciones/cargas/oae/  transaccion]
+  S3 --> P[plantillas/  administracion]
+  S3 --> C[cargas/usuarios y caracterizacion/]
+  S3 --> R[reports/  reporte + worker]
+  S3 --> V[versiones/]
 ```
+
+```mermaid
+flowchart TB
+  Pool[ThreadedConnectionPool] --> SCH[(Postgres search_path=cpat)]
+```
+
+En un solo gunicorn el pool evita un TCP a RDS por cada `with`.
 
 Variables de bucket (`S3_BUCKET_NAME`, `S3_UPLOAD_BUCKET`, `S3_REPORTS_BUCKET`) apuntan al **mismo** nombre. El código de cada módulo sigue leyendo la suya.
 
@@ -671,33 +632,24 @@ Si esto vuelve 404, el SPA no pide `/pregunta` y el menú queda en 0%.
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor U as Funcionario
   participant SPA as Front ficha PA
   participant API as caracterizacion
-  participant Cache as Redis formulario_*
   participant RDS as Postgres
 
   U->>SPA: Abre PA
-  SPA->>API: GET /caracterizacion/formulario/pregunta/cod
-  API->>Cache: table_get formulario_preguntas
-  alt miss
-    API->>RDS: get_preguntas + procesar_preguntas
-    Note over API: sin filas = 200 []
-  end
+  SPA->>API: GET formulario/pregunta/cod
+  API->>RDS: preguntas cache Redis o SQL
+  Note over API: sin filas = 200 []
   API-->>SPA: 200 preguntas o []
-  SPA->>API: GET /caracterizacion/formulario/respuesta/pa_id
-  alt pa_id no es int
-    API-->>SPA: 200 []
-  else
-    API->>RDS: get_all_respuestas
-    Note over API: None o 0 filas = 200 []
-    API-->>SPA: 200 array
-  end
+  SPA->>API: GET formulario/respuesta/pa_id
+  Note over API: pa_id invalido o 0 filas = 200 []
+  API-->>SPA: 200 array
   U->>SPA: Guardar
-  SPA->>API: PUT respuesta + headers rut oae perfil
+  SPA->>API: PUT respuesta + rut oae perfil
   API->>RDS: upsert
-  API->>Cache: bust formulario_respuestas
-  Note over API: @audit.web_audit seccion caracterizacion/registro
+  API->>API: bust Redis + auditoria
   API-->>SPA: 2xx
 ```
 
@@ -705,6 +657,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor A as Administrador
   participant SPA as Front
   participant API as administracion
@@ -733,22 +686,27 @@ Caracterización masiva: mismas rutas con `…/caracterizacion` y prefijo `carga
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor A as Admin o CTD
   participant SPA as Front
   participant API as POST /integracion/tramites
-  participant Q as Redis RQ
-  participant W as worker caracterizacion
 
   A->>SPA: Cargar tramites RNT
   SPA->>API: POST /integracion/tramites
-  API->>Q: enqueue load_rnt_data timeout 1800
   API-->>SPA: 202 {task_id}
-  SPA->>API: GET /integracion/tramites/id/status
+  SPA->>API: GET .../id/status
   opt cancelar
-    SPA->>API: DELETE /integracion/tramites/id
-    API->>Q: job.cancel + delete
+    SPA->>API: DELETE .../id
   end
-  W->>Q: dequeue
+```
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant W as worker caracterizacion
+  participant Q as Redis RQ
+
+  W->>Q: dequeue load_rnt_data
   W-->>Q: result
 ```
 
@@ -760,6 +718,7 @@ Las escrituras de negocio ya dejaron fila vía `@audit.web_audit`. Este módulo 
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor A as Quien ve auditoria
   participant SPA as Front
   participant API as auditoria
@@ -783,6 +742,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  autonumber
   actor A as Admin contenidos
   participant SPA as Front
   participant API as contenido
@@ -850,17 +810,21 @@ stateDiagram-v2
 El API no “elige perfil”. El front manda `rut`, `oae`, `perfil` en headers (`SecurityHeaders`). Sin OAE numérico no hay que pegarle a `/estado-periodo`.
 
 ```mermaid
-flowchart TD
+flowchart TB
   T[JWT en sessionStorage] --> P{Hay oae_id numerico y perfil?}
   P -->|no| Home[Home / selector institucion]
   P -->|si| EP[GET /estado-periodo]
   EP --> Menu[Menu segun politicas]
-  Menu --> G{usePolicie / teamCount}
-  G -->|perfil 1 o 6| Ok[Entra: no rige teamCount]
-  G -->|CTD 2 sin equipo 3/4/8| Deny[access-denied - cierra sesion]
-  G -->|editor 4 transacciones| Trx[No llama /transacciones/filtro]
-  G -->|filtro-pa y no es 1/6/7| Skip[No llama GET /caracterizacion/filtro-pa]
 ```
+
+```mermaid
+flowchart TB
+  G{usePolicie / teamCount}
+  G -->|perfil 1 o 6| Ok[Entra: no rige teamCount]
+  G -->|CTD 2 sin equipo 3/4/8| Deny[access-denied cierra sesion]
+```
+
+El editor (4) no llama `GET /transacciones/filtro`. `GET /caracterizacion/filtro-pa` solo perfiles 1, 6 y 7.
 
 `/auth/access-denied` **cierra la sesión**. Un 403 de negocio (solape, NotAdmin, periodo) debe mostrarse en la pantalla, no mandar a access-denied.
 

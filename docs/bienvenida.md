@@ -40,4 +40,4 @@ Los workers (reportes, integración, tareas) son un contenedor por oficio, con n
 
 Redis queda en el contenedor `cpat-redis`. Postgres es el que elijas en el menú (Docker o el tuyo). No se simula un microservicio por puerto.
 
-Para entrar al código con un orden sugerido: [guia-del-desarrollador.md](guia-del-desarrollador.md). El atlas de casos de uso: [mapa-del-sistema.md](mapa-del-sistema.md). El detalle del notebook: [local-env.md](local-env.md).
+Para entrar al código con un orden sugerido: [guia-del-desarrollador.md](guia-del-desarrollador.md). El atlas de casos de uso: [mapa-del-sistema.md](mapa-del-sistema.md) (un paso por dibujo). El detalle del notebook: [local-env.md](local-env.md).

@@ -15,7 +15,7 @@ Un host, un archivo `.env`, un Swagger. Si venías de varios microservicios, ya 
 
 ## 1. En qué orden conviene leer
 
-El [mapa del sistema](mapa-del-sistema.md) es el atlas (casos de uso, secuencias, estados). Esta página es el camino para no perderse. Te sugerimos este orden:
+El [mapa del sistema](mapa-del-sistema.md) es el atlas (casos de uso, secuencias, estados). Cada dibujo es un paso; no hay un grafo único con todas las flechas. Esta página es el camino para no perderse. Te sugerimos este orden:
 
 | Paso | Qué hacer | Qué ganas |
 |---|---|---|
@@ -211,7 +211,7 @@ El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toc
 | Documento | Cuándo abrirlo |
 |---|---|
 | [bienvenida.md](bienvenida.md) | Si venías de `projects/` y quieres el mapa de carpetas |
-| [mapa-del-sistema.md](mapa-del-sistema.md) | Actores, casos de uso, secuencias y estados |
+| [mapa-del-sistema.md](mapa-del-sistema.md) | Actores, casos de uso, secuencias y estados (un paso por dibujo) |
 | [local-env.md](local-env.md) | VPN, inicio de sesión AWS, `.env` y opciones de arranque |
 | [scripts/README.md](../scripts/README.md) | Python 3.13, Poetry y diferencias por sistema operativo |
 | [cert-refactor.md](cert-refactor.md) | Cómo está el cluster (balanceador, workers) |
