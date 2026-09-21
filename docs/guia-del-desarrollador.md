@@ -52,7 +52,7 @@ Python **3.13** (el de `pyproject.toml`; 3.14 puede no tener rueda de WeasyPrint
 | WeasyPrint | [docs oficiales](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html) | `libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0` | `brew install pango gdk-pixbuf libffi` |
 | Proceso del API | **waitress** (gunicorn no hace fork) | gunicorn | gunicorn |
 
-### 1.2 Rama, red y `.env`
+### 1.2 Rama y `.env`
 
 ```bash
 git checkout cert
@@ -60,24 +60,33 @@ git checkout cert
 
 Lo mismo en `cpat-front`.
 
-Sin VPN a la red compartida (`10.77.40.0/24`) la base de cert no responde. El grupo de seguridad de esa base no se abre a internet.
+El `.env` no se versiona. Te lo entregan aparte: pégalo en `scripts/env.local` (tampoco va a git). El script lo escribe en `.env`. No hace falta la CLI de AWS ni un perfil.
 
-```bash
-aws sso login --profile ctw_cpat_cert
-```
+La base entra solo con estas variables:
 
-El `.env` no se versiona. Si te lo pasaron, pégalo en `scripts/env.local` (tampoco va a git). El script lo escribe en `.env`. Tiene que traer `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_DATABASE` y `JWT_SECRET_KEY`. `BASE_URL` termina en `/`: el redirect concatena `auth/callback` y, si falta la barra, la URL queda mal armada.
-
-No hay un comando que arme ese archivo desde AWS. Si no te lo pasaron, completa estos campos (no pegues el resultado en el chat ni en git):
-
-| Variable | De dónde sale |
+| Variable | Qué es |
 |---|---|
-| `DB_PASS` | Secrets Manager `rds-cpat-cert/user=app_cpat_cert` (usuario `app_cpat_cert`) |
-| `JWT_SECRET_KEY` | Environment `cert` de GitHub, o el ConfigMap `cpat-api` del namespace `cpat-cert` |
-| `CLAVE_UNICA_CLIENT_ID` / `_SECRET` | El mismo Environment `cert` |
-| `AWS_PROFILE` | `ctw_cpat_cert`. No pongas access keys si el API corre en tu máquina |
+| `DB_HOST` | Host que te pasaron |
+| `DB_PORT` | Puerto (suele ser `5432`) |
+| `DB_USER` | Usuario |
+| `DB_PASS` | Clave |
+| `DB_DATABASE` | `cpat` |
 
-El script traduce nombres viejos (`CU_*` → `CLAVE_UNICA_*`, `DB_PASSWORD` → `DB_PASS`), deja Redis en `127.0.0.1:6380`, pone `ENVIRONMENT=local`, `FORCE_HTTPS=false` y el slash final de `BASE_URL`. No acepta un `kubectl describe` pegado como si fuera un `.env`.
+Si ese host está en la red interna, conéctate a la VPN antes de levantar. Con las variables alcanza: no hay otro paso para la base.
+
+S3, solo si vas a subir o bajar archivos. Te entregan dos llaves; van en el mismo archivo:
+
+| Variable | Qué es |
+|---|---|
+| `AWS_ACCESS_KEY_ID` | Llave de acceso |
+| `AWS_SECRET_ACCESS_KEY` | Llave secreta |
+| `AWS_REGION` | `us-west-2` |
+
+No pongas `AWS_PROFILE`. El API lee esas variables y no usa un login de consola.
+
+También van en el archivo `JWT_SECRET_KEY` (el texto que te entregaron) y, si vas a probar ClaveÚnica, `CLAVE_UNICA_CLIENT_ID` y `CLAVE_UNICA_CLIENT_SECRET`. `BASE_URL` termina en `/`: el redirect concatena `auth/callback` y, si falta la barra, la URL queda mal armada.
+
+El script traduce nombres viejos (`CU_*` → `CLAVE_UNICA_*`, `DB_PASSWORD` → `DB_PASS`), deja Redis en `127.0.0.1:6380`, pone `ENVIRONMENT=local`, `FORCE_HTTPS=false` y el slash final de `BASE_URL`.
 
 Para crear el archivo vacío: `python3 scripts/dev_up.py --init`.
 
@@ -138,14 +147,15 @@ Si el callback te manda a `/auth/error`, el RUT no está activo en la base o el 
 
 Antes de pedir ayuda, revisa esto:
 
-- [ ] VPN arriba y `scripts/env.local` con `DB_*` de cert
+- [ ] `scripts/env.local` con `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` y `DB_DATABASE`
+- [ ] Si el host es interno, la VPN ya está conectada
 - [ ] `python3 scripts/dev_up.py --stack host-env-db`
 - [ ] `JWT_SECRET_KEY` en ese archivo
 - [ ] `BASE_URL` termina en `/`
 - [ ] `CLAVE_UNICA_REDIRECT_URI` apunta al API (`…/callback/claveunica`), no a Nuxt
 - [ ] En el front, todas las `API_*` son `http://127.0.0.1:8000`
 - [ ] Redis en el puerto **6380**
-- [ ] Si vas a subir archivos: `aws sso login --profile ctw_cpat_cert`
+- [ ] Si vas a subir archivos: `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` en el mismo archivo
 
 No copies dumps de producción o de cert al notebook. No subas al git el `.env`, `scripts/env.local`, contraseñas, JWT ni llaves. No corras `pytest`, `TRUNCATE` ni un reset de migraciones contra la base con la que está trabajando alguien. No abras el grupo de seguridad de la base a internet.
 

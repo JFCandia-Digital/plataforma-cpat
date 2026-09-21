@@ -4,6 +4,10 @@ Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/map
 
 ## 2026-09-21
 
+### Credenciales del notebook
+
+La base se configura con `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` y `DB_DATABASE`. S3, con `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` en el mismo `.env`. No hace falta un perfil ni la CLI de AWS.
+
 ### Una guía y un comando
 
 La entrada al notebook es [docs/guia-del-desarrollador.md](docs/guia-del-desarrollador.md) y `python3 scripts/dev_up.py --stack host-env-db`. Ahí quedó el arranque, las otras formas del comando y dónde está cada módulo.
