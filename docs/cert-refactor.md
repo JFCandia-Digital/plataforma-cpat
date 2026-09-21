@@ -41,7 +41,7 @@ Un paquete Flask: `backend`. El negocio está en `modules/`. El login es `module
 
 `WORKER_MODULE` solo admite `administracion`, `auditoria`, `caracterizacion`, `reporte`. Si la variable existe vacía, el proceso sale: `getenv` no aplica el default.
 
-En el notebook: API en tu máquina + Redis de compose, contra la base y el S3 de cert. Guía: [local-env.md](local-env.md).  
+En el notebook: API en tu máquina + Redis de compose, contra la base y el S3 de cert. Guía: [guia-del-desarrollador.md](guia-del-desarrollador.md).  
 `POST /auth/local` responde solo si `ENVIRONMENT` es `local`, `dev` o `devel`. En el cluster es 404.
 
 ---

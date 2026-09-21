@@ -3,18 +3,18 @@
 
 Sin flags, si hay terminal, ofrece un menú (Docker, host, tu Postgres, workers).
 
-  python3 scripts/dev_up.py
-  Windows: py -3 scripts\\dev_up.py   o   scripts\\dev-up.cmd
+  python3 scripts/dev_up.py --stack host-env-db
+  Windows: py -3 scripts\\dev_up.py --stack host-env-db
 
-  --stack docker          Redis + Postgres + API en Docker
-  --stack host-local-db   API en el host, Redis y Postgres en Docker
-  --stack host-env-db     API en el host, Redis Docker, tu Postgres (.env)
-  --stack docker-env-db   API y Redis en Docker, tu Postgres (.env)
+  --stack host-env-db     API en tu máquina, Redis Docker, Postgres del .env
+  --stack host-local-db   API en tu máquina, Redis y Postgres Docker (schema vacío)
+  --stack docker          Redis + Postgres vacío + API en Docker
+  --stack docker-env-db   API y Redis en Docker, Postgres del .env (sin VPN del host)
   --stack prepare         Solo arma el .env
   --workers               También los workers RQ
-  --postgres local|env    Atajo (equivale a host-local-db / host-env-db)
+  --postgres local|env    Atajo (host-local-db / host-env-db). local = schema vacío
 
-No imprime secretos. Guía: docs/local-env.md
+No imprime secretos. Guía: docs/guia-del-desarrollador.md
 """
 
 from __future__ import annotations
@@ -537,7 +537,7 @@ def print_ready(values: dict[str, str], stack: str) -> None:
     elif stack.startswith("host"):
         info("  API en este proceso. Ctrl+C corta el API (Redis/Postgres siguen).")
     info("  Front: API_* → http://127.0.0.1:8000")
-    info("  Estructura: docs/bienvenida.md")
+    info("  Guía: docs/guia-del-desarrollador.md")
 
 
 def start_postgres() -> None:
@@ -606,7 +606,7 @@ def start_api(values: dict[str, str]) -> None:
     print()
     info(f"Swagger: http://127.0.0.1:{port}/docs")
     info("Login: GET /oauth  ·  atajo del notebook: POST /auth/local")
-    info("Un API en este puerto. Módulos: backend/modules/  ·  docs/bienvenida.md")
+    info("Un API en este puerto. Módulos: backend/modules/")
     info("Ctrl+C para cortar.")
     print()
     raise SystemExit(subprocess.call(cmd, cwd=str(ROOT), env=env))
@@ -634,16 +634,17 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Ejemplos:\n"
-            "  python3 scripts/dev_up.py\n"
-            "  python3 scripts/dev_up.py --stack docker\n"
+            "  python3 scripts/dev_up.py --stack host-env-db\n"
             "  python3 scripts/dev_up.py --stack host-env-db --from scripts/env.local\n"
-            "  python3 scripts/dev_up.py --stack docker --workers\n"
+            "  python3 scripts/dev_up.py --stack host-env-db --workers\n"
+            "  python3 scripts/dev_up.py --stack host-local-db\n"
+            "La base Docker (--stack host-local-db o docker) solo crea el schema cpat, vacío.\n"
         ),
     )
     p.add_argument(
         "--from",
         dest="src",
-        help="Archivo KEY=value (si omitís, usa scripts/env.local o .env)",
+        help="Archivo KEY=value (si lo omites, usa scripts/env.local o .env)",
     )
     p.add_argument(
         "--stack",
@@ -658,7 +659,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--postgres",
         choices=POSTGRES_MODES,
-        help="Atajo: local → host-local-db. env → host-env-db.",
+        help="Atajo: local → host-local-db (schema vacío). env → host-env-db.",
     )
     p.add_argument("--check", action="store_true", help="Valida .env y puertos. No arranca el API.")
     p.add_argument("--no-redis", action="store_true", help="No toca Docker Redis.")
@@ -735,7 +736,8 @@ def main(argv: list[str] | None = None) -> int:
             die(
                 "Para usar tu Postgres hacen falta (valores ocultos): "
                 + ", ".join(miss)
-                + ".\n  Completalos en el .env o elegí stack docker / host-local-db."
+                + ".\n  Completa el .env o usa --stack docker / host-local-db "
+                "(esa base Docker queda vacía)."
             )
 
     if stack in {"docker", "docker-env-db"}:

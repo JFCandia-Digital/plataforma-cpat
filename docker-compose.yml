@@ -5,7 +5,7 @@
 # Camino de todos los días: API en tu máquina + Redis de este compose +
 # Postgres de cert (el del .env). Guía: docs/guia-del-desarrollador.md
 #
-#   ./scripts/dev-up.sh --stack host-env-db
+#   python3 scripts/dev_up.py --stack host-env-db
 #   # API:     http://127.0.0.1:8000
 #   # Swagger: http://127.0.0.1:8000/docs
 #   # Redis:   127.0.0.1:6380

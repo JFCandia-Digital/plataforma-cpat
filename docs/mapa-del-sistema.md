@@ -13,7 +13,7 @@
 11. [Estados](#11-estados)
 12. [Sesión en el SPA](#12-sesión-en-el-spa)
 
-Este documento es el atlas del producto en el repositorio `cpat-ms-backend-api`, rama `cert`: actores, casos de uso, secuencias y estados. Si recién llegas, empieza por la [guía del desarrollador](guia-del-desarrollador.md). El cluster está en [cert-refactor.md](cert-refactor.md). El notebook, en [local-env.md](local-env.md).
+Este documento es el atlas del producto en el repositorio `cpat-ms-backend-api`, rama `cert`: actores, casos de uso, secuencias y estados. Si recién llegas, empieza por la [guía del desarrollador](guia-del-desarrollador.md).
 
 **Producto:** CPAT (caracterización de procedimientos administrativos del Estado). El funcionario entra con ClaveÚnica, elige su institución —en el código, OAE: organismo de la administración del Estado— y un perfil, y desde ahí trabaja periodos, fichas, cargas, documentos y reportes.
 
@@ -830,4 +830,4 @@ El editor (4) no llama `GET /transacciones/filtro`. `GET /caracterizacion/filtro
 
 ---
 
-Fin del mapa. Cluster: [cert-refactor.md](cert-refactor.md). Laptop: [local-env.md](local-env.md).
+Fin del mapa. Para levantar el notebook: [guia-del-desarrollador.md](guia-del-desarrollador.md).

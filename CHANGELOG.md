@@ -4,6 +4,10 @@ Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/map
 
 ## 2026-09-21
 
+### Una guía y un comando
+
+La entrada al notebook es [docs/guia-del-desarrollador.md](docs/guia-del-desarrollador.md) y `python3 scripts/dev_up.py --stack host-env-db`. Ahí quedó el arranque, las otras formas del comando y dónde está cada módulo.
+
 ### Primer día en el notebook
 
 El camino de todos los días es API en tu máquina, Redis en Docker y Postgres de cert: `./scripts/dev-up.sh --stack host-env-db`. La base de Docker solo crea el schema `cpat`, vacío. Si ClaveÚnica no tiene localhost, `POST /auth/local` y abrir `/auth/callback?token=&rut=` en el front. El esquema de tablas sigue en `cpat-database`: este API no corre migraciones al partir.
@@ -45,7 +49,7 @@ Validar: `python3 -m unittest tests.test_libs_alignment`.
 
 ### Nueva estructura (sin simular los MS)
 
-[docs/bienvenida.md](docs/bienvenida.md): el código de cada módulo está en
+La guía del desarrollador: el código de cada módulo está en
 `backend/modules/`. Un host, puerto **8000**. No se publican 8001–8007 ni
 alias `cpat-administracion`: hay que apuntar el front a este API.
 
