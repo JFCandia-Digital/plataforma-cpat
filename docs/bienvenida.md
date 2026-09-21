@@ -33,11 +33,12 @@ Los workers (reportes, integración, tareas) son un contenedor por oficio, con n
 
 ## Cómo levantarlo
 
+El camino de todos los días (API en tu máquina, Redis en Docker, Postgres de cert) está en [guia-del-desarrollador.md](guia-del-desarrollador.md), sección 2:
+
 ```bash
-./scripts/dev-up.sh          # menú: Docker, API en tu máquina, tu Postgres, workers
-./scripts/dev-up.sh --stack docker
+./scripts/dev-up.sh --stack host-env-db
 ```
 
-Redis queda en el contenedor `cpat-redis`. Postgres es el que elijas en el menú (Docker o el tuyo). No se simula un microservicio por puerto.
+Hace falta VPN y un `.env` con la base de cert (`scripts/env.local`, fuera de git). La base de Docker solo crea el schema `cpat` vacío: el login no encuentra un RUT. No se simula un microservicio por puerto.
 
-Para entrar al código con un orden sugerido: [guia-del-desarrollador.md](guia-del-desarrollador.md). El atlas de casos de uso: [mapa-del-sistema.md](mapa-del-sistema.md) (un paso por dibujo). El detalle del notebook: [local-env.md](local-env.md).
+Otras pilas: [local-env.md](local-env.md). Atlas de casos de uso: [mapa-del-sistema.md](mapa-del-sistema.md) (un paso por dibujo).

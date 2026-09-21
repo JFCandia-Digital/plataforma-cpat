@@ -26,28 +26,21 @@ pyproject.toml
 
 ## En el notebook
 
-El `.env` **no va a git**. Un comando abre un menú (Docker, API en tu máquina, tu Postgres, workers):
-
-| Equipo | Comando |
-|---|---|
-| macOS / Linux | `./scripts/dev-up.sh` |
-| Windows | `scripts\dev-up.cmd` |
-
-Atajos si no quieres el menú:
+El camino de todos los días está en **[docs/guia-del-desarrollador.md](docs/guia-del-desarrollador.md)** (sección 2): VPN, `.env` de cert, API en tu máquina y la pantalla de perfiles.
 
 ```bash
-./scripts/dev-up.sh --stack docker              # Redis + Postgres + API
-./scripts/dev-up.sh --stack host-local-db       # API en tu máquina, base Docker
-./scripts/dev-up.sh --stack host-env-db         # tu Postgres (DB_* en el .env)
-./scripts/dev-up.sh --stack docker --workers    # lo mismo + colas
+aws sso login --profile ctw_cpat_cert
+./scripts/dev-up.sh --stack host-env-db
 ```
 
-Detalle: **[docs/local-env.md](docs/local-env.md)** · **[scripts/README.md](scripts/README.md)**.
+Windows: `scripts\dev-up.cmd --stack host-env-db`. El `.env` no va a git: pégalo en `scripts/env.local`.
+
+Otras pilas (menú, base Docker vacía, workers): **[docs/local-env.md](docs/local-env.md)** · **[scripts/README.md](scripts/README.md)**.
 
 Swagger: http://127.0.0.1:8000/docs  
-Login: `GET /oauth` (ClaveÚnica). Atajo en el notebook si ClaveÚnica no tiene localhost: `POST /auth/local`.
+Login: `GET /oauth` (ClaveÚnica). Si ClaveÚnica no tiene localhost: `POST /auth/local` y abrir `http://localhost:3000/auth/callback?token=&rut=`.
 
-Front: en `cpat-front`, `API_BASE` y `API_OAUTH` = `http://127.0.0.1:8000`, `yarn dev`.
+Front: rama `cert`, `cp .env.example .env`, `yarn dev`. Todas las `API_*` quedan en `http://127.0.0.1:8000`.
 
 ## Login
 

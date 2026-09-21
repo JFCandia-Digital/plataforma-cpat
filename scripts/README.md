@@ -1,9 +1,15 @@
 # Notebook — un comando
 
-Sin flags abre un menú: todo en Docker, API en tu máquina, tu Postgres, workers. No hay un único camino: eliges el que te acomode.
+El camino de todos los días es el de la [guía, sección 2](../docs/guia-del-desarrollador.md): API en tu máquina, Redis en Docker, Postgres de cert.
 
-1. (Opcional) Copia `env.local.example` a `env.local` si ya tienes `DB_*` o datos de ClaveÚnica.
-2. Levanta y elige:
+```bash
+./scripts/dev-up.sh --stack host-env-db
+```
+
+Sin flags abre un menú. La base Docker (`--postgres local`) solo crea el schema `cpat`, vacío: el login no encuentra un RUT. El API dentro de Docker no usa la VPN de tu máquina.
+
+1. Pega el `.env` de cert en `env.local` (o copia `env.local.example` y completa `DB_*`).
+2. Levanta el camino de arriba. Sin flags, el menú es este:
 
 | Equipo | Comando |
 |---|---|
@@ -11,7 +17,7 @@ Sin flags abre un menú: todo en Docker, API en tu máquina, tu Postgres, worker
 | Linux Intel | `./scripts/dev-up.sh` o `python3 scripts/dev_up.py` |
 | Windows Intel | `scripts\dev-up.cmd` o `py -3 scripts\dev_up.py` |
 
-`--stack docker|host-local-db|host-env-db|docker-env-db|prepare` · `--workers` · `--postgres local|env` (atajo) · `--init` · `--check` · `--from ruta`.
+`--stack host-env-db` es el de todos los días. También: `docker|host-local-db|docker-env-db|prepare` · `--workers` · `--postgres local|env` (atajo; `local` = schema vacío) · `--init` · `--check` · `--from ruta`.
 
 `scripts/env.local` está fuera de git. El script no imprime secretos.
 

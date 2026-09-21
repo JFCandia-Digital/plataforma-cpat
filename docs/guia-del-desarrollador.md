@@ -15,52 +15,99 @@ Un host, un archivo `.env`, un Swagger. Si venías de varios microservicios, ya 
 
 ## 1. En qué orden conviene leer
 
-El [mapa del sistema](mapa-del-sistema.md) es el atlas (casos de uso, secuencias, estados). Cada dibujo es un paso; no hay un grafo único con todas las flechas. Esta página es el camino para no perderse. Te sugerimos este orden:
+El primer día es la [sección 2](#2-primer-día-de-cero-a-la-pantalla-de-perfiles): VPN, `.env`, API y la pantalla de perfiles. El [mapa del sistema](mapa-del-sistema.md) es el atlas (casos de uso, secuencias, estados). Cada dibujo es un paso; no hay un grafo único con todas las flechas.
 
 | Paso | Qué hacer | Qué ganas |
 |---|---|---|
-| 1 | Esta guía hasta la sección 4 | El árbol de carpetas y cómo viaja un request |
-| 2 | [bienvenida.md](bienvenida.md) | Dónde quedó cada módulo (`projects/…` pasó a `backend/modules/…`) |
-| 3 | Levantar el API (sección 2) y abrir `/docs` | Ver las rutas que el proceso publica ahora |
-| 4 | Seguir **un** flujo de punta a punta (sección 4) | Por ejemplo el login, o listar usuarios: ruta → armado de la respuesta → SQL |
-| 5 | En el front: `pages/` → `services/` → el mismo host :8000 | Cerrar el circuito entre pantalla y API |
+| 1 | [Sección 2](#2-primer-día-de-cero-a-la-pantalla-de-perfiles) | El API en tu máquina y el selector de perfil en el navegador |
+| 2 | Secciones 3 y 4 | El árbol de carpetas y cómo viaja un request |
+| 3 | [bienvenida.md](bienvenida.md) | Dónde quedó cada módulo (`projects/…` pasó a `backend/modules/…`) |
+| 4 | Sección 5 | `pages/` → `services/` → el mismo host :8000 |
+| 5 | Secciones 7 y 8 | Dónde tocar y cómo se sigue el proyecto |
 | 6 | [mapa del sistema](mapa-del-sistema.md), secciones 3 y 9 | Casos de uso y fichas, cuando ya conoces el árbol |
-| 7 | [local-env.md](local-env.md) o [cert-refactor.md](cert-refactor.md) | Ajustes finos del notebook o del cluster; no hace falta el primer día |
+| 7 | [local-env.md](local-env.md) | Otras pilas (base Docker, API en contenedor, workers) y la tabla de variables |
+| 8 | [cert-refactor.md](cert-refactor.md) | El cluster, cuando ya no estás en el notebook |
 
 Si en una pantalla aparece un **403** o un menú vacío, antes de agregar un permiso en el front conviene preguntar **qué está midiendo** el API: el perfil, el periodo o el equipo de trabajo. Los perfiles están descritos en el [mapa, sección 2](mapa-del-sistema.md#2-actores).
 
 ---
 
-## 2. Primer día en el notebook
+## 2. Primer día: de cero a la pantalla de perfiles
+
+Este es el camino de todos los días. El API corre en tu máquina, Redis en Docker y Postgres es el de cert (el del `.env`). Así ves usuarios, instituciones y periodos de verdad.
+
+El menú de `./scripts/dev-up.sh` tiene más pilas. Dos avisos, para que no parezca que el login está roto:
+
+- La base de Docker solo crea el schema `cpat`, vacío. No hay RUT.
+- Si el API queda dentro de Docker, ese contenedor no usa la VPN de tu máquina y no llega a la base de cert.
+
+El detalle de esas pilas está en [local-env.md](local-env.md).
+
+### 2.1 Rama y `.env`
+
+En `cpat-ms-backend-api` y en `cpat-front`, la rama es `cert`.
 
 ```bash
-git clone <cpat-ms-backend-api> && cd cpat-ms-backend-api && git checkout cert
-./scripts/dev-up.sh
+git checkout cert
 ```
 
-El script abre un menú: todo en Docker, API en tu máquina, tu propio Postgres, o también los workers. En Windows el equivalente es `scripts\dev-up.cmd`.
+El `.env` no se versiona. Si te lo pasaron, pégalo en `scripts/env.local` (tampoco va a git). El script lo escribe en `.env`. Tiene que traer `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_DATABASE` y `JWT_SECRET_KEY`. `BASE_URL` termina en `/`: el redirect concatena `auth/callback` y, si falta la barra, la URL queda mal armada.
 
-El archivo `.env` **no se versiona**. Si alguien del equipo te pasó uno, pégalo en `scripts/env.local` (ese archivo tampoco va a git). El detalle de cada opción está en [local-env.md](local-env.md).
+### 2.2 Red y arranque del API
 
-Cuando el API ya responde:
+Sin VPN la base de cert no responde. El grupo de seguridad de esa base no se abre a internet.
 
-| Dirección | Qué te está diciendo |
-|---|---|
-| http://127.0.0.1:8000/health | El proceso está vivo |
-| http://127.0.0.1:8000/docs | Swagger, el listado de rutas. Si la página queda en blanco, la causa habitual es la política de seguridad del navegador (CSP): míralo en `backend/swagger_policy.py` |
+```bash
+aws sso login --profile ctw_cpat_cert
+./scripts/dev-up.sh --stack host-env-db
+```
 
-El login de negocio es **`GET /oauth`**: el API redirige a ClaveÚnica. En el notebook, si ClaveÚnica no tiene registrado `localhost`, puedes usar el atajo `POST /auth/local` (solo cuando `ENVIRONMENT=local`). En el cluster esa ruta responde 404 a propósito.
+En Windows: `scripts\dev-up.cmd --stack host-env-db`.
 
-El front es **otro** clone, misma rama `cert`:
+Redis queda en Docker (desde tu máquina, puerto `6380`). El API queda en http://127.0.0.1:8000, contra el Postgres del `.env`.
+
+### 2.3 Front
+
+Otro clone, la misma rama `cert`:
 
 ```bash
 cd cpat-front
+git checkout cert
 cp .env.example .env
-# Deja API_BASE y API_OAUTH en http://127.0.0.1:8000
-yarn install && yarn dev
+yarn install
+yarn dev
 ```
 
-La aplicación web queda en http://localhost:3000. Todas las variables `API_*` apuntan al **mismo** host. En el API, `BASE_URL` tiene que terminar en `/`: el redirect concatena `auth/callback` y, si falta la barra, la URL queda mal armada.
+`.env.example` ya deja todas las `API_*` en `http://127.0.0.1:8000`. No las partas en varios hosts. La web queda en http://localhost:3000.
+
+### 2.4 Entrar
+
+El login de negocio es **`GET /oauth`**. La web llama a `{API_OAUTH}/oauth` y el API habla con ClaveÚnica. En el notebook, ClaveÚnica casi nunca tiene registrado `http://127.0.0.1:8000/callback/claveunica`.
+
+El atajo es `POST /auth/local`. Solo responde si `ENVIRONMENT=local` (o `dev` / `devel`). En el cluster es 404.
+
+La web no tiene un formulario para ese POST. Lee `token` y `rut` de la dirección `/auth/callback` y recién ahí pide `GET /usuarios/{rut}`.
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/auth/local \
+  -H 'Content-Type: application/json' \
+  -d '{"rut":"RUT_ACTIVO"}'
+```
+
+`RUT_ACTIVO` es un usuario con estado activo en `cpat.usuarios`. Con el `token` que devolvió el API, abre:
+
+`http://localhost:3000/auth/callback?token=EL_TOKEN&rut=RUT_ACTIVO`
+
+### 2.5 Cuando ya entraste
+
+| Dirección | Qué ves |
+|---|---|
+| http://127.0.0.1:8000/health | El proceso está vivo |
+| http://127.0.0.1:8000/docs | Swagger. Si la página queda en blanco, es la política CSP: `backend/swagger_policy.py` |
+| http://localhost:3000/auth/callback?token=&rut= | La web guarda la sesión y pide el usuario |
+| http://localhost:3000/auth/profile | El selector de institución y perfil |
+
+Si el callback te manda a `/auth/error`, el RUT no está activo en la base o el `token` no llegó en la dirección.
 
 ---
 
@@ -202,17 +249,33 @@ python3 -m unittest tests.test_auth_module tests.test_swagger_ui tests.test_dev_
 | Swagger en blanco | `backend/swagger_policy.py` | No apagues Talisman (la librería de cabeceras de seguridad) |
 | Rutas del cluster | `helm/values-cpat-api-cert.yaml` | El API publica `/oauth` y `/callback/claveunica` |
 
-El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toca `backend/`, `libs/`, `helm/`, `docker/`, `Dockerfile` o `pyproject.toml`. Docs, scripts y el compose de la raíz no redespliegan el cluster. Si hace falta un run igual: Actions → cpat-api-cert → Run workflow. Las claves viven en el Environment `cert` de GitHub, no en el repositorio.
+---
+
+## 8. Cómo se sigue el proyecto
+
+La rama de trabajo, en los dos repos, es `cert`. Un cambio de pantalla o de ruta se deja ahí.
+
+Un pedido recorre la misma cadena de la sección 4: `pages/` → `services/` → `@blp.route` en `backend/modules` → `queries.py`. El schema es `cpat`.
+
+El esquema de las tablas vive en el repositorio `cpat-database`. Este API **no** corre `flask db upgrade` al partir: no busques un paso de migración para que el notebook “arranque”. Si el pedido cambia tablas, el cambio va en `cpat-database`, no en un `alembic` improvisado dentro de `backend/`.
+
+Los tests de este repo no usan la base con la que trabaja el equipo:
+
+```bash
+python3 -m unittest tests.test_auth_module tests.test_swagger_ui tests.test_dev_up tests.test_libs_alignment
+```
+
+El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toca `backend/`, `libs/`, `helm/`, `docker/`, `Dockerfile` o `pyproject.toml`. Docs, scripts y el `docker-compose.yml` de la raíz no redespliegan el cluster. Si hace falta un run igual: Actions → cpat-api-cert → Run workflow. Las claves viven en el Environment `cert` de GitHub, no en el repositorio.
 
 ---
 
-## 8. El resto de la documentación
+## 9. El resto de la documentación
 
 | Documento | Cuándo abrirlo |
 |---|---|
 | [bienvenida.md](bienvenida.md) | Si venías de `projects/` y quieres el mapa de carpetas |
 | [mapa-del-sistema.md](mapa-del-sistema.md) | Actores, casos de uso, secuencias y estados (un paso por dibujo) |
-| [local-env.md](local-env.md) | VPN, inicio de sesión AWS, `.env` y opciones de arranque |
+| [local-env.md](local-env.md) | Otras pilas, VPN, inicio de sesión AWS y la tabla de variables |
 | [scripts/README.md](../scripts/README.md) | Python 3.13, Poetry y diferencias por sistema operativo |
 | [cert-refactor.md](cert-refactor.md) | Cómo está el cluster (balanceador, workers) |
 | [CHANGELOG.md](../CHANGELOG.md) | Qué cambió en el empaque |

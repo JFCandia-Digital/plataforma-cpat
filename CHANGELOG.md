@@ -4,6 +4,10 @@ Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/map
 
 ## 2026-09-21
 
+### Primer día en el notebook
+
+El camino de todos los días es API en tu máquina, Redis en Docker y Postgres de cert: `./scripts/dev-up.sh --stack host-env-db`. La base de Docker solo crea el schema `cpat`, vacío. Si ClaveÚnica no tiene localhost, `POST /auth/local` y abrir `/auth/callback?token=&rut=` en el front. El esquema de tablas sigue en `cpat-database`: este API no corre migraciones al partir.
+
 ### Cuándo corre el workflow de cert
 
 `cpat-api-cert` no corre en todo push a `cert`. Dispara si cambia `backend/`, `libs/`, `helm/`, `docker/`, `Dockerfile`, `pyproject.toml` o el YAML del workflow. Docs, scripts y `docker-compose.yml` no redespliegan. Se puede lanzar a mano (Run workflow).

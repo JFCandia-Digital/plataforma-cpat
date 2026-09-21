@@ -1,33 +1,40 @@
 # Entorno local del API CPAT
 
+El camino de todos los días está en **[guia-del-desarrollador.md](guia-del-desarrollador.md)** (sección 2): API en tu máquina, Redis en Docker, Postgres de cert. Esta página es el detalle de la red, las variables y las otras pilas.
+
 En el notebook vas a necesitar tres piezas:
 
 - **Redis** en Docker (caché y colas). Desde tu máquina se ve en el puerto `6380`.
-- **Postgres**: el de este compose, o uno que ya tengas (lo completas en el `.env`).
+- **Postgres de cert**, el del `.env` (`--stack host-env-db`). Es el que tiene usuarios y perfiles.
 - **S3**, solo si vas a subir archivos: el bucket que indiques en el `.env`.
 
-Para entrar al código: **[guia-del-desarrollador.md](guia-del-desarrollador.md)**. Si venías de varios microservicios: **[bienvenida.md](bienvenida.md)**. Atlas del producto: **[mapa-del-sistema.md](mapa-del-sistema.md)**.
+Si venías de varios microservicios: **[bienvenida.md](bienvenida.md)**. Atlas del producto: **[mapa-del-sistema.md](mapa-del-sistema.md)**.
 
 No hay un script que arme el `.env` desde AWS. Pega el archivo que te pasaron en `scripts/env.local` (está fuera de git). Por favor no copies dumps de cert ni de producción al notebook, ni subas secretos al repositorio.
 
+La base de Docker (`--postgres local`, puerto `5433`) solo crea el schema `cpat`. Está vacía: `POST /auth/local` no va a encontrar un RUT. Sirve si quieres un Postgres propio, no para ver el producto.
+
 ---
 
-## 0. Un comando (recomendado)
+## 0. Un comando
+
+El de todos los días:
 
 ```bash
-./scripts/dev-up.sh          # menú: Docker / API en tu máquina / tu Postgres / workers
-scripts\dev-up.cmd           # Windows
+aws sso login --profile ctw_cpat_cert
+./scripts/dev-up.sh --stack host-env-db
+scripts\dev-up.cmd --stack host-env-db
 ```
 
-Atajos si no quieres el menú:
+Sin flags abre el menú. Atajos:
 
-| Qué quieres | Comando |
-|---|---|
-| Todo en Docker | `--stack docker` |
-| API en tu máquina + base Docker | `--stack host-local-db` |
-| Tu Postgres (completas `DB_*` en el `.env`) | `--stack host-env-db` |
-| API en Docker + tu Postgres | `--stack docker-env-db` |
-| También workers de cola | agrega `--workers` |
+| Qué quieres | Comando | Qué vas a ver |
+|---|---|---|
+| API en tu máquina + Postgres del `.env` | `--stack host-env-db` | Usuarios y perfiles de cert. Es el camino de la guía. |
+| API en tu máquina + base Docker | `--stack host-local-db` | Schema `cpat` vacío. El login no encuentra RUT. |
+| Todo en Docker, base del `.env` | `--stack docker-env-db` | El contenedor no usa la VPN de tu máquina. |
+| Todo en Docker, base Docker | `--stack docker` | Redis + API + schema vacío. |
+| También workers de cola | agrega `--workers` | Mismas colas, misma imagen. |
 
 Tabla por sistema operativo (Python 3.13, Poetry, Docker, WeasyPrint, waitress en Windows): **[scripts/README.md](../scripts/README.md)**.
 
@@ -91,15 +98,15 @@ En local, el client de ClaveÚnica tendría que tener registrado
 
 `http://127.0.0.1:8000/callback/claveunica`
 
-Si **no** está registrado (es lo habitual), usa el atajo del notebook:
+Si **no** está registrado (es lo habitual), usa el atajo del notebook. `RUT_ACTIVO` tiene que existir y estar activo en `cpat.usuarios`:
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/auth/local \
   -H 'Content-Type: application/json' \
-  -d '{"rut":"44444444"}'
+  -d '{"rut":"RUT_ACTIVO"}'
 ```
 
-Solo funciona con `ENVIRONMENT=local` (o `dev` / `devel`). En el cluster es **404**. Pega `token` y `rut` en la aplicación web o en las cabeceras.
+Solo funciona con `ENVIRONMENT=local` (o `dev` / `devel`). En el cluster es **404**. La web no tiene formulario para este POST: abre `http://localhost:3000/auth/callback?token=EL_TOKEN&rut=RUT_ACTIVO`. Ahí guarda la sesión y pide `GET /usuarios/{rut}`.
 
 ---
 
@@ -146,7 +153,7 @@ yarn dev
 # http://localhost:3000
 ```
 
-El login entra a la app → `/auth/forward` → `{API_OAUTH}/oauth`.
+El login entra a la app → `/auth/forward` → `{API_OAUTH}/oauth`. Si usas `POST /auth/local`, abre `http://localhost:3000/auth/callback?token=EL_TOKEN&rut=RUT_ACTIVO` (sección 2 de la guía).
 
 ---
 
@@ -169,7 +176,7 @@ Si el contenedor **no llega** a la base remota (la VPN está solo en tu máquina
 docker compose up -d cpat-redis
 ```
 
-El Postgres de compose (`--profile local-postgres`) es una base **vacía**. No es cert.
+El Postgres de compose (`--profile local-postgres`) es una base **vacía** (solo `CREATE SCHEMA cpat`). No es cert y el login no encuentra un RUT.
 
 ---
 
@@ -186,7 +193,8 @@ El Postgres de compose (`--profile local-postgres`) es una base **vacía**. No e
 
 ## 7. Ajustes que suelen faltar (checklist)
 
-- [ ] Postgres: `--postgres local` (TCP 127.0.0.1:5433) o `--postgres env` (TCP a tu `DB_HOST`)
+- [ ] Camino de todos los días: VPN + `scripts/env.local` con `DB_*` de cert + `--stack host-env-db`
+- [ ] Base Docker (`--postgres local`, 127.0.0.1:5433): schema vacío; el login no encuentra un RUT
 - [ ] S3: SSO o perfil del `.env` si vas a subir archivos
 - [ ] `JWT_SECRET_KEY` en `scripts/env.local` (y `DB_*` si usas un Postgres propio)
 - [ ] `BASE_URL` del API termina en `/` (si no, el redirect a `auth/callback` se pega al host)
