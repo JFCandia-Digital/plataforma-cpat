@@ -65,7 +65,7 @@ Aplicación web  guarda token y rut
 
 Cómo está armado el ambiente: [docs/cert-refactor.md](docs/cert-refactor.md).
 
-Un push a `cert` dispara `.github/workflows/cpat-api-cert.yaml`. Las claves viven en el Environment `cert` de GitHub, no en el git.
+El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toca `backend/`, `libs/`, `helm/`, `docker/`, `Dockerfile` o `pyproject.toml`. Un cambio solo de docs, scripts o `docker-compose.yml` no redespliega. También se puede lanzar a mano (Run workflow). Las claves viven en el Environment `cert` de GitHub, no en el git.
 
 ## Variables
 

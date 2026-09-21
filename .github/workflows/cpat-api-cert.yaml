@@ -8,6 +8,9 @@ on:
   push:
     branches:
       - cert
+    # Solo lo que entra en la imagen o en Helm. docs/, scripts/,
+    # docker-compose.yml y el README no redespliegan el cluster.
+    # Para forzar un run: Actions → cpat-api-cert → Run workflow.
     paths:
       - "backend/**"
       - "docker/**"

@@ -2,6 +2,12 @@
 
 Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/mapa-del-sistema.md).
 
+## 2026-09-21
+
+### Cuándo corre el workflow de cert
+
+`cpat-api-cert` no corre en todo push a `cert`. Dispara si cambia `backend/`, `libs/`, `helm/`, `docker/`, `Dockerfile`, `pyproject.toml` o el YAML del workflow. Docs, scripts y `docker-compose.yml` no redespliegan. Se puede lanzar a mano (Run workflow).
+
 ## 2026-09-19
 
 ### Libs que el API no usa

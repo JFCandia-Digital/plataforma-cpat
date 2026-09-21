@@ -99,7 +99,7 @@ El workflow hace UPSERT del A-record al hostname del Ingress. Un apply de `7_rou
 
 ## Deploy
 
-Push a `cert` (paths del workflow) o `workflow_dispatch`. Runner `ctw-cpat-cert`. Chart: `common-helm-chart` (repo `infra-ctw-github-actions`). Este repo solo aporta values.
+Push a `cert` que toque `backend/`, `libs/`, `helm/`, `docker/`, `Dockerfile`, `pyproject.toml` o este YAML; o `workflow_dispatch`. Un push solo de docs, scripts o `docker-compose.yml` no corre el job. Runner `ctw-cpat-cert`. Chart: `common-helm-chart` (repo `infra-ctw-github-actions`). Este repo solo aporta values.
 
 ```mermaid
 flowchart TD

@@ -202,7 +202,7 @@ python3 -m unittest tests.test_auth_module tests.test_swagger_ui tests.test_dev_
 | Swagger en blanco | `backend/swagger_policy.py` | No apagues Talisman (la librería de cabeceras de seguridad) |
 | Rutas del cluster | `helm/values-cpat-api-cert.yaml` | El API publica `/oauth` y `/callback/claveunica` |
 
-Un push a la rama `cert` de este repositorio dispara `.github/workflows/cpat-api-cert.yaml`. Las claves viven en el Environment `cert` de GitHub, no en el repositorio.
+El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toca `backend/`, `libs/`, `helm/`, `docker/`, `Dockerfile` o `pyproject.toml`. Docs, scripts y el compose de la raíz no redespliegan el cluster. Si hace falta un run igual: Actions → cpat-api-cert → Run workflow. Las claves viven en el Environment `cert` de GitHub, no en el repositorio.
 
 ---
 

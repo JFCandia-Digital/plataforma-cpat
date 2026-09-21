@@ -473,7 +473,7 @@ flowchart TD
 flowchart TD
   start[Quiero el API]
   start --> where{Donde}
-  where -->|cluster| helm[Push rama cert - workflow cpat-api-cert]
+  where -->|cluster| helm[Push cert con backend/libs/helm - workflow cpat-api-cert]
   where -->|laptop| vpn{VPN 10.77.40.0/24 + SSO ctw_cpat_cert?}
   vpn -->|no| stop[Parar: los datos son RDS/S3 cert]
   vpn -->|si| env[Copiar .env.example a .env - no commitear]
