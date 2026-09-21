@@ -1,6 +1,6 @@
 # Guía del desarrollador
 
-Esta guía te acompaña para entrar al código con calma. El negocio de CPAT no cambió: un funcionario entra con ClaveÚnica, elige su institución (en el código se llama OAE: organismo de la administración del Estado) y un perfil, y desde ahí trabaja periodos, fichas, cargas, documentos y reportes.
+El negocio de CPAT no cambió: un funcionario entra con ClaveÚnica, elige su institución (en el código se llama OAE: organismo de la administración del Estado) y un perfil, y desde ahí trabaja periodos, fichas, cargas, documentos y reportes.
 
 Lo que sí es nuevo es **cómo está empaquetado**. Hay dos repositorios y, en ambos, la rama de trabajo es **`cert`**:
 
@@ -172,17 +172,17 @@ El contador de equipo (`teamCount`) suma personas con perfil **3, 4 u 8**. El ad
 
 ---
 
-## 6. Datos (con cuidado)
+## 6. Datos
 
-| Pieza | Dónde vive | Nota amable |
+| Pieza | Dónde vive | Nota |
 |---|---|---|
 | Tablas | Schema `cpat` (`search_path=cpat`) | Es el mismo esquema de siempre |
 | Conexiones | `libs/db-connector` (pool) | `DB_PORT` es el de Postgres, no el puerto del API |
 | Caché | Redis | Los listados de administración se cachean un rato. **No** se cachea `/estado-periodo` |
-| Archivos | Un bucket S3 (`S3_BUCKET_NAME`) | Carpetas internas: `documentos/`, `transacciones/`, `plantillas/`, `reports/`, … |
-| Periodos | `POST /periodos` | No pueden existir dos ventanas a la vez. Un 403 por fechas que se solapan es la regla, no un error raro |
+| Archivos | Un bucket S3 (`S3_BUCKET_NAME`) | Prefijos: `documentos/`, `transacciones/`, `plantillas/`, `reports/`, … |
+| Periodos | `POST /periodos` | No pueden existir dos ventanas a la vez. Un 403 por fechas que se solapan es la regla, no un error de la API |
 
-Por favor no corras `pytest`, `TRUNCATE` ni un reset de migraciones contra la base con la que está trabajando alguien. Los tests de este repositorio son `unittest` y no necesitan esa base:
+No corras `pytest`, `TRUNCATE` ni un reset de migraciones contra la base con la que está trabajando alguien. Los tests de este repositorio son `unittest` y no necesitan esa base:
 
 ```bash
 python3 -m unittest tests.test_auth_module tests.test_swagger_ui tests.test_dev_up tests.test_libs_alignment

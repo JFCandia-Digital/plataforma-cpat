@@ -2,7 +2,7 @@
 
 Un proceso Flask: autenticación, administración, caracterización, contenidos, transacciones, reportes y auditoría.
 
-Para entrar al código con calma: **[docs/guia-del-desarrollador.md](docs/guia-del-desarrollador.md)**.  
+Entrada al código: **[docs/guia-del-desarrollador.md](docs/guia-del-desarrollador.md)**.  
 Si venías de varios microservicios: **[docs/bienvenida.md](docs/bienvenida.md)** (un API en el puerto 8000).  
 Atlas del producto: **[docs/mapa-del-sistema.md](docs/mapa-del-sistema.md)**. Arranque en el notebook: **[docs/local-env.md](docs/local-env.md)**.
 
