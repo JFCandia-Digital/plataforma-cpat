@@ -61,6 +61,7 @@ x-api-env: &api-env
   <<: *redis-en-compose
   FORCE_HTTPS: "false"
   ENVIRONMENT: local
+  OTEL_SDK_DISABLED: "true"
   PYTHONPATH: /opt/cpat
   PORT: "8000"
   HOST: 0.0.0.0

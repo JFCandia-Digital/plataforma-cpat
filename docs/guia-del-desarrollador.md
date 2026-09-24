@@ -7,7 +7,8 @@ Lo que sí es nuevo es **cómo está empaquetado**. Hay dos repositorios y, en a
 | Repositorio | Qué vas a encontrar |
 |---|---|
 | `cpat-ms-backend-api` | Un solo proceso Flask. Todas las rutas HTTP de negocio salen de acá, en el puerto **8000**. |
-| `cpat-front` | La aplicación web (Nuxt 3). No conversa con ClaveÚnica. Para iniciar sesión llama al API: `GET /oauth`. |
+| `frontend/` en este repo | La aplicación web (Nuxt 3), al lado de `backend/`. El workflow `cpat-front-cert` la despliega solo si cambia `frontend/`. |
+| `cpat-front` | El mismo front, en su repo, que sigue desplegando en paralelo. |
 
 Un host, un archivo `.env`, un Swagger. Si venías de varios microservicios, ya no hay ocho contenedores ni los puertos 8001 a 8007. Si el front o un script todavía apuntan a `:8001` o a un nombre como `cpat-administracion`, cámbialos para que hablen con este proceso.
 
@@ -58,7 +59,7 @@ Python **3.13** (el de `pyproject.toml`; 3.14 puede no tener rueda de WeasyPrint
 git checkout cert
 ```
 
-Lo mismo en `cpat-front`.
+Lo mismo en `frontend/` (y en el repo `cpat-front`, que sigue en paralelo).
 
 El `.env` no se versiona. Te lo entregan aparte: pégalo en `scripts/env.local` (tampoco va a git). El script lo escribe en `.env`. No hace falta la CLI de AWS ni un perfil.
 

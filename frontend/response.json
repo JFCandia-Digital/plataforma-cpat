@@ -1,0 +1,1552 @@
+[
+    {
+        "identificacion": [
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "0",
+                "id_pregunta": 1,
+                "id_pregunta_padre": null,
+                "pregunta": "C\u00f3digo Procedimiento",
+                "seccion": "identificacion",
+                "tipo_respuesta_render": "text",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "1",
+                "id_pregunta": 2,
+                "id_pregunta_padre": null,
+                "pregunta": "Nombre del registro",
+                "seccion": "identificacion",
+                "tipo_respuesta_render": "text",
+                "tipo_validacion": "validacion_nombre"
+            },
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "2",
+                "id_pregunta": 3,
+                "id_pregunta_padre": null,
+                "pregunta": "Descripci\u00f3n",
+                "seccion": "identificacion",
+                "tipo_respuesta_render": "text-area",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 1,
+                        "id_pregunta": 4,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Administraci\u00f3n y finanzas"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 2,
+                        "id_pregunta": 4,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Bienes y servicios"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 3,
+                        "id_pregunta": 4,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Control de gesti\u00f3n"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 4,
+                        "id_pregunta": 4,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Fiscal\u00eda - jur\u00eddica"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 5,
+                        "id_pregunta": 4,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Recursos humanos - gesti\u00f3n de personas"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 6,
+                        "id_pregunta": 4,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Atenci\u00f3n de usuarios - clientes"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 7,
+                        "id_pregunta": 4,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Oficina de partes"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 8,
+                        "id_pregunta": 4,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Tecnolog\u00eda"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 9,
+                        "id_pregunta": 4,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Comunicaciones"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 10,
+                        "id_pregunta": 4,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Gabinete"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 11,
+                        "id_pregunta": 4,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "\u00c1reas asociadas al mandato institucional"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 12,
+                        "id_pregunta": 4,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Otro"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "3",
+                "id_pregunta": 4,
+                "id_pregunta_padre": null,
+                "pregunta": "\u00c1rea de dependencia dentro del OAE",
+                "seccion": "identificacion",
+                "tipo_respuesta_render": "select-option",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "4",
+                "id_pregunta": 5,
+                "id_pregunta_padre": null,
+                "pregunta": "Cargo del encargado del PA o tr\u00e1mite",
+                "seccion": "identificacion",
+                "tipo_respuesta_render": "text",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 161,
+                        "id_pregunta": 6,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "De oficio"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 162,
+                        "id_pregunta": 6,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Solicitud de parte"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 163,
+                        "id_pregunta": 6,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Ambos: de oficio y a solicitud de partes"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "5",
+                "id_pregunta": 6,
+                "id_pregunta_padre": null,
+                "pregunta": "Tipo de inicio",
+                "seccion": "identificacion",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "6",
+                "id_pregunta": 68,
+                "id_pregunta_padre": null,
+                "pregunta": "Indique el acto de inicio de este procedimiento administrativo",
+                "seccion": "identificacion",
+                "tipo_respuesta_render": "text",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "7",
+                "id_pregunta": 69,
+                "id_pregunta_padre": null,
+                "pregunta": "Indique el acto de t\u00e9rmino de este procedimiento administrativo",
+                "seccion": "identificacion",
+                "tipo_respuesta_render": "text",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 159,
+                        "id_pregunta": 70,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Funci\u00f3n com\u00fan"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 160,
+                        "id_pregunta": 70,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Funci\u00f3n espec\u00edfica"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "8",
+                "id_pregunta": 70,
+                "id_pregunta_padre": null,
+                "pregunta": "Tipo de funci\u00f3n",
+                "seccion": "identificacion",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            }
+        ]
+    },
+    {
+        "marco_normativo": [
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "9",
+                "id_pregunta": 9,
+                "id_pregunta_padre": null,
+                "pregunta": "N\u00famero Ley",
+                "seccion": "marco_normativo",
+                "tipo_respuesta_render": "number",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "10",
+                "id_pregunta": 10,
+                "id_pregunta_padre": null,
+                "pregunta": "Link a Ley Chile",
+                "seccion": "marco_normativo",
+                "tipo_respuesta_render": "text",
+                "tipo_validacion": "validacion_url"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 52,
+                        "id_pregunta": 11,
+                        "id_preguntas_hijas": [
+                            12,
+                            13,
+                            65
+                        ],
+                        "institucion": "",
+                        "labels": "S\u00ed"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 53,
+                        "id_pregunta": 11,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "11",
+                "id_pregunta": 11,
+                "id_pregunta_padre": null,
+                "pregunta": "\u00bfExisten otras fuentes normativas?",
+                "seccion": "marco_normativo",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 54,
+                        "id_pregunta": 12,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Ley"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 55,
+                        "id_pregunta": 12,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Decreto (reglamento)"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 56,
+                        "id_pregunta": 12,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Resoluci\u00f3n"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 57,
+                        "id_pregunta": 12,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Circulares"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 58,
+                        "id_pregunta": 12,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Ordenanza"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 59,
+                        "id_pregunta": 12,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Instrucciones generales"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 60,
+                        "id_pregunta": 12,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Otro"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "11.1",
+                "id_pregunta": 12,
+                "id_pregunta_padre": 11,
+                "pregunta": "Indique el tipo de fuente normativa",
+                "seccion": "marco_normativo",
+                "tipo_respuesta_render": "select-option-no-search",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "11.2",
+                "id_pregunta": 13,
+                "id_pregunta_padre": 11,
+                "pregunta": "Indique el nombre de la fuente normativa",
+                "seccion": "marco_normativo",
+                "tipo_respuesta_render": "text",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "11.3",
+                "id_pregunta": 65,
+                "id_pregunta_padre": 11,
+                "pregunta": "Indique la URL de la fuente normativa",
+                "seccion": "marco_normativo",
+                "tipo_respuesta_render": "text",
+                "tipo_validacion": "validacion_url"
+            }
+        ]
+    },
+    {
+        "usuarios(as)": [
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 61,
+                        "id_pregunta": 15,
+                        "id_preguntas_hijas": [
+                            16
+                        ],
+                        "institucion": "",
+                        "labels": "S\u00ed"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 62,
+                        "id_pregunta": 15,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 166,
+                        "id_pregunta": 15,
+                        "id_preguntas_hijas": [
+                            16
+                        ],
+                        "institucion": "",
+                        "labels": "En algunos casos"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "12",
+                "id_pregunta": 15,
+                "id_pregunta_padre": null,
+                "pregunta": "\u00bfConsidera pago para su realizaci\u00f3n?",
+                "seccion": "focalizacion",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 77,
+                        "id_pregunta": 71,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "S\u00ed"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "No se considera.",
+                        "id_accion": null,
+                        "id_alternativa": 78,
+                        "id_pregunta": 71,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "13",
+                "id_pregunta": 71,
+                "id_pregunta_padre": null,
+                "pregunta": "\u00bfEste tr\u00e1mite se puede realizar durante todo el a\u00f1o?",
+                "seccion": "focalizacion",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            }
+        ]
+    },
+    {
+        "soporte_electronico": [
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "14",
+                "id_pregunta": 22,
+                "id_pregunta_padre": null,
+                "pregunta": "A\u00f1o de digitalizaci\u00f3n del proceso de cara a la instituci\u00f3n",
+                "seccion": "soporte_electronico",
+                "tipo_respuesta_render": "date",
+                "tipo_validacion": ""
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 83,
+                        "id_pregunta": 23,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Nivel 0"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 84,
+                        "id_pregunta": 23,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Nivel 1"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 85,
+                        "id_pregunta": 23,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Nivel 2"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 86,
+                        "id_pregunta": 23,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Nivel 3"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 87,
+                        "id_pregunta": 23,
+                        "id_preguntas_hijas": [
+                            24,
+                            25,
+                            26
+                        ],
+                        "institucion": "",
+                        "labels": "Nivel 4"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 88,
+                        "id_pregunta": 23,
+                        "id_preguntas_hijas": [
+                            24,
+                            26
+                        ],
+                        "institucion": "",
+                        "labels": "Nivel 5"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "15",
+                "id_pregunta": 23,
+                "id_pregunta_padre": null,
+                "pregunta": "Indique el nivel de digitalizaci\u00f3n que corresponda",
+                "seccion": "soporte_electronico",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "15.1",
+                "id_pregunta": 24,
+                "id_pregunta_padre": 23,
+                "pregunta": "Indique la fecha en que fue digitalizado",
+                "seccion": "soporte_electronico",
+                "tipo_respuesta_render": "date",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "Como servicio dispuesto por DGD.",
+                        "id_accion": null,
+                        "id_alternativa": 89,
+                        "id_pregunta": 25,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Digitalizado en SIMPLE con modalidad Saas"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "Instalaci\u00f3n local o servidores propios.",
+                        "id_accion": null,
+                        "id_alternativa": 90,
+                        "id_pregunta": 25,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Digitalizado en SIMPLE con modalidad On premise"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 91,
+                        "id_pregunta": 25,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Desarrollo propio de la instituci\u00f3n"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 92,
+                        "id_pregunta": 25,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Dispuesto v\u00eda correo electr\u00f3nico"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 93,
+                        "id_pregunta": 25,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Dispuesto v\u00eda formularios en l\u00ednea"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "15.2",
+                "id_pregunta": 25,
+                "id_pregunta_padre": 23,
+                "pregunta": "Identifique el medio utilizado para la digitalizaci\u00f3n",
+                "seccion": "soporte_electronico",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 102,
+                        "id_pregunta": 28,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Expediente f\u00edsico"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 103,
+                        "id_pregunta": 28,
+                        "id_preguntas_hijas": [
+                            29
+                        ],
+                        "institucion": "",
+                        "labels": "Expediente electr\u00f3nico"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 104,
+                        "id_pregunta": 28,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No genera un expediente"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "16",
+                "id_pregunta": 28,
+                "id_pregunta_padre": null,
+                "pregunta": "Indique seg\u00fan corresponda si este registro cuenta con un expediente",
+                "seccion": "soporte_electronico",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 164,
+                        "id_pregunta": 29,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "S\u00ed"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 165,
+                        "id_pregunta": 29,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "16.1",
+                "id_pregunta": 29,
+                "id_pregunta_padre": 28,
+                "pregunta": "\u00bfEl expediente electr\u00f3nico se encuentra disponible para consulta de los interesados?",
+                "seccion": "soporte_electronico",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 105,
+                        "id_pregunta": 30,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "0"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 106,
+                        "id_pregunta": 30,
+                        "id_preguntas_hijas": [
+                            31
+                        ],
+                        "institucion": "",
+                        "labels": "1"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 107,
+                        "id_pregunta": 30,
+                        "id_preguntas_hijas": [
+                            31
+                        ],
+                        "institucion": "",
+                        "labels": "2"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 108,
+                        "id_pregunta": 30,
+                        "id_preguntas_hijas": [
+                            31
+                        ],
+                        "institucion": "",
+                        "labels": "3"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 109,
+                        "id_pregunta": 30,
+                        "id_preguntas_hijas": [
+                            31
+                        ],
+                        "institucion": "",
+                        "labels": "4"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 110,
+                        "id_pregunta": 30,
+                        "id_preguntas_hijas": [
+                            31
+                        ],
+                        "institucion": "",
+                        "labels": "5"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 111,
+                        "id_pregunta": 30,
+                        "id_preguntas_hijas": [
+                            31
+                        ],
+                        "institucion": "",
+                        "labels": "6"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 112,
+                        "id_pregunta": 30,
+                        "id_preguntas_hijas": [
+                            31
+                        ],
+                        "institucion": "",
+                        "labels": "7"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 113,
+                        "id_pregunta": 30,
+                        "id_preguntas_hijas": [
+                            31
+                        ],
+                        "institucion": "",
+                        "labels": "8"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 114,
+                        "id_pregunta": 30,
+                        "id_preguntas_hijas": [
+                            31
+                        ],
+                        "institucion": "",
+                        "labels": "9"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 169,
+                        "id_pregunta": 30,
+                        "id_preguntas_hijas": [
+                            31
+                        ],
+                        "institucion": "",
+                        "labels": "10"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "17",
+                "id_pregunta": 30,
+                "id_pregunta_padre": null,
+                "pregunta": "Identifique cu\u00e1ntas plataformas electr\u00f3nicas soportan este registro",
+                "seccion": "soporte_electronico",
+                "tipo_respuesta_render": "select-option-no-search",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 167,
+                        "id_pregunta": 31,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "S\u00ed"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 168,
+                        "id_pregunta": 31,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "17.1",
+                "id_pregunta": 31,
+                "id_pregunta_padre": 30,
+                "pregunta": "Indique si la o las plataformas electr\u00f3nicas que informa soportan la totalidad del registro",
+                "seccion": "soporte_electronico",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 181,
+                        "id_pregunta": 32,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Las plataformas electr\u00f3nicas soportan todas las etapas de tramitaci\u00f3n del procedimiento administrativo y/o tr\u00e1mite"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 182,
+                        "id_pregunta": 32,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Las plataformas electr\u00f3nicas soportan parcialmente las etapas de tramitaci\u00f3n del procedimiento administrativo y/o tr\u00e1mite"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 183,
+                        "id_pregunta": 32,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No dispone de plataformas electr\u00f3nicas que soporten el procedimiento administrativo y/o tr\u00e1mite"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "18",
+                "id_pregunta": 32,
+                "id_pregunta_padre": null,
+                "pregunta": "Alcance de las plataformas electr\u00f3nicas",
+                "seccion": "soporte_electronico",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            }
+        ]
+    },
+    {
+        "identidad_digital": [
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 117,
+                        "id_pregunta": 33,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No utiliza mecanismo de autenticaci\u00f3n"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 118,
+                        "id_pregunta": 33,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Utiliza Clave\u00danica"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 119,
+                        "id_pregunta": 33,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Utiliza Clave Tributaria"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 120,
+                        "id_pregunta": 33,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Utiliza un mecanismo de autenticaci\u00f3n propio"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "Clave tributaria y/o clave\u00fanica y/o un mecanismo propio.",
+                        "id_accion": null,
+                        "id_alternativa": 121,
+                        "id_pregunta": 33,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Utiliza m\u00e1s de un mecanismo de autenticaci\u00f3n."
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "19",
+                "id_pregunta": 33,
+                "id_pregunta_padre": null,
+                "pregunta": "Indique el mecanismo de autenticaci\u00f3n digital seg\u00fan corresponda",
+                "seccion": "identidad_digital",
+                "tipo_respuesta_render": "select-option",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 122,
+                        "id_pregunta": 34,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No utiliza"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "Firma Gob",
+                        "id_accion": null,
+                        "id_alternativa": 123,
+                        "id_pregunta": 34,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Utiliza firma electr\u00f3nica avanzada del Estado."
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 124,
+                        "id_pregunta": 34,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Utiliza firma electr\u00f3nica avanzada provista por un externo"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 125,
+                        "id_pregunta": 34,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Ambas"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "20",
+                "id_pregunta": 34,
+                "id_pregunta_padre": null,
+                "pregunta": "Indique si utiliza firma electr\u00f3nica avanzada seg\u00fan corresponda",
+                "seccion": "identidad_digital",
+                "tipo_respuesta_render": "select-option",
+                "tipo_validacion": "text"
+            }
+        ]
+    },
+    {
+        "notificaciones": [
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 126,
+                        "id_pregunta": 35,
+                        "id_preguntas_hijas": [
+                            36
+                        ],
+                        "institucion": "",
+                        "labels": "S\u00ed"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 127,
+                        "id_pregunta": 35,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "21",
+                "id_pregunta": 35,
+                "id_pregunta_padre": null,
+                "pregunta": "Indique si realiza notificaciones",
+                "seccion": "notificaciones",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 128,
+                        "id_pregunta": 36,
+                        "id_preguntas_hijas": [
+                            37
+                        ],
+                        "institucion": "",
+                        "labels": "Inicio"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 129,
+                        "id_pregunta": 36,
+                        "id_preguntas_hijas": [
+                            37
+                        ],
+                        "institucion": "",
+                        "labels": "Instrucci\u00f3n"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 130,
+                        "id_pregunta": 36,
+                        "id_preguntas_hijas": [
+                            37
+                        ],
+                        "institucion": "",
+                        "labels": "Finalizaci\u00f3n"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "21.1",
+                "id_pregunta": 36,
+                "id_pregunta_padre": 35,
+                "pregunta": "Indique en qu\u00e9 etapa realiza notificaciones",
+                "seccion": "notificaciones",
+                "tipo_respuesta_render": "radio-button-card",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 131,
+                        "id_pregunta": 37,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "S\u00f3lo por medio f\u00edsicos"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "Si ya est\u00e1 en el notificador , esta respuesta viene contestada a partir del segundo per\u00edodo de actualizaci\u00f3n.",
+                        "id_accion": null,
+                        "id_alternativa": 132,
+                        "id_pregunta": 37,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "S\u00f3lo por medios electr\u00f3nicos."
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 133,
+                        "id_pregunta": 37,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Ambos medios"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "21.1.1",
+                "id_pregunta": 37,
+                "id_pregunta_padre": 36,
+                "pregunta": "Indique el medio por el cual se realiza la notificaci\u00f3n",
+                "seccion": "notificaciones",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "Informativa",
+                        "id_accion": null,
+                        "id_alternativa": 134,
+                        "id_pregunta": 40,
+                        "id_preguntas_hijas": [
+                            41
+                        ],
+                        "institucion": "",
+                        "labels": "Intitucional"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "Seguimiento.",
+                        "id_accion": null,
+                        "id_alternativa": 135,
+                        "id_pregunta": 40,
+                        "id_preguntas_hijas": [
+                            41
+                        ],
+                        "institucion": "",
+                        "labels": "Personal"
+                    },
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 136,
+                        "id_pregunta": 40,
+                        "id_preguntas_hijas": [
+                            41
+                        ],
+                        "institucion": "",
+                        "labels": "No considera otras comunicaciones"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "22",
+                "id_pregunta": 40,
+                "id_pregunta_padre": null,
+                "pregunta": "Indique si considera alguno de los siguientes tipos de comunicaciones",
+                "seccion": "notificaciones",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 137,
+                        "id_pregunta": 41,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "S\u00f3lo por medio f\u00edsicos"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 138,
+                        "id_pregunta": 41,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "S\u00f3lo por medios electr\u00f3nicos"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 139,
+                        "id_pregunta": 41,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Ambos medios"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "22.1",
+                "id_pregunta": 41,
+                "id_pregunta_padre": 40,
+                "pregunta": "Indique el medio por el cual se realiza la comunicaci\u00f3n",
+                "seccion": "notificaciones",
+                "tipo_respuesta_render": "select-option",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 170,
+                        "id_pregunta": 66,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "S\u00f3lo por medio f\u00edsicos"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 171,
+                        "id_pregunta": 66,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "S\u00f3lo por medios electr\u00f3nicos."
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 172,
+                        "id_pregunta": 66,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Ambos medios, f\u00edsicos y electr\u00f3nicos"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 173,
+                        "id_pregunta": 66,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No realiza este tipo de comunicaci\u00f3n"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "23",
+                "id_pregunta": 66,
+                "id_pregunta_padre": null,
+                "pregunta": "Si env\u00eda comunicaciones institucionales, indique el medio por el cual env\u00eda esta comunicaci\u00f3n",
+                "seccion": "notificaciones",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 174,
+                        "id_pregunta": 67,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "S\u00f3lo por medio f\u00edsicos"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 175,
+                        "id_pregunta": 67,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "S\u00f3lo por medios electr\u00f3nicos."
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 176,
+                        "id_pregunta": 67,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Ambos medios, f\u00edsicos y el\u00e9ctronicos"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 177,
+                        "id_pregunta": 67,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No realiza este tipo de comunicaci\u00f3n"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "24",
+                "id_pregunta": 67,
+                "id_pregunta_padre": null,
+                "pregunta": "Si env\u00eda comunicaciones personales o de seguimiento, indique el medio por el cual env\u00eda esta comunicaci\u00f3n",
+                "seccion": "notificaciones",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            }
+        ]
+    },
+    {
+        "datos_y_documentos_requeridos": [
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": true,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 140,
+                        "id_pregunta": 42,
+                        "id_preguntas_hijas": [
+                            43
+                        ],
+                        "institucion": "",
+                        "labels": "S\u00ed"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 142,
+                        "id_pregunta": 42,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "25",
+                "id_pregunta": 42,
+                "id_pregunta_padre": null,
+                "pregunta": "\u00bfSolicita datos, documentos y/o expedientes de otros \u00f3rganos de la administraci\u00f3n del Estado?",
+                "seccion": "datos_y_documentos_requeridos",
+                "tipo_respuesta_render": "radio-button",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "A\u00fan se le debe solicitar a la persona el documento.",
+                        "id_accion": null,
+                        "id_alternativa": 143,
+                        "id_pregunta": 43,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "No interopero electr\u00f3nicamente."
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 144,
+                        "id_pregunta": 43,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Intercambio manual de datos/ documentos/ exp electr\u00f3nicos"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 145,
+                        "id_pregunta": 43,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Interopero electr\u00f3nicamente"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "25.1",
+                "id_pregunta": 43,
+                "id_pregunta_padre": 42,
+                "pregunta": "Indique la forma en qu\u00e9 solicita esta informaci\u00f3n",
+                "seccion": "datos_y_documentos_requeridos",
+                "tipo_respuesta_render": "select-option",
+                "tipo_validacion": "text"
+            }
+        ]
+    },
+    {
+        "informacion_adicional": [
+            {
+                "alternativas": [],
+                "enabled": true,
+                "etiqueta_pregunta": "26",
+                "id_pregunta": 61,
+                "id_pregunta_padre": null,
+                "pregunta": "\u00bfDesea agregar informaci\u00f3n u observaci\u00f3n adicional sobre el tr\u00e1mite? (opcional)",
+                "seccion": "otro",
+                "tipo_respuesta_render": "text-area",
+                "tipo_validacion": "text"
+            },
+            {
+                "alternativas": [
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 157,
+                        "id_pregunta": 64,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Selector de instituci\u00f3n y selector de c\u00f3digos"
+                    },
+                    {
+                        "carga_hijo": false,
+                        "descripcion": "",
+                        "id_accion": null,
+                        "id_alternativa": 158,
+                        "id_pregunta": 64,
+                        "id_preguntas_hijas": [],
+                        "institucion": "",
+                        "labels": "Nombres de PA y tr\u00e1mite"
+                    }
+                ],
+                "enabled": true,
+                "etiqueta_pregunta": "27",
+                "id_pregunta": 64,
+                "id_pregunta_padre": null,
+                "pregunta": "Relaci\u00f3n con otro PA o Tr\u00e1mite",
+                "seccion": "otro",
+                "tipo_respuesta_render": "select-option",
+                "tipo_validacion": "text"
+            }
+        ]
+    }
+]

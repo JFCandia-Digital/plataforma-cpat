@@ -65,7 +65,12 @@ serviceAccount:
   annotations:
     eks.amazonaws.com/role-arn: "arn:aws:iam::#{AWS_ACCOUNT_ID}#:role/cpat-cert-api-s3"
 
-podAnnotations: {}
+# Inject del operador OTEL: off. La imagen trae opentelemetry-instrument.
+podAnnotations:
+  instrumentation.opentelemetry.io/inject-java: "false"
+  instrumentation.opentelemetry.io/inject-nodejs: "false"
+  instrumentation.opentelemetry.io/inject-python: "false"
+  instrumentation.opentelemetry.io/inject-dotnet: "false"
 imagePullSecrets: []
 nodeSelector: {}
 tolerations: []
@@ -170,6 +175,14 @@ vars:
   map:
     PYTHONPATH: /opt/cpat
     ENVIRONMENT: cert
+    OTEL_SERVICE_NAME: cpat-api
+    OTEL_RESOURCE_ATTRIBUTES: "deployment.environment=cert,service.namespace=cpat"
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy.grafana.svc.cluster.local:4318
+    OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+    OTEL_TRACES_EXPORTER: otlp
+    OTEL_LOGS_EXPORTER: "none"
+    OTEL_METRICS_EXPORTER: "none"
+    OTEL_SDK_DISABLED: "false"
     FORCE_HTTPS: "false"
     WEB_CONCURRENCY: "3"
     GUNICORN_TIMEOUT: "180"

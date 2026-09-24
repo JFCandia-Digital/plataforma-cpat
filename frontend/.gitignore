@@ -1,0 +1,30 @@
+# Nuxt dev/build outputs
+.nuxt
+.nitro
+.cache
+dist
+.output
+.env
+.github/github-env-*.env
+
+# Node dependencies
+node_modules
+
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+
+#mis
+.env
+.env.*
+!.env.example
+
+# Notas internas de empaque (no van a revisión del equipo).
+/AGENTS.md
+/CLAUDE.md
+.github/copilot-instructions.md

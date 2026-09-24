@@ -1,0 +1,99 @@
+# CPAT front cert — values para common-helm-chart
+# Tokens #{...}# → cschleiden/replace-tokens (GitHub Environment `cert`).
+
+fullnameOverride: frontend
+
+image:
+  repository: ""
+  tag: ""
+  pullPolicy: Always
+
+replicaCount: 2
+
+service:
+  type: NodePort
+  port: 80
+  targetPort: 8080
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+startupProbe:
+  httpGet:
+    path: /
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  failureThreshold: 6
+
+readinessProbe:
+  httpGet:
+    path: /
+    port: 8080
+  initialDelaySeconds: 3
+  periodSeconds: 10
+  failureThreshold: 3
+
+livenessProbe:
+  httpGet:
+    path: /
+    port: 8080
+  initialDelaySeconds: 10
+  periodSeconds: 30
+  failureThreshold: 3
+
+serviceAccount:
+  create: false
+  name: ""
+
+common_vars:
+  enabled: false
+  map: {}
+
+common_secrets:
+  enabled: false
+  map: {}
+
+secrets:
+  enabled: false
+  map: {}
+
+vars:
+  enabled: true
+  map:
+    ENV: "#{ENV}#"
+    NODE_ENV: production
+
+ingress:
+  enabled: true
+  className: "#{INGRESS_CLASS_NAME}#"
+  https: true
+  commonAnnotations:
+    alb.ingress.kubernetes.io/scheme: "#{ALB_INGRESS_SCHEME}#"
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/group.name: "#{ALB_INGRESS_GROUP_NAME}#"
+    alb.ingress.kubernetes.io/group.order: "100"
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80},{"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "30"
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+  httpsAnnotations:
+    alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:us-west-2:#{AWS_ACCOUNT_ID}#:certificate/#{FRONT_INGRESS_ACM_CERT}#"
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-3-2021-06
+  hosts:
+  - host: "#{FRONT_INGRESS_HOST}#"
+    paths:
+    - path: /
+      pathType: Prefix
+  tls: []

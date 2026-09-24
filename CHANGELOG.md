@@ -2,6 +2,14 @@
 
 Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/mapa-del-sistema.md).
 
+## 2026-09-24
+
+### Monorepo y trazas
+
+`frontend/` vive al lado de `backend/`. Un push a `frontend/` corre `cpat-front-cert` (Environment `cert-front`, las mismas variables que el repo `cpat-front`). Un push a `backend/` sigue corriendo solo el API. El repo `cpat-front` sigue desplegando en paralelo.
+
+El API y los workers envían trazas a Alloy (`http://alloy.grafana.svc.cluster.local:4318`) con `opentelemetry-instrument`. En el notebook `OTEL_SDK_DISABLED=true`. El front manda las trazas del navegador a `/otlp` y nginx las reenvía a Alloy.
+
 ## 2026-09-21
 
 ### Notebook en Windows, Linux y macOS

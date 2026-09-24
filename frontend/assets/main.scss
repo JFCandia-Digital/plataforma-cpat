@@ -1,0 +1,102 @@
+@use 'vuetify' with (
+  $utilities: false,
+  $color-pack: false,
+);
+
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@100;200;300;400;500;600;700&family=Roboto:wght@100;300;400;500;700&display=swap');
+
+* {
+    font-family: 'Roboto Slab', serif;
+    font-family: 'Roboto', sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+html[data-theme='lightTheme'] {
+    --primary: #0F69C4;
+    --bgPrimary: #FFF;
+    --bgSecondary: #F2F2F2;
+    --softPrimary: #CFE1F3;
+    --tableHeader: #4282E0;
+    --textTitle: #00135A;
+    --darkText: #373737;
+    --bgSubmenuSidebar: #162C44;
+    --text: #333;
+    --textStaditics: #003B8D;
+    --borderStatics: #A1D2FF;
+}
+
+html[data-theme='darkTheme'] {
+    --primary: #FF8601;
+    --bgPrimary: #000;
+    --bgSecondary: #1A1A1A;
+    --softPrimary: #FFF1D4;
+    --tableHeader: #FF8601;
+    --textTitle: #FF8601;
+    --darkText: #373737;
+    --bgSubmenuSidebar: #0c0c0c;
+    --text: #ccc;
+    --textStaditics: #FF8601;
+    --borderStatics: #FFF1D4;
+}
+
+.w-full {
+    width: 100%;
+}
+
+.flex {
+    display: flex;
+    flex-direction: column;
+}
+
+.inline-flex {
+    display: inline-flex;
+}
+
+.flex-wrap {
+    flex-wrap: wrap;
+}
+
+.justify-between {
+    justify-content: space-between;
+}
+
+.justify-center {
+    justify-content: center;
+}
+
+.justify-end {
+    justify-content: end;
+}
+
+.items-center {
+    align-items: center;
+}
+
+.items-left {
+    align-items: left;
+}
+
+.self-center {
+    align-self: center;
+}
+
+.gap-5 { gap: 5px }
+.gap-10 { gap: 10px }
+.gap-24 { gap: 24px }
+.gap-x-10 {gap: 0 10px}
+.gap-x-15 {gap: 0 15px}
+.gap-x-20 {gap: 0 20px}
+
+.max-w-700px {max-width: 700px !important;}
+
+.font-normal {font-weight: 400 !important;}
+.font-medium {font-weight: 500 !important;}
+.font-bold {font-weight: 700 !important;}
+
+.text-14 {font-size: 14px !important;}
+.text-16 {font-size: 16px !important;}
+.text-18 {font-size: 18px !important;}
+
+.cursor-pointer { cursor: pointer}
+

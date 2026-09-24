@@ -26,6 +26,17 @@ COPY pyproject.toml ./
 RUN mkdir -p /opt/cpat && ln -s /opt/cpat/libs /opt/pysetup/libs \
     && poetry install --no-root --no-ansi
 
+# OpenTelemetry (trazas OTLP → Alloy → Tempo). Logs: stdout → Alloy → Loki.
+# El bootstrap instala lo que detecta (Flask, requests, SQLAlchemy, Redis, boto).
+# En el notebook OTEL_SDK_DISABLED=true; cert lo prende en Helm.
+RUN . /opt/pysetup/.venv/bin/activate \
+    && pip install --no-cache-dir \
+         opentelemetry-distro \
+         opentelemetry-exporter-otlp-proto-http \
+    && opentelemetry-bootstrap -a install \
+    && pip install --no-cache-dir 'wrapt>=1.10,<2'
+ENV OTEL_SDK_DISABLED=true
+
 COPY docker/docker-entrypoint.sh /docker-entrypoint.sh
 COPY docker/gunicorn_conf.py /gunicorn_conf.py
 COPY backend /opt/cpat/backend
