@@ -33,7 +33,7 @@ jobs:
     - name: set job env
       run: |
         echo "SHORT_SHA=$(echo ${GITHUB_SHA} | cut -c 1-8)" >> $GITHUB_ENV
-        echo "IMAGE_REPOSITORY=${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ vars.REPOSITORY }}" >> $GITHUB_ENV
+        echo "IMAGE_REPOSITORY=${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION || 'us-west-2' }}.amazonaws.com/${{ vars.REPOSITORY }}" >> $GITHUB_ENV
 
     - name: prepare env for generate
       run: cp ./app_code/frontend/.env.cert ./app_code/frontend/.env
@@ -62,7 +62,7 @@ jobs:
       uses: digital-gob-cl/infra-ctw-github-actions/build-and-push-to-ecr@main
       env:
         AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
-        AWS_REGION: ${{ vars.AWS_REGION }}
+        AWS_REGION: ${{ vars.AWS_REGION || 'us-west-2' }}
         REPOSITORY: ${{ vars.REPOSITORY }}
         WORKING_DIRECTORY: ./app_code/frontend
 
@@ -99,7 +99,7 @@ jobs:
       env:
         WORKING_DIRECTORY: ./helm_chart
         CLUSTER_NAME: ${{ vars.CLUSTER_NAME }}
-        AWS_REGION: ${{ vars.AWS_REGION }}
+        AWS_REGION: ${{ vars.AWS_REGION || 'us-west-2' }}
         NAMESPACE: ${{ env.NAMESPACE }}
         HELM_RELEASE_NAME: ${{ env.HELM_RELEASE_NAME }}
         IMAGE_REPOSITORY: ${{ env.IMAGE_REPOSITORY }}
@@ -107,7 +107,7 @@ jobs:
     - name: register dns in route53
       run: |
         set -euo pipefail
-        aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
+        aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION || 'us-west-2' }}
         HOST="${{ vars.FRONT_INGRESS_HOST }}"
         ZONE="${{ vars.ROUTE53_HOSTED_ZONE_ID }}"
         ZONE="${ZONE:-Z0467349VVJED7RC7TXF}"
