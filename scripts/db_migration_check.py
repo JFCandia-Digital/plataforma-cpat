@@ -39,17 +39,17 @@ head = heads[0]
 print("head", head, flush=True)
 run(["alembic", "stamp", head])
 run(["alembic", "revision", "-m", "SLUG"])
-files = list(Path("data_migration/versions").glob("*SLUG.py"))
+files = list(Path("versions").glob("*SLUG.py"))
 if len(files) != 1:
     print("No quedó un solo archivo de prueba:", files, file=sys.stderr)
     raise SystemExit(1)
 path = files[0]
 text = path.read_text()
-old = "def upgrade() -> None:\n    pass\n\n\ndef downgrade() -> None:\n    pass\n"
+old = "def upgrade():\n    pass\n\n\ndef downgrade():\n    pass\n"
 new = (
-    "def upgrade() -> None:\n"
+    "def upgrade():\n"
     "    op.execute(\"CREATE TABLE TABLE_NAME (id integer primary key)\")\n\n\n"
-    "def downgrade() -> None:\n"
+    "def downgrade():\n"
     "    op.execute(\"DROP TABLE TABLE_NAME\")\n"
 )
 if old not in text:
@@ -104,7 +104,7 @@ def wait_ready() -> bool:
 
 
 def remove_check_files() -> None:
-    versions = DATABASE / "data_migration" / "versions"
+    versions = DATABASE / "versions"
     if not versions.is_dir():
         return
     for path in versions.glob(f"*{SLUG}.py"):
