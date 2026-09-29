@@ -37,7 +37,7 @@ def main() -> int:
     env.setdefault("TARGET_SCHEMA", "cpat")
     print(f"alembic upgrade head · {db} · host {env['DB_HOST']} (sin imprimir la clave)")
     proc = subprocess.run(
-        [sys.executable, "-m", "alembic", "-c", str(db / "alembic.ini"), "upgrade", "head"],
+        [sys.executable, str(db / "apply.py")],
         cwd=str(db),
         env=env,
     )

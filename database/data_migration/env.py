@@ -4,8 +4,10 @@ from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
 import os
+import re
 
 from alembic import context
+from sqlalchemy import text
 
 
 host = os.getenv('DB_HOST')
@@ -89,7 +91,15 @@ def run_migrations_online() -> None:
         )
         
         with context.begin_transaction():
-            context.execute('CREATE SCHEMA IF NOT EXISTS cpat' )
+            # CREATE SCHEMA exige privilegio sobre la base aunque el esquema
+            # ya exista. El usuario de la app no lo tiene; sí puede usarlo.
+            schema = TARGET_SCHEMA if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", TARGET_SCHEMA or "") else "cpat"
+            exists = connection.execute(
+                text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :name"),
+                {"name": schema},
+            ).scalar()
+            if not exists:
+                context.execute(text(f'CREATE SCHEMA "{schema}"'))
             context.run_migrations()
 
 

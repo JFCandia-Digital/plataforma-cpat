@@ -151,7 +151,7 @@ jobs:
           -e DB_HOST -e DB_PORT -e DB_USER -e DB_PASS -e DB_DATABASE -e TARGET_SCHEMA \
           -v "$PWD:/work" -w /work \
           python:3.13 \
-          bash -c 'pip install -q -r requirements.txt && alembic upgrade head'
+          bash -c 'pip install -q -r requirements.txt && python apply.py'
 
     - name: download helm chart
       uses: actions/checkout@v4

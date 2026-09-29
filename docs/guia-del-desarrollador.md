@@ -171,7 +171,7 @@ Las tablas del esquema `cpat` se migran con Alembic desde `database/` de este re
 
 El arranque de todos los días ya aplica lo pendiente. `python3 scripts/dev_up.py --stack host-env-db` corre `alembic upgrade head` contra el Postgres del `.env` y después levanta el API. En Windows el mismo script es `py -3 scripts\dev_up.py --stack host-env-db`. `--no-migrate` se lo salta. La base vacía de Docker (`--postgres local`) no entra en esa cadena.
 
-En cert, el workflow `cpat-api-cert` hace el mismo `alembic upgrade head` con los archivos de este repo, contra la base del Environment, y solo si termina bien sigue el deploy. El runner no tiene `python3-venv`, así que ese paso corre dentro de la imagen `python:3.13`. Una revisión ya aplicada no se vuelve a ejecutar.
+En cert, el workflow `cpat-api-cert` hace el mismo `alembic upgrade head` con los archivos de este repo, contra la base del Environment, y solo si termina bien sigue el deploy. El runner no tiene `python3-venv`, así que ese paso corre dentro de la imagen `python:3.13`. El usuario de la base no puede crear el esquema: si `cpat` ya existe, no se intenta de nuevo. Si la fila de versión pertenece al módulo `migracion` y las tablas ya están, se marca el head de producto `2316865e1329` y solo se aplican revisiones más nuevas. Una revisión ya aplicada no se vuelve a ejecutar.
 
 Para una revisión nueva, entra a `database/`, crea un virtualenv, instala `requirements.txt` y exporta las mismas `DB_*` del `.env`:
 
