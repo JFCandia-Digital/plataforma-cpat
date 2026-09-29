@@ -16,6 +16,18 @@ function traceUrl(endpoint) {
     return `${window.location.origin}${path}/v1/traces`
 }
 
+function escapeRegExp(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function apiOrigin(apiBase) {
+    try {
+        return new URL(String(apiBase || ''), window.location.origin).origin
+    } catch {
+        return window.location.origin
+    }
+}
+
 export default defineNuxtPlugin(() => {
     const config = useRuntimeConfig()
     if (String(config.public.OTEL_SDK_DISABLED) === 'true') return
@@ -35,17 +47,27 @@ export default defineNuxtPlugin(() => {
             new BatchSpanProcessor(new OTLPTraceExporter({ url }))
         )
         provider.register({ contextManager: new ZoneContextManager() })
-        const ignore = /\/otlp\//
+        const ignore = [
+            /\/otlp\//,
+            /fonts\.(googleapis|gstatic)\.com/,
+            /cdnjs\.cloudflare\.com/,
+            /simplemde\.com/,
+            /unpkg\.com/,
+            /jsdelivr\.net/,
+            /amazonaws\.com/,
+        ]
+        const api = apiOrigin(config.public.API_BASE)
+        const propagate = [new RegExp('^' + escapeRegExp(api))]
         registerInstrumentations({
             instrumentations: [
                 new DocumentLoadInstrumentation(),
                 new FetchInstrumentation({
-                    ignoreUrls: [ignore],
-                    propagateTraceHeaderCorsUrls: /.*/,
+                    ignoreUrls: ignore,
+                    propagateTraceHeaderCorsUrls: propagate,
                 }),
                 new XMLHttpRequestInstrumentation({
-                    ignoreUrls: [ignore],
-                    propagateTraceHeaderCorsUrls: /.*/,
+                    ignoreUrls: ignore,
+                    propagateTraceHeaderCorsUrls: propagate,
                 }),
             ],
         })
