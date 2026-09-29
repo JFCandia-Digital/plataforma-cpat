@@ -742,7 +742,7 @@ def get_preguntas(oae_id:int, perfil_id: int, pa_id:int = None) -> dict:
 
 # oae_id
     logger.info("Antes de aplicar el filtro de municipalidad")
-    logger.info(f"result de __is_municipalidad", __is_municipalidad(oae_id))
+    logger.info("result de __is_municipalidad: %s", __is_municipalidad(oae_id))
     # Filtro Municipalidad
     if not __is_municipalidad(oae_id):
         logger.info("Es Nivel Central")
