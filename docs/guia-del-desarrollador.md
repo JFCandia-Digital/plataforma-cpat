@@ -165,6 +165,36 @@ Antes de pedir ayuda, revisa esto:
 
 No copies dumps de producción o de cert al notebook. No subas al git el `.env`, `scripts/env.local`, contraseñas, JWT ni llaves. No corras `pytest`, `TRUNCATE` ni un reset de migraciones contra la base con la que está trabajando alguien. No abras el grupo de seguridad de la base a internet.
 
+### 1.7 Migraciones
+
+Las tablas del esquema `cpat` se migran con Alembic desde `database/` de este repo. El archivo de cada cambio queda en `database/data_migration/versions`. Los CSV que esas revisiones leen están en `database/sql_scripts/data`. El driver es `psycopg2-binary` (`database/requirements.txt`).
+
+El arranque de todos los días ya aplica lo pendiente. `python3 scripts/dev_up.py --stack host-env-db` corre `alembic upgrade head` contra el Postgres del `.env` y después levanta el API. En Windows el mismo script es `py -3 scripts\dev_up.py --stack host-env-db`. `--no-migrate` se lo salta. La base vacía de Docker (`--postgres local`) no entra en esa cadena.
+
+En cert, el workflow `cpat-api-cert` hace el mismo `alembic upgrade head` con los archivos de este repo, contra la base del Environment, y solo si termina bien sigue el deploy. Una revisión ya aplicada no se vuelve a ejecutar.
+
+Para una revisión nueva, entra a `database/`, crea un virtualenv, instala `requirements.txt` y exporta las mismas `DB_*` del `.env`:
+
+```bash
+cd database
+alembic revision -m "descripcion"
+alembic upgrade head
+alembic downgrade -1
+```
+
+`revision` deja el archivo nuevo. Ahí escribes `upgrade` y `downgrade`. `upgrade head` aplica lo pendiente. `downgrade -1` deshace solo la última. El workflow de cert no hace downgrade. No edites una revisión que ya corrió en cert: el siguiente cambio es un archivo nuevo.
+
+`backend/modules/migracion/` es el módulo HTTP del producto. Las revisiones del esquema no van en esa carpeta.
+
+Para comprobar el ciclo crear, aplicar y deshacer, sin usar la base del `.env` ni la de cert:
+
+| Equipo | Comando |
+|---|---|
+| macOS (Intel o Apple Silicon) y Linux | `python3 scripts/db_migration_check.py` |
+| Windows | `py -3 scripts\db_migration_check.py` |
+
+Hace falta Docker. El script levanta una Postgres desechable, marca el head actual, crea una revisión de prueba, la aplica, comprueba la tabla, la deshace y borra el archivo y el contenedor. No lee `scripts/env.local` ni el `.env`.
+
 ---
 
 ## 2. Otras formas del mismo comando
@@ -208,10 +238,14 @@ cpat-ms-backend-api/
     contenido/                # documentos y ayuda
     reporte/                  # reportes en segundo plano
     auditoria/
-    migracion/
+    migracion/                # Rutas HTTP. El esquema Alembic no vive aquí
   backend/workers/            # Colas Redis: mismo código, cambia WORKER_MODULE
   backend/libs/               # Conexión a Postgres, JWT, ClaveÚnica, logs
+  database/                   # Alembic del esquema cpat (sección 1.7)
+    data_migration/versions/
+    sql_scripts/data/
   scripts/dev_up.py           # El comando de la sección 1
+  scripts/db_migration_check.py
   tests/                      # unittest; no usan la base con la que trabaja el equipo
 ```
 
@@ -326,25 +360,12 @@ Un pedido recorre la misma cadena de arriba: `pages/` → `services/` → `@blp.
 | Un 403 o un permiso | `check_permission` y las filas de `cpat.perfiles` / accesos | No agregues una política solo en el front |
 | Texto o menú de la web | `pages/` y `usePolicie` | Access-denied borra la sesión |
 | Una consulta SQL | `models/` y `utils/queries.py` | Schema `cpat` |
+| Un cambio de tablas | `database/` (sección 1.7) | Revisión nueva. No edites una que ya corrió |
 | Un trabajo largo (reporte, RNT) | Worker con `WORKER_MODULE` y la cola en Redis | Misma imagen Docker que el API |
 | Swagger en blanco | `backend/swagger_policy.py` | No apagues Talisman |
 | Rutas del cluster | `helm/values-cpat-api-cert.yaml` | El API publica `/oauth` y `/callback/claveunica` |
 
-El esquema de las tablas vive en `database/` de este repo (Alembic, esquema `cpat`). Este API no corre `flask db upgrade` dentro del proceso. Antes de servir, el notebook y el workflow de cert ejecutan `alembic upgrade head` ahí.
-
-En el notebook, `python3 scripts/dev_up.py --stack host-env-db` aplica lo pendiente y después levanta el API. `--no-migrate` se lo salta. La base vacía de Docker no entra en esa cadena.
-
-En cert, el workflow `cpat-api-cert` hace el mismo `alembic upgrade head` contra la base del Environment, con los archivos de este repo, y solo si termina bien sigue el deploy. Una revisión ya aplicada no se vuelve a ejecutar. Un cambio de tablas es una revisión nueva en `database/data_migration/versions`, no un edit de una que ya corrió.
-
-Para crear una revisión a mano, dentro de `database/`, con un virtualenv, `pip install -r requirements.txt` y las mismas `DB_*`:
-
-```bash
-alembic revision -m "descripcion"
-alembic upgrade head
-alembic downgrade -1
-```
-
-`revision` deja el archivo en `database/data_migration/versions`. Ahí se escribe el `upgrade` y el `downgrade`. `upgrade head` aplica lo pendiente. `downgrade -1` deshace solo la última. El workflow de cert no hace downgrade.
+El esquema de las tablas vive en `database/` (sección 1.7). Este API no corre `flask db upgrade` dentro del proceso. El notebook y el workflow de cert ejecutan `alembic upgrade head` antes de servir.
 
 Los tests de este repo no usan la base con la que trabaja el equipo:
 

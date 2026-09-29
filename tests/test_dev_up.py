@@ -362,7 +362,13 @@ class PlatformHelpersTest(unittest.TestCase):
         self.assertIn("app_code/database", wf)
         guide = (ROOT / "docs" / "guia-del-desarrollador.md").read_text(encoding="utf-8")
         self.assertIn("database/data_migration/versions", guide)
+        self.assertIn("scripts/db_migration_check.py", guide)
         self.assertNotIn("clonado al lado", guide)
+        check = (ROOT / "scripts" / "db_migration_check.py").read_text(encoding="utf-8")
+        self.assertIn("cpat-mig-check", check)
+        self.assertIn("downgrade", check)
+        self.assertIn("No lee el .env", check)
+        self.assertNotIn("load_dotenv", check)
 
     def test_unused_env_lists_old_names_not_db_host(self):
         names = du.unused_env_keys(
