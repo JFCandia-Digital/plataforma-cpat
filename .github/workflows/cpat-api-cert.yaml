@@ -156,10 +156,11 @@ jobs:
         # El runner trae Python 3.12 sin python3-venv ni pip. Alembic corre
         # en la imagen, con la red del host para llegar a la base.
         docker run --rm --network host \
+          -e PYTHONDONTWRITEBYTECODE=1 \
           -e DB_HOST -e DB_PORT -e DB_USER -e DB_PASS -e DB_DATABASE -e TARGET_SCHEMA \
           -v "$PWD:/work" -w /work \
           python:3.13 \
-          bash -c 'pip install -q -r requirements.txt && python apply.py'
+          bash -c 'pip install -q -r requirements.txt && python apply.py; code=$?; find /work -depth -type d -name __pycache__ -exec rm -rf {} +; exit $code'
 
     - name: download helm chart
       uses: actions/checkout@v4
