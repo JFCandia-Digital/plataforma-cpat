@@ -336,6 +336,14 @@ En el notebook, con `cpat-database` clonado al lado de este repo (o `CPAT_DATABA
 
 En cert, el workflow `cpat-api-cert` hace el mismo `alembic upgrade head` contra la base del Environment, y solo si termina bien sigue el deploy. Una revisión ya aplicada no se vuelve a ejecutar. Un cambio de tablas es una revisión nueva en `cpat-database`, no un edit de una que ya corrió.
 
+Para deshacer la última revisión, a mano, dentro de `cpat-database` y con las mismas `DB_*`:
+
+```bash
+alembic downgrade -1
+```
+
+El workflow de cert no hace downgrade.
+
 Los tests de este repo no usan la base con la que trabaja el equipo:
 
 ```bash
