@@ -19,7 +19,7 @@ Este documento es el atlas del producto en el repositorio `cpat-ms-backend-api`,
 
 **Este proceso:** un Flask (`backend/app.py`) en el host `cpat.cert.digital.gob.cl`, sin proxy Envoy. El mismo negocio, cuando se trabajaba como microservicios, vivía en carpetas `projects/`.
 
-Las rutas están en `backend/modules/*/routes/*.py`. El balanceador las publica según `helm/values-cpat-api-cert.yaml` (el API tiene prioridad 20).
+Las rutas están en `backend/modules/*/routes/*.py`. El balanceador las publica según `backend/helm/values-cpat-api-cert.yaml` (el API tiene prioridad 20).
 
 ---
 
@@ -528,7 +528,7 @@ Orden de entrada: [guia-del-desarrollador.md](guia-del-desarrollador.md).
 | ¿Por qué hay pool en el conector? | `backend/libs/db-connector/.../connector.py` |
 | ¿Por qué Swagger en blanco? | `backend/swagger_policy.py` |
 | ¿Qué libs quedaron? | `CHANGELOG.md` + `tests/test_libs_alignment.py` |
-| ¿Qué paths pisa el ALB? | `helm/values-cpat-api-cert.yaml` |
+| ¿Qué paths pisa el ALB? | `backend/helm/values-cpat-api-cert.yaml` |
 | ¿El front pega bien? | `cpat-front`: `API_OAUTH` + `/oauth`, menú `/reportes` |
 
 ---

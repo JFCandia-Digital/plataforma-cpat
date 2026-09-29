@@ -424,4 +424,4 @@ No tocar en este mapa: Pug, `hasNotAccess`, `view_reports` vs `view_records`, S3
 | Front candado input | `cpat-front/pages/records/form/components/FormQuestion.vue`, `components/Inputs/Text.vue` |
 | Front percent / avisos | `stores/record.store.js`, `SectionsList.vue`, `setRecordAnswer.service.js` |
 | Front periodo sesión | `components/layout/HeaderUser.vue`, `services/periods/getPeriodsStatus.service.js` |
-| Helm URLs | `helm/values-cpat-api-cert.yaml` |
+| Helm URLs | `backend/helm/values-cpat-api-cert.yaml` |

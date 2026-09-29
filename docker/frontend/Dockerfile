@@ -1,3 +1,5 @@
+# Contexto de build: frontend/. El workflow copia docker/frontend/nginx.conf
+# a frontend/nginx.conf antes de construir, porque COPY no sale del contexto.
 # Nuxt 3.7 + Vuetify 3.3: Node 20 (prod). Node 22+ resuelve sass 1.10x y llena el build de Deprecation Warning.
 FROM node:20.19-alpine AS builder
 

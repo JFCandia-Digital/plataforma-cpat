@@ -134,7 +134,7 @@ El workflow de `cert` también pega `--public-only` contra el ALB.
 | Catálogo de filas y veredictos | `backend/smoke_catalog.py` |
 | Panel HTML | `backend/smoke_ui.py` |
 | Tests del JSON / campos faltantes | `tests/test_smoke_body.py` |
-| Helm | `helm/values-cpat-smoke-cert.yaml` |
+| Helm | `backend/helm/values-cpat-smoke-cert.yaml` |
 
 Tests: `python3 -m unittest tests.test_smoke_body` (no pega a RDS ni encola).
 

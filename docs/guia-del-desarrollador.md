@@ -241,9 +241,12 @@ cpat-ms-backend-api/
     migracion/                # Rutas HTTP. El esquema Alembic no vive aquí
   backend/workers/            # Colas Redis: mismo código, cambia WORKER_MODULE
   backend/libs/               # Conexión a Postgres, JWT, ClaveÚnica, logs
+  backend/helm/               # Values del API, workers, Redis y smoke
   database/                   # Alembic del esquema cpat (sección 1.7)
     data_migration/versions/
     sql_scripts/data/
+  docker/backend/             # Imagen del API, entrypoint y Postgres local
+  docker/frontend/            # Imagen del front (Dockerfile y nginx)
   scripts/dev_up.py           # El comando de la sección 1
   scripts/db_migration_check.py
   tests/                      # unittest; no usan la base con la que trabaja el equipo
@@ -363,7 +366,7 @@ Un pedido recorre la misma cadena de arriba: `pages/` → `services/` → `@blp.
 | Un cambio de tablas | `database/` (sección 1.7) | Revisión nueva. No edites una que ya corrió |
 | Un trabajo largo (reporte, RNT) | Worker con `WORKER_MODULE` y la cola en Redis | Misma imagen Docker que el API |
 | Swagger en blanco | `backend/swagger_policy.py` | No apagues Talisman |
-| Rutas del cluster | `helm/values-cpat-api-cert.yaml` | El API publica `/oauth` y `/callback/claveunica` |
+| Rutas del cluster | `backend/helm/values-cpat-api-cert.yaml` | El API publica `/oauth` y `/callback/claveunica` |
 
 El esquema de las tablas vive en `database/` (sección 1.7). Este API no corre `flask db upgrade` dentro del proceso. El notebook y el workflow de cert ejecutan `alembic upgrade head` antes de servir.
 
@@ -373,6 +376,6 @@ Los tests de este repo no usan la base con la que trabaja el equipo:
 python3 -m unittest tests.test_auth_module tests.test_swagger_ui tests.test_dev_up tests.test_libs_alignment
 ```
 
-El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toca `backend/` (incluye `backend/libs/`), `database/`, `helm/`, `docker/`, `Dockerfile` o `pyproject.toml`. Un cambio de esta guía, de scripts o del `docker-compose.yml` de la raíz no redespliega el cluster. Si hace falta un run igual: Actions → cpat-api-cert → Run workflow. Las claves viven en el Environment `cert` de GitHub, no en el repositorio.
+El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toca `backend/` (incluye `backend/libs/` y `backend/helm/`), `database/`, `docker/backend/` o `pyproject.toml`. Un cambio de esta guía, de scripts o del `docker-compose.yml` de la raíz no redespliega el cluster. Si hace falta un run igual: Actions → cpat-api-cert → Run workflow. Las claves viven en el Environment `cert` de GitHub, no en el repositorio.
 
 No hay un segundo login. El módulo de autenticación es `backend/modules/autenticacion`: `GET /oauth`, `GET /callback/claveunica` y `POST /refresh`.

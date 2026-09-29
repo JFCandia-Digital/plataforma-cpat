@@ -37,8 +37,8 @@ RUN . /opt/pysetup/.venv/bin/activate \
     && pip install --no-cache-dir 'wrapt>=1.10,<2'
 ENV OTEL_SDK_DISABLED=true
 
-COPY docker/docker-entrypoint.sh /docker-entrypoint.sh
-COPY docker/gunicorn_conf.py /gunicorn_conf.py
+COPY docker/backend/docker-entrypoint.sh /docker-entrypoint.sh
+COPY docker/backend/gunicorn_conf.py /gunicorn_conf.py
 COPY backend /opt/cpat/backend
 RUN chmod +x /docker-entrypoint.sh
 

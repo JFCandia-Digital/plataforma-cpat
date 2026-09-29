@@ -26,6 +26,7 @@ on:
       - cert
     paths:
       - "frontend/**"
+      - "docker/frontend/**"
       - ".github/workflows/cpat-front-cert.yaml"
   workflow_dispatch:
 
@@ -69,12 +70,19 @@ jobs:
         LOGOUT_WEB: "${{ env.SITE_URL }}"
 
     - name: build and push to ecr
-      uses: digital-gob-cl/infra-ctw-github-actions/build-and-push-to-ecr@main
-      env:
-        AWS_ACCOUNT_ID: ${{ env.AWS_ACCOUNT_ID }}
-        AWS_REGION: ${{ env.AWS_REGION }}
-        REPOSITORY: ${{ env.REPOSITORY }}
-        WORKING_DIRECTORY: ./app_code/frontend
+      working-directory: app_code
+      run: |
+        set -euo pipefail
+        cp docker/frontend/nginx.conf frontend/nginx.conf
+        aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+        docker build -f docker/frontend/Dockerfile \
+          -t "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${REPOSITORY}:latest" \
+          -t "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${REPOSITORY}:${SHORT_SHA}" \
+          frontend
+        docker push "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${REPOSITORY}:latest"
+        docker push "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${REPOSITORY}:${SHORT_SHA}"
+        docker rmi "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${REPOSITORY}:latest"
+        docker rmi "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${REPOSITORY}:${SHORT_SHA}"
 
     # install-chart copia ../app_code/helm/values.yaml (raíz del checkout, no frontend/).
     - name: select values file

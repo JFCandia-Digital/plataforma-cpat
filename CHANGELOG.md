@@ -4,6 +4,10 @@ Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/map
 
 ## 2026-09-29
 
+### Dónde vive cada despliegue
+
+Los values del API, los workers, Redis y el smoke están en `backend/helm/`. La imagen del API se arma con `docker/backend/Dockerfile` y la del front con `docker/frontend/Dockerfile`. El chart compartido sigue leyendo `app_code/helm/values.yaml`: el workflow copia ahí el values ya reemplazado, justo antes de instalar.
+
 ### Migraciones
 
 Las migraciones Alembic viven en `database/` de este repo. El notebook (`dev_up` contra el Postgres del `.env`) y el workflow `cpat-api-cert` corren `alembic upgrade head` ahí antes de servir. El workflow no clona otro repositorio para el esquema. `--no-migrate` lo salta. El proceso del API no migra solo. El driver es `psycopg2-binary`: `aws-psycopg2` no carga en Python 3.13. `python3 scripts/db_migration_check.py` crea, aplica y deshace una revisión en una Postgres de Docker, sin usar la base del `.env`. En cert, Alembic corre en la imagen `python:3.13` porque el runner no tiene `python3-venv`. Si la versión guardada es del módulo `migracion`, se marca el head de producto ya aplicado y no se recrea el esquema.
@@ -42,7 +46,7 @@ El camino de todos los días es API en tu máquina, Redis en Docker y Postgres d
 
 ### Cuándo corre el workflow de cert
 
-`cpat-api-cert` no corre en todo push a `cert`. Dispara si cambia `backend/`, `libs/`, `helm/`, `docker/`, `Dockerfile`, `pyproject.toml` o el YAML del workflow. Docs, scripts y `docker-compose.yml` no redespliegan. Se puede lanzar a mano (Run workflow).
+`cpat-api-cert` no corre en todo push a `cert`. Dispara si cambia `backend/` (incluye `backend/helm/`), `database/`, `docker/backend/` o `pyproject.toml`. Docs, scripts y `docker-compose.yml` no redespliegan. Se puede lanzar a mano (Run workflow).
 
 ### Diagramas del mapa
 

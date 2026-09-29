@@ -90,7 +90,9 @@ services:
   # ---------------------------------------------------------------------------
   cpat-api:
     image: cpat-api:local
-    build: .
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
     container_name: cpat-api
     restart: unless-stopped
     ports:
@@ -127,7 +129,9 @@ services:
   # ---------------------------------------------------------------------------
   cpat-worker-administracion:
     image: cpat-api:local
-    build: .
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
     command: python -m backend.worker
     env_file: [.env]
     environment:
@@ -143,7 +147,9 @@ services:
 
   cpat-worker-auditoria:
     image: cpat-api:local
-    build: .
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
     command: python -m backend.worker
     env_file: [.env]
     environment:
@@ -159,7 +165,9 @@ services:
 
   cpat-worker-caracterizacion:
     image: cpat-api:local
-    build: .
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
     command: python -m backend.worker
     env_file: [.env]
     environment:
@@ -175,7 +183,9 @@ services:
 
   cpat-worker-reporte:
     image: cpat-api:local
-    build: .
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
     command: python -m backend.worker
     env_file: [.env]
     environment:
@@ -206,7 +216,7 @@ services:
       POSTGRES_DB: cpat
     volumes:
       - cpat_pgdata:/var/lib/postgresql/data
-      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./docker/backend/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cpat -d cpat"]
       interval: 5s

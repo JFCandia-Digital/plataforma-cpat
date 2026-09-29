@@ -104,7 +104,7 @@ El workflow hace UPSERT del A-record al hostname del Ingress. Un apply de `7_rou
 
 ## Deploy
 
-Push a `cert` que toque `backend/` (incluye `backend/libs/`), `helm/`, `docker/`, `Dockerfile`, `pyproject.toml` o este YAML; o `workflow_dispatch`. Un push solo de docs, scripts o `docker-compose.yml` no corre el job. Runner `ctw-cpat-cert`. Chart: `common-helm-chart` (repo `infra-ctw-github-actions`). Este repo solo aporta values.
+Push a `cert` que toque `backend/` (incluye `backend/libs/` y `backend/helm/`), `docker/backend/`, `pyproject.toml` o este YAML; o `workflow_dispatch`. Un push solo de docs, scripts o `docker-compose.yml` no corre el job. Runner `ctw-cpat-cert`. Chart: `common-helm-chart` (repo `infra-ctw-github-actions`). Este repo solo aporta values.
 
 ```mermaid
 flowchart TB
@@ -131,7 +131,7 @@ Van escritos en el YAML: callback, URLs de ClaveÚnica, Redis `redis:6379`, buck
 
 Secret del repo (no Variable): `CTW_INFRA_GITHUB_ACTIONS_TOKEN`, para clonar el chart.
 
-Redis: release `redis` en el mismo namespace, `helm/values-cpat-redis-cert.yaml`. Borrarlo tira cache y colas; el próximo job puede recrear el proceso, no los jobs perdidos.
+Redis: release `redis` en el mismo namespace, `backend/helm/values-cpat-redis-cert.yaml`. Borrarlo tira cache y colas; el próximo job puede recrear el proceso, no los jobs perdidos.
 
 ---
 
@@ -202,8 +202,8 @@ S3: prefijos `cargas/ documentos/ errores/ plantillas/ reports/ transacciones/ v
 | | |
 |---|---|
 | Workflow | `.github/workflows/cpat-api-cert.yaml` |
-| Values API / worker / Redis / smoke | `helm/values-cpat-api-cert.yaml`, `values-cpat-api-worker-cert.yaml`, `values-cpat-redis-cert.yaml`, `values-cpat-smoke-cert.yaml` |
+| Values API / worker / Redis / smoke | `backend/helm/values-cpat-api-cert.yaml`, `values-cpat-api-worker-cert.yaml`, `values-cpat-redis-cert.yaml`, `values-cpat-smoke-cert.yaml` |
 | App, auth, worker, contrato | `backend/app.py`, `modules/autenticacion/`, `auth_local.py`, `worker.py`, `smoke.py` · guía [docs/smoke.md](smoke.md) |
-| Imagen | `Dockerfile`, `docker-compose.yml` |
+| Imagen | `docker/backend/Dockerfile`, `docker-compose.yml` |
 
 `.env` no se commitea. Un cambio solo en `docs/` no dispara el pipeline.
