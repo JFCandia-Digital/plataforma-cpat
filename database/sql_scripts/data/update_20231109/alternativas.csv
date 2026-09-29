@@ -1,0 +1,185 @@
+"id_pregunta","id_alternativa","labels","institucion","carga_hijo","id_siguiente_pregunta","descripcion","id_preguntas_hijas","acciones","valor_defecto","orden_alternativa"
+8,258,Atención y/o información ciudadana,"",false,,"",[],"","",2
+8,36,Autorización,"",false,,Facultad de una institución de aprobar o rechazar la ejecución de algún proyecto o actividad regulada por la misma.,[],"","",3
+8,38,Beca,"",false,,"Apoyo económico que realiza una institución pública que beneficia a una persona, destinada a auxiliar o contribuir en el financiamiento de su educación y/o formación.",[],"","",5
+8,259,Otros,"",false,,"",[],"","",19
+8,51,Registros,"",false,,Inscripción en una fuente pública oficial que responde a una obligación establecida en la legislación o regulación,[],"","",18
+19,69,Discapacidad,"",false,,"",[],"","",4
+19,70,Medio Ambiente,"",false,,"",[],"","",5
+19,71,Migración,"",false,,"",[],"","",6
+19,72,Adulto mayor,"",false,,"",[],"","",7
+19,73,Infancia,"",false,,"",[],"","",8
+20,74,Sí,"",false,,Vía interoperabilidad se consulta esta información.,[],"","",1
+20,75,Sí,"",false,,Se solicita a las personas como un antecedente.,[],"","",2
+20,76,No,"",false,,No se considera.,[],"","",3
+34,124,Utiliza firma electrónica avanzada provista por un externo,"",false,,"",[],"","",3
+34,125,Ambas,"",false,,"",[],"","",4
+35,126,Sí,"",true,36,"",[36],"","",1
+35,127,No,"",false,,"",[],"","",2
+36,128,Inicio,"",true,37,"",[37],"","",1
+37,131,Sólo por medio físicos,"",false,,"",[],"","",1
+43,145,‎Interopero electrónicamente,"",true,,"",[91],"","",3
+4,23,Atención al Contribuyente,Municipalidad,false,,"","[33,24,26]","","",23
+27,99,Canal presencial,"",false,,"",[],{},"",2
+36,129,Instrucción,"",true,37,"",[73],"","",2
+73,201,Solo por medios físicos,"",false,,"",[],"","",1
+73,203,Solo por medios eléctronicos,"",false,,"",[],"","",2
+73,205,Ambos medios,"",false,,"",[],"","",3
+74,202,Solo por medios físicos,"",false,,"",[],"","",1
+59,153,Sí,"",true,60,"",[60],"","",1
+59,156,No,"",false,,"",[],"","",2
+70,159,Función común,"",false,,"",[],"","",1
+70,160,Función específica,"",false,,"",[],"","",2
+71,77,Sí,"",false,,"",[],"","",1
+71,78,No,"",false,,No se considera.,[],"","",2
+74,206,Ambos medios,"",false,,"",[],"","",3
+86,217,Nombre del certificado,"",false,,"",[],"","",1
+88,210,Certificado,"",true,,"",[89],"","",1
+88,211,Dato,"",true,,"",[92],"","",2
+93,215,"","",,,"",[95],"","",1
+64,158,"","",true,,"",[],"","",1
+89,212,No se encuentra certificado,"",true,90,"",[90],"","",1
+105,256,Sí,"",false,,"",[],"","",1
+105,257,No,"",false,,No se considera.,[],"","",2
+8,49,Subsidios,"",false,,"Aporte económico dirigido a usuarios de segmentos específicos, a los cuales se accede mediante la postulación y cumplimiento de condiciones de elegibilidad determinadas",[],"","",16
+8,50,Recaudación y pagos,"",false,,"Administración, recepción y reembolso de tributos u otras obligaciones financieras exigibles a las personas naturales y jurídicas, también conocida como carga pública",[],"","",17
+23,84,Nivel 1,"",false,,"","[30,33,32,100,20,28,29]","{ ""show"" : { ""alternativas"" :  [94,103,200], ""preguntas"": [30,32,33,100,28,29] }}","",2
+23,85,Nivel 2,"",false,,"","[30,33,32,100,28,29]","{ ""show"" : { ""alternativas"" :  [94,103,200] , ""preguntas"": [30,32,33,100] }}","",3
+23,86,Nivel 3,"",false,,"","[27,33,30,32,100,28,29]","{ ""show"" : { ""alternativas"" :  [94,103,200], ""preguntas"" : [27,30,32,33,100] }}","",4
+23,87,Nivel 4,"",false,,"","[27,33,25,26,30,32,100,28,29]","{ ""show"" : { ""alternativas"" :  [94,98,103,200], ""preguntas"" : [27,30,32,33,100] }}","",5
+23,88,Nivel 5,"",true,24,"","[27,33,24,26,30,32,100,28,29]","{ ""show"" : { ""alternativas"" :  [94,98,103,200], ""preguntas"" : [27,30,32,33,100]  }}","",6
+12,54,Ley,"",true,13,"",[],"","",1
+8,39,Bienes fiscales,"",false,,"Adquisición, administración, venta, arriendo u otras acciones sobre bienes fiscales o del Estado.",[],"","",6
+11,52,Sí,"",true,12,"","[12,13,65]","","",1
+100,244,Plataformas desarrolladas por la misma institución (provisto externamente),"",false,,"",[],"","",4
+4,16,Dirección de Desarrollo Comunitario (DIDECO),Municipalidad,false,,"",[],"","",16
+4,18,Secretaría de Planificación (SECPLA),Municipalidad,false,,"",[],"","",18
+98,222,"","",false,,"",[],"","",1
+4,19,Dirección de Educación,Municipalidad,false,,"",[],"","",19
+4,20,Dirección de Salud,Municipalidad,false,,"",[],"","",20
+4,21,Dirección de Deportes,Municipalidad,false,,"",[],"","",21
+4,22,Dirección Cultural,Municipalidad,false,,"",[],"","",22
+4,24,Dirección de Control,Municipalidad,false,,"",[],"","",24
+4,25,Dirección de Desarrollo Local,Municipalidad,false,,"",[],"","",25
+4,31,Gabinete Municipal,Municipalidad,false,,"",[],"","",31
+16,178,Peso chileno,"",true,17,"",[17],"","",1
+16,179,Unidad de fomento,"",true,17,"",[17],"","",2
+16,180,Unidad tributaria mensual,"",true,17,"",[17],"","",3
+26,96,Canal telefónico,"",false,,"",[],"","",3
+28,200,Ambos,"",false,,"",[],"","",4
+100,242,SIMPLE con modalidad On premise (instalación local o servidores propios),"",false,,"",[],"","",2
+100,243,Plataformas desarrolladas por la misma institución (equipo propio de la institución),"",false,,"",[],"","",3
+100,245,Plataformas transversales provistas por el Estado,"",false,,"",[],"","",5
+101,246,"Sí, realiza envíos por medio de la plataforma DOC Digital (DGD)","",false,,"",[],"","",1
+101,249,"Sí, realiza envíos por medios físicos","",false,,"",[],"","",4
+67,175,Sólo por medios electrónicos.,"",false,,"",[],"","",2
+36,130,Finalización,"",true,37,"",[74],"","",3
+37,132,Sólo por medios electrónicos.,"",false,,"Si ya está en el notificador , esta respuesta viene contestada a partir del segundo período de actualización.",[],"","",2
+37,133,Ambos medios,"",false,,"",[],"","",3
+42,140,Sí,"",true,43,"",[43],"","",1
+42,142,No,"",false,,"",[],"","",2
+4,5,Recursos humanos - gestión de personas,"",false,,"",[],"","",5
+4,6,Atención de usuarios - clientes,"",false,,"",[],"","",6
+4,7,Oficina de partes,"",false,,"",[],"","",7
+4,8,Tecnología,"",false,,"",[],"","",8
+4,9,Comunicaciones,"",false,,"",[],"","",9
+4,10,Gabinete,"",false,,"",[],"","",10
+4,26,Direccion de Emergencias Comunales,Municipalidad,false,,"",[],"","",26
+4,27,Dirección de Fiscalización,Municipalidad,false,,"",[],"","",27
+4,28,"Dirección de Infraestructura (Bienes y servicios, Tecnología, etc)",Municipalidad,false,,"",[],"","",28
+4,29,Direccion de Medio Ambiente - Aseo y Ornato,Municipalidad,false,,"",[],"","",29
+4,30,Dirección Jurídica,Municipalidad,false,,"",[],"","",30
+4,32,Dirección de Comunicaciones,Municipalidad,false,,"",[],"","",32
+4,33,Dirección de Gestión de Personas,Municipalidad,false,,"",[],"","",33
+4,34,Otro,Municipalidad,false,,"",[],"","",34
+26,94,Canal digital,"",false,,"",[],"","",1
+26,95,Canal presencial,"",false,,"",[],"","",2
+26,97,Módulos de autoatención,"",false,,"",[],"","",4
+28,102,Expediente físico,"",false,,"",[],"","",1
+28,104,No genera un expediente,"",false,,"",[],"","",3
+33,117,No utiliza mecanismo de autenticación,"",false,,"",[],"","",1
+33,119,Utiliza Clave Tributaria,"",false,,"",[],"","",3
+33,120,Utiliza un mecanismo de autenticación propio,"",false,,"",[],"","",4
+33,121,Utiliza más de un mecanismo de autenticación.,"",false,,Clave tributaria y/o claveúnica y/o un mecanismo propio.,[],"","",5
+34,122,No utiliza,"",false,,"",[],"","",1
+34,123,Utiliza firma electrónica avanzada del Estado.,"",false,,Firma Gob,[],"","",2
+63,115,Sí,"",true,63,"",[72],"","",1
+63,116,No,"",false,,"",[],"","",2
+101,247,"Sí, realiza envíos por medios electrónicos propios","",false,,"",[],"","",2
+101,248,"Sí, realiza envíos por medios electrónicos propios y DOC Digital","",false,,"",[],"","",3
+101,250,No considera comunicaciones oficiales,"",false,,"",[],"","",5
+6,161,De oficio,"",false,,"",[],"","",1
+6,162,Solicitud de parte,"",false,,"",[],"","",2
+6,163,Ambos: de oficio y a solicitud de partes,"",false,,"",[],"","",3
+8,35,Acreditación,"",false,,"Certificar una determinada condición, capacidad o característica de una persona, un bien o un inmueble por parte de una institución pública.",[],"","",1
+15,166,En algunos casos,"",true,16,"",[16],"","",3
+23,83,Nivel 0,"",false,,"",[],"{ ""show"" : { ""alternativas"" :  [] }}","",1
+27,101,Módulos de autoatención,"",false,,"",[],{},"",4
+28,103,Expediente electrónico,"",false,,"",[],"","",2
+29,164,Sí,"",false,,"",[],"","",1
+29,165,No,"",false,,"",[],"","",2
+33,118,Utiliza ClaveÚnica,"",false,,"",[],"","",2
+12,55,Decreto (reglamento),"",true,13,"",[],"","",2
+66,170,Sólo por medio físicos,"",false,,"",[],"","",1
+66,171,Sólo por medios electrónicos.,"",false,,"",[],"","",2
+66,172,"Ambos medios, físicos y electrónicos","",false,,"",[],"","",3
+66,173,No realiza este tipo de comunicación,"",false,,"",[],"","",4
+67,174,Sólo por medio físicos,"",false,,"",[],"","",1
+67,176,"Ambos medios, físicos y electrónicos","",false,,"",[],"","",3
+67,177,No realiza este tipo de comunicación,"",false,,"",[],"","",4
+11,53,No,"",false,,"",[],"","",2
+12,56,Resolución,"",true,13,"",[],"","",3
+74,204,Solo por medios eléctronicos,"",false,,"",[],"","",2
+84,208,"","",true,,Si se muestra + la data de integracion,[85],"","",1
+91,213,Utiliza Pisee,"",true,,"",[93],"","",1
+91,214,Utiliza otros Medios,"",true,,"",[94],"","",2
+94,216,"","",true,,"",[99],"","",1
+87,209,"","",true,,"Lista integracion, no se muestra","[88,90]","","",1
+85,207,No se encuentra certificado,"",true,,"",[86],"","",1
+43,144,Intercambio manual de datos/ documentos/ exp electrónicos,"",true,,"",[87],"","",2
+18,63,Persona natural y jurídica.,"",false,,"",[],"","",1
+27,98,Canal digital,"",false,,"",[],{},"",1
+27,100,Canal telefónico,"",false,,"",[],{},"",3
+32,181,Las plataformas electrónicas soportan todas las etapas de tramitación del procedimiento administrativo y/o trámite,"",true,,"",[],"","",1
+103,253,Sí,"",true,104,"",[104],"","",1
+32,182,Las plataformas electrónicas soportan parcialmente las etapas de tramitación del procedimiento administrativo y/o trámite,"",true,,"",[],"","",2
+97,219,Set datos,"",,,"",[],"","",1
+102,252,No,"",false,,"",[],"","",2
+4,1,Administración y finanzas,"",false,,"",[],"","",1
+102,251,Sí,"",true,64,"",[64],"","",1
+103,254,No,"",false,,"",[],"","",2
+4,11,Áreas asociadas al mandato institucional,"",false,,"",[],"","",11
+43,143,No interopero electrónicamente,"",true,,Aún se le debe solicitar a la persona el documento.,[84],"","",1
+4,12,Otro,"",false,,"",[],"","",12
+4,13,Dirección de Administración y Finanzas (DAF),Municipalidad,false,,"",[],"","",13
+99,240,"","",true,,Indique el nombre del dato con que interopera,[],"","",1
+100,241,SIMPLE con modalidad Saas (como servicio dispuesto por DGD),"",false,,"",[],"","",1
+4,14,Administración Municipal,Municipalidad,false,,"",[],"","",14
+4,15,Dirección de Tránsito y Transporte Público,Municipalidad,false,,"",[],"","",15
+4,17,Dirección de Obras,Municipalidad,false,,"",[],"","",17
+95,218,"","",true,,"",[97],"","",1
+104,255,"","",true,98,"",[98],"","",3
+4,2,Bienes y servicios,"",false,,"",[],"","",2
+4,3,Control de gestión,"",false,,"",[],"","",3
+4,4,Fiscalía - jurídica,"",false,,"",[],"","",4
+12,57,Circulares,"",true,13,"",[],"","",4
+12,58,Ordenanza,"",true,13,"",[],"","",5
+12,59,Instrucciones generales,"",true,13,"",[],"","",6
+12,60,Otro,"",true,13,"",[],"","",7
+8,37,Avalúo,"",false,,Mecanismo por el cual una institución establece el valor de un bien mueble o inmueble.,[],"","",4
+8,40,Bonos,"",false,,"Mecanismo de reparto monetario destinado a beneficiar a personas o familias vulnerables, que cumplen una serie de condiciones de elegibilidad.",[],"","",7
+8,41,Capacitación y/o Asistencia técnica,"",false,,Entrega de programas de formación o asistencia técnica en materias específicas financiadas por el Estado.,[],"","",8
+8,42,Créditos,"",false,,Préstamo monetario del Estado que establece condiciones específicas de devolución.,[],"","",9
+8,43,Exenciones,"",false,,"Eximición del total o parte de una obligación o compromiso establecido por un organismo del Estado, en los casos definidos por ley.",[],"","",10
+8,44,Fiscalización,"",false,,Inspección ejercida por una institución pública para verificar y/o asegurar el cumplimiento de la legislación.,[],"","",11
+8,45,Fondos concursables y/o postulables,"",false,,"Mecanismo de asignación de recursos, a partir del cual una institución financia proyectos e iniciativas presentadas por usuarios o segmentos específicos, que cumplan con un conjunto de condiciones de elegibilidad y dan cumplimiento a objetivos prioritarios para la institución.",[],"","",12
+8,46,Pensiones,"",false,,"Entrega de una cantidad monetaria periódica, temporal o vitalicia, otorgada en casos de vejez, viudez, invalidez, orfandad, fallecimiento u otra condición de elegibilidad previamente definida en el marco de la seguridad social",[],"","",13
+8,47,Prestaciones,"",false,,"Servicios que pudiendo ser entregados por un privado, son provistos por el Estado para los ciudadanos que requieren de asistencia, este servicio puede ser de pago o no",[],"","",14
+8,48,Pronunciamiento,"",false,,"Resolución o dictamen emitido por determinados organismos facultados por ley para hacer interpretación de la normativa respecto de un caso o situación de una persona, bien o inmueble",[],"","",15
+15,61,Sí,"",true,16,"",[16],"","",1
+15,62,No,"",false,,"",[],"","",2
+18,64,Sólo persona natural,"",false,,"",[],"","",2
+18,65,Sólo persona jurídica,"",false,,"",[],"","",3
+19,66,Género,"",false,,"",[],"","",1
+19,67,Productividad y emprendimiento,"",false,,"",[],"","",2
+19,68,Calidad indígena,"",false,,"",[],"","",3

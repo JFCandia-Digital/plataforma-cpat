@@ -1,0 +1,4 @@
+id_tipo_procedimiento,nombre_registro,descripcion,activo,fecha_creacion,fecha_actualizacion
+1,"PA","procedimiento administrativo que no genera trámite",true,"2023-05-11 05:55:15.501085","2023-05-11 05:55:15.501085"
+2,"PT","procedimiento administrativo que genera trámite",true,"2023-05-11 05:55:15.501085","2023-05-11 05:55:15.501085"
+3,"TR","registros que sólo son trámites",true,"2023-05-11 05:55:15.501085","2023-05-11 05:55:15.501085"

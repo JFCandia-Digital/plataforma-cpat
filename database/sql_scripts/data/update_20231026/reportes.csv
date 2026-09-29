@@ -1,0 +1,16 @@
+"id","nombre","fecha_creacion","fecha_actualizacion","descripcion","documento","acronimo","solo_admin","filtros","formatos","vista","orden"
+12,Consolidado indicador de transformación digital,2023-08-24 09:51:55.000,2023-08-24 09:51:57.000,Descripción pendiente,true,DTI,false,,"[""xlsx""]",,
+10,Consolidado de transacciones,2023-08-24 09:49:54.000,2023-08-24 09:49:56.000,"Contiene el detalle de lo informado por la institución en el módulo transacciones, desagregado por canal de atención y mes.",true,CT,false,,"[""csv"", ""xlsx""]",,
+1,Nómina,2023-08-03 15:07:49.000,2023-08-03 15:07:52.000,,false,,,,,general,1
+11,Consolidado de procedimientos administrativos y trámites,2023-08-24 09:51:00.000,2023-08-24 09:51:01.000,Contiene el detalle de lo informado por la institución en el módulo registro.,true,CAPF,false,,"[""csv"", ""xlsx""]",,
+3,Caracterización,2023-08-03 15:09:16.000,2023-08-03 15:09:18.000,,false,,,,,general,3
+4,Transacciones,2023-08-03 15:10:01.000,2023-08-03 15:10:03.000,,false,,,,,general,4
+2,Digitalización,2023-08-03 15:08:25.000,2023-08-03 15:08:27.000,,false,,,,,general,2
+6,Consolidado de procedimientos administrativos y trámites,2023-08-18 09:33:11.000,2023-08-18 09:33:12.000,"Contiene el detalle de lo informado por todas las instituciones que forman parte del CPAT, en el módulo registro.",true,CAPF,true,"{""Seleccione tipo de reporte"": {""options"": [""Municipios"",""Nivel central""], ""required"": true}}","[""csv"", ""xlsx""]",,1
+8,Estado de avance,2023-08-18 09:34:47.000,2023-08-18 09:34:49.000,Contiene para cada una de las instituciones que forman parte del CPAT información sobre sus períodos.,true,PS,true,"{""Año"": {""options"": [], ""required"": true}, ""Seleccione tipo de reporte"": {""options"": [""Municipios"",""Nivel central""], ""required"": false}}","[""csv"", ""xlsx""]",,3
+7,Consolidado de transacciones,2023-08-18 09:33:51.000,2023-08-18 09:33:53.000,"Contiene el detalle de lo informado por todas las instituciones que forman parte del CPAT, en el módulo transacciones, desagregado por canal de atención y mes.",true,CT,true,"{""Año"": {""options"": [], ""required"": true}, ""Seleccione tipo de reporte"": {""options"": [""Municipios"",""Nivel central""], ""required"": false}}","[""csv"", ""xlsx""]",,2
+14,Consolidado indicador de transformación digital,2023-09-15 15:04:39.000,2023-09-15 15:04:40.000,Descripción pendiente,true,CDTI,true,,"[""zip""]",,4
+15,Resumen de instituciones,2023-10-05 15:46:33.000,2023-10-05 15:46:34.000,,false,,,,,institutions,1
+5,Fórmula de cálculo ITD,2023-08-09 08:07:12.000,2023-08-09 08:07:14.000,,false,,,,,indicator,1
+13,Caracterización,2023-09-13 22:25:25.000,2023-09-13 22:25:26.000,,false,,,,,indicator,2
+

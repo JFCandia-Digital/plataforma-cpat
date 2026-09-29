@@ -1,0 +1,16 @@
+id,"modulo","politicas","mostrar"
+1,"Inicio","home",true
+2,"Equipo de trabajo","team",true
+3,"Registro de procedimientos administrativosy trámites","records",true
+4,"Transacciones","transactions",true
+5,"Reportes","reports",true
+6,"Recursos informativos","contents,home",true
+7,"Ayuda","help",true
+8,"Usuarios","user",false
+9,"Usuario","user",false
+10,"Instituciones","oae",false
+11,"Institución","oae",false
+12,"Perfiles","profile",false
+13,"Periodos","periods,processes",false
+14,"Estado Periodo","periods,processes",false
+15,"Carga Masiva","upload",false

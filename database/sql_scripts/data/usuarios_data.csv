@@ -1,0 +1,7 @@
+"rut","nombres","apellidos","correo","fecha_creacion","fecha_actualizacion","estado","digito_verificador"
+44444444,usuario1,prueba1,correo_uno@correo.com,2023-04-27 13:55:39.648,2023-04-27 13:55:39.648,true,"4"
+55555555,usuario2,prueba2,correo_dos@correo.com,2023-04-27 13:55:39.648,2023-04-27 13:55:39.648,true,"5"
+88888888,usuario3,prueba3,correo_tres@correo.com,2023-04-27 13:55:39.648,2023-04-27 13:55:39.648,true,"8"
+99999999,usuario4,prueba4,correo_cuatro@correo.com,2023-04-27 13:55:39.648,2023-04-27 13:55:39.648,true,"9"
+33333333,Antonio Jose,Mora Zerpa,amora@digital.gob.cl,2023-05-25 19:28:41.781,2023-05-25 19:28:41.781,true,"3"
+12312312,nombre prueba,apellido prueba,correo@prueba.com,2023-05-26 03:23:51.475,2023-05-26 03:23:51.475,true,"3"

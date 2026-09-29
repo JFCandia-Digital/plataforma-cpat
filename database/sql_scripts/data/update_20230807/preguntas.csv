@@ -1,0 +1,64 @@
+"id_pregunta","pregunta","tooltip_descripcion","id_tipo_respuesta","tipo_validacion","activo","id_pregunta_padre","seccion","etiqueta_pregunta","acciones","aplicacion","fecha_creacion","fecha_actualizacion","tipo_respuesta_render","secuencia"
+73,Indique el medio por el cual se realiza la notificación (Instrucción),"",1,text,true,36,notificaciones,"26.1.2",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,183
+74,Indique el medio por el cual se realiza la notificación (Finalización),"",1,text,true,36,notificaciones,"26.1.3",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,184
+1,Código Procedimiento,"",6,text,true,0,identificacion,"0",{},"",2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,text,10
+3,Descripción,"",1,text,true,0,identificacion,"2",{},"",2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,text-area,30
+42,"¿Solicita datos, documentos y/o expedientes de otros órganos de la administración del Estado?","",1,text,true,0,datos_y_documentos_requeridos,"28",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,200
+43,Indique la forma en qué solicita esta información,"",1,text,true,42,datos_y_documentos_requeridos,"28.1",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,select-option,201
+61,¿Desea agregar información u observación adicional sobre el trámite? (opcional),"",1,text,true,0,otro,"30",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,text-area,220
+6,Tipo de inicio del procedimiento administrativo,Texto,1,text,true,0,identificacion,"5",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button-card,60
+68,Indique el acto de inicio de este procedimiento administrativo,Texto,1,text,true,0,identificacion,"5.1",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:30.732,text,61
+23,Indique el nivel de digitalización que corresponda,"",2,text,true,0,soporte_electronico,"17",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,130
+26,Canales disponibles para su realización,"",2,text,true,0,soporte_electronico,"19",{},solo_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,multiple-options,140
+63,¿Dispone de una ficha en ChileAtiende?,"",1,text,true,0,soporte_electronico,"22",{},solo_tramite,2023-05-17 03:08:29.732,2023-05-17 03:10:29.732,radio-button,153
+65,Indique la URL de la fuente normativa,"",1,validacion_url,true,11,marco_normativo,"10.3",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,text,103
+66,"Si envía comunicaciones institucionales, indique el medio por el cual envía esta comunicación","",1,text,true,0,notificaciones,"27",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,185
+67,"Si envía comunicaciones personales o de seguimiento, indique el medio por el cual envía esta comunicación","",1,text,true,0,notificaciones,"27",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,186
+70,Tipo de función,"",1,text,true,0,identificacion,"6",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button-card,65
+71,¿Este trámite se puede realizar durante todo el año?,"",1,text,true,0,focalizacion,"15",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:09:29.732,radio-button,125
+72,Indique la URL de la ficha ChileAtiende,"",1,validacion_url,true,63,soporte_electronico,"22.1",{},solo_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,text,154
+69,Indique el acto de término de este procedimiento administrativo,Texto,1,text,true,0,identificacion,"5.1",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:30.732,text,62
+92,Indique nombre del dato,"",1,text,true,88,datos_y_documentos_requeridos,,{},pa_tramite,2023-08-01 11:13:00.000,2023-08-01 11:13:00.000,text,210
+93,Seleccione institución (pisee),,1,text,true,91,datos_y_documentos_requeridos,"28.1.1.1","{""integracion"": {""id_integracion"": 1,""path"": ""/v1/integracion/data/pisee?institucion={id_inst}"" }}",pa_tramite,2023-08-01 11:13:00.000,2023-08-01 11:13:00.000,select-option-integration,209
+94,Seleccione institución (otros medios),,1,text,true,91,datos_y_documentos_requeridos,"28.1.1.1","{ ""integracion"": {""id_integracion"": 1,""path"": ""/v1/integracion/data/instituciones"" }}",pa_tramite,2023-08-01 11:13:00.000,2023-08-01 11:13:00.000,select-option-integration,209
+59,¿El trámite requiere obligatoriamente un documento notarial para su realización?,"",1,text,true,0,datos_y_documentos_requeridos,"29",{},solo_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,218
+60,Indique documentos notariales obligatorios,"",7,text,true,59,datos_y_documentos_requeridos,"29.1",{},solo_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,text,221
+37,Indique el medio por el cual se realiza la notificación (Inicio),"",1,text,true,36,notificaciones,"26.1.1",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,182
+2,Nombre del registro,"",1,validacion_nombre,true,0,identificacion,"1",{},"",2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,text,20
+4,Área de dependencia dentro del OAE,"",1,text,true,0,identificacion,"3",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,select-option,40
+5,Cargo del encargado del PA o trámite,"",1,text,true,0,identificacion,"4",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,text,50
+8,¿Corresponde a un producto institucional?,"",1,text,true,0,identificacion,"7",{},solo_tramite,2023-05-17 03:08:29.732,2023-05-17 03:09:29.732,select-option,70
+9,Número Ley,"",4,text,true,0,marco_normativo,"8",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,number,80
+10,Link a Ley Chile,"",1,validacion_url,true,0,marco_normativo,"9",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,text,90
+11,¿Existen otras fuentes normativas?,"",1,text,true,0,marco_normativo,"10",{},"",2023-05-17 03:08:29.732,2023-05-17 03:09:29.732,radio-button,100
+80,Año de digitalización del proceso de cara a la institución,"",1,text,true,79,soporte_electronico,"16.1",{},pa_tramite,2023-08-01 11:13:00.000,2023-08-01 11:13:00.000,date,127
+12,Indique el tipo de fuente normativa,"",1,text,true,11,marco_normativo,"10.1",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,select-option-no-search,101
+64,Relación con otro PA o Trámite,"",2,text,true,0,otro,"31",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:09:29.732,select-option,250
+87,Seleccione institución (intrecambio manual),"",1,text,true,43,datos_y_documentos_requeridos,"28.1.1.1","{ ""integracion"": {""id_integracion"": 1,""path"": ""/v1/integracion/data/instituciones"" }}",pa_tramite,2023-08-01 11:13:00.000,2023-08-01 11:13:00.000,select-option-integration,203
+13,Indique el nombre de la fuente normativa,"",7,text,true,11,marco_normativo,"10.2",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,text,102
+15,¿Considera pago para su realización?,"",1,text,true,0,focalizacion,"11",{},"",2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,105
+16,Indique tipo de moneda,"",3,text,true,15,focalizacion,"11.1",{},solo_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,select-option,106
+86,Indique nombre del certificado (No interopero),"",1,text,true,85,datos_y_documentos_requeridos,"28.1.1.2",{},pa_tramite,2023-08-01 11:13:00.000,2023-08-01 11:13:00.000,text,205
+17,Indique monto,"",5,text,true,16,focalizacion,"11.1.1",{},"",2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,number,107
+18,Seleccione el tipo de beneficiario al cual va dirigido este trámite,"",1,text,true,0,focalizacion,"12",{},solo_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button-card,108
+27,¿Cuál o cuáles de los canales disponibles de atención son transaccionales? (Consideran todas las etapas),"",2,text,true,0,soporte_electronico,"18","{ ""trigger"": ""DROP_TRANSACCIONES""}",solo_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,multiple-options,146
+85,Seleccione el certificado,"",1,text,true,84,datos_y_documentos_requeridos,"28.1.1.1","{ ""integracion"": {""id_integracion"": 1,""path"": ""/v1/integracion/data/instituciones"" }}",pa_tramite,2023-08-01 11:13:00.000,2023-08-01 11:13:00.000,select-option-integration,204
+84,Seleccione institución (No interopero),"",1,text,true,43,datos_y_documentos_requeridos,"28.1.1","{ ""integracion"": {""id_integracion"": 1,""path"": ""/v1/integracion/data/instituciones"" }}",pa_tramite,2023-08-01 11:13:00.000,2023-08-01 11:13:00.000,select-option-integration,202
+19,¿El trámite está focalizado en alguno de los siguientes ejes de trabajo?,"",2,text,true,0,focalizacion,"13",{},solo_tramite,2023-05-17 03:08:29.732,2023-05-17 03:09:29.732,select-option,110
+20,¿El trámite utiliza la información Registro Social de Hogares (RSH) como antecedente?,"",2,text,true,0,focalizacion,"14",{},solo_tramite,2023-05-17 03:09:29.732,2023-05-17 03:10:29.732,radio-button-card,120
+24,Indique la fecha en que fue digitalizado,"",3,text,true,23,soporte_electronico,"17.1",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,date,131
+25,Identifique el medio utilizado para la digitalización,"",1,text,true,23,soporte_electronico,"17.2",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,132
+33,Indique el mecanismo de autenticación digital según corresponda,"",1,text,true,23,identidad_digital,"24",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,multiple-options,157
+28,Indique según corresponda si este registro cuenta con un expediente,"",1,text,true,0,soporte_electronico,"20",{},pa_tramite,2023-05-17 03:06:29.732,2023-05-17 03:10:29.732,radio-button,150
+29,¿El expediente electrónico se encuentra disponible para consulta de los interesados?,"",2,text,true,28,soporte_electronico,"20.1",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,151
+30,Identifique cuántas plataformas electrónicas soportan este registro,"",2,text,true,0,soporte_electronico,"23",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:09:29.732,number,155
+31,Indique si la o las plataformas electrónicas que informa soportan la totalidad del registro,"",2,text,true,30,soporte_electronico,"23.1",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,156
+32,Alcance de las plataformas electrónicas,"",2,text,true,0,soporte_electronico,"23.1",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,160
+34,Indique si utiliza firma electrónica avanzada según corresponda,"",1,text,true,0,identidad_digital,"25",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,select-option,170
+35,Indique si realiza notificaciones,"",1,text,true,0,notificaciones,"26",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,radio-button,180
+36,Indique en qué etapa realiza notificaciones,"",2,text,true,35,notificaciones,"26.1",{},pa_tramite,2023-05-17 03:08:29.732,2023-05-17 03:08:29.732,multiple-options,181
+62,Indique la URL que marca el inicio de este trámite,"",1,validacion_url,true,0,soporte_electronico,"21",{},solo_tramite,2023-05-17 03:07:29.732,2023-05-17 03:09:29.732,text,152
+91,Si interopero electrónicamente ¿Qué medio utiliza para interoperar?,"",1,text,true,43,datos_y_documentos_requeridos,"28.1.1",{},pa_tramite,2023-08-01 11:13:00.000,2023-08-01 11:13:00.000,select-option,209
+88,Indique si es documento (certificado) o dato,"",1,text,true,87,datos_y_documentos_requeridos,"28.1.2.1",{},pa_tramite,2023-08-01 11:13:00.000,2023-08-01 11:13:00.000,radio-button-card,206
+90,Indique nombre del certificado,Dato,1,text,true,88,datos_y_documentos_requeridos,"28.1.2.1.2",{},pa_tramite,2023-08-01 11:13:00.000,2023-08-01 11:13:00.000,text,208
+89,Seleccione certificado,"",1,text,true,88,datos_y_documentos_requeridos,"28.1.2.1.1","{""integracion"": {""id_integracion"": 1,""path"": ""/v1/integracion/data/certificado?institucion={id_inst}"" }}",pa_tramite,2023-08-01 11:13:00.000,2023-08-01 11:13:00.000,select-option-integration,207

@@ -1,6 +1,7 @@
 .git
 .venv
 frontend
+database
 docs
 **/.env
 **/__pycache__

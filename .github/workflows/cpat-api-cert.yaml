@@ -8,11 +8,12 @@ on:
   push:
     branches:
       - cert
-    # Solo lo que entra en la imagen o en Helm. docs/, scripts/,
+    # Imagen, Helm o migraciones (database/). docs/, scripts/,
     # docker-compose.yml y el README no redespliegan el cluster.
     # Para forzar un run: Actions → cpat-api-cert → Run workflow.
     paths:
       - "backend/**"
+      - "database/**"
       - "docker/**"
       - "helm/**"
       - "Dockerfile"
@@ -133,16 +134,8 @@ jobs:
           fi
         done
 
-    - name: checkout cpat-database
-      uses: actions/checkout@v4
-      with:
-        repository: digital-gob-cl/cpat-database
-        ref: main
-        path: cpat-database
-        token: ${{ secrets.CTW_INFRA_GITHUB_ACTIONS_TOKEN }}
-
     - name: alembic upgrade head
-      working-directory: cpat-database
+      working-directory: app_code/database
       env:
         DB_HOST: ${{ vars.DB_HOST }}
         DB_PORT: ${{ vars.DB_PORT }}

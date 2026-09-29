@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aplica las migraciones de cpat-database (alembic upgrade head).
+"""Aplica las migraciones de database/ (alembic upgrade head).
 
 Usa DB_HOST, DB_PORT, DB_USER, DB_PASS y DB_DATABASE.
 No imprime la clave. No corre al arrancar el proceso del API:
@@ -17,15 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def database_dir() -> Path:
-    explicit = (os.environ.get("CPAT_DATABASE_DIR") or "").strip()
-    if explicit:
-        path = Path(explicit).expanduser()
-    else:
-        path = ROOT.parent / "cpat-database"
+    path = ROOT / "database"
     if not (path / "alembic.ini").is_file():
         raise SystemExit(
-            "No encuentro cpat-database (falta alembic.ini).\n"
-            "  Clónalo al lado de este repo o define CPAT_DATABASE_DIR."
+            "No encuentro database/alembic.ini en este repo.\n"
+            "  Las migraciones viven en database/, no en otro repositorio."
         )
     return path
 

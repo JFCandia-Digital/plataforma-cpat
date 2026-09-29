@@ -6,7 +6,7 @@ Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/map
 
 ### Migraciones
 
-El notebook (`dev_up` contra el Postgres del `.env`) y el workflow `cpat-api-cert` corren `alembic upgrade head` del repo `cpat-database` antes de servir. `--no-migrate` lo salta. El proceso del API no migra solo.
+Las migraciones Alembic viven en `database/` de este repo. El notebook (`dev_up` contra el Postgres del `.env`) y el workflow `cpat-api-cert` corren `alembic upgrade head` ahí antes de servir. El workflow no clona otro repositorio para el esquema. `--no-migrate` lo salta. El proceso del API no migra solo.
 
 ## 2026-09-29
 
@@ -38,7 +38,7 @@ La entrada al notebook es [docs/guia-del-desarrollador.md](docs/guia-del-desarro
 
 ### Primer día en el notebook
 
-El camino de todos los días es API en tu máquina, Redis en Docker y Postgres de cert: `./scripts/dev-up.sh --stack host-env-db`. La base de Docker solo crea el schema `cpat`, vacío. Si ClaveÚnica no tiene localhost, `POST /auth/local` y abrir `/auth/callback?token=&rut=` en el front. El esquema de tablas sigue en `cpat-database`: este API no corre migraciones al partir.
+El camino de todos los días es API en tu máquina, Redis en Docker y Postgres de cert: `./scripts/dev-up.sh --stack host-env-db`. La base de Docker solo crea el schema `cpat`, vacío. Si ClaveÚnica no tiene localhost, `POST /auth/local` y abrir `/auth/callback?token=&rut=` en el front. El esquema de tablas está en `database/` de este repo. El proceso del API no corre migraciones al partir; lo hace el notebook antes de servir.
 
 ### Cuándo corre el workflow de cert
 

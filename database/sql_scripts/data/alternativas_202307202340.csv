@@ -1,0 +1,7 @@
+"id_pregunta","id_alternativa","labels","institucion","carga_hijo","id_siguiente_pregunta","descripcion","id_preguntas_hijas","acciones"
+"40","134","Intitucional",,"true","41","Informativa","[41]",
+"40","135","Personal",,"true","41","Seguimiento.","[41]",
+"40","136","No considera otras comunicaciones",,"true","41",,"[41]",
+"41","137","Sólo por medio físicos",,"false",,,"[]",
+"41","138","Sólo por medios electrónicos",,"false",,,"[]",
+"41","139","Ambos medios",,"false",,,"[]",

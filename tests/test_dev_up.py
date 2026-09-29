@@ -347,18 +347,22 @@ class PlatformHelpersTest(unittest.TestCase):
         )
         self.assertIn("corriendo", other)
 
-    def test_db_upgrade_finds_sibling_repo(self):
+    def test_db_upgrade_uses_repo_database(self):
         import importlib.util
 
         path = ROOT / "scripts" / "db_upgrade.py"
         spec = importlib.util.spec_from_file_location("cpat_db_upgrade", path)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
-        sibling = ROOT.parent / "cpat-database" / "alembic.ini"
-        if sibling.is_file():
-            self.assertTrue((mod.database_dir() / "alembic.ini").is_file())
-        else:
-            self.assertTrue(path.is_file())
+        self.assertEqual(mod.database_dir(), ROOT / "database")
+        self.assertTrue((ROOT / "database" / "alembic.ini").is_file())
+        self.assertTrue((ROOT / "database" / "data_migration" / "env.py").is_file())
+        wf = (ROOT / ".github" / "workflows" / "cpat-api-cert.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("digital-gob-cl/cpat-database", wf)
+        self.assertIn("app_code/database", wf)
+        guide = (ROOT / "docs" / "guia-del-desarrollador.md").read_text(encoding="utf-8")
+        self.assertIn("database/data_migration/versions", guide)
+        self.assertNotIn("clonado al lado", guide)
 
     def test_unused_env_lists_old_names_not_db_host(self):
         names = du.unused_env_keys(

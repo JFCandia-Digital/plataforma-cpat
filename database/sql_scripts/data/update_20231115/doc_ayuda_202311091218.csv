@@ -1,0 +1,31 @@
+"updated_by","title","content","last_update","is_active","id","section","module"
+44444444,Transacciones,"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+",2023-10-10 19:05:49.339,true,12,Transacciones,Transacciones
+44444444,Procesos,"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+",2023-10-10 19:06:16.954,true,5,Procesos,Gestión
+44444444,Reportes,"Desde este módulo podrás descargar diversos reportes que representan lo informado por tu institución en el Catálogo de Procedimientos Administrativos y Trámites.
+",2023-11-08 15:43:34.541,false,13,Reportes,Reportes
+44444444,Carga masiva,"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+",2023-10-10 19:06:42.796,true,10,Carga masiva,Gestión
+44444444,Registro de instituciones,"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+",2023-10-10 19:07:03.291,true,2,Registro de instituciones,Gestión
+44444444,Versión,"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+",2023-10-10 19:09:47.304,true,9,Versión,Gestión
+44444444,Periodos,"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+",2023-10-10 19:10:40.945,true,4,Periodos de actualización,Gestión
+44444444,Notificaciones,"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+",2023-10-10 19:11:14.168,true,7,Notificaciones,Gestión
+44444444,Contenidos,"Desde esta sección el perfil Administrador podrá gestionar constantemente los contenidos de los módulos y secciones de la plataforma del CPAT
+",2023-11-09 00:02:37.340,true,6,Contenidos,Gestión
+44444444,Carga RNT,"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+",2023-10-10 19:12:02.952,true,8,Carga RNT,Gestión
+44444444,Recursos informativos,"Desde este módulo podrás conocer y descargar los principales documentos de interés asociados al proyecto Catálogo de Procedimientos Administrativos y Trámites. Te invitamos a revisar nuestras publicaciones aquí
+",2023-11-08 15:44:02.554,true,14,Recursos informativos,Recursos informativos
+44444444,Centro de ayuda,"Bienvenido(a) al centro de ayuda. En este módulo podrás revisar preguntas frecuentes asociadas al proyecto Catálogo de Procedimientos Administrativos y Trámites.
+",2023-11-08 20:34:10.930,true,15,Ayuda,Ayuda
+44444444,Bienvenido/a,"Te damos la bienvenida al Catálogo de Procedimientos Administrativos y Trámites, herramienta oficial de identificación y caracterización de los procedimientos administrativos y otras tramitaciones del Estado, en el marco de la implementación de la Ley N° 21.180 sobre Transformación Digital del Estado.
+",2023-11-08 15:40:25.269,true,1,Inicio,Inicio
+44444444,Registro de procedimientos administrativos y otras tramitaciones,"Desde este módulo podrás informar y caracterizar la nómina de procedimientos administrativos y otras tramitaciones de la institución a la que perteneces. Para comenzar, te invitamos a crear un registro.
+",2023-11-08 15:42:11.677,true,11,Registro,Registro
+44444444,Usuarios y perfiles,"Desde esta sección el Coordinador o Coordinadora de Transformación Digital puede gestionar en todo momento el equipo de trabajo de la institución. Cada CTD podrá asignar perfiles para los colaboradores de la institución (Autoridad Institucional, Editor o Invitado), editar los datos de estos perfiles y eliminar aquellos que no se encuentren vigentes. Para conocer los perfiles disponibles, recomendamos revisar las preguntas frecuentes indicadas en el módulo de Ayuda. 
+",2023-11-08 23:25:21.896,true,3,Usuarios y perfiles,Gestión

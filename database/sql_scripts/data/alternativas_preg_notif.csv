@@ -1,0 +1,14 @@
+id_pregunta,id_alternativa,labels,institucion,carga_hijo,id_siguiente_pregunta,descripcion,id_preguntas_hijas,acciones
+73,201,Solo por medios físicos,,false,,,[],
+74,202,Solo por medios físicos,,false,,,[],
+73,203,Solo por medios eléctronicos,,false,,,[],
+74,204,Solo por medios eléctronicos,,false,,,[],
+73,205,Ambos medios,,false,,,[],
+74,206,Ambos medios,,false,,,[],
+23,83,Nivel 0,,false,,,[],"{ ""show"" : { ""alternativas"" :  [] }}"
+23,84,Nivel 1,,false,,,[],"{ ""show"" : { ""alternativas"" :  [94] }}"
+23,85,Nivel 2,,false,,,[],"{ ""show"" : { ""alternativas"" :  [94] }}"
+23,86,Nivel 3,,false,,,"[27,33]","{ ""show"" : { ""alternativas"" :  [94], ""preguntas"" : [33] }}"
+23,87,Nivel 4,,true,24,,"[27,33,24,25,26]","{ ""show"" : { ""alternativas"" :  [94,98] , ""preguntas"" : [33] }}"
+23,88,Nivel 5,,true,24,,"[27,33,24,26]","{ ""show"" : { ""alternativas"" :  [94,98], ""preguntas"" : [33]  }}"
+

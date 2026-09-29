@@ -1,0 +1,765 @@
+"id","codigo","descripcion","fecha_inicio","tipo","padre","vigente","fecha_actualizacion"
+27,PE-SUB-00027,Subsecretaría de Educación Superior,2021-12-14 11:39:58.649,Subsecretaría,539,true,2023-06-12 22:42:18.782
+28,PE-SUB-00028,Subsecretaría de la Niñez,2021-12-14 11:39:58.649,Subsecretaría,541,true,2023-06-12 22:42:18.782
+30,PE-SUB-00030,Subsecretaría para las Fuerzas Armadas,2021-12-14 11:39:58.649,Subsecretaría,542,true,2023-06-12 22:42:18.782
+31,PE-SUB-00031,Subsecretaría General de la Presidencia de la República,2021-12-14 11:39:58.649,Subsecretaría,522,true,2023-06-12 22:42:18.782
+32,PE-SUB-00032,Subsecretaría General de Gobierno,2021-12-14 11:39:58.649,Subsecretaría,523,true,2023-06-12 22:42:18.782
+33,PE-SUB-00033,Subsecretaría del Trabajo,2021-12-14 11:39:58.649,Subsecretaría,524,true,2023-06-12 22:42:18.782
+34,PE-SUB-00034,Subsecretaría del Patrimonio Cultural,2021-12-14 11:39:58.649,Subsecretaría,534,true,2023-06-12 22:42:18.782
+35,PE-SUB-00035,Subsecretaría del Medio Ambiente,2021-12-14 11:39:58.649,Subsecretaría,525,true,2023-06-12 22:42:18.782
+36,PE-GOR-00036,Gobierno Regional de la Región de Antofagasta,2021-12-14 11:39:58.649,GORE,526,true,2023-06-12 22:42:18.782
+37,PE-SUB-00037,Subsecretaría de Vivienda y Urbanismo,2021-12-14 11:39:58.649,Subsecretaría,528,true,2023-06-12 22:42:18.782
+38,PE-SUB-00038,Subsecretaría de Turismo,2021-12-14 11:39:58.649,Subsecretaría,540,true,2023-06-12 22:42:18.782
+39,PE-SUB-00039,Subsecretaría de Transportes,2021-12-14 11:39:58.649,Subsecretaría,529,true,2023-06-12 22:42:18.782
+40,PE-SUB-00040,Subsecretaría de Telecomunicaciones,2021-12-14 11:39:58.649,Subsecretaría,529,true,2023-06-12 22:42:18.782
+135,PE-SER-00135,Presidencia de la República,2021-12-14 11:39:58.649,Servicio,0,true,2023-06-12 22:42:18.782
+101,PE-SER-00101,Servicio Nacional del Adulto Mayor,2021-12-14 11:39:58.649,Servicio,541,true,2023-06-12 22:42:18.782
+102,PE-SER-00102,Servicio Nacional de Turismo,2021-12-14 11:39:58.649,Servicio,540,true,2023-06-12 22:42:18.782
+103,PE-SER-00103,Servicio Nacional de Pesca y Acuicultura,2021-12-14 11:39:58.649,Servicio,47,true,2023-06-12 22:42:18.782
+104,PE-SER-00104,Servicio Nacional de Menores,2021-12-14 11:39:58.649,Servicio,52,true,2023-06-12 22:42:18.782
+105,PE-SER-00105,Servicio Nacional de la Mujer y la Equidad de Género,2021-12-14 11:39:58.649,Servicio,51,true,2023-06-12 22:42:18.782
+140,PE-SER-00140,Junta Nacional de Auxilio Escolar y Becas,2021-12-14 11:39:58.649,Servicio,539,true,2023-06-12 22:42:18.782
+528,PE-MIN-00528,Ministerio de Vivienda y Urbanismo,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+529,PE-MIN-00529,Ministerio de Transportes y Telecomunicaciones,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+530,PE-MIN-00530,Ministerio de Salud,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+531,PE-MIN-00531,Ministerio de Relaciones Exteriores,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+532,PE-MIN-00532,Ministerio de Obras Públicas,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+533,PE-MIN-00533,Ministerio de Minería,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+534,PE-MIN-00534,"Ministerio de las Culturas, las Artes y el Patrimonio",2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+535,PE-MIN-00535,Ministerio de la Mujer y la Equidad de Género,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+536,PE-MIN-00536,Ministerio de Justicia y Derechos Humanos,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+537,PE-MIN-00537,Ministerio de Hacienda,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+539,PE-MIN-00539,Ministerio de Educación,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+540,PE-MIN-00540,"Ministerio de Economía, Fomento y Turismo",2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+541,PE-MIN-00541,Ministerio de Desarrollo Social y Familia,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+542,PE-MIN-00542,Ministerio de Defensa Nacional,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+543,PE-MIN-00543,Ministerio de Bienes Nacionales,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+544,PE-MIN-00544,Ministerio de Agricultura,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+580,PE-CON-00580,Consejo Nacional de Educación,2021-12-14 11:39:59.219,Consejo,539,true,2023-06-12 22:42:18.782
+667,PE-DPP-00667,Delegación Presidencial Provincial de Marga Marga,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+0,PE-PRE-00000,Presidente,2021-12-14 11:39:58.649,Presidente,0,true,2023-06-12 22:42:18.782
+713,PE-EEP-00713,Televisión Nacional de Chile,2021-12-14 11:39:59.219,EEPP,32,true,2023-06-12 22:42:18.782
+714,PE-EEP-00714,Fábricas y Maestranzas del Ejército,2021-12-14 11:39:59.219,EEPP,62,true,2023-06-12 22:42:18.782
+538,PE-MIN-00538,Ministerio de Energía,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+392,PE-MUN-00392,Municipalidad de Ancud,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+598,PE-FOS-00598,Policía de Investigaciones de Chile,2021-12-14 11:39:59.219,Fuerzas de Orden y Seguridad,575,true,2023-06-12 22:42:18.782
+10,PE-UNI-00010,Universidad de Los Lagos,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+11,PE-UNI-00011,Universidad de La Serena,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+12,PE-UNI-00012,Universidad de La Frontera,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+13,PE-UNI-00013,Universidad de Chile,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+14,PE-UNI-00014,Universidad de Aysén,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+15,PE-UNI-00015,Universidad de Atacama,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+16,PE-UNI-00016,Universidad de Antofagasta,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+17,PE-UNI-00017,Universidad Arturo Prat,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+18,PE-SUP-00018,Superintendencia de Insolvencia y Reemprendimiento,2021-12-14 11:39:58.649,Superintendencia,540,true,2023-06-12 22:42:18.782
+23,PE-INS-00023,Instituto de Seguridad Laboral,2021-12-14 11:39:58.649,Instituto,45,true,2023-06-12 22:42:18.782
+24,PE-COM-00024,Comisión Chilena de Energía Nuclear,2021-12-14 11:39:58.649,Comisión,55,true,2023-06-12 22:42:18.782
+25,PE-SUP-00025,Superintendencia de Educación,2021-12-14 11:39:58.649,Superintendencia,539,true,2023-06-12 22:42:18.782
+26,PE-EEP-00026,Banco del Estado de Chile,2021-12-14 11:39:58.649,EEPP,53,true,2023-06-12 22:42:18.782
+42,PE-HOS-00042,Centro de Referencia de Salud de Maipú,2021-12-14 11:39:58.649,Hospitales,530,true,2023-06-12 22:42:18.782
+43,PE-SUB-00043,Subsecretaría de Relaciones Exteriores,2021-12-14 11:39:58.649,Subsecretaría,531,true,2023-06-12 22:42:18.782
+44,PE-HOS-00044,Centro de Referencia de Salud de Peñalolén Cordillera Oriente,2021-12-14 11:39:58.649,Hospitales,530,true,2023-06-12 22:42:18.782
+45,PE-SUB-00045,Subsecretaría de Previsión Social,2021-12-14 11:39:58.649,Subsecretaría,524,true,2023-06-12 22:42:18.782
+716,PE-EEP-00716,Empresa Nacional de Minería,2021-12-14 11:39:59.219,EEPP,49,true,2023-06-12 22:42:18.782
+717,PE-EEP-00717,Empresa Nacional de Aeronáutica de Chile,2021-12-14 11:39:59.219,EEPP,62,true,2023-06-12 22:42:18.782
+718,PE-EEP-00718,Empresa de los Ferrocarriles del Estado,2021-12-14 11:39:59.219,EEPP,529,true,2023-06-12 22:42:18.782
+720,PE-SER-00720,Servicio Nacional de Geología y Minería,2021-12-14 11:39:59.219,Servicio,49,true,2023-06-12 22:42:18.782
+721,PE-SER-00721,Unidad de Análisis Financiero,2021-12-14 11:39:59.219,Servicio,53,true,2023-06-12 22:42:18.782
+722,PE-EEP-00722,Astilleros y Maestranzas de la Armada,2021-12-14 11:39:59.219,EEPP,62,true,2023-06-12 22:42:18.782
+426,PE-MUN-00426,Municipalidad de Cabo de Hornos,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+46,PE-GOR-00046,Gobierno Regional de la Región de la Araucanía,2021-12-14 11:39:58.649,GORE,526,true,2023-06-12 22:42:18.782
+47,PE-SUB-00047,Subsecretaría de Pesca y Acuicultura,2021-12-14 11:39:58.649,Subsecretaría,540,true,2023-06-12 22:42:18.782
+48,PE-SUB-00048,Subsecretaría de Obras Públicas,2021-12-14 11:39:58.649,Subsecretaría,532,true,2023-06-12 22:42:18.782
+49,PE-SUB-00049,Subsecretaría de Minería,2021-12-14 11:39:58.649,Subsecretaría,533,true,2023-06-12 22:42:18.782
+50,PE-SUB-00050,Subsecretaría de las Culturas y las Artes,2021-12-14 11:39:58.649,Subsecretaría,534,true,2023-06-12 22:42:18.782
+52,PE-SUB-00052,Subsecretaría de Justicia,2021-12-14 11:39:58.649,Subsecretaría,536,true,2023-06-12 22:42:18.782
+53,PE-SUB-00053,Subsecretaría de Hacienda,2021-12-14 11:39:58.649,Subsecretaría,537,true,2023-06-12 22:42:18.782
+54,PE-SUB-00054,Subsecretaría de Evaluación Social,2021-12-14 11:39:58.649,Subsecretaría,541,true,2023-06-12 22:42:18.782
+55,PE-SUB-00055,Subsecretaría de Energía,2021-12-14 11:39:58.649,Subsecretaría,538,true,2023-06-12 22:42:18.782
+56,PE-SUB-00056,Subsecretaría de Educación Parvularia,2021-12-14 11:39:58.649,Subsecretaría,539,true,2023-06-12 22:42:18.782
+57,PE-SUB-00057,Subsecretaría de Educación,2021-12-14 11:39:58.649,Subsecretaría,539,true,2023-06-12 22:42:18.782
+59,PE-GOR-00059,Gobierno Regional de la Región de Arica y Parinacota,2021-12-14 11:39:58.649,GORE,526,true,2023-06-12 22:42:18.782
+60,PE-SUB-00060,Subsecretaría de Derechos Humanos,2021-12-14 11:39:58.649,Subsecretaría,536,true,2023-06-12 22:42:18.782
+61,PE-SUB-00061,Subsecretaría del Deporte,2021-12-14 11:39:58.649,Subsecretaría,527,true,2023-06-12 22:42:18.782
+62,PE-SUB-00062,Subsecretaría de Defensa,2021-12-14 11:39:58.649,Subsecretaría,542,true,2023-06-12 22:42:18.782
+63,PE-SUB-00063,Subsecretaría de Bienes Nacionales,2021-12-14 11:39:58.649,Subsecretaría,543,true,2023-06-12 22:42:18.782
+64,PE-SUB-00064,Subsecretaría de Agricultura,2021-12-14 11:39:58.649,Subsecretaría,544,true,2023-06-12 22:42:18.782
+65,PE-SUB-00065,Subsecretaría de Relaciones Económicas Internacionales,2021-12-14 11:39:58.649,Subsecretaría,531,true,2023-06-12 22:42:18.782
+66,PE-SER-00066,Fondo Nacional de Salud,2021-12-14 11:39:58.649,Servicio,530,true,2023-06-12 22:42:18.782
+67,PE-INS-00067,Instituto de Salud Pública de Chile,2021-12-14 11:39:58.649,Instituto,530,true,2023-06-12 22:42:18.782
+68,PE-SSS-00068,Servicio de Salud Aconcagua,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+69,PE-DUB-00069,Servicio de Salud Antofagasta,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+70,PE-SSS-00070,Servicio de Salud Araucanía Norte,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+71,PE-SSS-00071,Servicio de Salud Araucanía Sur,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+72,PE-SSS-00072,Servicio de Salud Arauco,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+73,PE-SSS-00073,Servicio de Salud Arica,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+74,PE-SSS-00074,Servicio de Salud Atacama,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+75,PE-SSS-00075,Servicio de Salud Aysén,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+76,PE-SSS-00076,Servicio de Salud Biobío,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+77,PE-SSS-00077,Servicio de Salud Chiloé,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+78,PE-SSS-00078,Servicio de Salud Concepción,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+79,PE-SSS-00079,Servicio de Salud Coquimbo,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+80,PE-SSS-00080,Servicio de Salud del Reloncaví,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+81,PE-SSS-00081,Servicio de Salud Iquique,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+82,PE-SSS-00082,Servicio de Salud Magallanes,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+83,PE-SSS-00083,Servicio de Salud Maule,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+84,PE-SSS-00084,Servicio de Salud Metropolitano Central,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+85,PE-SSS-00085,Servicio de Salud Metropolitano Norte,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+86,PE-SSS-00086,Servicio de Salud Metropolitano Occidente,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+87,PE-SSS-00087,Servicio de Salud Metropolitano Oriente,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+88,PE-SSS-00088,Servicio de Salud Metropolitano Sur,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+90,PE-SSS-00090,Servicio de Salud Ñuble,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+20,PE-SER-00020,Dirección General de Concesiones de Obras Públicas,2021-12-14 11:39:58.649,Servicio,48,true,2023-06-12 22:42:18.782
+21,PE-INS-00021,Instituto de Previsión Social,2021-12-14 11:39:58.649,Instituto,45,true,2023-06-12 22:42:18.782
+22,PE-SER-00022,Central de Abastecimiento del Sistema Nacional de Servicios de Salud,2021-12-14 11:39:58.649,Servicio,530,true,2023-06-12 22:42:18.782
+41,PE-SUB-00041,Subsecretaría de Servicios Sociales,2021-12-14 11:39:58.649,Subsecretaría,541,true,2023-06-12 22:42:18.782
+95,PE-SER-00095,Servicio Local de Educación Pública de Huasco,2021-12-14 11:39:58.649,Servicio,539,true,2023-06-12 22:42:18.782
+96,PE-SER-00096,Servicio Local de Educación Pública de Costa Araucanía,2021-12-14 11:39:58.649,Servicio,539,true,2023-06-12 22:42:18.782
+97,PE-COM-00097,Comisión para el Mercado Financiero,2021-12-14 11:39:58.649,Comisión,53,true,2023-06-12 22:42:18.782
+98,PE-GOR-00098,Gobierno Regional de la Región de Atacama,2021-12-14 11:39:58.649,GORE,526,true,2023-06-12 22:42:18.782
+99,PE-SER-00099,Servicio Nacional del Patrimonio Cultural,2021-12-14 11:39:58.649,Servicio,534,true,2023-06-12 22:42:18.782
+106,PE-SER-00106,Servicio Nacional de la Discapacidad,2021-12-14 11:39:58.649,Servicio,541,true,2023-06-12 22:42:18.782
+107,PE-COM-00107,Comisión Chilena del Cobre,2021-12-14 11:39:58.649,Comisión,49,true,2023-06-12 22:42:18.782
+108,PE-SER-00108,Dirección de Compras y Contratación Pública,2021-12-14 11:39:58.649,Servicio,53,true,2023-06-12 22:42:18.782
+109,PE-SER-00109,Servicio Médico Legal,2021-12-14 11:39:58.649,Servicio,52,true,2023-06-12 22:42:18.782
+110,PE-SER-00110,Servicio Local de Educación Pública Puerto Cordillera,2021-12-14 11:39:58.649,Servicio,539,true,2023-06-12 22:42:18.782
+111,PE-SER-00111,Servicio Local de Educación Pública de Barrancas,2021-12-14 11:39:58.649,Servicio,539,true,2023-06-12 22:42:18.782
+112,PE-SER-00112,Servicio Hidrográfico y Oceanográfico de la Armada,2021-12-14 11:39:58.649,Servicio,175,true,2023-06-12 22:42:18.782
+113,PE-SER-00113,Servicio de Vivienda y Urbanización Región de Antofagasta,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+114,PE-SER-00114,Servicio de Vivienda y Urbanización Región de La Araucanía,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+115,PE-SER-00115,Servicio de Vivienda y Urbanización Región de Arica y Parinacota,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+116,PE-SER-00116,Servicio de Vivienda y Urbanización Región de Atacama,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+118,PE-SER-00118,Servicio de Vivienda y Urbanización Región del Biobío,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+119,PE-SER-00119,Servicio de Vivienda y Urbanización Región de Coquimbo,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+120,PE-SER-00120,Servicio de Vivienda y Urbanización Región de Los Lagos,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+121,PE-SER-00121,Servicio de Vivienda y Urbanización Región de Los Ríos,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+122,PE-SER-00122,Servicio de Vivienda y Urbanización Región de Magallanes y Antártica Chilena,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+123,PE-SER-00123,Servicio de Vivienda y Urbanización Región del Maule,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+124,PE-SER-00124,Servicio de Vivienda y Urbanización Región Metropolitana,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+125,PE-SER-00125,Servicio de Vivienda y Urbanización Región del Libertador General Bernardo O'Higgins,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+126,PE-SER-00126,Servicio de Vivienda y Urbanización Región de Tarapacá,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+127,PE-SER-00127,Servicio de Vivienda y Urbanización Región de Valparaíso,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+128,PE-SER-00128,Dirección de Presupuestos,2021-12-14 11:39:58.649,Servicio,53,true,2023-06-12 22:42:18.782
+129,PE-SER-00129,Servicio de Registro Civil e Identificación,2021-12-14 11:39:58.649,Servicio,536,true,2023-06-12 22:42:18.782
+130,PE-SER-00130,Dirección Nacional del Servicio Civil,2021-12-14 11:39:58.649,Servicio,53,true,2023-06-12 22:42:18.782
+131,PE-GOR-00131,Gobierno Regional de la Región Aysén del General Carlos Ibáñez del Campo,2021-12-14 11:39:58.649,GORE,526,true,2023-06-12 22:42:18.782
+132,PE-SER-00132,Servicio de Evaluación Ambiental,2021-12-14 11:39:58.649,Servicio,35,true,2023-06-12 22:42:18.782
+133,PE-COM-00133,Comisión Nacional de Riego,2021-12-14 11:39:58.649,Comisión,64,true,2023-06-12 22:42:18.782
+134,PE-SER-00134,Servicio Aerofotogramétrico del General Juan Soler Manfredini,2021-12-14 11:39:58.649,Servicio,173,true,2023-06-12 22:42:18.782
+136,PE-SER-00136,Servicio de Vivienda y Urbanización Región de Ñuble,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+137,PE-AGN-00137,Agencia Nacional de Inteligencia,2021-12-14 11:39:58.649,Agencia,575,true,2023-06-12 22:42:18.782
+138,PE-COR-00138,Corporación Nacional Forestal y de Protección de Recursos Naturales Renovables,2021-12-14 11:39:58.649,Corporación,64,true,2023-06-12 22:42:18.782
+139,PE-SER-00139,Junta Nacional de Jardines Infantiles,2021-12-14 11:39:58.649,Servicio,539,true,2023-06-12 22:42:18.782
+141,PE-SER-00141,Junta de Aeronáutica Civil,2021-12-14 11:39:58.649,Servicio,529,true,2023-06-12 22:42:18.782
+142,PE-SSS-00142,Servicio de Salud Valdivia,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+143,PE-SER-00143,Fondo de Solidaridad e Inversión Social,2021-12-14 11:39:58.649,Servicio,541,true,2023-06-12 22:42:18.782
+144,PE-SER-00144,Fiscalía Nacional Económica,2021-12-14 11:39:58.649,Servicio,540,true,2023-06-12 22:42:18.782
+145,PE-SER-00145,Fiscalía del Ministerio de Obras Públicas,2021-12-14 11:39:58.649,Servicio,152,true,2023-06-12 22:42:18.782
+146,PE-SER-00146,Servicio de Impuestos Internos,2021-12-14 11:39:58.649,Servicio,53,true,2023-06-12 22:42:18.782
+147,PE-SER-00147,Dirección Nacional de Fronteras y Límites del Estado,2021-12-14 11:39:58.649,Servicio,531,true,2023-06-12 22:42:18.782
+148,PE-SER-00148,Dirección General del Territorio Marítimo y de Marina Mercante,2021-12-14 11:39:58.649,Servicio,175,true,2023-06-12 22:42:18.782
+149,PE-COM-00149,Comisión del Sistema Nacional de Certificación de Competencias Laborales,2021-12-14 11:39:58.649,Comisión,33,true,2023-06-12 22:42:18.782
+150,PE-SER-00150,Dirección General de Aguas,2021-12-14 11:39:58.649,Servicio,48,true,2023-06-12 22:42:18.782
+151,PE-SER-00151,Caja de Previsión de la Defensa Nacional,2021-12-14 11:39:58.649,Servicio,30,true,2023-06-12 22:42:18.782
+91,PE-SSS-00091,Servicio de Salud Libertador General Bernardo O'Higgins,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+92,PE-SSS-00092,Servicio de Salud Osorno,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+93,PE-SSS-00093,Servicio de Salud Talcahuano,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+94,PE-SER-00094,Parque Metropolitano de Santiago,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+159,PE-SER-00159,Dirección de Obras Portuarias,2021-12-14 11:39:58.649,Servicio,152,true,2023-06-12 22:42:18.782
+160,PE-SER-00160,Dirección de Obras Hidráulicas,2021-12-14 11:39:58.649,Servicio,152,true,2023-06-12 22:42:18.782
+161,PE-SER-00161,Dirección de Contabilidad y Finanzas,2021-12-14 11:39:58.649,Servicio,152,true,2023-06-12 22:42:18.782
+162,PE-SER-00162,Servicio Nacional de Aduanas,2021-12-14 11:39:58.649,Servicio,53,true,2023-06-12 22:42:18.782
+163,PE-SER-00163,Dirección de Arquitectura,2021-12-14 11:39:58.649,Servicio,152,true,2023-06-12 22:42:18.782
+164,PE-SER-00164,Dirección de Aeropuertos,2021-12-14 11:39:58.649,Servicio,152,true,2023-06-12 22:42:18.782
+165,PE-SER-00165,Defensoría Penal Pública,2021-12-14 11:39:58.649,Servicio,536,true,2023-06-12 22:42:18.782
+166,PE-SER-00166,Defensa Civil de Chile,2021-12-14 11:39:58.649,Servicio,30,true,2023-06-12 22:42:18.782
+168,PE-SSS-00168,Servicio de Salud Valparaíso - San Antonio,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+169,PE-SER-00169,Dirección General de Movilización Nacional,2021-12-14 11:39:58.649,Servicio,30,true,2023-06-12 22:42:18.782
+170,PE-SER-00170,Dirección de Previsión de Carabineros de Chile,2021-12-14 11:39:58.649,Servicio,575,true,2023-06-12 22:42:18.782
+171,PE-FFAA-00171,Ejército de Chile,2021-12-14 11:39:58.649,Fuerzas Armadas,30,true,2023-06-12 22:42:18.782
+172,PE-FFAA-00172,Estado Mayor Conjunto,2021-12-14 11:39:58.649,Fuerzas Armadas,542,true,2023-06-12 22:42:18.782
+173,PE-FFAA-00173,Fuerza Aérea de Chile,2021-12-14 11:39:58.649,Fuerzas Armadas,30,true,2023-06-12 22:42:18.782
+175,PE-FFAA-00175,Armada de Chile,2021-12-14 11:39:58.649,Fuerzas Armadas,30,true,2023-06-12 22:42:18.782
+174,PE-SER-00174,Servicio Nacional de Prevención y Respuesta Ante Desastres,2021-12-14 11:39:58.649,Servicio,575,true,2023-06-12 22:42:18.782
+521,PE-MIN-00521,"Ministerio de Ciencia, Tecnología, Conocimiento e Innovación",2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+522,PE-MIN-00522,Ministerio Secretaría General de la Presidencia de la República,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+523,PE-MIN-00523,Ministerio Secretaría General de Gobierno,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+524,PE-MIN-00524,Ministerio del Trabajo y Previsión Social,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+525,PE-MIN-00525,Ministerio del Medio Ambiente,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+526,PE-MIN-00526,Ministerio del Interior y Seguridad Pública,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+527,PE-MIN-00527,Ministerio del Deporte,2021-12-14 11:39:59.219,Ministerio,0,true,2023-06-12 22:42:18.782
+342,PE-MUN-00342,Municipalidad de Negrete,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+156,PE-FOS-00156,Carabineros de Chile,2021-12-14 11:39:58.649,Fuerzas de Orden y Seguridad,575,true,2023-06-12 22:42:18.782
+2,PE-UNI-00002,Universidad del Biobío,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+3,PE-UNI-00003,Universidad de Valparaíso,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+400,PE-MUN-00400,Municipalidad de Quinchao,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+5,PE-UNI-00005,Universidad de Talca,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+6,PE-UNI-00006,Universidad de Santiago de Chile,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+7,PE-UNI-00007,Universidad de Playa Ancha de Ciencias de la Educación,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+8,PE-UNI-00008,Universidad de O'Higgins,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+9,PE-UNI-00009,Universidad de Magallanes,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+4024,PL-BIB-01511,Biblioteca del Congreso Nacional,2022-09-05 12:07:50.462,"0",0,true,2023-06-12 22:42:18.782
+269,PE-MUN-00269,Municipalidad de Requínoa,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+270,PE-MUN-00270,Municipalidad de San Vicente de Tagua Tagua,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+271,PE-MUN-00271,Municipalidad de Pichilemu,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+272,PE-MUN-00272,Municipalidad de La Estrella,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+273,PE-MUN-00273,Municipalidad de Litueche,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+274,PE-MUN-00274,Municipalidad de Marchihue,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+275,PE-MUN-00275,Municipalidad de Navidad,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+276,PE-MUN-00276,Municipalidad de Paredones,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+277,PE-MUN-00277,Municipalidad de San Fernando,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+278,PE-MUN-00278,Municipalidad de Chépica,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+279,PE-MUN-00279,Municipalidad de Chimbarongo,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+280,PE-MUN-00280,Municipalidad de Lolol,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+281,PE-MUN-00281,Municipalidad de Nancagua,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+282,PE-MUN-00282,Municipalidad de Palmilla,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+283,PE-MUN-00283,Municipalidad de Peralillo,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+284,PE-MUN-00284,Municipalidad de Placilla,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+285,PE-MUN-00285,Municipalidad de Pumanque,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+286,PE-MUN-00286,Municipalidad de Santa Cruz,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+376,PE-MUN-00376,Municipalidad de Los Sauces,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+377,PE-MUN-00377,Municipalidad de Lumaco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+378,PE-MUN-00378,Municipalidad de Purén,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+153,PE-SER-00153,Dirección General de Aeronáutica Civil,2021-12-14 11:39:58.649,Servicio,173,true,2023-06-12 22:42:18.782
+155,PE-SER-00155,Dirección de Vialidad,2021-12-14 11:39:58.649,Servicio,152,true,2023-06-12 22:42:18.782
+157,PE-SER-00157,Servicio de Tesorerías,2021-12-14 11:39:58.649,Servicio,53,true,2023-06-12 22:42:18.782
+158,PE-SER-00158,Dirección de Planeamiento,2021-12-14 11:39:58.649,Servicio,152,true,2023-06-12 22:42:18.782
+292,PE-MUN-00292,Municipalidad de Pelarco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+293,PE-MUN-00293,Municipalidad de Pencahue,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+294,PE-MUN-00294,Municipalidad de Río Claro,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+295,PE-MUN-00295,Municipalidad de San Clemente,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+296,PE-MUN-00296,Municipalidad de San Rafael,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+297,PE-MUN-00297,Municipalidad de Cauquenes,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+298,PE-MUN-00298,Municipalidad de Chanco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+299,PE-MUN-00299,Municipalidad de Pelluhue,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+300,PE-MUN-00300,Municipalidad de Curicó,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+301,PE-MUN-00301,Municipalidad de Hualañé,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+302,PE-MUN-00302,Municipalidad de Licantén,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+303,PE-MUN-00303,Municipalidad de Molina,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+304,PE-MUN-00304,Municipalidad de Rauco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+305,PE-MUN-00305,Municipalidad de Romeral,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+306,PE-MUN-00306,Municipalidad de Sagrada Familia,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+307,PE-MUN-00307,Municipalidad de Teno,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+308,PE-MUN-00308,Municipalidad de Vichuquén,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+309,PE-MUN-00309,Municipalidad de Linares,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+310,PE-MUN-00310,Municipalidad de Colbún,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+311,PE-MUN-00311,Municipalidad de Longaví,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+312,PE-MUN-00312,Municipalidad de Parral,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+314,PE-MUN-00314,Municipalidad de San Javier,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+315,PE-MUN-00315,Municipalidad de Villa Alegre,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+715,PE-SUP-00715,Superintendencia de Electricidad y Combustibles,2021-12-14 11:39:59.219,Superintendencia,55,true,2023-06-12 22:42:18.782
+316,PE-MUN-00316,Municipalidad de Yerbas Buenas,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+317,PE-MUN-00317,Municipalidad de Concepción,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+318,PE-MUN-00318,Municipalidad de Coronel,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+319,PE-MUN-00319,Municipalidad de Chiguayante,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+320,PE-MUN-00320,Municipalidad de Florida,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+321,PE-MUN-00321,Municipalidad de Hualqui,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+322,PE-MUN-00322,Municipalidad de Lota,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+323,PE-MUN-00323,Municipalidad de Penco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+324,PE-MUN-00324,Municipalidad de San Pedro de la Paz,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+325,PE-MUN-00325,Municipalidad de Santa Juana,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+326,PE-MUN-00326,Municipalidad de Talcahuano,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+327,PE-MUN-00327,Municipalidad de Tomé,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+328,PE-MUN-00328,Municipalidad de Hualpén,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+329,PE-MUN-00329,Municipalidad de Lebu,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+330,PE-MUN-00330,Municipalidad de Arauco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+331,PE-MUN-00331,Municipalidad de Cañete,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+332,PE-MUN-00332,Municipalidad de Contulmo,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+333,PE-MUN-00333,Municipalidad de Curanilahue,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+335,PE-MUN-00335,Municipalidad de Tirúa,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+337,PE-MUN-00337,Municipalidad de Antuco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+338,PE-MUN-00338,Municipalidad de Cabrero,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+339,PE-MUN-00339,Municipalidad de Laja,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+340,PE-MUN-00340,Municipalidad de Mulchén,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+343,PE-MUN-00343,Municipalidad de Quilaco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+344,PE-MUN-00344,Municipalidad de Quilleco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+739,PE-SER-00739,Sistema de Empresas Públicas,2021-12-14 11:39:59.219,Servicio,0,true,2023-06-12 22:42:18.782
+700,PE-FUN-00700,Fundación Integra,2021-12-14 11:39:59.219,Fundaciones,522,true,2023-06-12 22:42:18.782
+694,PE-FUN-00694,"Fundación de Comunicaciones, Capacitación y Cultura del Agro",2021-12-14 11:39:59.219,Fundaciones,544,true,2023-06-12 22:42:18.782
+699,PE-FUN-00699,Fundación de Orquestas Juveniles e Infantiles,2021-12-14 11:39:59.219,Fundaciones,522,true,2023-06-12 22:42:18.782
+345,PE-MUN-00345,Municipalidad de San Rosendo,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+288,PE-MUN-00288,Municipalidad de Constitución,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+289,PE-MUN-00289,Municipalidad de Curepto,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+290,PE-MUN-00290,Municipalidad de Empedrado,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+291,PE-MUN-00291,Municipalidad de Maule,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+351,PE-MUN-00351,Municipalidad de Carahue,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+352,PE-MUN-00352,Municipalidad de Cunco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+353,PE-MUN-00353,Municipalidad de Curarrehue,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+354,PE-MUN-00354,Municipalidad de Freire,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+355,PE-MUN-00355,Municipalidad de Galvarino,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+356,PE-MUN-00356,Municipalidad de Gorbea,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+357,PE-MUN-00357,Municipalidad de Lautaro,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+358,PE-MUN-00358,Municipalidad de Loncoche,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+359,PE-MUN-00359,Municipalidad de Melipeuco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+360,PE-MUN-00360,Municipalidad de Nueva Imperial,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+361,PE-MUN-00361,Municipalidad de Padre Las Casas,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+362,PE-MUN-00362,Municipalidad de Perquenco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+363,PE-MUN-00363,Municipalidad de Pitrufquén,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+364,PE-MUN-00364,Municipalidad de Pucón,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+365,PE-MUN-00365,Municipalidad de Saavedra,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+367,PE-MUN-00367,Municipalidad de Toltén,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+368,PE-MUN-00368,Municipalidad de Vilcún,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+369,PE-MUN-00369,Municipalidad de Villarrica,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+370,PE-MUN-00370,Municipalidad de Cholchol,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+689,PE-EP-00689,Fondo de Infraestructura S.A.,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+545,PE-INS-00545,Instituto Nacional de Desarrollo Sustentable de la Pesca Artesanal y de la Acuicultura de Pequeña Escala,2021-12-14 11:39:59.219,Instituto,540,true,2023-06-12 22:42:18.782
+371,PE-MUN-00371,Municipalidad de Angol,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+372,PE-MUN-00372,Municipalidad de Collipulli,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+373,PE-MUN-00373,Municipalidad de Curacautín,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+374,PE-MUN-00374,Municipalidad de Ercilla,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+375,PE-MUN-00375,Municipalidad de Lonquimay,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+382,PE-MUN-00382,Municipalidad de Puerto Montt,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+383,PE-MUN-00383,Municipalidad de Calbuco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+384,PE-MUN-00384,Municipalidad de Cochamó,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+385,PE-MUN-00385,Municipalidad de Fresia,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+386,PE-MUN-00386,Municipalidad de Frutillar,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+387,PE-MUN-00387,Municipalidad de Los Muermos,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+388,PE-MUN-00388,Municipalidad de Llanquihue,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+389,PE-MUN-00389,Municipalidad de Maullín,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+390,PE-MUN-00390,Municipalidad de Puerto Varas,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+397,PE-MUN-00397,Municipalidad de Queilén,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+398,PE-MUN-00398,Municipalidad de Quellón,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+399,PE-MUN-00399,Municipalidad de Quemchi,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+401,PE-MUN-00401,Municipalidad de Osorno,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+402,PE-MUN-00402,Municipalidad de Puerto Octay,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+403,PE-MUN-00403,Municipalidad de Purranque,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+404,PE-MUN-00404,Municipalidad de Puyehue,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+405,PE-MUN-00405,Municipalidad de Río Negro,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+406,PE-MUN-00406,Municipalidad de San Juan de la Costa,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+407,PE-MUN-00407,Municipalidad de San Pablo,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+408,PE-MUN-00408,Municipalidad de Chaitén,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+409,PE-MUN-00409,Municipalidad de Futaleufú,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+411,PE-MUN-00411,Municipalidad de Palena,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+4,PE-UNI-00004,Universidad de Tarapacá,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+58,PE-SUB-00058,Subsecretaría de Economía y Empresas de Menor Tamaño,2021-12-14 11:39:58.649,Subsecretaría,540,true,2023-06-12 22:42:18.782
+154,PE-SER-00154,Dirección del Trabajo,2021-12-14 11:39:58.649,Servicio,33,true,2023-06-12 22:42:18.782
+412,PE-MUN-00412,Municipalidad de Coyhaique,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+413,PE-MUN-00413,Municipalidad de Lago Verde,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+414,PE-MUN-00414,Municipalidad de Aysén,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+415,PE-MUN-00415,Municipalidad de Cisnes,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+416,PE-MUN-00416,Municipalidad de Guaitecas,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+347,PE-MUN-00347,Municipalidad de Tucapel,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+348,PE-MUN-00348,Municipalidad de Yumbel,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+349,PE-MUN-00349,Municipalidad de Alto Biobío,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+350,PE-MUN-00350,Municipalidad de Temuco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+209,PE-MUN-00209,Municipalidad de Los Vilos,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+379,PE-MUN-00379,Municipalidad de Renaico,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+380,PE-MUN-00380,Municipalidad de Traiguén,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+381,PE-MUN-00381,Municipalidad de Victoria,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+704,PE-CON-00704,Consejo de Defensa del Estado,2021-12-14 11:39:59.219,Consejo,0,true,2023-06-12 22:42:18.782
+500,PE-MUN-00500,Municipalidad de Chillán,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+501,PE-MUN-00501,Municipalidad de Bulnes,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+502,PE-MUN-00502,Municipalidad de Chillán Viejo,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+503,PE-MUN-00503,Municipalidad de El Carmen,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+504,PE-MUN-00504,Municipalidad de Pemuco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+505,PE-MUN-00505,Municipalidad de Pinto,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+506,PE-MUN-00506,Municipalidad de Quillón,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+587,PE-COM-00587,Comisión Nacional de Acreditación,2021-12-14 11:39:59.219,Comisión,539,true,2023-06-12 22:42:18.782
+507,PE-MUN-00507,Municipalidad de San Ignacio,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+508,PE-MUN-00508,Municipalidad de Yungay,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+576,PE-SUP-00576,Superintendencia de Salud,2021-12-14 11:39:59.219,Superintendencia,530,true,2023-06-12 22:42:18.782
+509,PE-MUN-00509,Municipalidad de Quirihue,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+510,PE-MUN-00510,Municipalidad de Cobquecura,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+511,PE-MUN-00511,Municipalidad de Coelemu,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+4031,PJ-AUT-01518,Poder Judicial,2022-09-05 12:07:50.462,"0",0,true,2023-06-12 22:42:18.782
+419,PE-MUN-00419,Municipalidad de Tortel,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+420,PE-MUN-00420,Municipalidad de Chile Chico,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+421,PE-MUN-00421,Municipalidad de Río Ibáñez,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+422,PE-MUN-00422,Municipalidad de Punta Arenas,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+423,PE-MUN-00423,Municipalidad de Laguna Blanca,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+424,PE-MUN-00424,Municipalidad de Río Verde,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+425,PE-MUN-00425,Municipalidad de San Gregorio,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+427,PE-MUN-00427,Municipalidad de Porvenir,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+428,PE-MUN-00428,Municipalidad de Primavera,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+429,PE-MUN-00429,Municipalidad de Timaukel,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+430,PE-MUN-00430,Municipalidad de Natales,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+431,PE-MUN-00431,Municipalidad de Torres del Paine,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+432,PE-MUN-00432,Municipalidad de Santiago,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+433,PE-MUN-00433,Municipalidad de Cerrillos,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+434,PE-MUN-00434,Municipalidad de Cerro Navia,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+435,PE-MUN-00435,Municipalidad de Conchalí,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+436,PE-MUN-00436,Municipalidad de El Bosque,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+437,PE-MUN-00437,Municipalidad de Estación Central,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+599,PE-AGN-00599,Agencia de Promoción de la Inversión Extranjera,2021-12-14 11:39:59.219,Agencia,540,true,2023-06-12 22:42:18.782
+438,PE-MUN-00438,Municipalidad de Huechuraba,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+439,PE-MUN-00439,Municipalidad de Independencia,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+440,PE-MUN-00440,Municipalidad de La Cisterna,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+391,PE-MUN-00391,Municipalidad de Castro,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+393,PE-MUN-00393,Municipalidad de Chonchi,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+394,PE-MUN-00394,Municipalidad de Curaco de Vélez,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+395,PE-MUN-00395,Municipalidad de Dalcahue,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+396,PE-MUN-00396,Municipalidad de Puqueldón,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+596,CA-AUT-00596,Contraloría General de la República,2021-12-14 11:39:59.219,Autónomo,0,true,2023-06-12 22:42:18.782
+726,CA-AUT-00726,Banco Central de Chile,2021-12-14 11:39:59.219,Autónomo,0,true,2023-06-12 22:42:18.782
+257,PE-MUN-00257,Municipalidad de Coltauco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+199,PE-MUN-00199,Municipalidad de Freirina,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+256,PE-MUN-00256,Municipalidad de Coinco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+176,PE-MUN-00176,Municipalidad de Iquique,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+177,PE-MUN-00177,Municipalidad de Alto Hospicio,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+178,PE-MUN-00178,Municipalidad de Pozo Almonte,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+179,PE-MUN-00179,Municipalidad de Camiña,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+180,PE-MUN-00180,Municipalidad de Colchane,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+418,PE-MUN-00418,Municipalidad de O'Higgins,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+206,PE-MUN-00206,Municipalidad de Vicuña,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+207,PE-MUN-00207,Municipalidad de Illapel,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+208,PE-MUN-00208,Municipalidad de Canela,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+186,PE-MUN-00186,Municipalidad de Taltal,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+187,PE-MUN-00187,Municipalidad de Calama,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+188,PE-MUN-00188,Municipalidad de Ollagüe,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+189,PE-MUN-00189,Municipalidad de San Pedro de Atacama,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+190,PE-MUN-00190,Municipalidad de Tocopilla,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+191,PE-MUN-00191,Municipalidad de María Elena,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+192,PE-MUN-00192,Municipalidad de Copiapó,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+193,PE-MUN-00193,Municipalidad de Caldera,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+194,PE-MUN-00194,Municipalidad de Tierra Amarilla,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+195,PE-MUN-00195,Municipalidad de Chañaral,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+196,PE-MUN-00196,Municipalidad de Diego de Almagro,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+197,PE-MUN-00197,Municipalidad de Vallenar,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+198,PE-MUN-00198,Municipalidad de Alto del Carmen,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+200,PE-MUN-00200,Municipalidad de Huasco,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+201,PE-MUN-00201,Municipalidad de La Serena,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+202,PE-MUN-00202,Municipalidad de Coquimbo,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+203,PE-MUN-00203,Municipalidad de Andacollo,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+204,PE-MUN-00204,Municipalidad de La Higuera,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+205,PE-MUN-00205,Municipalidad de Paihuano,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+210,PE-MUN-00210,Municipalidad de Salamanca,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+211,PE-MUN-00211,Municipalidad de Ovalle,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+212,PE-MUN-00212,Municipalidad de Combarbalá,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+213,PE-MUN-00213,Municipalidad de Monte Patria,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+214,PE-MUN-00214,Municipalidad de Punitaqui,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+216,PE-MUN-00216,Municipalidad de Valparaíso,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+217,PE-MUN-00217,Municipalidad de Casablanca,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+218,PE-MUN-00218,Municipalidad de Concón,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+219,PE-MUN-00219,Municipalidad de Juan Fernández,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+220,PE-MUN-00220,Municipalidad de Puchuncaví,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+221,PE-MUN-00221,Municipalidad de Quintero,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+222,PE-MUN-00222,Municipalidad de Viña del Mar,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+223,PE-MUN-00223,Municipalidad de Isla de Pascua,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+224,PE-MUN-00224,Municipalidad de Los Andes,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+225,PE-MUN-00225,Municipalidad de Calle Larga,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+649,PE-DPP-00649,Delegación Presidencial Provincial de Chacabuco,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+226,PE-MUN-00226,Municipalidad de Rinconada,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+227,PE-MUN-00227,Municipalidad de San Esteban,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+228,PE-MUN-00228,Municipalidad de La Ligua,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+229,PE-MUN-00229,Municipalidad de Cabildo,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+685,PE-EEP-00685,Casa de Moneda de Chile S.A.,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+686,PE-EEP-00686,Comercializadora de Trigo S.A.,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+687,PE-EEP-00687,Empresa Concesionaria de Servicios Sanitarios S.A.,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+688,PE-EEP-00688,Empresa de Transporte de Pasajeros Metro S.A.,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+690,PE-EEP-00690,Polla Chilena de Beneficencia S.A.,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+691,PE-EEP-00691,Sociedad Agrícola Sacor Ltda.,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+692,PE-EEP-00692,Sociedad Agrícola y Servicios Isla de Pascua SpA,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+693,PE-EEP-00693,Zona Franca de Iquique S.A.,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+230,PE-MUN-00230,Municipalidad de Papudo,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+231,PE-MUN-00231,Municipalidad de Petorca,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+232,PE-MUN-00232,Municipalidad de Zapallar,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+233,PE-MUN-00233,Municipalidad de Quillota,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+234,PE-MUN-00234,Municipalidad de La Calera,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+235,PE-MUN-00235,Municipalidad de Hijuelas,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+236,PE-MUN-00236,Municipalidad de La Cruz,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+513,PE-MUN-00513,Municipalidad de Portezuelo,2021-12-14 11:39:59.219,Municipalidad,573,true,2023-06-12 22:42:18.782
+514,PE-MUN-00514,Municipalidad de Ránquil,2021-12-14 11:39:59.219,Municipalidad,573,true,2023-06-12 22:42:18.782
+515,PE-MUN-00515,Municipalidad de Trehuaco,2021-12-14 11:39:59.219,Municipalidad,573,true,2023-06-12 22:42:18.782
+183,PE-MUN-00183,Municipalidad de Antofagasta,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+184,PE-MUN-00184,Municipalidad de Mejillones,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+185,PE-MUN-00185,Municipalidad de Sierra Gorda,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+719,PE-EEP-00719,Empresa de Correos de Chile,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+727,PE-EEP-00727,Empresa Portuaria Antofagasta,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+728,PE-EEP-00728,Empresa Portuaria Arica,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+729,PE-EEP-00729,Empresa Portuaria Austral,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+705,PE-CEN-00705,Centro de Información de Recursos Naturales,2021-12-14 11:39:59.219,Centro,544,true,2023-06-12 22:42:18.782
+706,PE-SER-00706,Servicio de Cooperación Técnica,2021-12-14 11:39:59.219,Servicio,540,true,2023-06-12 22:42:18.782
+707,PE-FUN-00707,Fundación para la Innovación Agraria,2021-12-14 11:39:59.219,Fundaciones,544,true,2023-06-12 22:42:18.782
+708,PE-INS-00708,Instituto de Investigaciones Agropecuarias,2021-12-14 11:39:59.219,Instituto,544,true,2023-06-12 22:42:18.782
+709,PE-INS-00709,Instituto Forestal,2021-12-14 11:39:59.219,Instituto,544,true,2023-06-12 22:42:18.782
+710,PE-FUN-00710,Centro Cultural Palacio La Moneda,2021-12-14 11:39:59.219,Fundaciones,534,true,2023-06-12 22:42:18.782
+723,PE-SER-00723,Servicio Agrícola y Ganadero,2021-12-14 11:39:59.219,Servicio,64,true,2023-06-12 22:42:18.782
+724,PE-CON-00724,Consejo para la Transparencia,2021-12-14 11:39:59.219,Consejo,31,true,2023-06-12 22:42:18.782
+725,CA-CON-00725,Consejo Nacional de Televisión,2021-12-14 11:39:59.219,Consejo,32,true,2023-06-12 22:42:18.782
+4027,CA-AUT-01514,Ministerio Público,2022-09-05 12:07:50.462,"0",0,true,2023-06-12 22:42:18.782
+4028,CA-SER-01515,Servicio Electoral,2022-09-05 12:07:50.462,"0",0,true,2023-06-12 22:42:18.782
+4029,CA-TRI-01516,Tribunal Calificador de Elecciones de Chile‎,2022-09-05 12:07:50.462,"0",0,true,2023-06-12 22:42:18.782
+4030,CA-TRI-01517,Tribunal Constitucional de Chile,2022-09-05 12:07:50.462,"0",0,true,2023-06-12 22:42:18.782
+238,PE-MUN-00238,Municipalidad de San Antonio,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+239,PE-MUN-00239,Municipalidad de Algarrobo,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+240,PE-MUN-00240,Municipalidad de Cartagena,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+241,PE-MUN-00241,Municipalidad de El Quisco,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+242,PE-MUN-00242,Municipalidad de El Tabo,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+730,PE-EEP-00730,Empresa Portuaria Chacabuco,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+731,PE-EEP-00731,Empresa Portuaria Coquimbo,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+4032,PE-CMT-01519,Agencia de Sustentabilidad y Cambio Climático,2022-09-05 12:07:50.462,"1",0,true,2023-06-12 22:42:18.782
+4033,PE-CMT-01520,Agroseguros ,2022-09-05 12:07:50.462,"1",0,true,2023-06-12 22:42:18.782
+4034,PE-SER-01521,Servicio Nacional de Protección Especializada a la Niñez y Adolescencia,2022-09-05 12:07:50.462,"1",0,true,2023-06-12 22:42:18.782
+4035,PE-SER-01522,Servicio Nacional de Migraciones,2022-09-05 12:07:50.462,"1",0,true,2023-06-12 22:42:18.782
+4036,PE-TRI-01523,Unidad Administradora de los Tribunales Tributarios y Aduaneros,2022-09-05 12:07:50.462,"1",0,true,2023-06-12 22:42:18.782
+4038,PE-SER-01525,Servicio Local de Educación Pública de Punilla Cordillera,2022-09-05 12:07:50.462,"1",0,true,2023-06-12 22:42:18.782
+4039,PE-SER-01526,Servicio Local de Educación Pública de Iquique,2022-09-05 12:07:50.462,"1",0,true,2023-06-12 22:42:18.782
+4040,PE-SER-01527,Servicio Local de Educación Pública de Aysén,2022-09-05 12:07:50.462,"1",0,true,2023-06-12 22:42:18.782
+4041,PE-SER-01528,Servicio Local de Educación Pública de Magallanes,2022-09-05 12:07:50.462,"1",0,true,2023-06-12 22:42:18.782
+732,PE-EEP-00732,Empresa Portuaria Iquique,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+733,PE-EEP-00733,Empresa Portuaria Puerto Montt,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+734,PE-EEP-00734,Empresa Portuaria San Antonio,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+735,PE-EEP-00735,Empresa Portuaria Talcahuano San Vicente,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+736,PE-EEP-00736,Empresa Portuaria Valparaíso,2021-12-14 11:39:59.219,EEPP,0,true,2023-06-12 22:42:18.782
+740,PJ-TRI-00740,Corte Suprema ,2021-12-14 11:39:59.219,Tribunal,0,true,2023-06-12 22:42:18.782
+4037,PE-SER-01524,Defensoría del Contribuyente,2022-09-05 12:07:50.462,"1",0,true,2023-06-12 22:42:18.782
+4042,PE-CMT-01529,Comité de Fomento y Desarrollo Indígena,2022-09-05 12:07:50.462,"1",579,true,2023-06-12 22:42:18.782
+243,PE-MUN-00243,Municipalidad de Santo Domingo,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+244,PE-MUN-00244,Municipalidad de San Felipe,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+546,PE-INS-00546,Instituto Nacional de Propiedad Industrial,2021-12-14 11:39:59.219,Instituto,540,true,2023-06-12 22:42:18.782
+547,PE-INS-00547,Instituto Nacional de la Juventud,2021-12-14 11:39:59.219,Instituto,541,true,2023-06-12 22:42:18.782
+548,PE-SUP-00548,Superintendencia de Servicios Sanitarios,2021-12-14 11:39:59.219,Superintendencia,48,true,2023-06-12 22:42:18.782
+549,PE-INS-00549,Instituto Nacional de Estadísticas,2021-12-14 11:39:59.219,Instituto,540,true,2023-06-12 22:42:18.782
+550,PE-INS-00550,Instituto Nacional de Deportes de Chile,2021-12-14 11:39:59.219,Instituto,61,true,2023-06-12 22:42:18.782
+551,PE-INS-00551,Instituto Geográfico Militar,2021-12-14 11:39:59.219,Instituto,171,true,2023-06-12 22:42:18.782
+553,PE-SSS-00553,Servicio de Salud Viña del Mar - Quillota,2021-12-14 11:39:59.219,SS Salud,530,true,2023-06-12 22:42:18.782
+554,PE-SUP-00554,Superintendencia de Seguridad Social,2021-12-14 11:39:59.219,Superintendencia,45,true,2023-06-12 22:42:18.782
+555,PE-INS-00555,Instituto de Desarrollo Agropecuario,2021-12-14 11:39:59.219,Instituto,64,true,2023-06-12 22:42:18.782
+496,PE-MUN-00496,Municipalidad de Arica,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+556,PE-INS-00556,Instituto Antártico Chileno,2021-12-14 11:39:59.219,Instituto,531,true,2023-06-12 22:42:18.782
+557,PE-INS-00557,Gendarmería de Chile,2021-12-14 11:39:59.219,Instituto,52,true,2023-06-12 22:42:18.782
+237,PE-MUN-00237,Municipalidad de Nogales,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+4025,PL-AUT-01512,Cámara de Diputados de Chile,2022-09-05 12:07:50.462,"0",0,true,2023-06-12 22:42:18.782
+4026,PL-AUT-01513,Senado,2022-09-05 12:07:50.462,"0",0,true,2023-06-12 22:42:18.782
+703,PJ-CBR-00703,Conservador de Bienes Raíces de Santiago,2021-12-14 11:39:59.219,Conservador,0,true,2023-06-12 22:42:18.782
+564,PE-GOR-00564,Gobierno Regional de la Región de Magallanes y de la Antártica Chilena,2021-12-14 11:39:59.219,GORE,526,true,2023-06-12 22:42:18.782
+565,PE-GOR-00565,Gobierno Regional de la Región del Maule,2021-12-14 11:39:59.219,GORE,526,true,2023-06-12 22:42:18.782
+566,PE-GOR-00566,Gobierno Regional de la Región Metropolitana de Santiago,2021-12-14 11:39:59.219,GORE,526,true,2023-06-12 22:42:18.782
+567,PE-GOR-00567,Gobierno Regional de la Región del Libertador General Bernardo O'Higgins,2021-12-14 11:39:59.219,GORE,526,true,2023-06-12 22:42:18.782
+568,PE-GOR-00568,Gobierno Regional de la Región de Ñuble,2021-12-14 11:39:59.219,GORE,526,true,2023-06-12 22:42:18.782
+569,PE-GOR-00569,Gobierno Regional de la Región de Tarapacá,2021-12-14 11:39:59.219,GORE,526,true,2023-06-12 22:42:18.782
+570,PE-GOR-00570,Gobierno Regional de la Región de Valparaíso,2021-12-14 11:39:59.219,GORE,526,true,2023-06-12 22:42:18.782
+571,PE-SER-00571,Servicio de Gobierno Interior de la República,2021-12-14 11:39:59.219,Servicio,526,true,2023-06-12 22:42:18.782
+573,PE-SUB-00573,Subsecretaría de Desarrollo Regional y Administrativo,2021-12-14 11:39:59.219,Subsecretaría,526,true,2023-06-12 22:42:18.782
+574,PE-SUB-00574,Subsecretaría de Prevención del Delito,2021-12-14 11:39:59.219,Subsecretaría,526,true,2023-06-12 22:42:18.782
+575,PE-SUB-00575,Subsecretaría del Interior,2021-12-14 11:39:59.219,Subsecretaría,526,true,2023-06-12 22:42:18.782
+577,PE-SER-00577,Dirección de Educación Pública,2021-12-14 11:39:59.219,Servicio,539,true,2023-06-12 22:42:18.782
+578,PE-COR-00578,Corporación Nacional de Desarrollo Indígena,2021-12-14 11:39:59.219,Corporación,541,true,2023-06-12 22:42:18.782
+579,PE-COR-00579,Corporación de Fomento de la Producción,2021-12-14 11:39:59.219,Corporación,540,true,2023-06-12 22:42:18.782
+581,PE-CON-00581,Consejo de Rectores de las Universidades Chilenas,2021-12-14 11:39:59.219,Consejo,539,true,2023-06-12 22:42:18.782
+582,PE-CON-00582,Consejo de Monumentos Nacionales,2021-12-14 11:39:59.219,Consejo,534,true,2023-06-12 22:42:18.782
+471,PE-MUN-00471,Municipalidad de Buin,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+472,PE-MUN-00472,Municipalidad de Calera de Tango,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+583,PE-CON-00583,Consejo de Calificación Cinematográfica,2021-12-14 11:39:59.219,Consejo,539,true,2023-06-12 22:42:18.782
+584,PE-SUP-00584,Superintendencia de Casinos de Juego,2021-12-14 11:39:59.219,Superintendencia,53,true,2023-06-12 22:42:18.782
+585,PE-SER-00585,Oficina de Estudios y Políticas Agrarias,2021-12-14 11:39:59.219,Servicio,64,true,2023-06-12 22:42:18.782
+586,PE-COM-00586,Comisión Nacional de Energía,2021-12-14 11:39:59.219,Comisión,55,true,2023-06-12 22:42:18.782
+588,PE-SER-00588,Dirección General del Crédito Prendario,2021-12-14 11:39:59.219,Servicio,33,true,2023-06-12 22:42:18.782
+589,PE-EEP-00589,Corporación Nacional del Cobre de Chile,2021-12-14 11:39:59.219,EEPP,49,true,2023-06-12 22:42:18.782
+590,PE-EEP-00590,Empresa Nacional del Petróleo,2021-12-14 11:39:59.219,EEPP,55,true,2023-06-12 22:42:18.782
+591,PE-COM-00591,Comisión Administradora del Sistema de Créditos para Estudios Superiores,2021-12-14 11:39:59.219,Comisión,539,true,2023-06-12 22:42:18.782
+593,PE-CAJ-00593,Corporación de Asistencia Judicial de la Región Metropolitana,2021-12-14 11:39:59.219,CAJ,536,true,2023-06-12 22:42:18.782
+594,PE-CAJ-00594,Corporación de Asistencia Judicial de la Región del Biobío,2021-12-14 11:39:59.219,CAJ,536,true,2023-06-12 22:42:18.782
+595,PE-CAJ-00595,Corporación de Asistencia Judicial de la Región de Valparaíso,2021-12-14 11:39:59.219,CAJ,536,true,2023-06-12 22:42:18.782
+597,PE-AGN-00597,Agencia Nacional de Investigación y Desarrollo,2021-12-14 11:39:59.219,Agencia,29,true,2023-06-12 22:42:18.782
+600,PE-AGN-00600,Agencia Chilena de Cooperación Internacional para el Desarrollo,2021-12-14 11:39:59.219,Agencia,531,true,2023-06-12 22:42:18.782
+601,PE-AGN-00601,Agencia de Calidad de la Educación,2021-12-14 11:39:59.219,Agencia,539,true,2023-06-12 22:42:18.782
+602,PE-DGN-00602,Dirección General de Promoción de Exportaciones,2021-12-14 11:39:59.219,Dirección General,65,true,2023-06-12 22:42:18.782
+603,PE-SER-00603,Servicio Nacional de Capacitación y Empleo,2021-12-14 11:39:59.219,Servicio,33,true,2023-06-12 22:42:18.782
+604,PE-SUP-00604,Superintendencia de Educación Superior,2021-12-14 11:39:59.219,Superintendencia,539,true,2023-06-12 22:42:18.782
+605,PE-SER-00605,Servicio Local de Educación Pública de Valparaíso,2021-12-14 11:39:59.219,Servicio,539,true,2023-06-12 22:42:18.782
+606,PE-SER-00606,Servicio Local de Educación Pública de Llanquihue,2021-12-14 11:39:59.219,Servicio,539,true,2023-06-12 22:42:18.782
+607,PE-SER-00607,Servicio Local de Educación Pública de Gabriela Mistral,2021-12-14 11:39:59.219,Servicio,539,true,2023-06-12 22:42:18.782
+608,PE-SER-00608,Servicio Local de Educación Pública de Colchagua,2021-12-14 11:39:59.219,Servicio,539,true,2023-06-12 22:42:18.782
+609,PE-SER-00609,Servicio Local de Educación Pública de Chinchorro,2021-12-14 11:39:59.219,Servicio,539,true,2023-06-12 22:42:18.782
+610,PE-SER-00610,Servicio Local de Educación Pública de Atacama,2021-12-14 11:39:59.219,Servicio,539,true,2023-06-12 22:42:18.782
+611,PE-SER-00611,Servicio Local de Educación Pública de Andalién Sur,2021-12-14 11:39:59.219,Servicio,539,true,2023-06-12 22:42:18.782
+612,PE-CFT-00612,Centro de Formación Técnica de la Región de Antofagasta,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+613,PE-CFT-00613,Centro de Formación Técnica de la Región de Arica y Parinacota,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+614,PE-CFT-00614,Centro de Formación Técnica de la Región de Atacama,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+615,PE-CFT-00615,Centro de Formación Técnica de la Región de Aysén del General Carlos Ibáñez del Campo,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+616,PE-CFT-00616,Centro de Formación Técnica de la Región de Coquimbo,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+617,PE-CFT-00617,Centro de Formación Técnica de la Región de La Araucanía,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+464,PE-MUN-00464,Municipalidad de Puente Alto,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+559,PE-SUB-00559,Subsecretaría de Salud Pública,2021-12-14 11:39:59.219,Subsecretaría,530,true,2023-06-12 22:42:18.782
+560,PE-GOR-00560,Gobierno Regional de la Región Bío Bío,2021-12-14 11:39:59.219,GORE,526,true,2023-06-12 22:42:18.782
+561,PE-GOR-00561,Gobierno Regional de la Región de Coquimbo,2021-12-14 11:39:59.219,GORE,526,true,2023-06-12 22:42:18.782
+562,PE-GOR-00562,Gobierno Regional de la Región de Los Lagos,2021-12-14 11:39:59.219,GORE,526,true,2023-06-12 22:42:18.782
+623,PE-CFT-00623,Centro de Formación Técnica de la Región de Tarapacá,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+624,PE-CFT-00624,Centro de Formación Técnica de la Región de Valparaíso,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+626,PE-CFT-00626,Centro de Formación Técnica de la Región del Maule,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+627,PE-DPR-00627,Delegación Presidencial Regional de Antofagasta,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+628,PE-DPR-00628,Delegación Presidencial Regional de Arica y Parinacota,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+629,PE-DPR-00629,Delegación Presidencial Regional de Atacama,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+630,PE-DPR-00630,Delegación Presidencial Regional de Aysén del General Carlos Ibáñez del Campo,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+631,PE-DPR-00631,Delegación Presidencial Regional de Coquimbo,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+632,PE-DPR-00632,Delegación Presidencial Regional de La Araucanía,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+633,PE-DPR-00633,Delegación Presidencial Regional de Los Lagos,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+634,PE-DPR-00634,Delegación Presidencial Regional de Los Ríos,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+635,PE-DPR-00635,Delegación Presidencial Regional de Magallanes y la Antártica Chilena,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+636,PE-DPR-00636,Delegación Presidencial Regional de Ñuble,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+637,PE-DPR-00637,Delegación Presidencial Regional de Tarapacá,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+638,PE-DPR-00638,Delegación Presidencial Regional de Valparaíso,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+639,PE-DPR-00639,Delegación Presidencial Regional del Biobío,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+640,PE-DPR-00640,Delegación Presidencial Regional del Libertador General Bernardo O'Higgins,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+641,PE-DPR-00641,Delegación Presidencial Regional del Maule,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+642,PE-DPR-00642,Delegación Presidencial Regional Metropolitana de Santiago,2021-12-14 11:39:59.219,DPR,571,true,2023-06-12 22:42:18.782
+643,PE-UNI-00643,Universidad Tecnológica Metropolitana,2021-12-14 11:39:59.219,Universidad,539,true,2023-06-12 22:42:18.782
+644,PE-DPP-00644,Delegación Presidencial Provincial de Arauco,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+645,PE-DPP-00645,Delegación Presidencial Provincial de Aysén,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+646,PE-DPP-00646,Delegación Presidencial Provincial de Capitán Prat,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+647,PE-DPP-00647,Delegación Presidencial Provincial de Cardenal Caro,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+648,PE-DPP-00648,Delegación Presidencial Provincial de Cauquenes,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+650,PE-DPP-00650,Delegación Presidencial Provincial de Chañaral,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+651,PE-DPP-00651,Delegación Presidencial Provincial de Chiloé,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+652,PE-DPP-00652,Delegación Presidencial Provincial de Choapa,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+653,PE-DPP-00653,Delegación Presidencial Provincial de Colchagua,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+654,PE-DPP-00654,Delegación Presidencial Provincial de Cordillera,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+655,PE-DPP-00655,Delegación Presidencial Provincial de Curicó,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+656,PE-DPP-00656,Delegación Presidencial Provincial de El Loa,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+657,PE-DPP-00657,Delegación Presidencial Provincial de General Carrera,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+658,PE-DPP-00658,Delegación Presidencial Provincial de Huasco,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+659,PE-DPP-00659,Delegación Presidencial Provincial de Isla de Pascua,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+660,PE-DPP-00660,Delegación Presidencial Provincial de Itata,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+661,PE-DPP-00661,Delegación Presidencial Provincial de la Antártica Chilena,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+662,PE-DPP-00662,Delegación Presidencial Provincial de Limarí,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+663,PE-DPP-00663,Delegación Presidencial Provincial de Linares,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+664,PE-DPP-00664,Delegación Presidencial Provincial de Los Andes,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+665,PE-DPP-00665,Delegación Presidencial Provincial de Maipo,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+666,PE-DPP-00666,Delegación Presidencial Provincial de Malleco,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+668,PE-DPP-00668,Delegación Presidencial Provincial de Melipilla,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+669,PE-DPP-00669,Delegación Presidencial Provincial de Osorno,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+670,PE-DPP-00670,Delegación Presidencial Provincial de Palena,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+671,PE-DPP-00671,Delegación Presidencial Provincial de Parinacota,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+672,PE-DPP-00672,Delegación Presidencial Provincial de Petorca,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+673,PE-DPP-00673,Delegación Presidencial Provincial de Punilla,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+674,PE-DPP-00674,Delegación Presidencial Provincial de Quillota,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+675,PE-DPP-00675,Delegación Presidencial Provincial de San Antonio,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+620,PE-CFT-00620,Centro de Formación Técnica de la Región de Los Lagos,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+621,PE-CFT-00621,Centro de Formación Técnica de la Región de Los Ríos,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+622,PE-CFT-00622,Centro de Formación Técnica de la Región de Magallanes y Antártica Chilena,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+681,PE-DPP-00681,Delegación Presidencial Provincial del Biobío,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+682,PE-DPP-00682,Delegación Presidencial Provincial del Ranco,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+683,PE-DPP-00683,Delegación Presidencial Provincial del Tamarugal,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+684,PJ-TRI-00684,Tribunal de Defensa de la Libre Competencia,2021-12-14 11:39:59.219,Tribunal,740,true,2023-06-12 22:42:18.782
+695,PE-FUN-00695,Instituto Nacional de Normalización,2021-12-14 11:39:59.219,Fundaciones,579,true,2023-06-12 22:42:18.782
+696,PE-FUN-00696,Fundación Artesanías de Chile,2021-12-14 11:39:59.219,Fundaciones,522,true,2023-06-12 22:42:18.782
+697,PE-FUN-00697,Fundación Chilenter,2021-12-14 11:39:59.219,Fundaciones,522,true,2023-06-12 22:42:18.782
+698,PE-FUN-00698,Fundación de las Familias,2021-12-14 11:39:59.219,Fundaciones,522,true,2023-06-12 22:42:18.782
+701,PE-FUN-00701,Fundación para la Promoción y Desarrollo de la Mujer,2021-12-14 11:39:59.219,Fundaciones,522,true,2023-06-12 22:42:18.782
+702,PE-FUN-00702,Fundación Tiempos Nuevos,2021-12-14 11:39:59.219,Fundaciones,522,true,2023-06-12 22:42:18.782
+737,PE-SER-00737,Defensoría de los Derechos de la Niñez,2021-12-14 11:39:59.219,Servicio,31,true,2023-06-12 22:42:18.782
+738,PE-INS-00738,Instituto Nacional de Derechos Humanos,2021-12-14 11:39:59.219,Instituto,31,true,2023-06-12 22:42:18.782
+245,PE-MUN-00245,Municipalidad de Catemu,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+246,PE-MUN-00246,Municipalidad de Llay Llay,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+247,PE-MUN-00247,Municipalidad de Panquehue,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+248,PE-MUN-00248,Municipalidad de Putaendo,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+249,PE-MUN-00249,Municipalidad de Santa María,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+250,PE-MUN-00250,Municipalidad de Quilpué,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+251,PE-MUN-00251,Municipalidad de Limache,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+252,PE-MUN-00252,Municipalidad de Olmué,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+254,PE-MUN-00254,Municipalidad de Rancagua,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+255,PE-MUN-00255,Municipalidad de Codegua,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+258,PE-MUN-00258,Municipalidad de Doñihue,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+259,PE-MUN-00259,Municipalidad de Graneros,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+260,PE-MUN-00260,Municipalidad de Las Cabras,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+261,PE-MUN-00261,Municipalidad de Machalí,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+262,PE-MUN-00262,Municipalidad de Malloa,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+263,PE-MUN-00263,Municipalidad de Mostazal,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+264,PE-MUN-00264,Municipalidad de Olivar,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+265,PE-MUN-00265,Municipalidad de Peumo,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+266,PE-MUN-00266,Municipalidad de Pichidegua,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+267,PE-MUN-00267,Municipalidad de Quinta de Tilcoco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+268,PE-MUN-00268,Municipalidad de Rengo,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+441,PE-MUN-00441,Municipalidad de La Florida,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+442,PE-MUN-00442,Municipalidad de La Granja,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+443,PE-MUN-00443,Municipalidad de La Pintana,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+444,PE-MUN-00444,Municipalidad de La Reina,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+445,PE-MUN-00445,Municipalidad de Las Condes,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+446,PE-MUN-00446,Municipalidad de Lo Barnechea,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+447,PE-MUN-00447,Municipalidad de Lo Espejo,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+448,PE-MUN-00448,Municipalidad de Lo Prado,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+449,PE-MUN-00449,Municipalidad de Macul,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+450,PE-MUN-00450,Municipalidad de Maipú,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+451,PE-MUN-00451,Municipalidad de Ñuñoa,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+452,PE-MUN-00452,Municipalidad de Pedro Aguirre Cerda,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+453,PE-MUN-00453,Municipalidad de Peñalolén,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+454,PE-MUN-00454,Municipalidad de Providencia,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+455,PE-MUN-00455,Municipalidad de Pudahuel,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+459,PE-MUN-00459,Municipalidad de Renca,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+461,PE-MUN-00461,Municipalidad de San Miguel,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+462,PE-MUN-00462,Municipalidad de San Ramón,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+677,PE-DPP-00677,Delegación Presidencial Provincial de Talagante,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+678,PE-DPP-00678,Delegación Presidencial Provincial de Tierra del Fuego,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+679,PE-DPP-00679,Delegación Presidencial Provincial de Tocopilla,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+680,PE-DPP-00680,Delegación Presidencial Provincial de Última Esperanza,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+469,PE-MUN-00469,Municipalidad de Tiltil,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+1,PE-UNI-00001,Universidad Metropolitana de Ciencias de la Educación,2021-12-14 11:39:58.649,Universidad,539,true,2023-06-12 22:42:18.782
+470,PE-MUN-00470,Municipalidad de San Bernardo,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+473,PE-MUN-00473,Municipalidad de Paine,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+474,PE-MUN-00474,Municipalidad de Melipilla,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+475,PE-MUN-00475,Municipalidad de Alhué,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+476,PE-MUN-00476,Municipalidad de Curacaví,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+478,PE-MUN-00478,Municipalidad de San Pedro,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+479,PE-MUN-00479,Municipalidad de Talagante,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+480,PE-MUN-00480,Municipalidad de El Monte,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+481,PE-MUN-00481,Municipalidad de Isla de Maipo,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+482,PE-MUN-00482,Municipalidad de Padre Hurtado,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+483,PE-MUN-00483,Municipalidad de Peñaflor,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+484,PE-MUN-00484,Municipalidad de Valdivia,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+485,PE-MUN-00485,Municipalidad de Corral,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+486,PE-MUN-00486,Municipalidad de Lanco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+487,PE-MUN-00487,Municipalidad de Los Lagos,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+488,PE-MUN-00488,Municipalidad de Máfil,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+489,PE-MUN-00489,Municipalidad de Mariquina,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+490,PE-MUN-00490,Municipalidad de Paillaco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+491,PE-MUN-00491,Municipalidad de Panguipulli,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+492,PE-MUN-00492,Municipalidad de La Unión,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+493,PE-MUN-00493,Municipalidad de Futrono,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+494,PE-MUN-00494,Municipalidad de Lago Ranco,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+495,PE-MUN-00495,Municipalidad de Río Bueno,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+497,PE-MUN-00497,Municipalidad de Camarones,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+498,PE-MUN-00498,Municipalidad de Putre,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+499,PE-MUN-00499,Municipalidad de General Lagos,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+512,PE-MUN-00512,Municipalidad de Ninhue,2021-12-14 11:39:59.219,Municipalidad,573,true,2023-06-12 22:42:18.782
+517,PE-MUN-00517,Municipalidad de Coihueco,2021-12-14 11:39:59.219,Municipalidad,573,true,2023-06-12 22:42:18.782
+518,PE-MUN-00518,Municipalidad de Ñiquén,2021-12-14 11:39:59.219,Municipalidad,573,true,2023-06-12 22:42:18.782
+519,PE-MUN-00519,Municipalidad de San Fabián,2021-12-14 11:39:59.219,Municipalidad,573,true,2023-06-12 22:42:18.782
+520,PE-MUN-00520,Municipalidad de San Nicolás,2021-12-14 11:39:59.219,Municipalidad,573,true,2023-06-12 22:42:18.782
+4630,PE-HOS-01531,Hospital Alejandro del Río,2023-02-07 11:39:58.649,Hospitales,0,true,2023-06-12 22:42:18.782
+4631,PE-HOS-01532,Hospital San Juan de Dios,2023-02-07 11:39:58.649,Hospitales,0,true,2023-06-12 22:42:18.782
+4632,PE-HOS-01533,Hospital de Urgencia Asistencia Pública,2023-02-07 11:39:58.649,Hospitales,0,true,2023-06-12 22:42:18.782
+4633,PE-HOS-01534,Hospital Padre Hurtado,2023-02-07 11:39:58.649,Hospitales,0,true,2023-06-12 22:42:18.782
+19,PE-SUP-00019,Superintendencia del Medio Ambiente,2021-12-14 11:39:58.649,Superintendencia,35,true,2023-06-12 22:42:18.782
+51,PE-SUB-00051,Subsecretaría de la Mujer y la Equidad de Género,2021-12-14 11:39:58.649,Subsecretaría,535,true,2023-06-12 22:42:18.782
+89,PE-SSS-00089,Servicio de Salud Metropolitano Sur Oriente,2021-12-14 11:39:58.649,SS Salud,530,true,2023-06-12 22:42:18.782
+100,PE-SER-00100,Servicio Nacional del Consumidor,2021-12-14 11:39:58.649,Servicio,540,true,2023-06-12 22:42:18.782
+152,PE-SER-00152,Dirección General de Obras Públicas,2021-12-14 11:39:58.649,Servicio,48,true,2023-06-12 22:42:18.782
+167,PE-INS-00167,Instituto Nacional de Hidráulica,2021-12-14 11:39:58.649,Instituto,48,true,2023-06-12 22:42:18.782
+287,PE-MUN-00287,Municipalidad de Talca,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+313,PE-MUN-00313,Municipalidad de Retiro,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+341,PE-MUN-00341,Municipalidad de Nacimiento,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+346,PE-MUN-00346,Municipalidad de Santa Bárbara,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+366,PE-MUN-00366,Municipalidad de Teodoro Schmidt,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+410,PE-MUN-00410,Municipalidad de Hualaihué,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+417,PE-MUN-00417,Municipalidad de Cochrane,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+572,PE-SER-00572,Servicio Nacional para la Prevención y Rehabilitación del Consumo de Drogas y Alcohol,2021-12-14 11:39:59.219,Servicio,526,true,2023-06-12 22:42:18.782
+181,PE-MUN-00181,Municipalidad de Huara,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+215,PE-MUN-00215,Municipalidad de Río Hurtado,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+465,PE-MUN-00465,Municipalidad de Pirque,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+466,PE-MUN-00466,Municipalidad de San José de Maipo,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+467,PE-MUN-00467,Municipalidad de Colina,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+468,PE-MUN-00468,Municipalidad de Lampa,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+477,PE-MUN-00477,Municipalidad de María Pinto,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+516,PE-MUN-00516,Municipalidad de San Carlos,2021-12-14 11:39:59.219,Municipalidad,573,true,2023-06-12 22:42:18.782
+711,PE-FUN-00711,Corporación Centro Cultural Gabriela Mistral,2021-12-14 11:39:59.219,Fundaciones,534,true,2023-06-12 22:42:18.782
+552,PE-SUP-00552,Superintendencia de Pensiones,2021-12-14 11:39:59.219,Superintendencia,45,true,2023-06-12 22:42:18.782
+558,PE-SUB-00558,Subsecretaría de Redes Asistenciales,2021-12-14 11:39:59.219,Subsecretaría,530,true,2023-06-12 22:42:18.782
+563,PE-GOR-00563,Gobierno Regional de la Región de Los Ríos,2021-12-14 11:39:59.219,GORE,526,true,2023-06-12 22:42:18.782
+592,PE-CAJ-00592,Corporación de Asistencia Judicial de las Regiones de Tarapacá y Antofagasta,2021-12-14 11:39:59.219,CAJ,536,true,2023-06-12 22:42:18.782
+618,PE-CFT-00618,Centro de Formación Técnica de la Región de la Región del Biobío,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+619,PE-CFT-00619,Centro de Formación Técnica de la Región Metropolitana,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+625,PE-CFT-00625,Centro de Formación Técnica de la Región del Libertador General Bernardo O'Higgins,2021-12-14 11:39:59.219,Centro,539,true,2023-06-12 22:42:18.782
+676,PE-DPP-00676,Delegación Presidencial Provincial de San Felipe de Aconcagua,2021-12-14 11:39:59.219,DPP,571,true,2023-06-12 22:42:18.782
+253,PE-MUN-00253,Municipalidad de Villa Alemana,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782
+456,PE-MUN-00456,Municipalidad de Quilicura,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+457,PE-MUN-00457,Municipalidad de Quinta Normal,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+458,PE-MUN-00458,Municipalidad de Recoleta,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+460,PE-MUN-00460,Municipalidad de San Joaquín,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+463,PE-MUN-00463,Municipalidad de Vitacura,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+4629,PE-HOS-01530,Hospital Eloísa Diaz de la Florida,2023-02-07 11:39:58.649,Hospitales,0,true,2023-06-12 22:42:18.782
+29,PE-SUB-00029,"Subsecretaría de Ciencia, Tecnología, Conocimiento e Innovación",2021-12-14 11:39:58.649,Subsecretaría,521,true,2023-06-12 22:42:18.782
+117,PE-SER-00117,Servicio de Vivienda y Urbanización Región de Aysén del General Carlos Ibáñez del Campo,2021-12-14 11:39:58.649,Servicio,37,true,2023-06-12 22:42:18.782
+334,PE-MUN-00334,Municipalidad de Los Álamos,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+336,PE-MUN-00336,Municipalidad de Los Ángeles,2021-12-14 11:39:58.948,Municipalidad,573,true,2023-06-12 22:42:18.782
+182,PE-MUN-00182,Municipalidad de Pica,2021-12-14 11:39:58.649,Municipalidad,573,true,2023-06-12 22:42:18.782

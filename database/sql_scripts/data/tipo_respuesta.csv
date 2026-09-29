@@ -1,0 +1,8 @@
+"id_tipo_respuesta","tipo_opcion","descripcion","activo","fecha_creacion","fecha_actualizacion"
+1,Campo de texto libre,Campo de texto libre,true,2023-05-10 06:11:00.000,2023-05-10 06:11:00.000
+2,Selección única,Selección única,true,2023-05-10 06:11:00.000,2023-05-10 06:11:00.000
+3,Selección múltiple,Selección múltiple,true,2023-05-10 06:11:00.000,2023-05-10 06:11:00.000
+4,Calendario,Calendario (mes y año),true,2023-05-10 06:11:00.000,2023-05-10 06:11:00.000
+5,Numérica,Numérica,true,2023-05-10 06:11:00.000,2023-05-10 06:11:00.000
+6,Lista desplegable,Lista desplegable,true,2023-05-10 06:11:00.000,2023-05-10 06:11:00.000
+7,predefinida,Respuesta predefinida,true,2023-05-10 06:11:00.000,2023-05-10 06:11:00.000

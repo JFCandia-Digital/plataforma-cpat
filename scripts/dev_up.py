@@ -835,7 +835,7 @@ def check_postgres(values: dict[str, str], *, mode: str) -> None:
 
 
 def upgrade_database(values: dict[str, str]) -> None:
-    """Migraciones de cpat-database, en este proceso, antes de servir el API."""
+    """Migraciones de database/, en este proceso, antes de servir el API."""
     script = SCRIPTS / "db_upgrade.py"
     env = os.environ.copy()
     for key in ("DB_HOST", "DB_PORT", "DB_USER", "DB_PASS", "DB_DATABASE", "TARGET_SCHEMA"):
@@ -843,7 +843,7 @@ def upgrade_database(values: dict[str, str]) -> None:
         if val:
             env[key] = str(val)
     py = resolve_python()
-    info(f"Migraciones · host {values.get('DB_HOST') or '?'} (cpat-database, sin imprimir la clave)")
+    info(f"Migraciones · host {values.get('DB_HOST') or '?'} (database/, sin imprimir la clave)")
     proc = subprocess.run([*py, str(script)], cwd=str(ROOT), env=env)
     if proc.returncode != 0:
         die("Las migraciones no terminaron. El API no arrancó.")
@@ -942,7 +942,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--no-migrate",
         action="store_true",
-        help="No corre alembic upgrade head (cpat-database) contra el Postgres del .env.",
+        help="No corre alembic upgrade head (database/) contra el Postgres del .env.",
     )
     p.add_argument(
         "--init",

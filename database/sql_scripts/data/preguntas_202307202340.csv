@@ -1,0 +1,3 @@
+"id_pregunta","pregunta","tooltip_descripcion","id_tipo_respuesta","tipo_validacion","activo","id_pregunta_padre","seccion","etiqueta_pregunta","acciones","aplicacion","fecha_creacion","fecha_actualizacion","tipo_respuesta_render","secuencia"
+"40","Indique si considera alguno de los siguientes tipos de comunicaciones",,"1","text","true","0","notificaciones","27","0","pa_tramite","2023-05-17 03:08:29.732","2023-05-17 03:08:29.732","radio-button","190"
+"41","Indique el medio por el cual se realiza la comunicación",,"1","text","true","40","notificaciones","27.1","0","pa_tramite","2023-05-17 03:08:29.732","2023-05-17 03:08:29.732","select-option","380"
