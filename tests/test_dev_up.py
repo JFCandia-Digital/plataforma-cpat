@@ -360,6 +360,8 @@ class PlatformHelpersTest(unittest.TestCase):
         wf = (ROOT / ".github" / "workflows" / "cpat-api-cert.yaml").read_text(encoding="utf-8")
         self.assertNotIn("digital-gob-cl/cpat-database", wf)
         self.assertIn("app_code/database", wf)
+        self.assertIn("python:3.13", wf)
+        self.assertNotIn("python3 -m venv", wf)
         guide = (ROOT / "docs" / "guia-del-desarrollador.md").read_text(encoding="utf-8")
         self.assertIn("database/data_migration/versions", guide)
         self.assertIn("scripts/db_migration_check.py", guide)
