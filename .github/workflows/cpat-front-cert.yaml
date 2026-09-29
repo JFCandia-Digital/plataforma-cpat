@@ -67,13 +67,16 @@ jobs:
         REPOSITORY: ${{ vars.REPOSITORY || 'cpat-cert-front' }}
         WORKING_DIRECTORY: ./app_code/frontend
 
+    # install-chart copia ../app_code/helm/values.yaml (raíz del checkout, no frontend/).
     - name: select values file
       run: |
-        cp ./app_code/frontend/helm/values-cpat-front-cert.yaml ./app_code/frontend/helm/values.yaml
+        mkdir -p ./app_code/helm
+        cp ./app_code/frontend/helm/values-cpat-front-cert.yaml ./app_code/helm/values.yaml
+        test -f ./app_code/helm/values.yaml
 
     - uses: cschleiden/replace-tokens@v1
       with:
-        files: '["./app_code/frontend/helm/values.yaml"]'
+        files: '["./app_code/helm/values.yaml"]'
       env:
         AWS_ACCOUNT_ID: "${{ vars.AWS_ACCOUNT_ID || '058264289404' }}"
         ENV: "${{ vars.ENV || 'cert' }}"
