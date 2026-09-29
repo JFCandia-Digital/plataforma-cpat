@@ -1,9 +1,6 @@
-import { ZoneContextManager } from '@opentelemetry/context-zone'
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
 import { registerInstrumentations } from '@opentelemetry/instrumentation'
 import { DocumentLoadInstrumentation } from '@opentelemetry/instrumentation-document-load'
-import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch'
-import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request'
 import { Resource } from '@opentelemetry/resources'
 import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-base'
 import { WebTracerProvider } from '@opentelemetry/sdk-trace-web'
@@ -14,18 +11,6 @@ function traceUrl(endpoint) {
     if (/^https?:\/\//.test(base)) return `${base}/v1/traces`
     const path = base.startsWith('/') ? base : `/${base}`
     return `${window.location.origin}${path}/v1/traces`
-}
-
-function escapeRegExp(value) {
-    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-function apiOrigin(apiBase) {
-    try {
-        return new URL(String(apiBase || ''), window.location.origin).origin
-    } catch {
-        return window.location.origin
-    }
 }
 
 export default defineNuxtPlugin(() => {
@@ -46,30 +31,9 @@ export default defineNuxtPlugin(() => {
         provider.addSpanProcessor(
             new BatchSpanProcessor(new OTLPTraceExporter({ url }))
         )
-        provider.register({ contextManager: new ZoneContextManager() })
-        const ignore = [
-            /\/otlp\//,
-            /fonts\.(googleapis|gstatic)\.com/,
-            /cdnjs\.cloudflare\.com/,
-            /simplemde\.com/,
-            /unpkg\.com/,
-            /jsdelivr\.net/,
-            /amazonaws\.com/,
-        ]
-        const api = apiOrigin(config.public.API_BASE)
-        const propagate = [new RegExp('^' + escapeRegExp(api))]
+        provider.register()
         registerInstrumentations({
-            instrumentations: [
-                new DocumentLoadInstrumentation(),
-                new FetchInstrumentation({
-                    ignoreUrls: ignore,
-                    propagateTraceHeaderCorsUrls: propagate,
-                }),
-                new XMLHttpRequestInstrumentation({
-                    ignoreUrls: ignore,
-                    propagateTraceHeaderCorsUrls: propagate,
-                }),
-            ],
+            instrumentations: [new DocumentLoadInstrumentation()],
         })
     } catch (err) {
         console.warn('OpenTelemetry no arrancó', err)
