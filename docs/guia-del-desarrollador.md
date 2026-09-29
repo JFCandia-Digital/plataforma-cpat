@@ -330,7 +330,11 @@ Un pedido recorre la misma cadena de arriba: `pages/` → `services/` → `@blp.
 | Swagger en blanco | `backend/swagger_policy.py` | No apagues Talisman |
 | Rutas del cluster | `helm/values-cpat-api-cert.yaml` | El API publica `/oauth` y `/callback/claveunica` |
 
-El esquema de las tablas vive en el repositorio `cpat-database`. Este API **no** corre `flask db upgrade` al partir: no busques un paso de migración para que el notebook arranque. Si el pedido cambia tablas, el cambio va en `cpat-database`.
+El esquema de las tablas vive en el repositorio `cpat-database` (Alembic, esquema `cpat`). Este API no corre `flask db upgrade` dentro del proceso. Antes de servir, el notebook y el workflow de cert ejecutan `alembic upgrade head` en ese repo.
+
+En el notebook, con `cpat-database` clonado al lado de este repo (o `CPAT_DATABASE_DIR` apuntando ahí), `python3 scripts/dev_up.py --stack host-env-db` aplica lo pendiente y después levanta el API. `--no-migrate` se lo salta. La base vacía de Docker no entra en esa cadena.
+
+En cert, el workflow `cpat-api-cert` hace el mismo `alembic upgrade head` contra la base del Environment, y solo si termina bien sigue el deploy. Una revisión ya aplicada no se vuelve a ejecutar. Un cambio de tablas es una revisión nueva en `cpat-database`, no un edit de una que ya corrió.
 
 Los tests de este repo no usan la base con la que trabaja el equipo:
 

@@ -133,6 +133,30 @@ jobs:
           fi
         done
 
+    - name: checkout cpat-database
+      uses: actions/checkout@v4
+      with:
+        repository: digital-gob-cl/cpat-database
+        ref: main
+        path: cpat-database
+        token: ${{ secrets.CTW_INFRA_GITHUB_ACTIONS_TOKEN }}
+
+    - name: alembic upgrade head
+      working-directory: cpat-database
+      env:
+        DB_HOST: ${{ vars.DB_HOST }}
+        DB_PORT: ${{ vars.DB_PORT }}
+        DB_USER: ${{ vars.DB_USER }}
+        DB_PASS: ${{ vars.DB_PASS }}
+        DB_DATABASE: ${{ vars.DB_DATABASE }}
+        TARGET_SCHEMA: cpat
+      run: |
+        set -euo pipefail
+        python3 -m venv .venv
+        . .venv/bin/activate
+        pip install -r requirements.txt
+        alembic upgrade head
+
     - name: download helm chart
       uses: actions/checkout@v4
       with:

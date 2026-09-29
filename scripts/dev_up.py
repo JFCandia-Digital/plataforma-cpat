@@ -834,6 +834,21 @@ def check_postgres(values: dict[str, str], *, mode: str) -> None:
     )
 
 
+def upgrade_database(values: dict[str, str]) -> None:
+    """Migraciones de cpat-database, en este proceso, antes de servir el API."""
+    script = SCRIPTS / "db_upgrade.py"
+    env = os.environ.copy()
+    for key in ("DB_HOST", "DB_PORT", "DB_USER", "DB_PASS", "DB_DATABASE", "TARGET_SCHEMA"):
+        val = values.get(key)
+        if val:
+            env[key] = str(val)
+    py = resolve_python()
+    info(f"Migraciones · host {values.get('DB_HOST') or '?'} (cpat-database, sin imprimir la clave)")
+    proc = subprocess.run([*py, str(script)], cwd=str(ROOT), env=env)
+    if proc.returncode != 0:
+        die("Las migraciones no terminaron. El API no arrancó.")
+
+
 def start_api(values: dict[str, str]) -> None:
     py = resolve_python()
     port = str(values.get("PORT") or "8000")
@@ -925,6 +940,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--install", action="store_true", help="Fuerza poetry install.")
     p.add_argument("--skip-install", action="store_true", help="No corre poetry install.")
     p.add_argument(
+        "--no-migrate",
+        action="store_true",
+        help="No corre alembic upgrade head (cpat-database) contra el Postgres del .env.",
+    )
+    p.add_argument(
         "--init",
         action="store_true",
         help="Crea scripts/env.local vacío para que pegues el .env.",
@@ -997,6 +1017,9 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     if stack in {"docker", "docker-env-db"}:
+        if mode == "env" and not args.no_migrate and not args.check:
+            ensure_poetry_install(skip=args.skip_install, force=args.install)
+            upgrade_database(values)
         if stack == "docker" and not args.no_postgres:
             pass  # compose_up trae postgres
         start_compose_stack(stack, workers=workers)
@@ -1023,6 +1046,8 @@ def main(argv: list[str] | None = None) -> int:
             info("  (con Postgres Docker: agregá -f docker-compose.postgres.yml --profile local-postgres)")
 
     ensure_poetry_install(skip=args.skip_install, force=args.install)
+    if mode == "env" and not args.no_migrate:
+        upgrade_database(values)
     print_ready(values, stack)
     start_api(values)
     return 0

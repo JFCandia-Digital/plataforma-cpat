@@ -4,6 +4,12 @@ Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/map
 
 ## 2026-09-29
 
+### Migraciones
+
+El notebook (`dev_up` contra el Postgres del `.env`) y el workflow `cpat-api-cert` corren `alembic upgrade head` del repo `cpat-database` antes de servir. `--no-migrate` lo salta. El proceso del API no migra solo.
+
+## 2026-09-29
+
 ### Libs dentro de backend
 
 Los conectores viven en `backend/libs/`. El proceso sigue importándolos por su nombre (`db_connector`, `jwt_connector`, …). El workflow del API dispara con `backend/**`, así que un cambio ahí redespliega. Al armar el `.env`, el script deja en `.not.env.for.delete` los nombres que el backend no lee, para borrarlos a mano. El front se instala con el `yarn.lock` del repo. `npm install` también, porque `.npmrc` trae `legacy-peer-deps`.

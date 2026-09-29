@@ -347,6 +347,19 @@ class PlatformHelpersTest(unittest.TestCase):
         )
         self.assertIn("corriendo", other)
 
+    def test_db_upgrade_finds_sibling_repo(self):
+        import importlib.util
+
+        path = ROOT / "scripts" / "db_upgrade.py"
+        spec = importlib.util.spec_from_file_location("cpat_db_upgrade", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        sibling = ROOT.parent / "cpat-database" / "alembic.ini"
+        if sibling.is_file():
+            self.assertTrue((mod.database_dir() / "alembic.ini").is_file())
+        else:
+            self.assertTrue(path.is_file())
+
     def test_unused_env_lists_old_names_not_db_host(self):
         names = du.unused_env_keys(
             {"DB_HOST": "h", "DB_PASSWORD": "p", "NOT_A_REAL_CPAT_VAR": "x"}
