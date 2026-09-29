@@ -87,7 +87,7 @@ No pongas `AWS_PROFILE`. El API lee esas variables y no usa un login de consola.
 
 También van en el archivo `JWT_SECRET_KEY` (el texto que te entregaron) y, si vas a probar ClaveÚnica, `CLAVE_UNICA_CLIENT_ID` y `CLAVE_UNICA_CLIENT_SECRET`. `BASE_URL` termina en `/`: el redirect concatena `auth/callback` y, si falta la barra, la URL queda mal armada.
 
-El script traduce nombres viejos (`CU_*` → `CLAVE_UNICA_*`, `DB_PASSWORD` → `DB_PASS`), deja Redis en `127.0.0.1:6380`, pone `ENVIRONMENT=local`, `FORCE_HTTPS=false` y el slash final de `BASE_URL`.
+El script traduce nombres viejos (`CU_*` → `CLAVE_UNICA_*`, `DB_PASSWORD` → `DB_PASS`), deja Redis en `127.0.0.1:6380`, pone `ENVIRONMENT=local`, `FORCE_HTTPS=false` y el slash final de `BASE_URL`. Escribe el `.env` con esos nombres. Si el archivo que pegaste trae claves que el backend no lee, las lista en `.not.env.for.delete` (solo el nombre, sin el valor) para que las borres a mano.
 
 Para crear el archivo vacío: `python3 scripts/dev_up.py --init`.
 
@@ -211,7 +211,7 @@ cpat-ms-backend-api/
     auditoria/
     migracion/
   backend/workers/            # Colas Redis: mismo código, cambia WORKER_MODULE
-  libs/                       # Conexión a Postgres, JWT, ClaveÚnica, logs
+  backend/libs/               # Conexión a Postgres, JWT, ClaveÚnica, logs
   scripts/dev_up.py           # El comando de la sección 1
   tests/                      # unittest; no usan la base con la que trabaja el equipo
 ```
@@ -228,6 +228,17 @@ backend/modules/administracion/
 ```
 
 Los imports van como `backend.modules.administracion…`. Hay **una** fábrica de la aplicación: `backend/app.py`.
+
+Antes cada módulo era un servicio con su propio host y su propio puerto (8001 a 8007). El front partía `API_CARAC`, `API_USUARIOS`, `API_TRANSAC` y el resto en direcciones distintas. Ahora todas esas rutas salen del mismo proceso, en el puerto **8000**:
+
+| Antes | Ahora |
+|---|---|
+| `cpat-administracion:8001/usuarios` | `http://127.0.0.1:8000/usuarios` |
+| servicio de caracterización `/caracterizacion` | el mismo host, `/caracterizacion` |
+| servicio de transacciones, contenidos, reportes, auditoría | el mismo host, el mismo prefijo de ruta |
+| un `.env` y un Swagger por servicio | un `.env` y `GET /docs` |
+
+El navegador sigue pidiendo la misma ruta (`/usuarios`, `/caracterizacion/formulario/pregunta/…`). Cambia el host: ya no hay un servicio al lado de otro. `backend/app.py` registra cada módulo y la petición entra directo a su `routes/`.
 
 Así entra una persona a la aplicación:
 
@@ -297,7 +308,7 @@ La pantalla `/auth/access-denied` **cierra la sesión**. Un 403 de negocio (por 
 | Pieza | Dónde vive | Nota |
 |---|---|---|
 | Tablas | Schema `cpat` (`search_path=cpat`) | Es el mismo esquema de siempre |
-| Conexiones | `libs/db-connector` (pool) | `DB_PORT` es el de Postgres, no el puerto del API |
+| Conexiones | `backend/libs/db-connector` (pool) | `DB_PORT` es el de Postgres, no el puerto del API |
 | Caché | Redis | Los listados de administración se cachean un rato. **No** se cachea `/estado-periodo` |
 | Archivos | Un bucket S3 (`S3_BUCKET_NAME`) | Prefijos: `documentos/`, `transacciones/`, `plantillas/`, `reports/`, … |
 | Periodos | `POST /periodos` | No pueden existir dos ventanas a la vez. Un 403 por fechas que se solapan es la regla, no un error de la API |
@@ -328,6 +339,6 @@ Los tests de este repo no usan la base con la que trabaja el equipo:
 python3 -m unittest tests.test_auth_module tests.test_swagger_ui tests.test_dev_up tests.test_libs_alignment
 ```
 
-El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toca `backend/`, `libs/`, `helm/`, `docker/`, `Dockerfile` o `pyproject.toml`. Un cambio de esta guía, de scripts o del `docker-compose.yml` de la raíz no redespliega el cluster. Si hace falta un run igual: Actions → cpat-api-cert → Run workflow. Las claves viven en el Environment `cert` de GitHub, no en el repositorio.
+El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toca `backend/` (incluye `backend/libs/`), `helm/`, `docker/`, `Dockerfile` o `pyproject.toml`. Un cambio de esta guía, de scripts o del `docker-compose.yml` de la raíz no redespliega el cluster. Si hace falta un run igual: Actions → cpat-api-cert → Run workflow. Las claves viven en el Environment `cert` de GitHub, no en el repositorio.
 
 No hay un segundo login. El módulo de autenticación es `backend/modules/autenticacion`: `GET /oauth`, `GET /callback/claveunica` y `POST /refresh`.

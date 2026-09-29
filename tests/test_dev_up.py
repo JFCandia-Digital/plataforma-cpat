@@ -196,6 +196,7 @@ class LayoutTest(unittest.TestCase):
         self.assertIn("AWS_ACCESS_KEY_ID", compose)
         self.assertIn("backend/app.py", guide)
         self.assertIn("backend/modules/", guide)
+        self.assertIn("backend/libs/", guide)
         self.assertIn("GET /oauth", guide)
         self.assertIn("cpat-front", guide)
         self.assertIn("frontend/", guide)
@@ -345,6 +346,14 @@ class PlatformHelpersTest(unittest.TestCase):
             "Cannot connect to the Docker daemon", system="Darwin"
         )
         self.assertIn("corriendo", other)
+
+    def test_unused_env_lists_old_names_not_db_host(self):
+        names = du.unused_env_keys(
+            {"DB_HOST": "h", "DB_PASSWORD": "p", "NOT_A_REAL_CPAT_VAR": "x"}
+        )
+        self.assertIn("NOT_A_REAL_CPAT_VAR", names)
+        self.assertIn("DB_PASSWORD", names)
+        self.assertNotIn("DB_HOST", names)
 
     def test_poetry_cmd_on_windows(self):
         cmd = du.poetry_install_command(

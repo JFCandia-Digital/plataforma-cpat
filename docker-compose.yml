@@ -103,6 +103,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
+      # backend/ incluye backend/libs (conectores). El proceso sigue importando esos paquetes por su nombre.
       - ./backend:/opt/cpat/backend
     command: gunicorn --config /gunicorn_conf.py --reload backend.wsgi:application
     depends_on:

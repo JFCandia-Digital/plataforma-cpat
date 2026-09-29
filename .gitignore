@@ -9,6 +9,7 @@ docs/devel-es-la-ley.md
 .env
 **/.env
 scripts/env.local
+.not.env.for.delete
 scripts/.env
 !scripts/env.local.example
 .env.example.bak

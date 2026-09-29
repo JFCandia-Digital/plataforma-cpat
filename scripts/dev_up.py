@@ -196,6 +196,82 @@ def load_example_defaults() -> dict[str, str]:
     return parse_dotenv(EXAMPLE.read_text(encoding="utf-8"))
 
 
+# El proceso las lee fuera del código Python (gunicorn, el SDK de trazas, el shell).
+RUNTIME_ENV = {
+    "PYTHONPATH",
+    "WEB_CONCURRENCY",
+    "GUNICORN_TIMEOUT",
+    "PORT",
+    "HOST",
+    "PATH",
+    # boto3 las lee del entorno; el código no llama os.getenv con estos nombres.
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_SESSION_TOKEN",
+    "AWS_REGION",
+    "AWS_DEFAULT_REGION",
+    # El script de arranque las vuelve a leer.
+    "CPAT_POSTGRES",
+    "CPAT_STACK",
+}
+
+
+def used_env_names() -> set[str]:
+    """Nombres que el backend realmente lee. No incluye valores."""
+    import re
+
+    pat = re.compile(
+        r"""(?:os\.(?:environ(?:\.get)?|getenv)|environ(?:\.get)?|config|_env_int|_env)\(\s*['"]([A-Z][A-Z0-9_]+)['"]"""
+        r"""|os\.environ\[\s*['"]([A-Z][A-Z0-9_]+)['"]"""
+    )
+    found: set[str] = set()
+    roots = [ROOT / "backend", ROOT / "docker"]
+    for base in roots:
+        if not base.is_dir():
+            continue
+        for path in base.rglob("*"):
+            if "__pycache__" in path.parts or path.suffix not in {".py"}:
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            for match in pat.finditer(text):
+                found.add(match.group(1) or match.group(2))
+    return found
+
+
+def unused_env_keys(values: dict[str, str]) -> list[str]:
+    used = used_env_names() | RUNTIME_ENV
+    out = []
+    for key in values:
+        if key.startswith("OTEL_"):
+            continue
+        if key in ALIASES:
+            out.append(key)
+            continue
+        if key in used:
+            continue
+        out.append(key)
+    return out
+
+
+def write_unused_note(values: dict[str, str]) -> None:
+    """Lista nombres que están en el .env y el código no lee. No borra nada."""
+    unused = unused_env_keys(values)
+    dest = ROOT / ".not.env.for.delete"
+    lines = [
+        "# Nombres presentes en .env que backend/ no lee.",
+        "# Bórralos a mano de .env y de scripts/env.local si confirmas que no los usa el proceso.",
+        "# Este archivo no borra nada y no lleva valores.",
+        "",
+    ]
+    lines.extend(unused)
+    dest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if unused:
+        info(
+            f"Hay {len(unused)} nombres en el .env que el backend no lee. "
+            "La lista está en .not.env.for.delete (sin valores)."
+        )
+
+
 def write_env(values: dict[str, str]) -> None:
     lines = [
         "# Generado por scripts/dev_up.py. No commitear.",
@@ -225,6 +301,7 @@ def write_env(values: dict[str, str]) -> None:
         for key in extra:
             lines.append(f"{key}={values[key]}")
     DEST_ENV.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_unused_note(values)
 
 
 def missing_required(values: dict[str, str]) -> list[str]:

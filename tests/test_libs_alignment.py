@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LIBS = ROOT / "libs"
+LIBS = ROOT / "backend" / "libs"
 
 # Carpetas de libs que el API usa (no path-deps sueltas).
 DEVEL_LIB_DIRS = frozenset(
@@ -46,6 +46,7 @@ class LibsAlignmentTest(unittest.TestCase):
     def test_pyproject_dropped_smorest_crud(self):
         text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         self.assertNotIn('path = "libs/smorest-crud"', text)
+        self.assertIn('path = "backend/libs/db-connector"', text)
         self.assertNotIn("smorest-crud =", text)
         self.assertIn("log-connector", text)
         self.assertIn("auditoria-service", text)
@@ -67,12 +68,16 @@ class LibsAlignmentTest(unittest.TestCase):
         self.assertEqual(hits, [])
 
     def test_no_per_module_log_config_yaml(self):
-        leftover = list((ROOT / "backend").rglob("log_config.yaml"))
+        leftover = [
+            path
+            for path in (ROOT / "backend").rglob("log_config.yaml")
+            if "libs" not in path.parts
+        ]
         self.assertEqual(leftover, [])
 
     def test_db_connector_pool_is_documented_cert_delta(self):
         connector = (
-            ROOT / "libs" / "db-connector" / "db_connector" / "connector.py"
+            LIBS / "db-connector" / "db_connector" / "connector.py"
         ).read_text(encoding="utf-8")
         self.assertIn("ThreadedConnectionPool", connector)
         self.assertIn("class Cache", connector)

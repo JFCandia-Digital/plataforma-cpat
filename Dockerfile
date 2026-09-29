@@ -20,10 +20,10 @@ RUN python3 -m venv $POETRY_VENV \
 ENV PATH="${PATH}:${POETRY_VENV}/bin"
 
 WORKDIR $PYSETUP_PATH
-COPY libs /opt/cpat/libs
+COPY backend/libs /opt/cpat/backend/libs
 COPY pyproject.toml ./
-# poetry path deps esperan libs/ relativo al pyproject
-RUN mkdir -p /opt/cpat && ln -s /opt/cpat/libs /opt/pysetup/libs \
+# poetry path deps esperan backend/libs relativo al pyproject
+RUN mkdir -p /opt/pysetup/backend && ln -s /opt/cpat/backend/libs /opt/pysetup/backend/libs \
     && poetry install --no-root --no-ansi
 
 # OpenTelemetry (trazas OTLP → Alloy → Tempo). Logs: stdout → Alloy → Loki.

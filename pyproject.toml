@@ -45,15 +45,15 @@ apscheduler = "^3.11.1"
 flask-apscheduler = "^1.13.1"
 alembic = "^1.19.1"
 psycopg = "3.1.10"
-# Path deps = carpetas vivas en devel/libs. No reintroducir smorest-crud,
+# Path deps = backend/libs. No reintroducir smorest-crud,
 # flask-acl, base-models, roles_and_permissions ni sqlalchemy-softdelete.
-claveunica = { path = "libs/claveunica", develop = true }
-db-connector = { path = "libs/db-connector", develop = true }
-jwt-connector = { path = "libs/jwt-connector", develop = true }
-check-permission = { path = "libs/check_permission", develop = true }
-auditoria-service = { path = "libs/auditoria-service", develop = true }
-log-connector = { path = "libs/log-connector", develop = true }
-constantes = { path = "libs/constantes", develop = true }
+claveunica = { path = "backend/libs/claveunica", develop = true }
+db-connector = { path = "backend/libs/db-connector", develop = true }
+jwt-connector = { path = "backend/libs/jwt-connector", develop = true }
+check-permission = { path = "backend/libs/check_permission", develop = true }
+auditoria-service = { path = "backend/libs/auditoria-service", develop = true }
+log-connector = { path = "backend/libs/log-connector", develop = true }
+constantes = { path = "backend/libs/constantes", develop = true }
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.0"

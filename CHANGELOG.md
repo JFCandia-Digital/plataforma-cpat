@@ -2,6 +2,12 @@
 
 Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/mapa-del-sistema.md).
 
+## 2026-09-29
+
+### Libs dentro de backend
+
+Los conectores viven en `backend/libs/`. El proceso sigue importándolos por su nombre (`db_connector`, `jwt_connector`, …). El workflow del API dispara con `backend/**`, así que un cambio ahí redespliega. Al armar el `.env`, el script deja en `.not.env.for.delete` los nombres que el backend no lee, para borrarlos a mano.
+
 ## 2026-09-24
 
 ### Monorepo y trazas
