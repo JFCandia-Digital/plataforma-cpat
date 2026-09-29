@@ -1,1 +1,1 @@
-Single-database configuration for Flask.
+Una sola cadena Alembic del esquema cpat. Las revisiones están en versions/. El head es f8fcdc9d6523.

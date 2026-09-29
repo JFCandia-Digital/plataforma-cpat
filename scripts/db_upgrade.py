@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Aplica las migraciones de database/ (alembic upgrade head).
+"""Aplica las migraciones de backend/modules/migracion (alembic upgrade head).
 
 Usa DB_HOST, DB_PORT, DB_USER, DB_PASS y DB_DATABASE.
 No imprime la clave. No corre al arrancar el proceso del API:
@@ -17,11 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def database_dir() -> Path:
-    path = ROOT / "database"
+    path = ROOT / "backend" / "modules" / "migracion" / "migrations"
     if not (path / "alembic.ini").is_file():
         raise SystemExit(
-            "No encuentro database/alembic.ini en este repo.\n"
-            "  Las migraciones viven en database/, no en otro repositorio."
+            "No encuentro backend/modules/migracion/migrations/alembic.ini.\n"
+            "  Las revisiones del esquema viven en ese módulo."
         )
     return path
 

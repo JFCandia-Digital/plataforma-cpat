@@ -1,7 +1,7 @@
 .git
 .venv
 frontend
-database
+backend/modules/migracion/migrations
 docs
 **/.env
 **/__pycache__

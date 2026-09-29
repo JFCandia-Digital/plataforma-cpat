@@ -1,19 +1,20 @@
-import os
-from flask import current_app
-from sqlalchemy import pool
-from alembic import context
-from sqlalchemy import MetaData
-from dotenv import load_dotenv
 from logging.config import fileConfig
-from sqlalchemy import engine_from_config
-from sqlalchemy.orm import declarative_base 
-load_dotenv()
 
-'''host     = os.getenv('DB_HOST')
+from sqlalchemy import engine_from_config
+from sqlalchemy import pool
+
+import os
+import re
+
+from alembic import context
+from sqlalchemy import text
+
+
+host = os.getenv('DB_HOST')
 database = os.getenv('DB_DATABASE')
 username = os.getenv('DB_USER')
 password =  os.getenv('DB_PASS')
-port     = os.getenv('DB_PORT',5432)'''
+port = os.getenv('DB_PORT',5432)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -28,16 +29,21 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
-
+from sqlalchemy import MetaData
+from sqlalchemy.orm import declarative_base 
 Base = declarative_base(metadata=MetaData(schema='cpat'))
 
 target_metadata = None
 
 TARGET_SCHEMA=os.getenv("TARGET_SCHEMA",'cpat')
 
-#config.set_main_option('sqlalchemy.url',f"postgresql://{username}:{password}@{host}:{port}/{database}")
-database_url = current_app.config.get("SQLALCHEMY_DATABASE_URI")
-config.set_main_option('sqlalchemy.url', str(database_url))
+config.set_main_option('sqlalchemy.url',f"postgresql+psycopg2://{username}:{password}@{host}:{port}/{database}")
+
+# other values from the config, defined by the needs of env.py,
+# can be acquired:
+# my_important_option = config.get_main_option("my_important_option")
+# ... etc.
+
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
@@ -77,13 +83,23 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
+
         context.configure(
             connection=connection, target_metadata=target_metadata,
             include_schemas=True,
             version_table_schema=TARGET_SCHEMA
         )
+        
         with context.begin_transaction():
-            context.execute('CREATE SCHEMA IF NOT EXISTS cpat' )
+            # CREATE SCHEMA exige privilegio sobre la base aunque el esquema
+            # ya exista. El usuario de la app no lo tiene; sí puede usarlo.
+            schema = TARGET_SCHEMA if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", TARGET_SCHEMA or "") else "cpat"
+            exists = connection.execute(
+                text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :name"),
+                {"name": schema},
+            ).scalar()
+            if not exists:
+                context.execute(text(f'CREATE SCHEMA "{schema}"'))
             context.run_migrations()
 
 

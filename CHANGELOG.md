@@ -10,7 +10,7 @@ Los values del API, los workers, Redis y el smoke están en `backend/helm/`. La 
 
 ### Migraciones
 
-Las migraciones Alembic viven en `database/` de este repo. El notebook (`dev_up` contra el Postgres del `.env`) y el workflow `cpat-api-cert` corren `alembic upgrade head` ahí antes de servir. El workflow no clona otro repositorio para el esquema. `--no-migrate` lo salta. El proceso del API no migra solo. El driver es `psycopg2-binary`: `aws-psycopg2` no carga en Python 3.13. `python3 scripts/db_migration_check.py` crea, aplica y deshace una revisión en una Postgres de Docker, sin usar la base del `.env`. En cert, Alembic corre en la imagen `python:3.13` porque el runner no tiene `python3-venv`. Si la versión guardada es del módulo `migracion`, se marca el head de producto ya aplicado y no se recrea el esquema.
+Las migraciones Alembic viven en `backend/modules/migracion/migrations`, una sola cadena cuyo head es `f8fcdc9d6523`. El notebook y el workflow de cert corren `alembic upgrade head` ahí. No hay una carpeta `database/` aparte.
 
 ## 2026-09-29
 
@@ -42,11 +42,11 @@ La entrada al notebook es [docs/guia-del-desarrollador.md](docs/guia-del-desarro
 
 ### Primer día en el notebook
 
-El camino de todos los días es API en tu máquina, Redis en Docker y Postgres de cert: `./scripts/dev-up.sh --stack host-env-db`. La base de Docker solo crea el schema `cpat`, vacío. Si ClaveÚnica no tiene localhost, `POST /auth/local` y abrir `/auth/callback?token=&rut=` en el front. El esquema de tablas está en `database/` de este repo. El proceso del API no corre migraciones al partir; lo hace el notebook antes de servir.
+El camino de todos los días es API en tu máquina, Redis en Docker y Postgres de cert: `./scripts/dev-up.sh --stack host-env-db`. La base de Docker solo crea el schema `cpat`, vacío. Si ClaveÚnica no tiene localhost, `POST /auth/local` y abrir `/auth/callback?token=&rut=` en el front. El esquema de tablas está en `backend/modules/migracion/migrations`. El proceso del API no corre migraciones al partir; lo hace el notebook antes de servir.
 
 ### Cuándo corre el workflow de cert
 
-`cpat-api-cert` no corre en todo push a `cert`. Dispara si cambia `backend/` (incluye `backend/helm/`), `database/`, `docker/backend/` o `pyproject.toml`. Docs, scripts y `docker-compose.yml` no redespliegan. Se puede lanzar a mano (Run workflow).
+`cpat-api-cert` no corre en todo push a `cert`. Dispara si cambia `backend/` (incluye `backend/helm/` y `backend/modules/migracion`), `docker/backend/` o `pyproject.toml`. Docs, scripts y `docker-compose.yml` no redespliegan. Se puede lanzar a mano (Run workflow).
 
 ### Diagramas del mapa
 

@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATABASE = ROOT / "database"
+DATABASE = ROOT / "backend" / "modules" / "migracion" / "migrations"
 CONTAINER = "cpat-mig-check"
 SLUG = "cpat_check_borrar"
 TABLE = "cpat.migracion_check_borrar"
@@ -114,7 +114,7 @@ def remove_check_files() -> None:
 
 def main() -> int:
     if not (DATABASE / "alembic.ini").is_file():
-        print("No encuentro database/alembic.ini en este repo.", file=sys.stderr)
+        print("No encuentro backend/modules/migracion/migrations/alembic.ini.", file=sys.stderr)
         return 1
     info = docker("info")
     if info.returncode != 0:

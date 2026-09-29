@@ -8,12 +8,11 @@ on:
   push:
     branches:
       - cert
-    # Imagen, Helm o migraciones (database/). docs/, scripts/,
+    # Imagen, Helm o migraciones (backend/modules/migracion). docs/, scripts/,
     # docker-compose.yml y el README no redespliegan el cluster.
     # Para forzar un run: Actions → cpat-api-cert → Run workflow.
     paths:
       - "backend/**"
-      - "database/**"
       - "docker/backend/**"
       - "pyproject.toml"
       - ".github/workflows/cpat-api-cert.yaml"
@@ -143,7 +142,7 @@ jobs:
         done
 
     - name: alembic upgrade head
-      working-directory: app_code/database
+      working-directory: app_code/backend/modules/migracion/migrations
       env:
         DB_HOST: ${{ vars.DB_HOST }}
         DB_PORT: ${{ vars.DB_PORT }}
