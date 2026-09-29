@@ -108,8 +108,7 @@ Redis queda en Docker (desde tu máquina, puerto `6380`). El API queda en http:/
 ### 1.4 Front
 
 ```bash
-cd cpat-front
-git checkout cert
+cd frontend
 cp .env.example .env
 yarn install
 yarn dev
@@ -117,7 +116,7 @@ yarn dev
 
 En Windows, en lugar de `cp`: `copy .env.example .env`.
 
-`.env.example` ya deja todas las `API_*` en `http://127.0.0.1:8000`. No las partas en varios hosts. La web queda en http://localhost:3000. Necesitas Node.js 18 y Yarn.
+`.env.example` ya deja todas las `API_*` en `http://127.0.0.1:8000`. No las partas en varios hosts. La web queda en http://localhost:3000. Necesitas Node.js 18 o 20 y Yarn: el lockfile del repo es `yarn.lock`. `npm install` también instala, porque `.npmrc` lleva `legacy-peer-deps=true` (DevTools pide un Nuxt más nuevo que el 3.7 de este proyecto). No subas un `package-lock.json` ni reemplaces el `yarn.lock` con uno generado en tu máquina.
 
 ### 1.5 Entrar
 
@@ -267,9 +266,9 @@ Ejemplo: “qué perfiles puedo elegir al entrar”.
 
 | Capa | Archivo | Qué hace |
 |---|---|---|
-| Pantalla | `cpat-front/pages/auth/profile/index.vue` | Muestra las tarjetas de perfil |
-| Sesión | `cpat-front/stores/session.store.js` (`userInfoFormatted`) | Guarda lo que trajo el API |
-| Llamada HTTP | `cpat-front/services/auth/auth.service.js` | `GET /usuarios/{rut}` |
+| Pantalla | `frontend/pages/auth/profile/index.vue` | Muestra las tarjetas de perfil |
+| Sesión | `frontend/stores/session.store.js` (`userInfoFormatted`) | Guarda lo que trajo el API |
+| Llamada HTTP | `frontend/services/auth/auth.service.js` | `GET /usuarios/{rut}` |
 | Ruta | `backend/modules/administracion/routes/administracion.py` | Recibe el GET |
 | Armado | `…/endpoints/users_endpoints.py` | Deja `roles[].perfiles` |
 | SQL | `…/utils/queries.py` (`get_user_permissions_query`) | Lee usuario, institución y perfil |
@@ -281,7 +280,7 @@ El contador de equipo (`teamCount`) suma personas con perfil **3, 4 u 8**. El ad
 ### Front
 
 ```
-cpat-front/
+frontend/
   pages/                 # Una carpeta ≈ una zona del menú
     auth/                # callback, elección de perfil, error, cierre de sesión
     home/ management/ records/ transactions/ reportes/ …

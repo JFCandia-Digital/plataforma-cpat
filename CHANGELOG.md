@@ -6,7 +6,7 @@ Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/map
 
 ### Libs dentro de backend
 
-Los conectores viven en `backend/libs/`. El proceso sigue importándolos por su nombre (`db_connector`, `jwt_connector`, …). El workflow del API dispara con `backend/**`, así que un cambio ahí redespliega. Al armar el `.env`, el script deja en `.not.env.for.delete` los nombres que el backend no lee, para borrarlos a mano.
+Los conectores viven en `backend/libs/`. El proceso sigue importándolos por su nombre (`db_connector`, `jwt_connector`, …). El workflow del API dispara con `backend/**`, así que un cambio ahí redespliega. Al armar el `.env`, el script deja en `.not.env.for.delete` los nombres que el backend no lee, para borrarlos a mano. El front se instala con el `yarn.lock` del repo. `npm install` también, porque `.npmrc` trae `legacy-peer-deps`.
 
 ## 2026-09-24
 
