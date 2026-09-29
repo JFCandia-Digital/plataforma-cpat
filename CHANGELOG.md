@@ -6,7 +6,7 @@ Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/map
 
 ### Migraciones
 
-Las migraciones Alembic viven en `database/` de este repo. El notebook (`dev_up` contra el Postgres del `.env`) y el workflow `cpat-api-cert` corren `alembic upgrade head` ahí antes de servir. El workflow no clona otro repositorio para el esquema. `--no-migrate` lo salta. El proceso del API no migra solo.
+Las migraciones Alembic viven en `database/` de este repo. El notebook (`dev_up` contra el Postgres del `.env`) y el workflow `cpat-api-cert` corren `alembic upgrade head` ahí antes de servir. El workflow no clona otro repositorio para el esquema. `--no-migrate` lo salta. El proceso del API no migra solo. El driver es `psycopg2-binary`: `aws-psycopg2` no carga en Python 3.13.
 
 ## 2026-09-29
 

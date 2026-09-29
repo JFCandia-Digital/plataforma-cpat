@@ -35,7 +35,7 @@ target_metadata = None
 
 TARGET_SCHEMA=os.getenv("TARGET_SCHEMA",'cpat')
 
-config.set_main_option('sqlalchemy.url',f"postgresql://{username}:{password}@{host}:{port}/{database}")
+config.set_main_option('sqlalchemy.url',f"postgresql+psycopg2://{username}:{password}@{host}:{port}/{database}")
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

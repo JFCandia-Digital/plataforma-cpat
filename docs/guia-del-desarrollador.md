@@ -336,13 +336,15 @@ En el notebook, `python3 scripts/dev_up.py --stack host-env-db` aplica lo pendie
 
 En cert, el workflow `cpat-api-cert` hace el mismo `alembic upgrade head` contra la base del Environment, con los archivos de este repo, y solo si termina bien sigue el deploy. Una revisión ya aplicada no se vuelve a ejecutar. Un cambio de tablas es una revisión nueva en `database/data_migration/versions`, no un edit de una que ya corrió.
 
-Para deshacer la última revisión, a mano, dentro de `database/` y con las mismas `DB_*`:
+Para crear una revisión a mano, dentro de `database/`, con un virtualenv, `pip install -r requirements.txt` y las mismas `DB_*`:
 
 ```bash
+alembic revision -m "descripcion"
+alembic upgrade head
 alembic downgrade -1
 ```
 
-El workflow de cert no hace downgrade.
+`revision` deja el archivo en `database/data_migration/versions`. Ahí se escribe el `upgrade` y el `downgrade`. `upgrade head` aplica lo pendiente. `downgrade -1` deshace solo la última. El workflow de cert no hace downgrade.
 
 Los tests de este repo no usan la base con la que trabaja el equipo:
 
