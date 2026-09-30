@@ -758,19 +758,28 @@ def resolve_stack(
     """Devuelve (stack, postgres_mode)."""
     if explicit_stack in STACKS:
         return explicit_stack, STACK_POSTGRES[explicit_stack]
-    env_stack = (os.environ.get("CPAT_STACK") or values.get("CPAT_STACK") or "").strip()
-    if env_stack in STACKS:
-        return env_stack, STACK_POSTGRES[env_stack]
+    # El shell manda. CPAT_* guardado en el .env es la corrida anterior:
+    # no puede pisar un DB_PORT que la persona acaba de escribir (5432, un RDS, etc.).
+    shell_stack = (os.environ.get("CPAT_STACK") or "").strip()
+    if shell_stack in STACKS:
+        return shell_stack, STACK_POSTGRES[shell_stack]
     if explicit_postgres in POSTGRES_MODES:
         stack = "host-local-db" if explicit_postgres == "local" else "host-env-db"
         return stack, explicit_postgres
-    for candidate in (
-        (os.environ.get("CPAT_POSTGRES") or "").strip().lower(),
-        (values.get("CPAT_POSTGRES") or "").strip().lower(),
-    ):
-        if candidate in POSTGRES_MODES:
-            stack = "host-local-db" if candidate == "local" else "host-env-db"
-            return stack, candidate
+    shell_pg = (os.environ.get("CPAT_POSTGRES") or "").strip().lower()
+    if shell_pg in POSTGRES_MODES:
+        stack = "host-local-db" if shell_pg == "local" else "host-env-db"
+        return stack, shell_pg
+    own_port = (values.get("DB_PORT") or "").strip()
+    own_db = bool((values.get("DB_HOST") or "").strip()) and own_port not in {"", "5433"}
+    if not own_db:
+        file_stack = (values.get("CPAT_STACK") or "").strip()
+        if file_stack in STACKS:
+            return file_stack, STACK_POSTGRES[file_stack]
+        file_pg = (values.get("CPAT_POSTGRES") or "").strip().lower()
+        if file_pg in POSTGRES_MODES:
+            stack = "host-local-db" if file_pg == "local" else "host-env-db"
+            return stack, file_pg
     if str(values.get("DB_HOST") or "").strip() and not interactive:
         return "host-env-db", "env"
     if not interactive:
@@ -895,9 +904,16 @@ def check_postgres(values: dict[str, str], *, mode: str) -> None:
     if mode == "local":
         warn("No hay TCP a 127.0.0.1:5433. docker compose logs cpat-postgres")
         return
+    extra = ""
+    if port == 5433:
+        extra = (
+            " El 5433 es la Postgres vacía de Docker. "
+            "Si la tuya escucha en 5432, deja DB_PORT=5432 en scripts/env.local "
+            "y corre --stack host-env-db."
+        )
     warn(
-        f"No hay TCP a {host}:{port}. Si es un RDS, VPN. "
-        "Si es local, confirma que el servicio está arriba o usa --postgres local."
+        f"No hay TCP a {host}:{port}. Si es un RDS, conecta la VPN. "
+        f"Si es Postgres en esta máquina, confirma que ese puerto está abierto.{extra}"
     )
 
 
@@ -913,7 +929,13 @@ def upgrade_database(values: dict[str, str]) -> None:
     info(f"Migraciones · host {values.get('DB_HOST') or '?'} (módulo migracion, sin imprimir la clave)")
     proc = subprocess.run([*py, str(script)], cwd=str(ROOT), env=env)
     if proc.returncode != 0:
-        die("Las migraciones no terminaron. El API no arrancó.")
+        host = values.get("DB_HOST") or "?"
+        port = values.get("DB_PORT") or "?"
+        die(
+            "Las migraciones no terminaron. El API no arrancó. "
+            f"Postgres usado: {host}:{port}. "
+            "Ese puerto sale de scripts/env.local si ese archivo existe; si no, del .env."
+        )
 
 
 def start_api(values: dict[str, str]) -> None:

@@ -323,6 +323,23 @@ class PostgresChoiceTest(unittest.TestCase):
             "local",
         )
         self.assertEqual(
+            du.resolve_postgres_mode(
+                None,
+                {"CPAT_POSTGRES": "local", "DB_HOST": "127.0.0.1", "DB_PORT": "5432"},
+                interactive=False,
+            ),
+            "env",
+        )
+        self.assertEqual(
+            du.resolve_stack(
+                None,
+                None,
+                {"CPAT_STACK": "host-local-db", "DB_HOST": "127.0.0.1", "DB_PORT": "5432"},
+                interactive=False,
+            ),
+            ("host-env-db", "env"),
+        )
+        self.assertEqual(
             du.resolve_postgres_mode(None, {"DB_HOST": "10.0.0.5"}, interactive=False),
             "env",
         )

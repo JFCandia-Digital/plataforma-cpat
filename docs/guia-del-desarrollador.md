@@ -105,6 +105,8 @@ El script detecta el equipo. En Windows arranca waitress; en Linux y macOS, guni
 
 Redis queda en Docker (desde tu máquina, puerto `6380`). El API queda en http://127.0.0.1:8000, contra el Postgres del `.env`.
 
+`DB_PORT=5433` es solo la Postgres vacía de Docker (`--postgres local` o las opciones que dicen “Postgres de Docker”). Si la tuya ya escucha en `5432`, ese valor va en `scripts/env.local`. Ese archivo gana sobre el `.env` de una corrida anterior. `--stack host-env-db` no lo cambia.
+
 ### 1.4 Front
 
 ```bash
