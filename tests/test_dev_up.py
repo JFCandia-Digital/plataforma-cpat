@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -154,6 +155,67 @@ class IngestPasteTest(unittest.TestCase):
         self.assertIn("EXTRA_TEAM=ok", text)
         self.assertNotIn("CU_CLIENT_ID=", text)
         self.assertIn("No commitear", text)
+
+    def test_fill_s3_keeps_pasted_keys_and_drops_profile(self):
+        values = {
+            "AWS_ACCESS_KEY_ID": "AKIAEXAMPLE",
+            "AWS_SECRET_ACCESS_KEY": "secret",
+            "AWS_PROFILE": "no-va-al-env",
+        }
+        called = []
+
+        def exporter(profile):
+            called.append(profile)
+            return {}
+
+        origin = du.fill_generated_s3(values, exporter=exporter)
+        self.assertEqual(origin, "pegadas")
+        self.assertEqual(called, [])
+        self.assertNotIn("AWS_PROFILE", values)
+        self.assertEqual(values["AWS_ACCESS_KEY_ID"], "AKIAEXAMPLE")
+
+    def test_fill_s3_uses_profile_only_when_keys_are_empty(self):
+        old = os.environ.get("AWS_PROFILE")
+        os.environ["AWS_PROFILE"] = "demo"
+        try:
+            values = {"AWS_ACCESS_KEY_ID": "", "AWS_SECRET_ACCESS_KEY": "   "}
+            origin = du.fill_generated_s3(
+                values,
+                exporter=lambda profile: {
+                    "AWS_ACCESS_KEY_ID": "TEMP",
+                    "AWS_SECRET_ACCESS_KEY": "TEMPSEC",
+                    "AWS_SESSION_TOKEN": "TOK",
+                }
+                if profile == "demo"
+                else None,
+            )
+        finally:
+            if old is None:
+                os.environ.pop("AWS_PROFILE", None)
+            else:
+                os.environ["AWS_PROFILE"] = old
+        self.assertEqual(origin, "generadas")
+        self.assertEqual(values["AWS_ACCESS_KEY_ID"], "TEMP")
+        self.assertEqual(values["AWS_SESSION_TOKEN"], "TOK")
+        self.assertEqual(values["AWS_REGION"], "us-west-2")
+
+    def test_write_env_header_says_where_s3_came_from(self):
+        orig_dest, orig_example = du.DEST_ENV, du.EXAMPLE
+        with tempfile.TemporaryDirectory() as tmp:
+            example = Path(tmp) / ".env.example"
+            dest = Path(tmp) / ".env"
+            example.write_text("AWS_ACCESS_KEY_ID=\n", encoding="utf-8")
+            du.EXAMPLE = example
+            du.DEST_ENV = dest
+            try:
+                du.write_env({"AWS_ACCESS_KEY_ID": "AKIAEXAMPLE"}, s3_origin="pegadas")
+            finally:
+                du.DEST_ENV = orig_dest
+                du.EXAMPLE = orig_example
+            text = dest.read_text(encoding="utf-8")
+        self.assertIn("vienen del archivo que pegaste", text)
+        self.assertIn("CPAT_POSTGRES", text)
+        self.assertNotIn("AWS_PROFILE=", text)
 
 
 class LayoutTest(unittest.TestCase):

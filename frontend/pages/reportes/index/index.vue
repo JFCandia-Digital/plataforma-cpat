@@ -24,6 +24,7 @@ const selectedType = ref({})
 const InstitutionalStatus = ref(false)
 const InstitutionType = ref('')
 const reports = ref(null)
+const reportsError = ref('')
 const [loading, callToFetch] = useFetchAndLoad()
 
 const options = [
@@ -45,18 +46,27 @@ if (!usePolicie('view_reports') || blockedByMissingTeam(sessionStore.period))
 const getReports = () => {
     const fetch = async () => await callToFetch(getReportsService())
     const success = (data) => {
-        // console.log("Data: ", data)
-        let items = data.items
+        reportsError.value = ''
+        const items = Array.isArray(data?.items) ? data.items : null
+        if (!items) {
+            reports.value = []
+            reportsError.value = 'No se pudo cargar el listado de reportes. Vuelve a abrir la página.'
+            return
+        }
         for (var i in items) {
             selectedType.value[items[i].id] = [null, null, null]
         }
-        reports.value = data.items
+        reports.value = items
         InstitutionalStatus.value = data.institutional_status
-        // InstitutionalStatus.value = true
-        InstitutionType.value = data.institucion.tipo
+        InstitutionType.value = data.institucion?.tipo || ''
     }
-    const failed = (err) => {
-        throw 'ERROR: No se han podido obtener registros de instituciones:: ' + err
+    const failed = () => {
+        reports.value = []
+        reportsError.value = 'No se pudo cargar el listado de reportes. Vuelve a abrir la página.'
+        alertsStore.setAlert({
+            type: 'failed',
+            text: 'No se pudo cargar el listado de reportes.',
+        })
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -222,6 +232,7 @@ const validateButton = (item, selectedType) => {
                             <v-skeleton-loader type="article"></v-skeleton-loader>
                             <v-skeleton-loader type="article"></v-skeleton-loader>
                         </div>
+                        <TextsTextSection v-else-if="reportsError" class="mt-5">{{ reportsError }}</TextsTextSection>
 
                         <div
                             v-if="reports?.length > 0"

@@ -11,6 +11,7 @@ docs/devel-es-la-ley.md
 scripts/env.local
 .not.env.for.delete
 scripts/.env
+scripts/s3-session.env
 !scripts/env.local.example
 .env.example.bak
 .env.cert.local

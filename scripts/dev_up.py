@@ -272,10 +272,77 @@ def write_unused_note(values: dict[str, str]) -> None:
         )
 
 
-def write_env(values: dict[str, str]) -> None:
+def _aws_export(profile: str) -> dict[str, str] | None:
+    """Llaves temporales del perfil de esta máquina. None si no hay CLI o la sesión no sirve."""
+    try:
+        proc = subprocess.run(
+            ["aws", "configure", "export-credentials", "--profile", profile, "--format", "env"],
+            capture_output=True,
+            text=True,
+            timeout=25,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0:
+        return None
+    data = parse_dotenv(proc.stdout)
+    if not str(data.get("AWS_ACCESS_KEY_ID") or "").strip():
+        return None
+    return data
+
+
+def fill_generated_s3(values: dict[str, str], exporter=None) -> str:
+    """Completa S3 en el dict que va al .env.
+
+    Si ya hay llaves, se respetan (quien no tiene consola las pega).
+    Si están vacías, se piden al perfil de esta máquina. AWS_PROFILE no se escribe:
+    el contenedor no tiene ese archivo.
+    Devuelve 'pegadas', 'generadas' o 'vacias'.
+    """
+    values.pop("AWS_PROFILE", None)
+    values.pop("AWS_SDK_LOAD_CONFIG", None)
+    key_id = str(values.get("AWS_ACCESS_KEY_ID") or "").strip()
+    secret = str(values.get("AWS_SECRET_ACCESS_KEY") or "").strip()
+    if key_id and secret:
+        return "pegadas"
+    profile = (os.environ.get("AWS_PROFILE") or "").strip()
+    if not profile:
+        return "vacias"
+    export = exporter if exporter is not None else _aws_export
+    data = export(profile)
+    if not data:
+        return "vacias"
+    for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
+        got = str(data.get(name) or "").strip()
+        if got:
+            values[name] = got
+    if not str(values.get("AWS_REGION") or "").strip():
+        values["AWS_REGION"] = "us-west-2"
+    return "generadas"
+
+
+def write_env(values: dict[str, str], s3_origin: str = "vacias") -> None:
+    if s3_origin == "generadas":
+        s3_line = (
+            "# S3: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY y AWS_SESSION_TOKEN "
+            "las completó este script desde el perfil de esta máquina. Vencen: vuelve a correr dev_up."
+        )
+    elif s3_origin == "pegadas":
+        s3_line = (
+            "# S3: AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY vienen del archivo que pegaste. "
+            "No hace falta perfil ni consola."
+        )
+    else:
+        s3_line = (
+            "# S3: AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY están vacías. "
+            "Pégalas (canal privado) o corre dev_up en una máquina que ya tenga perfil."
+        )
     lines = [
         "# Generado por scripts/dev_up.py. No commitear.",
-        "# Postgres: CPAT_POSTGRES=local (compose :5433) o env (DB_* tuyos).",
+        "# Postgres: CPAT_POSTGRES y CPAT_STACK las escribe este script.",
+        s3_line,
+        "# No dejes AWS_PROFILE en este archivo: el contenedor no tiene ese perfil.",
         "",
     ]
     example_text = EXAMPLE.read_text(encoding="utf-8") if EXAMPLE.is_file() else ""
@@ -999,8 +1066,15 @@ def main(argv: list[str] | None = None) -> int:
     values["CPAT_POSTGRES"] = mode or ""
     values["CPAT_STACK"] = stack
 
-    write_env(values)
-    info(f"Escribí {DEST_ENV.name} (gitignored).")
+    s3_origin = fill_generated_s3(values)
+    write_env(values, s3_origin=s3_origin)
+    info(f"Escribí {DEST_ENV.name} (gitignored). S3: {s3_origin}.")
+    if s3_origin == "vacias":
+        warn(
+            "S3 quedó sin llaves. Pega AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY "
+            "en scripts/env.local, o corre de nuevo con AWS_PROFILE en el entorno "
+            "si esta máquina tiene perfil."
+        )
 
     if stack == "prepare" or args.no_start:
         print_ready(values, stack)

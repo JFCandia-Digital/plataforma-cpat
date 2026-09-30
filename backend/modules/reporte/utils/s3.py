@@ -7,7 +7,9 @@ from urllib.parse import unquote, urlparse
 import boto3
 from boto3.exceptions import S3UploadFailedError
 from botocore.client import Config
-from botocore.exceptions import ClientError, NoCredentialsError
+from botocore.exceptions import ClientError, NoCredentialsError, ProfileNotFound
+
+from backend.aws_env import prefer_access_keys
 
 logger = logging.getLogger(__name__)
 
@@ -38,9 +40,18 @@ def _s3_config():
     return Config(signature_version="s3v4", s3={"addressing_style": "virtual"})
 
 
+def _s3_client(region: str):
+    """Cert: rol del pod. Notebook: llaves del .env. Sin perfil suelto."""
+    prefer_access_keys()
+    try:
+        return boto3.client("s3", region_name=region, config=_s3_config())
+    except ProfileNotFound as exc:
+        raise RuntimeError("No hay credenciales de S3 en este proceso.") from exc
+
+
 def _probe_client():
     """GetBucketLocation / 301 de HeadBucket se consultan desde us-east-1 (API global)."""
-    return boto3.client("s3", region_name="us-east-1", config=_s3_config())
+    return _s3_client("us-east-1")
 
 
 def bucket_region(bucket: Optional[str]) -> str:
@@ -79,11 +90,16 @@ def s3_region(bucket: Optional[str] = None) -> str:
 
 
 def create_s3_client(bucket: Optional[str] = None):
-    return boto3.client("s3", region_name=bucket_region(bucket), config=_s3_config())
+    return _s3_client(bucket_region(bucket))
 
 
 def create_s3_resource(bucket: Optional[str] = None):
-    return boto3.resource("s3", region_name=bucket_region(bucket), config=_s3_config())
+    region = bucket_region(bucket)
+    prefer_access_keys()
+    try:
+        return boto3.resource("s3", region_name=region, config=_s3_config())
+    except ProfileNotFound as exc:
+        raise RuntimeError("No hay credenciales de S3 en este proceso.") from exc
 
 
 def parse_s3_url(url: str) -> Optional[Tuple[str, str]]:

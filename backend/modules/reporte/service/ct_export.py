@@ -96,6 +96,16 @@ def ct_sql_params(year, municipal: bool, oae_id, administrador: bool) -> Tuple[i
     return (0, int(oae_id or 0), year_i)
 
 
+def _close_named_cursor(cur) -> None:
+    if cur is None:
+        return
+    try:
+        cur.close()
+    except Exception:
+        # commit o rollback ya destruyeron el cursor con nombre.
+        return
+
+
 def iter_ct_rows(year, municipal: bool, oae_id, administrador: bool) -> Iterable[dict]:
     import psycopg2.extras
     from db_connector.connector import DbConnector
@@ -116,6 +126,10 @@ def iter_ct_rows(year, municipal: bool, oae_id, administrador: bool) -> Iterable
             cur.execute("SELECT * from cpat.f_transacciones(%s, %s, %s)", params)
             for row in cur:
                 yield dict(row)
+            # El commit invalida el cursor con nombre. Cerrarlo después
+            # lanza "named cursor isn't valid anymore" y ensucia el log.
+            _close_named_cursor(cur)
+            cur = None
             conn.commit()
         except Exception:
             try:
@@ -124,11 +138,7 @@ def iter_ct_rows(year, municipal: bool, oae_id, administrador: bool) -> Iterable
                 logger.exception("rollback CT stream")
             raise
         finally:
-            if cur is not None:
-                try:
-                    cur.close()
-                except Exception:
-                    logger.exception("close CT cursor")
+            _close_named_cursor(cur)
             try:
                 conn.autocommit = old_ac
             except Exception:

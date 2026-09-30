@@ -83,7 +83,7 @@ S3, solo si vas a subir o bajar archivos. Te entregan dos llaves; van en el mism
 | `AWS_SECRET_ACCESS_KEY` | Llave secreta |
 | `AWS_REGION` | `us-west-2` |
 
-No pongas `AWS_PROFILE`. El API lee esas variables y no usa un login de consola.
+No pongas `AWS_PROFILE`. El API lee esas variables y no usa un login de consola. Quien no tiene consola pega las dos llaves en `scripts/env.local`. Quien sí tiene perfil en esta máquina las deja vacías: `scripts/dev_up.py` las completa al escribir el `.env` (vencen; vuelve a correr el script). El encabezado del `.env` generado dice cuál de los dos caminos quedó. Si el archivo que pegaste trae `AWS_PROFILE`, el script no lo copia.
 
 También van en el archivo `JWT_SECRET_KEY` (el texto que te entregaron) y, si vas a probar ClaveÚnica, `CLAVE_UNICA_CLIENT_ID` y `CLAVE_UNICA_CLIENT_SECRET`. `BASE_URL` termina en `/`: el redirect concatena `auth/callback` y, si falta la barra, la URL queda mal armada.
 

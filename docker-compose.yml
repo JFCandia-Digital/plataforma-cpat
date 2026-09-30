@@ -45,6 +45,7 @@
 #   docker compose up -d cpat-redis
 #
 # S3: AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY en el `.env` (fuera de git).
+# Esas llaves alcanzan para quien no entra a la consola. Cert usa el rol del pod.
 # =============================================================================
 
 name: "cpat-api"
@@ -101,12 +102,15 @@ services:
       - .env
     environment:
       <<: *api-env
-      WEB_CONCURRENCY: "1"
+      # Un solo proceso no puede atender el GET a sí mismo (/estado-periodo)
+      # y la página que lo pidió. Reportes queda en cola detrás de eso. Cert usa 3.
+      WEB_CONCURRENCY: "2"
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    volumes:
+    volumes: &cpat-backend-mount
       # backend/ incluye backend/libs (conectores). El proceso sigue importando esos paquetes por su nombre.
       - ./backend:/opt/cpat/backend
+      - ./docker/backend/docker-entrypoint.sh:/docker-entrypoint.sh:ro
     command: gunicorn --config /gunicorn_conf.py --reload backend.wsgi:application
     depends_on:
       cpat-redis:
@@ -133,13 +137,15 @@ services:
       context: .
       dockerfile: docker/backend/Dockerfile
     command: python -m backend.worker
-    env_file: [.env]
+    env_file:
+      - .env
     environment:
       <<: *api-env
       WORKER_MODULE: administracion
       QUEUE_NAME: administracion_process
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes: *cpat-backend-mount
     depends_on:
       cpat-redis:
         condition: service_healthy
@@ -151,13 +157,15 @@ services:
       context: .
       dockerfile: docker/backend/Dockerfile
     command: python -m backend.worker
-    env_file: [.env]
+    env_file:
+      - .env
     environment:
       <<: *api-env
       WORKER_MODULE: auditoria
       QUEUE_NAME: auditoria
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes: *cpat-backend-mount
     depends_on:
       cpat-redis:
         condition: service_healthy
@@ -169,13 +177,15 @@ services:
       context: .
       dockerfile: docker/backend/Dockerfile
     command: python -m backend.worker
-    env_file: [.env]
+    env_file:
+      - .env
     environment:
       <<: *api-env
       WORKER_MODULE: caracterizacion
       QUEUE_NAME: rnt_integracion
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes: *cpat-backend-mount
     depends_on:
       cpat-redis:
         condition: service_healthy
@@ -187,7 +197,8 @@ services:
       context: .
       dockerfile: docker/backend/Dockerfile
     command: python -m backend.worker
-    env_file: [.env]
+    env_file:
+      - .env
     environment:
       <<: *api-env
       WORKER_MODULE: reporte
@@ -195,6 +206,7 @@ services:
       AWS_REGION: ${AWS_REGION:-us-west-2}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes: *cpat-backend-mount
     depends_on:
       cpat-redis:
         condition: service_healthy

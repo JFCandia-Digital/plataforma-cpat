@@ -140,5 +140,30 @@ class ReportS3RegionTest(unittest.TestCase):
         self.assertEqual(kwargs["Params"]["Key"], "reports/Consolidado.xlsx")
 
 
+class PreferAccessKeysTest(unittest.TestCase):
+    def test_keys_drop_profile_irsa_does_not(self):
+        from backend.aws_env import prefer_access_keys
+
+        saved = {name: os.environ.get(name) for name in ("AWS_ACCESS_KEY_ID", "AWS_PROFILE", "AWS_SDK_LOAD_CONFIG")}
+        try:
+            os.environ["AWS_ACCESS_KEY_ID"] = "AKIAEXAMPLE"
+            os.environ["AWS_PROFILE"] = "algun-perfil"
+            os.environ["AWS_SDK_LOAD_CONFIG"] = "1"
+            prefer_access_keys()
+            self.assertNotIn("AWS_PROFILE", os.environ)
+            self.assertNotIn("AWS_SDK_LOAD_CONFIG", os.environ)
+
+            os.environ.pop("AWS_ACCESS_KEY_ID", None)
+            os.environ["AWS_PROFILE"] = "rol-del-pod-no-se-toca"
+            prefer_access_keys()
+            self.assertEqual(os.environ["AWS_PROFILE"], "rol-del-pod-no-se-toca")
+        finally:
+            for name, value in saved.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+
+
 if __name__ == "__main__":
     unittest.main()
