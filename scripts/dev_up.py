@@ -957,7 +957,9 @@ def start_api(values: dict[str, str]) -> None:
         cmd = py + ["-c", boot]
     else:
         info(f"{platform_label()}: gunicorn en 0.0.0.0:{port}")
-        gconf = ROOT / "docker" / "gunicorn_conf.py"
+        gconf = ROOT / "docker" / "backend" / "gunicorn_conf.py"
+        if not gconf.is_file():
+            die(f"No está el config de gunicorn: {gconf}")
         cmd = py + ["-m", "gunicorn", "--config", str(gconf), "backend.wsgi:application"]
     print()
     info(f"Swagger: http://127.0.0.1:{port}/docs")
