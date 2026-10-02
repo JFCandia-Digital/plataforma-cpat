@@ -38,26 +38,26 @@ def get_help_document(**fields) -> list:
     logger.info("Accediendo a la función get_help_document()")
 
     # Cache: se escribe help_doc_{id}, no id_*. Un scan id_* envenena items[0]=None.
-    all_objects = []
-    try:
-        client = cache.r
-        if client is not None:
-            for key in client.scan_iter("help_doc_*"):
-                item = cache.get_dict(key)
-                if isinstance(item, dict) and item.get("title") is not None:
-                    all_objects.append(item)
-    except Exception:
-        logger.exception("Cache help_doc scan")
+    # all_objects = []
+    # try:
+    #     client = cache.r
+    #     if client is not None:
+    #         for key in client.scan_iter("help_doc_*"):
+    #             item = cache.get_dict(key)
+    #             if isinstance(item, dict) and item.get("title") is not None:
+    #                 all_objects.append(item)
+    # except Exception:
+    #     logger.exception("Cache help_doc scan")
 
-    if len(all_objects) > 0 and HELP_DOC_KEY_NAME not in fields:
-        logger.info(f"Cache hit")
-        return all_objects
+    # if len(all_objects) > 0 and HELP_DOC_KEY_NAME not in fields:
+    #     logger.info(f"Cache hit")
+    #     return all_objects
 
 
-    if HELP_DOC_KEY_NAME in fields:
-        cached = cache.get_dict(f"help_doc_{fields[HELP_DOC_KEY_NAME]}")
-        if isinstance(cached, dict) and cached.get("title") is not None:
-            return [cached]
+    # if HELP_DOC_KEY_NAME in fields:
+    #     cached = cache.get_dict(f"help_doc_{fields[HELP_DOC_KEY_NAME]}")
+    #     if isinstance(cached, dict) and cached.get("title") is not None:
+    #         return [cached]
 
     query = Query.from_(docs).select(*FIELDS_FOR_GET_HELP_DOCS)
 

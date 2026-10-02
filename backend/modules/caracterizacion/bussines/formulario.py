@@ -711,6 +711,8 @@ def get_preguntas(oae_id:int, perfil_id: int, pa_id:int = None) -> dict:
             oae=oae_id,
             perfil_id=perfil_id
         )
+        logger.info(f'Header PA:\n{header_pa}')
+
         # Filtro segun el tipo del registro
         query_preguntas = (
             query_preguntas
@@ -742,7 +744,7 @@ def get_preguntas(oae_id:int, perfil_id: int, pa_id:int = None) -> dict:
 
 # oae_id
     logger.info("Antes de aplicar el filtro de municipalidad")
-    logger.info("result de __is_municipalidad: %s", __is_municipalidad(oae_id))
+    logger.info(f"result de __is_municipalidad", __is_municipalidad(oae_id))
     # Filtro Municipalidad
     if not __is_municipalidad(oae_id):
         logger.info("Es Nivel Central")
@@ -822,7 +824,6 @@ def get_preguntas(oae_id:int, perfil_id: int, pa_id:int = None) -> dict:
         return json.loads(retval)
     else:
         return { "preguntas" : items_pregunta }
-
 
 
 # PERMISSION CONSTANTS
@@ -942,9 +943,9 @@ def _check_edit_form_allowed_by_permission(profile_id, status_pa, profile_state_
 
 
 def _check_edicion_pregunta_habilitada(pregunta_id: int, edit_allowed: bool, preguntas_habilitadas: list) -> bool:
-    logger.info('Accediento a _check_edicion_pregunta_habilitada.')
-    logger.info(f'Pregunta ID: {pregunta_id}')
-    logger.info(f'Edit allowed: {edit_allowed}')
+    # logger.info('Accediento a _check_edicion_pregunta_habilitada.')
+    # logger.info(f'Pregunta ID: {pregunta_id}')
+    # logger.info(f'Edit allowed: {edit_allowed}')
     # Si no es Admin, si el periodo esta cerrado, si el pa esta eliminado
     if not edit_allowed:
         logger.info(f'edit_allowed: {edit_allowed}. Retornando False.')
@@ -978,14 +979,14 @@ def __agrupar_secciones(set_preguntas, set_alternativas, preguntas_habilitadas: 
     logger.info(f'Agrupando secciones. PA con estado: {status_pa}\n')
 
     try:
-        logger.info(f'Periodo esta abierto? {preguntas_habilitadas.get("periodo_abierto", "No se encuentra")}')
+        # logger.info(f'Periodo esta abierto? {preguntas_habilitadas.get("periodo_abierto", "No se encuentra")}')
 
-        logger.info(f'Set preguntas: {set_preguntas} \n')
+        # logger.info(f'Set preguntas: {set_preguntas} \n')
         # Agrupar por secciones
         secciones = {}
         for seccion in set_preguntas:
             secciones.update({ seccion['seccion'] : [] })
-        logger.info(f'Secciones: {secciones} \n')
+        # logger.info(f'Secciones: {secciones} \n')
 
         check_periodos = fetch_preguntas_habilitadas(oae)
         profile_state_admin = check_periodos.get('estado', 'No encontrado. Tomando default.')
@@ -998,7 +999,7 @@ def __agrupar_secciones(set_preguntas, set_alternativas, preguntas_habilitadas: 
         )
         edit_form_allowed_bool = edit_form_allowed.get('edit', False)
 
-        logger.info(f'Edit form allowed: {edit_form_allowed_bool}')
+        # logger.info(f'Edit form allowed: {edit_form_allowed_bool}')
 
         for pregunta in set_preguntas:   # Todas las preguntas del form
 
@@ -1358,7 +1359,7 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                 
             except Exception as e:
                 cursor.execute("ROLLBACK")
-                logger.exception(f"Error al guardar respuestas")
+                logger.exception(f"Error al guardar respuestas {e}")
                 return {"error": str(e)}
                 
     except Exception as e:
@@ -1842,7 +1843,8 @@ def obtener_index_alternativa(alternativa: int) -> bool:
         result = cursor.fetchone()
         logger.info(f"Retornando index_alternativa: {result}")
 
-        return result[0]
+        return result["index_alt"]
+        # return result[0]
 
         
 def ejecutar_funcion_chequeo_digital(cursor, id_procedimiento):
@@ -1875,7 +1877,7 @@ def verificar_existencia_pa(nombre_pa, institucion_id, procedimiento_id=None):
     """
     Verifica existencia de procedimiento administrativo por nombre y institución
     """
-    logger.info('Accediendo a: verificar_existencia_prodecimiento_administrativo()')
+    # logger.info('Accediendo a: verificar_existencia_prodecimiento_administrativo()')
 
     query = Query.from_(procedimientos).select(fn.Count('*')).\
         where(fn.Lower(procedimientos.nombre_proceso_administrativo) == nombre_pa.lower()).\
@@ -1893,14 +1895,17 @@ def verificar_existencia_pa(nombre_pa, institucion_id, procedimiento_id=None):
 
     if result is not None:
         if result['count'] > 0:
-            logger.info('Ya existe un procedimiento ingresado con ese nombre')
-            return result[0]
+            # logger.info('Ya existe un procedimiento ingresado con ese nombre')
+            return result["count"]
+            # return result[0]
         else:
-            logger.info('No existe un procedimiento ingresado con ese nombre')
-            return result[0]
+            # logger.info('No existe un procedimiento ingresado con ese nombre')
+            return result["count"]
+            # return result[0]
     else:
-        logger.info('Ha ocurrido un error en la ejecución query')
-        return result
+        # logger.info('Ha ocurrido un error en la ejecución query')
+        return 1
+        # return result
 
 def integracion_codificador(id_pa, nombre_pa=None):
 

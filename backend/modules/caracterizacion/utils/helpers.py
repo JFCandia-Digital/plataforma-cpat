@@ -41,9 +41,8 @@ def is_allowed_by_access(perfil: int, accesos_table: Table, db_connector: DbConn
             cursor.execute(query.get_sql())
             result = cursor.fetchone()
             if result is not None:
-                logger.info(f"Resultado is_allowed_by_access array: {result}")
-                logger.info(f"Resultado is_allowed_by_access: {result[3]}")
-                return result[3]
+                # return result[3]
+                return result["editar"]
             return False
         
     except Exception as e:
