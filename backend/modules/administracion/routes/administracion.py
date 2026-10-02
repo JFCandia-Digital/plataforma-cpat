@@ -584,12 +584,7 @@ def periods(headers, period_id):
 
     endpoints = periods_endpoints.PeriodsEndpoints(db_manager_periods.DBPeriodsManager)
     if request.method == 'GET':
-        response, status_code = table_get(
-            'periodos',
-            headers,
-            {'period_id': period_id, 'path': request.path},
-            lambda: endpoints.get(period_id=period_id, path=request.path),
-        )
+        response, status_code = endpoints.get(period_id=period_id, path=request.path)
 
     elif request.method == 'POST':
         errors = validate_periods.ValidateCreatePeriods().validate(body)

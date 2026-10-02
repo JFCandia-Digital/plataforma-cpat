@@ -561,6 +561,7 @@ def get_pregunta_by_pa(headers_args, args, cod_pa):
     """
     logger.info(f"Procesando servicio 'formulario/pregunta/{cod_pa}")
 
+    # log args
     logger.info(f"Args: {args}")
 
     oae_id_admin = args.get('oae_id_admin')
@@ -568,25 +569,17 @@ def get_pregunta_by_pa(headers_args, args, cod_pa):
     final_oae_id = oae_id_admin if oae_id_admin else headers_args['oae']
     logger.info(f"OAE final: {final_oae_id}")
 
-    def loader():
-        preguntas = get_preguntas(
-            oae_id=final_oae_id,
-            pa_id=cod_pa,
-            perfil_id=headers_args['perfil'])
-        result = procesar_preguntas(preguntas)
-        if not result:
-            return [], 200
-        return result, 200
+    preguntas = get_preguntas(
+        oae_id=final_oae_id, # TODO: implementar cambio error Admin
+        pa_id=cod_pa,
+        perfil_id=headers_args['perfil'])
+    result = None
+    result = procesar_preguntas(preguntas)
 
-    body, status_code = table_get(
-        'formulario_preguntas',
-        headers_args,
-        {'cod_pa': cod_pa, 'oae': final_oae_id},
-        loader,
-    )
-    if body == []:
+    if not result:
         return jsonify([])
-    return body, status_code
+
+    return result, 200
 
 
 @blp.route('/caracterizacion/formulario/respuesta/<pa_id>', methods=['GET'])

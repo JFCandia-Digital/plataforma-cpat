@@ -37,7 +37,7 @@ class DBProcessManager(BaseDBMaganer):
             habilitado = True
             fecha_cierre = None
 
-            if data["estado"] in [1, 3, 6]:
+            if data["estado"] in [1, 2, 3, 6]:
                 estado = 7
                 habilitado = False
                 fecha_cierre = datetime.now(pytz.timezone(self.tzone)).strftime(self.dateformat_specific)

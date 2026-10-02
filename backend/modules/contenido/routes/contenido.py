@@ -310,15 +310,19 @@ def listar_documentos():
     if 'id' in request.args:
         params.update({ 'id' : request.args['id']})
 
-    def loader():
-        return {'items': find_documents(**params)}, 200
+    logger.debug(f"Params: {params}")
+    response = find_documents(**params)
+    return { 'items' : response }, 200
 
-    headers = {
-        'oae': request.headers.get('oae') or request.headers.get('Oae'),
-        'perfil': request.headers.get('perfil') or request.headers.get('Perfil'),
-    }
-    body, status_code = table_get('documentos', headers, params, loader)
-    return body, status_code
+    # def loader():
+    #     return {'items': find_documents(**params)}, 200
+
+    # headers = {
+    #     'oae': request.headers.get('oae') or request.headers.get('Oae'),
+    #     'perfil': request.headers.get('perfil') or request.headers.get('Perfil'),
+    # }
+    # body, status_code = table_get('documentos', headers, params, loader)
+    # return body, status_code
  
 
 
