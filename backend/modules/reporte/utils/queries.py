@@ -1,6 +1,6 @@
 import logging, json
 from typing import Dict, List
-from db_connector.connector import DbConnector
+from backend.shared.db_connector.connector import DbConnector
 from enum import Enum
 from pypika import Query, Schema, Case, JoinType, Order
 from pypika import PostgreSQLQuery as Query

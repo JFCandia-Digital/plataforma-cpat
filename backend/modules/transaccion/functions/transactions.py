@@ -14,7 +14,7 @@ import json
 import os
 import uuid
 
-from db_connector.connector import DbConnector
+from backend.shared.db_connector.connector import DbConnector
 from backend.modules.transaccion.functions import generals
 from backend.modules.transaccion.functions import s3_actions
 

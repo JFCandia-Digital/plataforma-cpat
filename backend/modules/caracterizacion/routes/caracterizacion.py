@@ -11,7 +11,7 @@ from rq.job import Job
 from rq.exceptions import NoSuchJobError
 from werkzeug.exceptions import HTTPException,UnprocessableEntity
 from waitress import serve # Used in prod.
-from auditoria_service.collector import AuditContext
+from backend.shared.auditoria_service.collector import AuditContext
 from flask_talisman import Talisman
 import re
 import pytz
@@ -63,7 +63,7 @@ from backend.modules.caracterizacion.bussines.instituciones import (
 from backend.modules.caracterizacion.bussines.procedimientos_integracion import actualiza_procedimientos_integraciones
 from redis import Redis
 from flask_jwt_extended import jwt_required
-from jwt_connector.connector import verificar_token_en_before_request
+from backend.shared.jwt_connector.connector import verificar_token_en_before_request
 import logging
 
 logger = logging.getLogger(__name__)
@@ -217,20 +217,20 @@ def before_request_func():
     if error_response:
         # evitamos el error 500
         return error_response
-    logger.info("before_request_func start")
+    # logger.info("before_request_func start")
     current_cpat_period_redis = get_period_id_redis()
     if current_cpat_period_redis:
-        logger.info("before_request_func IF")
+        # logger.info("before_request_func IF")
         g.data = {"current_cpat_period": current_cpat_period_redis}
     else:
-        logger.info("before_request_func ELSE")
+        # logger.info("before_request_func ELSE")
         oae_request = request.headers.get('oae')
         current_cpat_period = fetch_preguntas_habilitadas(oae_request)
         current_cpat_period_id = current_cpat_period.get('periodo_id', 0)
         save_period_id_redis(current_cpat_period_id)
         # If period = 0, transform to None to send it to Audit
         current_cpat_period_id = None if current_cpat_period_id == 0 else current_cpat_period_id
-        logger.info(f"Periodo enviado a audit: {current_cpat_period_id}")
+        # logger.info(f"Periodo enviado a audit: {current_cpat_period_id}")
         g.data = {"current_cpat_period": current_cpat_period_redis}
 
     # Extract pa_id from the URL for '/caracterizacion/<int:oae_id>/<string:pa_id>' endpoint.
@@ -238,7 +238,7 @@ def before_request_func():
     if pa_id:
         g.data["id_record"] = pa_id
 
-    logger.info("before_request_func end")
+    # logger.info("before_request_func end")
 
 
 #############################################
@@ -258,7 +258,7 @@ def list_all_forms(headers, oae_id, ca_id):
     no contiene información de las preguntas y respuestas. Este servicio esta asociado 
     con el catalogo de procedimientos.
     """
-    logger.info("Inciando en proxy - /caracterizacion/  Lectura get all")
+    # logger.info("Inciando en proxy - /caracterizacion/  Lectura get all")
     # Leer el formulario especificado
 
     result = read_procedimiento(
@@ -281,7 +281,7 @@ def create_crear_form(data, headers, oae_id):
     Crea un procedimiento de tipo PA, PT o TR. Solo crea el procedimiento
     este no crea las preguntas o el formulario.
     """
-    logger.info(f'Creando Caracterización con ID de institución ${oae_id}')
+    # logger.info(f'Creando Caracterización con ID de institución ${oae_id}')
     logger.debug("Datos del formulario recibidos: %s", data)
 
     perfil_id = headers.get('perfil')
@@ -290,22 +290,22 @@ def create_crear_form(data, headers, oae_id):
     data.update({'fecha_creacion': datetime.now(santiagoTz).strftime(TIME_FORMAT)})
     data.update({'fecha_actualizacion': datetime.now(santiagoTz).strftime(TIME_FORMAT)})
 
-    logger.info("Datos del formulario actualizados: %s", data)
+    # logger.info("Datos del formulario actualizados: %s", data)
 
     check_envio = chequear_periodo_institucion(perfil_id=perfil_id,oae_id=oae_id)
-    logger.info("chequear_periodo_institucion: %s", check_envio)
+    # logger.info("chequear_periodo_institucion: %s", check_envio)
 
     # # Prohibición (temporal) de crear registros para diciembre
     # return make_response(jsonify({ "message" : "No es posible crear registro." }), 409)
     #Se verifica si la institución cerró el periodo
     if check_envio == 404:
-        logger.info("Caso 404 la institución cerró")
+        # logger.info("Caso 404 la institución cerró")
         return make_response(jsonify({ "message" : "La institución ha cerrado el periodo, no puede seguir editando." }), 409)
     elif check_envio == 409:
-        logger.info("Caso 409 el periodo cerró")
+        # logger.info("Caso 409 el periodo cerró")
         return make_response(jsonify({ "message" : "El periodo de actualización ha cerrado, no puede seguir editando." }), 409)
     elif check_envio == 500:
-        logger.info("Caso 500 error de la función")
+        # logger.info("Caso 500 error de la función")
         return make_response(jsonify({ "message" : "Ocurrió un error al crear el registro. Intente nuevamente." }), 409)
 
     verificacion_pa = verificar_existencia_pa(data["nombre_proceso_administrativo"], oae_id)
@@ -345,8 +345,8 @@ def listone_delete_update(headers, oae_id, pa_id):
 @jwt_required()
 @audit.web_audit(seccion='caracterizacion/registro-tipo')
 def pa_type_patch(data, oae_id, pa_id):
-    logger.info(f"Editando el tipo de registro del procedimiento: {pa_id}.")
-    logger.info(f'OAE: {oae_id}.')
+    # logger.info(f"Editando el tipo de registro del procedimiento: {pa_id}.")
+    # logger.info(f'OAE: {oae_id}.')
 
     tipo_procedimiento = data.get('tipo_procedimiento')
     update_procedimiento_tipo_registro(id_procedimiento=pa_id, tipo_registro=tipo_procedimiento)
@@ -382,7 +382,7 @@ def list_pas_filter(headers):
     """
     Retorna una lista de OAEs, filtrando los ministerios.
     """
-    logger.info('Ingresando a /caracterizacion/filtro-pa')
+    # logger.info('Ingresando a /caracterizacion/filtro-pa')
 
     perfil_id = headers['perfil']
     rut = headers['rut']
@@ -390,9 +390,9 @@ def list_pas_filter(headers):
     oaes_dict = get_pas_filter(perfil_id=perfil_id, rut=rut, oae_id=oae)
 
     if oaes_dict == {}:
-        logger.info('No se encontraron OAEs en filtro-pa')
+        # logger.info('No se encontraron OAEs en filtro-pa')
         return {"message": "No se encontraron OAEs"}, 204
-    logger.info('Retornando datos de filtro-pa')
+    # logger.info('Retornando datos de filtro-pa')
     return [{"key": k, "value": v} for k, v in oaes_dict.items()], 200
 
 
@@ -408,12 +408,12 @@ def integracion_rnt():
     """
     Genera un job asincrono para cargar los tramites desde RNT
     """
-    logger.info('Iniciando tarea')
+    # logger.info('Iniciando tarea')
 
     task = queue.enqueue(load_rnt_data,
                          job_timeout=os.getenv('JOB_TIME_OUT', 1800),
                          result_ttl=os.environ.get('JOB_TTL_TIME', 5000))
-    logger.info(task.id)
+    # logger.info(task.id)
     return {"task_id": task.id}, 202
 
 
@@ -421,13 +421,13 @@ def integracion_rnt():
 @jwt_required()
 def remove_job(task_id):
     try:
-        logger.info(f'Cancelando job: {task_id}')
+        # logger.info(f'Cancelando job: {task_id}')
         conn = redis.from_url(redis_url)
         job = Job.fetch(task_id, connection=conn)
         job.cancel()
-        logger.info('Job Cancelado')
+        # logger.info('Job Cancelado')
         job.delete()
-        logger.info('Job eliminado desde la cola')
+        # logger.info('Job eliminado desde la cola')
         return {'message': 'ok'}, 200
     except Exception as e:
         logger.exception('Error al cancelar Job')
@@ -449,7 +449,7 @@ def task_status(task_id):
         logger.debug(job.latest_result())
 
         status = job.get_status(refresh=True)
-        logger.info(f"Estado de trabajo: {status}")
+        # logger.info(f"Estado de trabajo: {status}")
 
         if status is not None:
 
@@ -457,11 +457,11 @@ def task_status(task_id):
                 return {"estado": "Failed", "avance": job.meta}, 502
 
             elif status == "finished":
-                logger.info(job)
+                # logger.info(job)
                 return {"estado": "Finished", "resultado": job.result, "avance": 100}, 200
 
             else:
-                logger.info(f"Job Meta: {job.meta}")
+                # logger.info(f"Job Meta: {job.meta}")
                 avance = 0 if job.meta == {} else job.meta["avance"]
                 return {"estado": "Executing", "avance": avance, "resultado": {}}, 200
 
@@ -482,7 +482,7 @@ def integration_data_services(headers, qry_str, institucion_code, service):
 
     param qry_string: contine el id numerico de la OAE y la seleccion para la pregunta con ID 95
     '''
-    logger.info(f"Procesando servicio: {service}")
+    # logger.info(f"Procesando servicio: {service}")
     logger.debug(f'Headers: {headers}')
     logger.debug(f'Query string: {qry_str}')
 
@@ -508,9 +508,9 @@ def integration_data_services(headers, qry_str, institucion_code, service):
         id_institucion = qry_str.get('id_inst')
         institucion_code = institucion_code.get('institucion_code')
         seleccion = qry_str.get('seleccion')
-        logger.info(f"Se recibio id_institucion? {bool(id_institucion)}")
-        logger.info(f"Se recibio seleccion? {bool(seleccion)}")
-        logger.info(f"Se recibio institucion_code? {bool(institucion_code)}")
+        # logger.info(f"Se recibio id_institucion? {bool(id_institucion)}")
+        # logger.info(f"Se recibio seleccion? {bool(seleccion)}")
+        # logger.info(f"Se recibio institucion_code? {bool(institucion_code)}")
 
         procedimientos = get_procedimientos(
             id_institucion=id_institucion,
@@ -546,15 +546,15 @@ def get_pregunta_by_pa(headers_args, args, cod_pa):
     oae_is_admin: Codigo de la OAE que usa el admin para acceder a
     las preguntas de la OAE que seleccione
     """
-    logger.info(f"Procesando servicio 'formulario/pregunta/{cod_pa}")
+    # logger.info(f"Procesando servicio 'formulario/pregunta/{cod_pa}")
 
     # log args
-    logger.info(f"Args: {args}")
+    # logger.info(f"Args: {args}")
 
     oae_id_admin = args.get('oae_id_admin')
 
     final_oae_id = oae_id_admin if oae_id_admin else headers_args['oae']
-    logger.info(f"OAE final: {final_oae_id}")
+    # logger.info(f"OAE final: {final_oae_id}")
 
     preguntas = get_preguntas(
         oae_id=final_oae_id, # TODO: implementar cambio error Admin
@@ -598,30 +598,30 @@ def handle_respuestas_put(formulario, headers, pa_id):
     * So lista vacia entonces establecer en 0 
     * Si la metadata no existe poner en cer
     """
-    logger.info(f'Procesando [PUT] /caracterizacion/formulario/respuesta/{pa_id}')
-    logger.info(f'Formulario recibido endpoint: {formulario}')
+    # logger.info(f'Procesando [PUT] /caracterizacion/formulario/respuesta/{pa_id}')
+    # logger.info(f'Formulario recibido endpoint: {formulario}')
     flag_nombre = False
     institucion_id = obtener_institucionid_por_pa(pa_id)
 
     for item in formulario:
         if item.get('id_pregunta', 0) == 2:
-            logger.info(f"pregunta 2 encontrada")
+            # logger.info(f"pregunta 2 encontrada")
             nombre_pregunta = item['metadata']['texto_libre']
             flag_nombre = True
             break
 
     check_envio = chequear_periodo_institucion(perfil_id=headers['perfil'], oae_id=institucion_id)
-    logger.info("chequear_periodo_institucion: %s", check_envio)
+    # logger.info("chequear_periodo_institucion: %s", check_envio)
 
     # Se verifica si la institución cerró el periodo
     if check_envio == 404:
-        logger.info("Caso 404 la institución cerró")
+        # logger.info("Caso 404 la institución cerró")
         return make_response(jsonify({"message": "La institución ha cerrado el periodo, no puede seguir editando"}), 409)
     elif check_envio == 409:
-        logger.info("Caso 409 el periodo cerró")
+        # logger.info("Caso 409 el periodo cerró")
         return make_response(jsonify({"message": "El periodo de actualización ha cerrado, no puede seguir editando"}), 409)
     elif check_envio == 500:
-        logger.info("Caso 500 error de la función")
+        # logger.info("Caso 500 error de la función")
         return make_response(jsonify({"message": "Ocurrió un error al crear el registro. Intente nuevamente"}), 409)
 
     if flag_nombre:
@@ -637,8 +637,8 @@ def handle_respuestas_put(formulario, headers, pa_id):
                     perfil_id=headers['perfil'],
                     oae_id=institucion_id
                 )
-                logger.info("_____________________________")
-                logger.info(f"Resultado de save_respuestas: {result}")
+                # logger.info("_____________________________")
+                # logger.info(f"Resultado de save_respuestas: {result}")
 
                 g.data['id_record'] = str(pa_id)
 
@@ -734,7 +734,7 @@ def integracion_ctd(headers):
     # respuesta = carga_ctd_data(rut)
     tarea = queue.enqueue(carga_ctd_data, rut, job_timeout=os.getenv('JOB_TIME_OUT', 1800),
                           result_ttl=os.environ.get('JOB_TTL_TIME', 5000))
-    logger.info(tarea.id)
+    # logger.info(tarea.id)
     return {"tarea_id": tarea.id}, 202
 
 
@@ -751,7 +751,7 @@ def integracion_ctd_estatus(tarea_id):
             if status == "failed":
                 return {"estado": "Error", "avance": job.meta, "resultado": {}}, 502
             elif status == "finished":
-                logger.info(job)
+                # logger.info(job)
                 return {"estado": "Finalizado", "avance": 100, "resultado": job.result}, 200
             else:
                 avance = 0 if job.meta == {} else job.meta["avance"]
@@ -770,7 +770,7 @@ def integracion_notificador_etapa(headers):
     tarea = queue.enqueue(actualiza_procedimientos_integraciones,
                           job_timeout=os.getenv('JOB_TIME_OUT', 1800),
                           result_ttl=os.environ.get('JOB_TTL_TIME', 5000))
-    logger.info(tarea.id)
+    # logger.info(tarea.id)
     return {"tarea_id": tarea.id}, 202
 
 
@@ -788,7 +788,7 @@ def integracion_notificador_etapa_status(headers, tarea_id):
             if status == "failed":
                 return {"estado": "Error", "avance": job.meta, "resultado": {}}, 502
             elif status == "finished":
-                logger.info(job)
+                # logger.info(job)
                 return {"estado": "Finalizado", "avance": 100, "resultado": job.result}, 200
             else:
                 avance = 0 if job.meta == {} else job.meta["avance"]
@@ -813,7 +813,7 @@ def integracion_notificador_etapa_status(headers, tarea_id):
             if status == "failed":
                 return {"estado": "Error", "avance": job.meta, "resultado": {}}, 502
             elif status == "finished":
-                logger.info(job)
+                # logger.info(job)
                 return {"estado": "Finalizado", "avance": 100, "resultado": job.result}, 200
             else:
                 avance = 0 if job.meta == {} else job.meta["avance"]

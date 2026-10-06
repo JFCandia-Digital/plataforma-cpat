@@ -5,7 +5,7 @@ from typing import Dict, FrozenSet, List, Tuple
 from collections import OrderedDict
 from backend.modules.reporte.config.common import BaseConfig 
 from backend.modules.reporte.service.constants import OAE_NAME, PA_CODE, MUNICIPALITY
-from db_connector.connector import DbConnector
+from backend.shared.db_connector.connector import DbConnector
 from backend.modules.reporte.utils.helpers import (
     generate_report_columns_from_template,
     get_current_year,

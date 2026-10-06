@@ -5,9 +5,6 @@ import unittest
 from unittest.mock import MagicMock
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-LIB = os.path.join(ROOT, 'libs', 'db-connector')
-if LIB not in sys.path:
-    sys.path.insert(0, LIB)
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 

@@ -28,8 +28,8 @@ from waitress import serve
 from webargs.flaskparser import use_args, parser
 from werkzeug.exceptions import UnprocessableEntity
 from werkzeug.datastructures import MultiDict
-from auditoria_service.collector import AuditContext
-from periodos import obtener_estado_periodo
+from backend.shared.auditoria_service.collector import AuditContext
+from backend.shared.periodos import obtener_estado_periodo
 from backend.modules.administracion.utils.correo_template import *
 from backend.modules.administracion.utils.create_cron_job import agregar_tarea_programada_notificaciones, eliminar_tarea_programada_notificaciones, \
     create_cron_job, obtener_estado_tarea_programada_historico, ejecucion_primera_vez_historico, \
@@ -40,7 +40,7 @@ from backend.modules.administracion.notificaciones.models import Notification
 from backend.modules.administracion.notificaciones.encryptors import Base64NotificationEncryptor
 from backend.modules.administracion.notificaciones.services import DGDEmailNotificationService
 from flask_jwt_extended import jwt_required
-from jwt_connector.connector import verificar_token_en_before_request
+from backend.shared.jwt_connector.connector import verificar_token_en_before_request
 from backend.modules.administracion.utils.list_cache import table_get, bust_tables
 
 logger = logging.getLogger(__name__)

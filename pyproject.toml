@@ -45,17 +45,9 @@ apscheduler = "^3.11.1"
 flask-apscheduler = "^1.13.1"
 alembic = "^1.19.1"
 psycopg = "3.1.10"
-# Path deps = backend/libs. No reintroducir smorest-crud,
-# flask-acl, base-models, roles_and_permissions ni sqlalchemy-softdelete.
-claveunica = { path = "backend/libs/claveunica", develop = true }
-db-connector = { path = "backend/libs/db-connector", develop = true }
-jwt-connector = { path = "backend/libs/jwt-connector", develop = true }
-check-permission = { path = "backend/libs/check_permission", develop = true }
-auditoria-service = { path = "backend/libs/auditoria-service", develop = true }
-log-connector = { path = "backend/libs/log-connector", develop = true }
-constantes = { path = "backend/libs/constantes", develop = true }
-periodos = { path = "backend/libs/periodos", develop = true }
-archivo-transacciones = { path = "backend/libs/archivo-transacciones", develop = true }
+# Las ex-libs viven en backend/shared y se importan como backend.shared.<paquete>
+# (no son path-deps). No reintroducir smorest-crud, flask-acl, base-models,
+# roles_and_permissions ni sqlalchemy-softdelete.
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.0"

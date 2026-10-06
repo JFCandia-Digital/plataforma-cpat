@@ -9,7 +9,7 @@ from backend.modules.reporte.schemas.report_schema import ReportDetailSchema, Re
 from backend.modules.reporte.schemas.extra import ReportAPIQueryParameters, UserScopeHeaders
 from backend.modules.reporte.utils.helpers import period_transactions_enabled
 from backend.modules.reporte.utils.queries import get_available_periods_brecha,is_dti_institution,get_institutions_by_profile,get_status_institution,get_available_month,get_available_years
-from db_connector.connector import DbConnector, Cache
+from backend.shared.db_connector.connector import DbConnector, Cache
 from flask.views import MethodView
 from backend.modules.reporte.config import db
 from flask import request

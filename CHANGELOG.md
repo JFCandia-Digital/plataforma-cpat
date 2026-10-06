@@ -2,6 +2,19 @@
 
 Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/mapa-del-sistema.md).
 
+## 2026-10-06
+
+### `backend/libs` → `backend/shared`
+
+Las libs dejaron de ser path-deps de Poetry. Viven en `backend/shared/<paquete>` y se importan como
+`backend.shared.<paquete>` (`from backend.shared.db_connector.connector import DbConnector`).
+Paquetes: `archivo_transacciones`, `auditoria_service`, `check_permission`, `claveunica`, `constantes`,
+`db_connector`, `jwt_connector`, `log_connector`, `logger`, `periodos`. Sus dependencias de terceros ya
+estaban en el `pyproject.toml` raíz. Sus tests pasaron a `tests/`.
+
+Agregar o cambiar código compartido ya no requiere `poetry install` ni reconstruir la imagen.
+`tests/test_libs_alignment.py` falla si vuelve un import sin el prefijo `backend.shared.`.
+
 ## 2026-09-29
 
 ### Dónde vive cada despliegue

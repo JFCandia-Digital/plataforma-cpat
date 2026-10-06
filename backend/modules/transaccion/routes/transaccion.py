@@ -16,11 +16,11 @@ from webargs.flaskparser import use_args, parser
 from webargs import fields
 from werkzeug.exceptions import UnprocessableEntity, Forbidden, NotFound, MethodNotAllowed
 from backend.modules.transaccion.business.periodos_service import fetch_preguntas_habilitadas
-from periodos import estado_periodo_actual
-from archivo_transacciones import eliminar as eliminar_archivo_transacciones
-from auditoria_service.collector import AuditContext
+from backend.shared.periodos import estado_periodo_actual
+from backend.shared.archivo_transacciones import eliminar as eliminar_archivo_transacciones
+from backend.shared.auditoria_service.collector import AuditContext
 from flask_jwt_extended import jwt_required
-from jwt_connector.connector import verificar_token_en_before_request
+from backend.shared.jwt_connector.connector import verificar_token_en_before_request
 
 logger = logging.getLogger(__name__)
 blp = Blueprint("Transaccion", __name__, description="Operaciones de reporte")

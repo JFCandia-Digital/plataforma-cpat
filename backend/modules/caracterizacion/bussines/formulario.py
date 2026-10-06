@@ -14,7 +14,7 @@ from typing import Dict, List, Union
 
 from backend.modules.caracterizacion.utils.db import DbConnector, execute_query
 from backend.modules.caracterizacion.actions.periodos_service import fetch_preguntas_habilitadas
-from archivo_transacciones import eliminar as eliminar_archivo_transacciones
+from backend.shared.archivo_transacciones import eliminar as eliminar_archivo_transacciones
 from backend.modules.caracterizacion.utils.db import cache, Cache
 from backend.modules.caracterizacion.utils.exceptions import IntegrityException,IncompatibleData
 from backend.modules.caracterizacion.utils.helpers import DateTimeEncoder, is_allowed_by_access

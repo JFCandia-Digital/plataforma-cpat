@@ -2,7 +2,7 @@ import logging
 import psycopg2
 import psycopg2.extras
 from pypika import Query, Table
-from db_connector.connector import DbConnector, Cache
+from backend.shared.db_connector.connector import DbConnector, Cache
 
 logger = logging.getLogger(__name__)
 
