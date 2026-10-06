@@ -19,6 +19,7 @@ DEVEL_LIB_DIRS = frozenset(
         "jwt-connector",
         "log-connector",
         "logger",
+        "periodos",
     }
 )
 

@@ -1,0 +1,17 @@
+[tool.poetry]
+name = "periodos"
+version = "0.1.0"
+description = "Librería de periodos compartida"
+authors = ["CPAT"]
+readme = "README.md"
+
+packages = [
+    { include = "periodos" }
+]
+
+[tool.poetry.dependencies]
+python = "^3.13"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

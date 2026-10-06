@@ -29,6 +29,7 @@ from webargs.flaskparser import use_args, parser
 from werkzeug.exceptions import UnprocessableEntity
 from werkzeug.datastructures import MultiDict
 from auditoria_service.collector import AuditContext
+from periodos import obtener_estado_periodo
 from backend.modules.administracion.utils.correo_template import *
 from backend.modules.administracion.utils.create_cron_job import agregar_tarea_programada_notificaciones, eliminar_tarea_programada_notificaciones, \
     create_cron_job, obtener_estado_tarea_programada_historico, ejecucion_primera_vez_historico, \
@@ -702,13 +703,12 @@ def period_status():
     errors = validate_periods.ValidatePeriodStatus().validate(request.args)
     if errors:
         return build_response(errors, 400)
-    endpoints = periods_endpoints.PeriodStatusEndpoints(db_manager_periods.PeriodStatus)
-    if request.method == 'GET':
-        response, status_code = endpoints.get(
-            params=request.args,
-            rut=request.headers.get('rut'),
-            headers=request.headers
-        )
+    response, status_code = obtener_estado_periodo(
+        oae_id=int(request.args['oae_id']),
+        modulo=request.args['modulo'],
+        rut=request.headers.get('rut'),
+        headers=request.headers
+    )
     return build_response(response, status_code)
 
 
