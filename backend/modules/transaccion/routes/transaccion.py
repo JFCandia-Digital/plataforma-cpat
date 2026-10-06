@@ -5,7 +5,7 @@ from flask_smorest import Blueprint, abort
 from waitress import serve
 import os, logging, uuid, json
 from backend.modules.transaccion.functions import s3_actions
-from backend.modules.transaccion.functions.transactions import Transactions, TransactionException, OAENotFoundException, validate_delete_file, delete_archivo_transaccion
+from backend.modules.transaccion.functions.transactions import Transactions, TransactionException, OAENotFoundException, validate_delete_file
 from backend.modules.transaccion.models.errors import S3ObjectNotFound, NotZipFile, UserPermissions
 from backend.modules.transaccion.models import validate_transactions
 from backend.modules.transaccion.functions.file_validations import validate_data_types
@@ -17,6 +17,7 @@ from webargs import fields
 from werkzeug.exceptions import UnprocessableEntity, Forbidden, NotFound, MethodNotAllowed
 from backend.modules.transaccion.business.periodos_service import fetch_preguntas_habilitadas
 from periodos import estado_periodo_actual
+from archivo_transacciones import eliminar as eliminar_archivo_transacciones
 from auditoria_service.collector import AuditContext
 from flask_jwt_extended import jwt_required
 from jwt_connector.connector import verificar_token_en_before_request
@@ -519,40 +520,12 @@ def delete_transaction_file(headers, querystr):
     logger.info(
         'Llamando a la función que elimina un registro de archivo de transaccion de la bd y luego borra el archivo xlsx en S3')
 
-    oae_id_header = headers['oae']
-    rut = headers['rut']
-    oae_query_string = querystr['oae_id']
-    perfil = headers['perfil']
-
-    transactions = Transactions()
-
-    resultado = transactions.valida_perfil(rut, oae_id_header, perfil)
-    if resultado != True:
-        logger.info(f'resultado de la validacion de perfil es: {resultado}')
-        return {'message': ERROR_PERFIL}, 403
-
-    # Obtener permisos del perfil. Requiere permiso Borrar = True
-    permisos = json.loads(transactions.valida_permisos(perfil))
-    logger.debug(f'Permisos recibidos: {permisos}')
-
-    if permisos['borrar'] != True:
-        logger.info('No cuenta con los permisos para realizar esta acción')
-        return {'message': ERROR_PERMISOS}, 403
-
-    oae_id = check_query_oae(oae_id_header, oae_query_string, perfil)
-
-    nombre_archivo = transactions.select_transaction_register(oae_id)
-    logger.info(nombre_archivo)
-
-    if not nombre_archivo:
-        logger.info('No hay archivo asociado a la oae.')
-        return {f'message': ['"No hay archivo asociado a la oae"']}, 404
-    logger.info('Archivo encontrado, procediendo a eliminarlo de la base de datos y luego de S3')
-
-    response = delete_archivo_transaccion(oae_id, rut, nombre_archivo)
-    logger.info(response)
-
-    return {
-        'message': ['"Se ha eliminado el registro"']
-    }, 200
+    response, status_code = eliminar_archivo_transacciones(
+        rut=headers['rut'],
+        oae_header=headers['oae'],
+        perfil=headers['perfil'],
+        oae_id=querystr['oae_id'],
+    )
+    logger.info(f'Resultado de eliminar archivo de transacciones: {status_code} {response}')
+    return response, status_code
 

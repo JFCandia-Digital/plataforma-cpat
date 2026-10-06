@@ -254,30 +254,21 @@ def before_request_func():
 @jwt_required()
 def list_all_forms(headers, oae_id, ca_id):
     """
-    Lista todos los registros de procedimientos registrados en CPAT. Solo a nivel de vista,
-    no contiene información de las preguntas y respuestas. Este servicio esta asociado
+    Lista todos los registros de procedimientos registrados en CPAT. Solo a nivel de vista, 
+    no contiene información de las preguntas y respuestas. Este servicio esta asociado 
     con el catalogo de procedimientos.
     """
     logger.info("Inciando en proxy - /caracterizacion/  Lectura get all")
+    # Leer el formulario especificado
 
-    def loader():
-        result = read_procedimiento(
-            oae_id=oae_id,
-            id_procedimiento=ca_id,
-            perfil_id=headers['perfil'])
-        if result:
-            return {"items": result}, 200
+    result = read_procedimiento(
+        oae_id=oae_id, 
+        id_procedimiento=ca_id,
+        perfil_id=headers['perfil'])
+    if result:
+        return jsonify({"items":result}), 200
+    else:
         return [], 204
-
-    body, status_code = table_get(
-        'procedimientos',
-        headers,
-        {'oae_id': oae_id, 'ca_id': ca_id},
-        loader,
-    )
-    if status_code == 204:
-        return [], 204
-    return jsonify(body), status_code
 
 
 @blp.route('/caracterizacion/<int:oae_id>', methods=['POST'])
@@ -301,23 +292,21 @@ def create_crear_form(data, headers, oae_id):
 
     logger.info("Datos del formulario actualizados: %s", data)
 
-    check_envio = chequear_periodo_institucion(perfil_id=perfil_id, oae_id=oae_id)
+    check_envio = chequear_periodo_institucion(perfil_id=perfil_id,oae_id=oae_id)
     logger.info("chequear_periodo_institucion: %s", check_envio)
 
     # # Prohibición (temporal) de crear registros para diciembre
     # return make_response(jsonify({ "message" : "No es posible crear registro." }), 409)
-    # Se verifica si la institución cerró el periodo
+    #Se verifica si la institución cerró el periodo
     if check_envio == 404:
         logger.info("Caso 404 la institución cerró")
-        return make_response(jsonify({"message": "La institución ha cerrado el periodo, no puede seguir editando."}),
-                             409)
+        return make_response(jsonify({ "message" : "La institución ha cerrado el periodo, no puede seguir editando." }), 409)
     elif check_envio == 409:
         logger.info("Caso 409 el periodo cerró")
-        return make_response(jsonify({"message": "El periodo de actualización ha cerrado, no puede seguir editando."}),
-                             409)
+        return make_response(jsonify({ "message" : "El periodo de actualización ha cerrado, no puede seguir editando." }), 409)
     elif check_envio == 500:
         logger.info("Caso 500 error de la función")
-        return make_response(jsonify({"message": "Ocurrió un error al crear el registro. Intente nuevamente."}), 409)
+        return make_response(jsonify({ "message" : "Ocurrió un error al crear el registro. Intente nuevamente." }), 409)
 
     verificacion_pa = verificar_existencia_pa(data["nombre_proceso_administrativo"], oae_id)
     if verificacion_pa is not None:
@@ -328,7 +317,6 @@ def create_crear_form(data, headers, oae_id):
             logging.info(f'Hasta aqui todod bien: {id_record}')
             if id_record:
                 integracion_codificador(id_record)
-                bust_tables('procedimientos', 'formulario_preguntas', 'formulario_respuestas')
             return make_response(jsonify({"id": id_record}), 200)
     else:
         return make_response(jsonify({"message": "Ha ocurrido un error en verificación pa"}), 500)
@@ -349,8 +337,7 @@ def listone_delete_update(headers, oae_id, pa_id):
         oae_id=oae_id,
         perfil_id=headers['perfil']
     )
-    bust_tables('procedimientos', 'formulario_preguntas', 'formulario_respuestas')
-    return jsonify({"error": error, "codigo_procedimiento": codigo, "status": 200})
+    return jsonify({ "error": error, "codigo_procedimiento": codigo, "status": 200 })
 
 
 @blp.route('/caracterizacion/<int:oae_id>/<string:pa_id>', methods=['PATCH'])
@@ -588,29 +575,16 @@ def handle_respuestas_get(pa_id):
     """"
     Obtener todas las respuestas por tipo de caracterización
     """
-    logger.info('Procesando {/caracterizacion/formulario/respuesta/<ca_id>}')
     try:
-        try:
-            procedimiento_id = int(pa_id)
-        except (TypeError, ValueError):
-            return jsonify([]), 200
-
-        def loader():
-            result = get_all_respuestas(id_procedimiento=procedimiento_id)
-            if result is None:
-                return [], 200
-            return result, 200
-
-        body, _status_code = table_get(
-            'formulario_respuestas',
-            {'oae': request.headers.get('oae'), 'perfil': request.headers.get('perfil')},
-            {'pa_id': procedimiento_id},
-            loader,
-        )
-        return jsonify(body if body is not None else []), 200
+        if request.method == 'GET':
+            result = get_all_respuestas(id_procedimiento=pa_id)
+            if result:
+                return jsonify(result), 200
+            else:
+                return [], 404
     except Exception as e:
-        return make_response(jsonify({"error": str(e)}), 500)
-
+        # Si hay un error, devuelve un error 500
+        return make_response(jsonify({ "error" : str(e) }), 500)
 
 @blp.route('/caracterizacion/formulario/respuesta/<pa_id>', methods=['PUT'])
 @use_args(FormularioPreguntas(many=True), location="array_object")
@@ -621,7 +595,7 @@ def handle_respuestas_put(formulario, headers, pa_id):
     """
     Actualizar los valores de la alternativa:
     * Primer elemento de la lista de alterantivas va is_alternativa
-    * So lista vacia entonces establecer en 0
+    * So lista vacia entonces establecer en 0 
     * Si la metadata no existe poner en cer
     """
     logger.info(f'Procesando [PUT] /caracterizacion/formulario/respuesta/{pa_id}')
@@ -642,12 +616,10 @@ def handle_respuestas_put(formulario, headers, pa_id):
     # Se verifica si la institución cerró el periodo
     if check_envio == 404:
         logger.info("Caso 404 la institución cerró")
-        return make_response(jsonify({"message": "La institución ha cerrado el periodo, no puede seguir editando"}),
-                             409)
+        return make_response(jsonify({"message": "La institución ha cerrado el periodo, no puede seguir editando"}), 409)
     elif check_envio == 409:
         logger.info("Caso 409 el periodo cerró")
-        return make_response(jsonify({"message": "El periodo de actualización ha cerrado, no puede seguir editando"}),
-                             409)
+        return make_response(jsonify({"message": "El periodo de actualización ha cerrado, no puede seguir editando"}), 409)
     elif check_envio == 500:
         logger.info("Caso 500 error de la función")
         return make_response(jsonify({"message": "Ocurrió un error al crear el registro. Intente nuevamente"}), 409)
@@ -672,7 +644,6 @@ def handle_respuestas_put(formulario, headers, pa_id):
 
                 if not result:
                     return make_response(jsonify({"message": "No se han podido guardar las respuestas"}), 304)
-                bust_tables('formulario_respuestas', 'formulario_preguntas', 'procedimientos')
                 return make_response(jsonify({"message": "Respuestas guardadas correctamente"}), 200)
         else:
             return make_response(jsonify({"message": "Ha ocurrido un error en verificación pa"}), 500)
