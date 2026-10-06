@@ -16,6 +16,8 @@ from backend.modules.administracion.notificaciones.notificacion import find_auto
 from backend.modules.administracion.notificaciones.models import Notification
 from backend.modules.administracion.notificaciones.encryptors import Base64NotificationEncryptor
 from backend.modules.administracion.notificaciones.services import DGDEmailNotificationService
+from backend.modules.administracion.endpoints import emails_endpoints
+from backend.modules.administracion.models import db_manager_emails
 import os
 from datetime import datetime, time, timedelta
 import pytz
@@ -329,6 +331,7 @@ def enviar_notificacion_programada(notificacion_id, destinatarios, mes):
         return False
 
 def llamada_servicio_notificaciones(notificacion_id, mes, nivel_notificacion):
+    """
     import requests
     body = {
         'notificacion_id': notificacion_id,
@@ -341,6 +344,23 @@ def llamada_servicio_notificaciones(notificacion_id, mes, nivel_notificacion):
         logging.info(f'Respuesta del servicio de notificaciones {response.text}')
     else:
         logging.error(f'Error en la respuesta del servicio de notificaciones {response.text}')
+    """
+    try:
+        endpoints_emails = emails_endpoints.EmailsEndpoints(db_manager_emails.DBEmailsManager)
+        data_emails, status = endpoints_emails.get(nivel_notificacion=nivel_notificacion)
+        if status == 200 and data_emails != []:
+            correos = [mail['correo'] for mail in data_emails]
+            correos = correos
+            respuesta_notificacion = enviar_notificacion_programada(notificacion_id=notificacion_id,
+                                                                    destinatarios=correos, mes=mes)
+            if respuesta_notificacion:
+                logging.info("Envio de notificaciones exitoso")
+            else:
+                logging.error("Error en el envio de notificaciones - id notificacion no encontrado o no se envio")
+        else:
+            logging.error("No se han encontrado emails")
+    except Exception as e:
+        logging.error(f"ha ocurrido un error {e}")
 
 
 def integration_pa_with_decodificador(period_id, date, url, key):
