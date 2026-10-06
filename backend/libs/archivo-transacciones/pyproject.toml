@@ -1,0 +1,17 @@
+[tool.poetry]
+name = "archivo-transacciones"
+version = "0.1.0"
+description = "Eliminación del archivo de transacciones de una institución (BD + S3)"
+authors = ["CPAT"]
+readme = "README.md"
+
+packages = [
+    { include = "archivo_transacciones" }
+]
+
+[tool.poetry.dependencies]
+python = "^3.13"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

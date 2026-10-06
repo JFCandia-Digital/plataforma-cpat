@@ -11,6 +11,7 @@ LIBS = ROOT / "backend" / "libs"
 # Carpetas de libs que el API usa (no path-deps sueltas).
 DEVEL_LIB_DIRS = frozenset(
     {
+        "archivo-transacciones",
         "auditoria-service",
         "check_permission",
         "claveunica",

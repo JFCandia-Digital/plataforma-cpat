@@ -1,7 +1,6 @@
 import json
 import logging
 import os, pytz
-import requests
 
 from datetime import datetime
 from json.decoder import JSONDecodeError
@@ -15,6 +14,7 @@ from typing import Dict, List, Union
 
 from backend.modules.caracterizacion.utils.db import DbConnector, execute_query
 from backend.modules.caracterizacion.actions.periodos_service import fetch_preguntas_habilitadas
+from archivo_transacciones import eliminar as eliminar_archivo_transacciones
 from backend.modules.caracterizacion.utils.db import cache, Cache
 from backend.modules.caracterizacion.utils.exceptions import IntegrityException,IncompatibleData
 from backend.modules.caracterizacion.utils.helpers import DateTimeEncoder, is_allowed_by_access
@@ -33,7 +33,7 @@ import psycopg2.extras
 from sqlalchemy import text
 
 logger = logging.getLogger(__name__)
-logger.info("Inicializando modulo: Caracterización")
+# logger.info("Inicializando modulo: Caracterización")
 redis_cache = Cache(os.getenv('REDIS_HOST'), os.getenv('REDIS_PORT'))
 #redis_cache = Cache(os.getenv('REDIS_URL'))
 TIME_ZONE = os.getenv('TIME_ZONE','Chile/Continental')
@@ -65,11 +65,6 @@ accesos = Table('accesos', schema=schema)
 periodos_instituciones = Table('periodos_instituciones', schema=schema)
 periodos = Table('periodos', schema=schema)
 auditoria = Table('auditoria_integracion_cod', schema=schema)
-# URL para eliminar archivo de transacciones
-URL_TRX_ARCHIVO = os.getenv('CPAT_TRX_ELIMINAR_ARCHIVO')
-
-# HTTPS connection configuration
-verify_https_config = False
 
 def get_id_pregunta_canales() -> int:
     '''
@@ -112,50 +107,35 @@ def __check_periodos(oae: int) -> None:
 
     result = fetch_preguntas_habilitadas(oae)
 
-    logger.info(f'Result de __check_periodos: {result}')
+    # logger.info(f'Result de __check_periodos: {result}')
     if result is None:
         raise ProcessClosedException('El servicio no ha retornado datos.')
 
     if not result['periodo_abierto']:
         raise ProcessClosedException('El periodo de actualización ha cerrado, no puede seguir editando.')
-    logger.info('Periodo abierto')
+    # logger.info('Periodo abierto')
 
 
 def _purge_transactions(oae_id:int, rut:int, perfil_id: int) -> None:
-    logger.info(
-        f'La OAE: {oae_id} ha cambiado su canal digital, se cancelarán las transacciones subidas para este periodo'
-    )
-    logger.info(f"URL in _purge_transactions: {URL_TRX_ARCHIVO}")
-    logger.info(f"CPAT_TRX_ELIMINAR_ARCHIVO in _purge_transactions: {os.getenv('CPAT_TRX_ELIMINAR_ARCHIVO')}")
-    if URL_TRX_ARCHIVO is None:
-        logger.critical(
-            'No se ha establecido la variable CPAT_TRX_ELIMINAR_ARCHIVO. La actualización no se ha realizado.'
-        )
-        return
+    # logger.info(
+        # f'La OAE: {oae_id} ha cambiado su canal digital, se cancelarán las transacciones subidas para este periodo'
+    # )
 
-    logger.info(f'Llamando a: {URL_TRX_ARCHIVO}')
     try:
-        headers = {"oae": f"{oae_id}", "rut": f"{int(rut)}", "perfil": f"{int(perfil_id)}", "x-forwarded-for": "0.0.0.0"}
-        query_string = { 'oae_id' :  oae_id }
-        logger.info(f'Headers: {headers}')
-
-        response = requests.delete(
-            URL_TRX_ARCHIVO + '?oae_id=' + str(oae_id),
-            headers=headers,
-            # params=query_string,
-            verify=verify_https_config
+        response, status_code = eliminar_archivo_transacciones(
+            rut=int(rut), oae_header=int(oae_id), perfil=int(perfil_id), oae_id=int(oae_id)
         )
 
-        if response.status_code == 200:
-            logger.info('Archivo de transacciones eliminado correctamente.')
-        
-        elif response.status_code == 404:
+        if status_code == 200:
+            # logger.info('Archivo de transacciones eliminado correctamente.')
+            pass
+
+        elif status_code == 404:
             # El 404 no es realmente un problema.
             logger.warning('Archivo de transacciones eliminado correctamente.')
-            logger.warning(response.content)
+            logger.warning(response)
         else:
-            logger.error(f'Error {response.status_code}, no se ha eliminado el archivo: {response.content}')
-            logger.error(f'Resultado del response: {response}')
+            logger.error(f'Error {status_code}, no se ha eliminado el archivo: {response}')
     except Exception:
         logger.exception('Ha ocurrido un error al intentar eliminar un archivo de trx')
 
@@ -164,7 +144,7 @@ def check_pa_is_deleted(id_procedimiento: int) -> bool:
     """
     Verfica que un PA se encuentre en estado 'Eliminado'.
     """
-    logger.info('Accediendo a: check_pa_is_deleted()')
+    # logger.info('Accediendo a: check_pa_is_deleted()')
     query = (
         Query.from_(procedimientos)
         .select('estado')
@@ -190,7 +170,7 @@ def is_rut_a_profile_id(rut_number: int, oae_id:int, profiles: Union[list, int] 
 
     :param perfil_compare: Por defecto es Admin. Puede ser lista de ids o uno solo.
     """
-    logger.info('Accediendo a: is_rut_a_profile_id()')
+    # logger.info('Accediendo a: is_rut_a_profile_id()')
 
     if not isinstance(profiles, list):
         profiles = [profiles]
@@ -207,14 +187,14 @@ def is_rut_a_profile_id(rut_number: int, oae_id:int, profiles: Union[list, int] 
             .limit(1)
         )
     
-    logger.info(f'Query para is_admin: {query.get_sql()}')
+    # logger.info(f'Query para is_admin: {query.get_sql()}')
 
     try:
        with DbConnector(return_cursor=True) as cursor:
             cursor.execute(query.get_sql())
             result = cursor.fetchone()
             if result is not None:
-                logger.info(f"Resultado is admin: {result['perfil_id'] in profiles}")
+                # logger.info(f"Resultado is admin: {result['perfil_id'] in profiles}")
                 return result['perfil_id'] in profiles
             return False
         
@@ -249,9 +229,9 @@ def create_procedimiento(procedimiento, perfil_id):
     Retorna el id del procedimiento creado.
     Si el rut es un rut de administrador, no se verifica el periodo abierto.
     """
-    logger.info('Creando nuevo procedimiento')
+    # logger.info('Creando nuevo procedimiento')
     id_institucion = procedimiento["id_institucion"]
-    logger.info(f'Para id institucion: {id_institucion}')
+    # logger.info(f'Para id institucion: {id_institucion}')
 
     # Check si el rut es un rut de administrador
     rut_is_admin = perfil_id in [PERFIL_ADMIN_ID]
@@ -273,7 +253,7 @@ def create_procedimiento(procedimiento, perfil_id):
             codigo_procedimiento
         ).returning('id')
     
-    logger.info(query.get_sql())
+    # logger.info(query.get_sql())
     try:
         with DbConnector(return_cursor=True) as cursor:
             cursor.execute(query.get_sql())
@@ -292,7 +272,7 @@ def create_read_procedimiento_query(select_cols: list, oae_id: int, id_procedimi
     '''
     Crea la query para read_procedimiento. Busca en la tabla 'procedimientos'.
     '''
-    logger.info(f'create_read_procedimiento_query para id_procedimiento: {id_procedimiento}')
+    # logger.info(f'create_read_procedimiento_query para id_procedimiento: {id_procedimiento}')
 
     ACTIVE_PA_CONDITION = procedimientos.activo == True
 
@@ -348,9 +328,9 @@ def read_procedimiento(perfil_id: int, oae_id: int = None, id_procedimiento: int
     Si no se especifican oae_id y id_procedimiento y el perfil es Admin, 
     se retornan todos los PAs.
     """
-    logger.info(f'Consultando oae: {oae_id}, pa: {id_procedimiento} en read_procedimiento().')
+    # logger.info(f'Consultando oae: {oae_id}, pa: {id_procedimiento} en read_procedimiento().')
     if oae_id is None and id_procedimiento is None:
-        logger.info('No se encuentran parametros. Verificando si el perfil es Admin.')
+        # logger.info('No se encuentran parametros. Verificando si el perfil es Admin.')
         is_perfil_id_admin = perfil_id in [PERFIL_ADMIN_ID]
         if not is_perfil_id_admin:
             logger.warning('El perfil no es Admin.')
@@ -362,7 +342,7 @@ def read_procedimiento(perfil_id: int, oae_id: int = None, id_procedimiento: int
         id_procedimiento
     )
 
-    logger.info(f"Query para Leer Procedimiento/s:\n{query.get_sql()}")
+    # logger.info(f"Query para Leer Procedimiento/s:\n{query.get_sql()}")
     try:
         #with DbConnector(return_cursor=True) as cursor:
         with DbConnector() as cursor:
@@ -371,13 +351,13 @@ def read_procedimiento(perfil_id: int, oae_id: int = None, id_procedimiento: int
             result_dict = []
             for row in result:
                 m = row['metadata']
-                logger.info(f'METADATA: {m}')
+                # logger.info(f'METADATA: {m}')
                 record = dict( [ ( name , row[name] ) for name in KEYS_READ_PROCEDIMIENTOS ])
                 metadata = row['metadata']
                 nivel_digitalizacion = None if metadata is None else get_value_from_metadata('texto_libre', metadata)
                 record.update({ 'nivel_digitalizacion': nivel_digitalizacion })
                 result_dict.append(record)
-            logger.info(result_dict)
+            # logger.info(result_dict)
             return result_dict
     except Exception as e:
         logger.exception(f"Error al Leer Procedimiento/s: {e}")
@@ -392,8 +372,8 @@ def pa_type_is_editable(status_pa: str, cod_pa: Union[str, None], oae: int, perf
         - Periodo abierto (bypass si es Admin)
         - El periodo está cerrado y es admin -> lo debe restaurar
     '''
-    logger.info("Ingresando a la funcion pa_type_is_editable()")
-    logger.info(f"cod_pa: {cod_pa}")
+    # logger.info("Ingresando a la funcion pa_type_is_editable()")
+    # logger.info(f"cod_pa: {cod_pa}")
 
     check_periodos = fetch_preguntas_habilitadas(oae)
     
@@ -404,17 +384,17 @@ def pa_type_is_editable(status_pa: str, cod_pa: Union[str, None], oae: int, perf
         profile_state_admin=profile_state_admin
     )
     edit_form_allowed_bool = edit_type_allowed.get('edit', False)
-    logger.info(f"edit_type_allowed: {edit_type_allowed}")
+    # logger.info(f"edit_type_allowed: {edit_type_allowed}")
    
    
     pa_has_code = cod_pa not in [None, '']
-    logger.info(f'PA has code: {pa_has_code}.')
+    # logger.info(f'PA has code: {pa_has_code}.')
  
     is_editable = ( 
         True if ( pa_has_code == False and edit_form_allowed_bool)
         else False
     )
-    logger.info(f'is_editable: {is_editable}.')
+    # logger.info(f'is_editable: {is_editable}.')
 
     return is_editable
 
@@ -475,15 +455,11 @@ def remove_procedimiento(id_procedimiento: int, fecha_actualizacion: datetime, r
         .where(procedimientos.id == id_procedimiento)
     )
 
-    logger.info(query.get_sql())
-
     with DbConnector(return_cursor=True) as cursor:
         cursor.execute(query.get_sql())
         #result = cursor.fetchone()
 
     _search_transactional_channels(oae_id, rut, perfil_id, id_procedimiento)
-    
-    logger.info('El PA pasara a "Eliminado"')
 
     rut_is_admin = is_rut_a_profile_id(rut, oae_id)
     pa_is_deleted = check_pa_is_deleted(id_procedimiento)
@@ -491,7 +467,6 @@ def remove_procedimiento(id_procedimiento: int, fecha_actualizacion: datetime, r
     if rut_is_admin and pa_is_deleted:  
         # Por regla, si un PA esta en 'Eliminado' y un Admin lo vuelve a eliminar,
         # entonces el PA se desactiva.
-        logger.info('El PA pasara a inactivo')
         query = (
           Query.update(procedimientos)
             .set(procedimientos.activo, False)
@@ -499,7 +474,6 @@ def remove_procedimiento(id_procedimiento: int, fecha_actualizacion: datetime, r
           .where(procedimientos.id == id_procedimiento)
             )
 
-    logger.info(query.get_sql())
     try:
         with DbConnector() as conn:
             with conn.cursor() as cursor:
@@ -507,14 +481,14 @@ def remove_procedimiento(id_procedimiento: int, fecha_actualizacion: datetime, r
                 conn.commit()
                 return False, id_procedimiento
     except Exception:
-        logger.exception("Error al Cancelar Procedimiento")
+        logger.exception(f"Error al Borrar Procedimiento {Exception}")
         return True, id_procedimiento
 
 
 
 def _search_transactional_channels(oae_id:int, rut:int, perfil_id: int, id_procedimiento: int) -> None:
     try:
-        logger.info(f'Funcion _search_transactional_channels para eliminar TRX')
+        # logger.info(f'Funcion _search_transactional_channels para eliminar TRX')
         with DbConnector(return_cursor=True) as cursor:
 
             query_canal = (
@@ -526,19 +500,21 @@ def _search_transactional_channels(oae_id:int, rut:int, perfil_id: int, id_proce
                 .where(procedimientos.codigo_procedimiento.isnotnull())
                 .where(procedimientos.id == id_procedimiento)
             )
-            logger.info(query_canal.get_sql())
+            # logger.info(query_canal.get_sql())
             cursor.execute(query_canal.get_sql())
             result = cursor.fetchone()
-            logger.info(f"Retornando Cantidad de canales Transaccionales: {result}")
+            # logger.info(f"Retornando Cantidad de canales Transaccionales: {result}")
 
         if result is not None:
             if result['count'] > 0:
-                logger.info('Tiene canales transaccionales, hay que eliminar TRX')
+                # logger.info('Tiene canales transaccionales, hay que eliminar TRX')
                 _purge_transactions(oae_id=oae_id, rut=rut, perfil_id=perfil_id)
             else:
-                logger.info('No tiene canales, no borra')
+                # logger.info('No tiene canales, no borra')
+                pass
         else:
-            logger.info('No tiene canales, no borra')
+            # logger.info('No tiene canales, no borra')
+            pass
 
     except Exception as e:
         logger.info(f'Error al buscar canales transaccionales en _search_transactional_channels: {e}')
@@ -615,18 +591,18 @@ def crear_pa_header(pa_id: int ) -> dict:
     :raises NotFoundDataException: Si el PA no existe
     :raises Exception: Si ocurre un error
     """
-    logger.info("Periodo esta abierto")
+    # logger.info("Periodo esta abierto")
     
     query_proceso = Query.from_(procedimientos) \
                     .select(*COLS_SELECT_PROCEDIMIENTOS).where(procedimientos.id == pa_id)
     
-    logger.info(query_proceso.get_sql())
+    # logger.info(query_proceso.get_sql())
     # Retorna registro o None si no encuentra
     result = execute_query(query_proceso, many=False)
     
     if result is None:
         raise NotFoundDataException(f'Procedimiento código {pa_id}, no existe')
-    logger.info(result)
+    # logger.info(result)
     
     result = dict([ (label, value) for label, value in result.items() ])
     result['id_procedimiento'] = result.pop('id')
@@ -635,10 +611,10 @@ def crear_pa_header(pa_id: int ) -> dict:
 
 
 def __is_municipalidad(oae_id: int):
-    logger.info(f'Ingresando a la funcion is_municipalidad')
+    # logger.info(f'Ingresando a la funcion is_municipalidad')
 
     query = Query.from_(instituciones).select('tipo').where(instituciones.id == oae_id)
-    logger.info(query.get_sql())
+    # logger.info(query.get_sql())
     result = execute_query(query)
     if result is not None:
         return result['tipo'] in ['Municipalidad','MUN']
@@ -687,7 +663,7 @@ def get_preguntas(oae_id:int, perfil_id: int, pa_id:int = None) -> dict:
     :param oae_id: Identificador de la OAE, se utiliza para determinar si es Municipalidad.
     :param perfil_id: Se utiliza para saber si es Admin.
     """
-    logger.info(f'Accediendo a get preguntas con OAE ID: {oae_id} y PA ID: {pa_id}')
+    # logger.info(f'Accediendo a get preguntas con OAE ID: {oae_id} y PA ID: {pa_id}')
     
     header_pa = None
     status_pa = None
@@ -711,7 +687,7 @@ def get_preguntas(oae_id:int, perfil_id: int, pa_id:int = None) -> dict:
             oae=oae_id,
             perfil_id=perfil_id
         )
-        logger.info(f'Header PA:\n{header_pa}')
+        # logger.info(f'Header PA:\n{header_pa}')
 
         # Filtro segun el tipo del registro
         query_preguntas = (
@@ -729,11 +705,11 @@ def get_preguntas(oae_id:int, perfil_id: int, pa_id:int = None) -> dict:
     
     query_preguntas = query_preguntas.where(preguntas.activo == True)
     query_preguntas = query_preguntas.orderby('secuencia', order=Order.asc)
-    logger.info(f'Query Preguntas:\n{query_preguntas.get_sql()}')
+    # logger.info(f'Query Preguntas:\n{query_preguntas.get_sql()}')
 
     set_preguntas = execute_query(query_preguntas, many=True) # Traer las preguntas
-    logger.info(f'Se encontraron {len(set_preguntas)} preguntas')
-    logger.info(set_preguntas)
+    # logger.info(f'Se encontraron {len(set_preguntas)} preguntas')
+    # logger.info(set_preguntas)
 
     # Traer las alternativas
     query_alternativas = (
@@ -743,11 +719,11 @@ def get_preguntas(oae_id:int, perfil_id: int, pa_id:int = None) -> dict:
     query_alternativas = query_alternativas.select(*keys_alternativas)
 
 # oae_id
-    logger.info("Antes de aplicar el filtro de municipalidad")
-    logger.info(f"result de __is_municipalidad", __is_municipalidad(oae_id))
+    # logger.info("Antes de aplicar el filtro de municipalidad")
+    # logger.info(f"result de __is_municipalidad", __is_municipalidad(oae_id))
     # Filtro Municipalidad
     if not __is_municipalidad(oae_id):
-        logger.info("Es Nivel Central")
+        # logger.info("Es Nivel Central")
 
         query_alternativas = query_alternativas.where(
             (
@@ -764,7 +740,7 @@ def get_preguntas(oae_id:int, perfil_id: int, pa_id:int = None) -> dict:
             )
         )
     else:
-        logger.info("Es Municipalidad")
+        # logger.info("Es Municipalidad")
 
         # Obtener las alternativas de la pregunta 4 que sean Municipalidad: https://arkho.atlassian.net/browse/CP-428
         query_alternativas = query_alternativas.where( 
@@ -796,9 +772,9 @@ def get_preguntas(oae_id:int, perfil_id: int, pa_id:int = None) -> dict:
             alternativas.id_alternativa != 87
         )
 
-    logger.info("######################################")
-    logger.info("############## QUERY modificada ########################")
-    logger.info(query_alternativas.get_sql())
+    # logger.info("######################################")
+    # logger.info("############## QUERY modificada ########################")
+    # logger.info(query_alternativas.get_sql())
 
     set_alternativas = execute_query(query_alternativas,many=True) # Traer las alternativas
     preguntas_habilitadas = fetch_preguntas_habilitadas(oae_id)
@@ -843,10 +819,10 @@ def _check_edit_form_allowed_by_permission(profile_id, status_pa, profile_state_
     Retorna:
     { edit: bool }
     '''
-    logger.info('Chequeando si el perfil esta habilitado para editar el formulario')
-    logger.info(f'Profile ID: {profile_id}')
-    logger.info(f'Status PA: {status_pa}')
-    logger.info(f'Profile State Admin: {profile_state_admin}')
+    # logger.info('Chequeando si el perfil esta habilitado para editar el formulario')
+    # logger.info(f'Profile ID: {profile_id}')
+    # logger.info(f'Status PA: {status_pa}')
+    # logger.info(f'Profile State Admin: {profile_state_admin}')
 
     conditions = {
         PERFIL_ADMIN_ID: {
@@ -948,23 +924,23 @@ def _check_edicion_pregunta_habilitada(pregunta_id: int, edit_allowed: bool, pre
     # logger.info(f'Edit allowed: {edit_allowed}')
     # Si no es Admin, si el periodo esta cerrado, si el pa esta eliminado
     if not edit_allowed:
-        logger.info(f'edit_allowed: {edit_allowed}. Retornando False.')
+        # logger.info(f'edit_allowed: {edit_allowed}. Retornando False.')
         return False
     
     # Antes de buscar la lista de preguntas habilitadas, ver si el periodo está cerrado.
     # Caso: periodo cerrado pero es Admin   
     if len(preguntas_habilitadas) == 0:
-        logger.info(f'No hay preguntas habilitadas.')
+        # logger.info(f'No hay preguntas habilitadas.')
         if edit_allowed:
             return True
         return False
 
     # Si la pregunta no esta en preguntas_habilitadas (Fetch del modulo Admin)
     if pregunta_id not in preguntas_habilitadas:
-        logger.info(f'Pregunta {pregunta_id} no esta en habilitadas. Retornando False.')
+        # logger.info(f'Pregunta {pregunta_id} no esta en habilitadas. Retornando False.')
         return False
     
-    logger.info(f'Pregunta {pregunta_id} esta habilitada. Retornando True.')
+    # logger.info(f'Pregunta {pregunta_id} esta habilitada. Retornando True.')
     return True
 
 
@@ -976,7 +952,7 @@ def __agrupar_secciones(set_preguntas, set_alternativas, preguntas_habilitadas: 
     - Si es Admin, se le permite editar el formulario de todas maneras
     - Si el PA tiene estado 'Eliminado', se inhabilitan las preguntas
     '''
-    logger.info(f'Agrupando secciones. PA con estado: {status_pa}\n')
+    # logger.info(f'Agrupando secciones. PA con estado: {status_pa}\n')
 
     try:
         # logger.info(f'Periodo esta abierto? {preguntas_habilitadas.get("periodo_abierto", "No se encuentra")}')
@@ -1015,10 +991,10 @@ def __agrupar_secciones(set_preguntas, set_alternativas, preguntas_habilitadas: 
                 edit_allowed=edit_form_allowed_bool,
                 preguntas_habilitadas=preguntas_habilitadas['preguntas_habilitadas'],
             ) 
-            logger.info(f'Pregunta habilidata: {is_habilitada}')
+            # logger.info(f'Pregunta habilidata: {is_habilitada}')
 
             edit_by_access = is_allowed_by_access(perfil_id, accesos, DbConnector)
-            logger.info(f'Pregunta habilidata by access: {edit_by_access}')
+            # logger.info(f'Pregunta habilidata by access: {edit_by_access}')
 
             record.update ( 
                 { 'habilitada' : is_habilitada and edit_by_access} 
@@ -1049,7 +1025,7 @@ def __agrupar_secciones(set_preguntas, set_alternativas, preguntas_habilitadas: 
 def __content_to_json(field,campo):
     try:
         data = field[campo]
-        logger.info(f'Dato: {data}')
+        # logger.info(f'Dato: {data}')
         return json.loads(data) if data is not None \
                     and data != "" else {}
     except Exception:
@@ -1074,8 +1050,8 @@ def update_procedimiento_administrativo(cursor, id_pregunta, id_procedimiento, r
     - Nombre del PA
     - Descripcion del PA
     """
-    logger.info('Ingresando a update_procedimiento_administrativo()')
-    logger.info(f'Id procedimiento: {id_procedimiento}')
+    # logger.info('Ingresando a update_procedimiento_administrativo()')
+    # logger.info(f'Id procedimiento: {id_procedimiento}')
 
     procedimientos = Table("procedimiento_administrativo", schema=schema)
 
@@ -1084,13 +1060,13 @@ def update_procedimiento_administrativo(cursor, id_pregunta, id_procedimiento, r
         query_procedimiento = Query.update(procedimientos)
 
         if id_pregunta == 2: # ID pregunta 2: Nombre del PA
-            logger.info(f'Actualizando nombre del PA')
+            # logger.info(f'Actualizando nombre del PA')
             flag_editable = True
             query_procedimiento = query_procedimiento.set(procedimientos.nombre_proceso_administrativo,
                                                           respuesta["metadata"].get("texto_libre", ""))\
                 .set(procedimientos.estado_modificacion_registro, True)
         elif id_pregunta == 3: # ID pregunta 3: Descripcion del PA
-            logger.info(f'Actualizando descripcion del PA')
+            # logger.info(f'Actualizando descripcion del PA')
             flag_editable = True
             query_procedimiento = query_procedimiento.set(procedimientos.descripcion,
                                                           respuesta["metadata"].get("texto_libre", ""))\
@@ -1100,7 +1076,7 @@ def update_procedimiento_administrativo(cursor, id_pregunta, id_procedimiento, r
             query_procedimiento = query_procedimiento.where(
                     procedimientos.id == id_procedimiento
                 )
-            logger.info(f'Query update procedimiento: {query_procedimiento.get_sql()}')
+            # logger.info(f'Query update procedimiento: {query_procedimiento.get_sql()}')
             cursor.execute(query_procedimiento.get_sql())
 
     except Exception as e:
@@ -1132,8 +1108,8 @@ def get_ids_preguntas_by_type(id_procedimiento: int) -> list:
     que el tipo de registro/procedimiento.
     Clave Redis namespaced: no usar el id crudo (colisiona en db=1).
     '''
-    logger.info('Ingresando a get_ids_preguntas_by_type')
-    logger.info(f'Id procedimiento: {id_procedimiento}')
+    # logger.info('Ingresando a get_ids_preguntas_by_type')
+    # logger.info(f'Id procedimiento: {id_procedimiento}')
     try:
         pa_id = int(id_procedimiento)
     except (TypeError, ValueError):
@@ -1153,10 +1129,10 @@ def get_ids_preguntas_by_type(id_procedimiento: int) -> list:
     
     try:
         result = execute_query(query_tipo_procedimiento, many=False)
-        logger.info(result)
+        # logger.info(result)
         if result is not None:
             aplicacion = tipo_procedimiento_from_row(result)
-            logger.info('Se encontró el tipo de aplicacion segun el id_procedimiento')
+            # logger.info('Se encontró el tipo de aplicacion segun el id_procedimiento')
             if not aplicacion:
                 logger.error(f"No se puede obtener información del procedimiento {id_procedimiento}")
                 raise IncompatibleData('No se ha podido recuperar información')
@@ -1165,7 +1141,7 @@ def get_ids_preguntas_by_type(id_procedimiento: int) -> list:
 
         query_pregunta = Query.from_(preguntas).select("id_pregunta")
         query_pregunta = __preguntas_where_builder(aplicacion, query_pregunta)
-        logger.info(query_pregunta.get_sql())
+        # logger.info(query_pregunta.get_sql())
         result_pregunta  = execute_query(query_pregunta, many=True) or []
         ids = [pregunta_id_from_row(item) for item in result_pregunta]
         ids = [item for item in ids if item is not None]
@@ -1183,10 +1159,10 @@ def actualiza_estado_formulario(cursor, id_procedimiento,is_complete):
     """
     Actualiza el estado del formulario en base a la pregunta 1.
     """
-    logger.info('Ingresando a actualiza_estado_formulario()')
+    # logger.info('Ingresando a actualiza_estado_formulario()')
     try:
         if is_complete:
-            logger.info("Formulario estado completado")
+            # logger.info("Formulario estado completado")
             query_procedimiento = Query.update(procedimientos).set(
                             procedimientos.estado, "Completado"
                     ).where(
@@ -1203,7 +1179,7 @@ def actualiza_estado_formulario(cursor, id_procedimiento,is_complete):
             .set(procedimientos.estado, 'Pendiente')
             .where((procedimientos.estado == 'Completado') & (procedimientos.id == id_procedimiento))
                             )
-            logger.info(query_procedimiento.get_sql())
+            # logger.info(query_procedimiento.get_sql())
             cursor.execute(query_procedimiento.get_sql())
             return False
     except Exception as e:
@@ -1230,15 +1206,15 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
     :param formulario: Estructura que viene desde front.
     :param id_procedimiento: Identificador del proceso administrativo.
     """
-    logger.info(f"Ingreso a la función: save_respuestas: {id_procedimiento}")
-    logger.info(f"Data del formulario: {formulario}")
+    # logger.info(f"Ingreso a la función: save_respuestas: {id_procedimiento}")
+    # logger.info(f"Data del formulario: {formulario}")
 
     if not formulario:
         raise IncompatibleData('El form provisto a la función no contiene datos.')
 
     try:
         lista_ids_preguntas_a_modificar = get_ids_preguntas_by_type(id_procedimiento=id_procedimiento)
-        logger.info("preguntas a modificar son {}".format(lista_ids_preguntas_a_modificar))
+        # logger.info("preguntas a modificar son {}".format(lista_ids_preguntas_a_modificar))
 
         with DbConnector(return_cursor=True) as cursor:
             id_preguntas_modificadas = []
@@ -1248,7 +1224,7 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                 cursor.execute("BEGIN")
                 # Obtiene el codigo_procedimiento de la primera entrada de data
                 is_complete = formulario[0].get("is_complete", False)
-                logger.info(id_procedimiento)
+                # logger.info(id_procedimiento)
                 # Antes de eliminar, revisar si hay cambios en los canales digitales
                 check_digital_channels(
                     cursor,
@@ -1266,8 +1242,8 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                     respuestas.id_procedimiento == id_procedimiento
                 ).returning(respuestas.id_pregunta)
                 result = execute_query(delete_query, many=True)
-                logger.info(f'delete_query: {delete_query}')
-                logger.info(f"Deleted answers: {result}")
+                # logger.info(f'delete_query: {delete_query}')
+                # logger.info(f"Deleted answers: {result}")
                 # ---------------------------------------------------
 
                 for respuesta in formulario:
@@ -1299,7 +1275,7 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                         texto_libre = metadata["texto_libre"]
 
                     id_alternativas_escogidas = metadata["id_alternativas_escogidas"]
-                    logger.info(f'Alternativas escogidas: {id_alternativas_escogidas}')
+                    # logger.info(f'Alternativas escogidas: {id_alternativas_escogidas}')
                     metadata = json.dumps(respuesta["metadata"])
                     
                     #TODO aqui existe una validacion de id_alternativas
@@ -1340,13 +1316,13 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
 
                 # Si todas las operaciones se realizan correctamente, se compromete la transacción
                 cursor.execute("COMMIT")
-                logger.info("Guardo de respuestas correcto")
+                # logger.info("Guardo de respuestas correcto")
                 actualiza_estado_formulario(cursor, id_procedimiento, is_complete)
 
                 # Actualizamos la fecha del procedimiento administrativo
                 update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_update)
 
-                logger.info("Ejecucion de función de procedimientos digitales")
+                # logger.info("Ejecucion de función de procedimientos digitales")
                 ejecutar_funcion_chequeo_digital(cursor, id_procedimiento)
 
                 # Si se pudieron insertar o actualizar las respuestas, devuelve Success
@@ -1378,15 +1354,15 @@ def check_digital_channels(cursor, formulario: List[Dict], id_procedimiento: int
             respuestas que vienen conlas respuestas que hay en la base de
             dato. La metadata
     """
-    logger.info("Checking: eliminar transacciones.")
-    logger.info(f"ID_PREGUNTA_CANALES = {ID_PREGUNTA_CANALES}")
+    # logger.info("Checking: eliminar transacciones.")
+    # logger.info(f"ID_PREGUNTA_CANALES = {ID_PREGUNTA_CANALES}")
     answer_iter = filter(lambda answer: answer["id_pregunta"] == int(ID_PREGUNTA_CANALES), formulario)
     try:
         # Se espera que solo haya un item que cumpla la condición.
         respuesta = next(answer_iter)
         new_selected_alternatives = sorted(respuesta["metadata"]["id_alternativas_escogidas"])
-        logger.info(" ##new_selected_alternatives ##")
-        logger.info(new_selected_alternatives)
+        # logger.info(" ##new_selected_alternatives ##")
+        # logger.info(new_selected_alternatives)
     except StopIteration:
         logger.info('No hay preguntas relacionadas')
         new_selected_alternatives = []
@@ -1398,45 +1374,33 @@ def check_digital_channels(cursor, formulario: List[Dict], id_procedimiento: int
     sql = sql.where(respuestas.id_procedimiento == id_procedimiento)
     sql = sql.where(respuestas.id_pregunta == ID_PREGUNTA_CANALES)
     
-    logger.info(" ## SQL DE BUSQUEDA ##")
-    logger.info(sql.get_sql())
+    # logger.info(" ## SQL DE BUSQUEDA ##")
+    # logger.info(sql.get_sql())
 
     cursor.execute(sql.get_sql())
     sql_result = cursor.fetchall()
 
-    logger.info(" ##sql_result ##")
-    logger.info(sql_result)
+    # logger.info(" ##sql_result ##")
+    # logger.info(sql_result)
+    # logger.info(f"sql_result: {sql_result}\n")
 
-    '''
-    if not sql_result:
-        logger.info(" ## NO RETORNO VALOR ##")
-        return
-    '''
-
-    logger.info(f"sql_result: {sql_result}\n")
     old_selection = [record['id_alternativa'] for record in sql_result]
     old_selection.sort()
-    logger.info(f'Old ordenado: {old_selection}')
+    # logger.info(f'Old ordenado: {old_selection}')
     # Si los largos son diferentes, entonces hay uno de mas o uno 
     # de menos, son distintos. El orden no importa
     # o 
     # todos los items de la vieja seleccion, estan en los nuevos, 
     # no hay cambios a pesar del orden
-    '''
-    if (
-        len(old_selection) != len(new_selected_alternatives) or
-        len([x for x in old_selection if x in new_selected_alternatives]) != len(new_selected_alternatives)
-    ):
-        logger.info('PURGA DE TRANSACCIONES')
-        _purge_transactions(oae_id=sql_result[0]["id_institucion"], rut=rut, perfil_id=perfil_id)
-    '''
-    logger.info(f'alternativas_antiguas_id: {old_selection} | alternativas_nuevas_id: {new_selected_alternatives}')
+
+    # logger.info(f'alternativas_antiguas_id: {old_selection} | alternativas_nuevas_id: {new_selected_alternatives}')
+
     if sorted(old_selection) != sorted(new_selected_alternatives):
-        logger.info('PURGA DE TRANSACCIONES')
+        # logger.info('PURGA DE TRANSACCIONES')
         _purge_transactions(oae_id=oae_id, rut=rut, perfil_id=perfil_id)
 
 def obtener_institucionid_por_pa(pa_id):
-    logger.info(f'### Función que obtiene el institucion id utilizando el pa_id: {pa_id}')
+    # logger.info(f'### Función que obtiene el institucion id utilizando el pa_id: {pa_id}')
 
     with DbConnector(return_cursor=True) as cursor:
         query_canal = (Query.from_(procedimientos)
@@ -1444,14 +1408,14 @@ def obtener_institucionid_por_pa(pa_id):
             .where(procedimientos.id == pa_id))
         cursor.execute(query_canal.get_sql())
         resultado = cursor.fetchone()
-        logger.info(f'Institucion id: {resultado}')
+        # logger.info(f'Institucion id: {resultado}')
     return resultado['id_institucion']
 
 
 def get_result_respuestas(id_procedimiento: int) -> list:
     query_respuestas = Query.from_(respuestas).select(*COLS_SELECT_RESPUESTAS)
     query_respuestas = query_respuestas.where(respuestas.id_procedimiento == id_procedimiento)
-    logger.info(f"Query para traer las respuestas: {query_respuestas.get_sql()}")
+    # logger.info(f"Query para traer las respuestas: {query_respuestas.get_sql()}")
     result_respuestas = execute_query(query_respuestas, many=True)
     return result_respuestas
 
@@ -1461,20 +1425,20 @@ def get_all_respuestas(id_procedimiento):
     Trae todas las respuestas asociadas a un PA en base a su ID.
     Lista vacía es [] (no None): el GET debe ser 200 para que el SPA cargue el esquema.
     """
-    logger.info(f'get_all_respuestas del registro: {id_procedimiento}')
+    # logger.info(f'get_all_respuestas del registro: {id_procedimiento}')
     try:
         pa_id = int(id_procedimiento)
     except (TypeError, ValueError):
         return []
 
     result_respuestas = get_result_respuestas(id_procedimiento=pa_id)
-    logger.info(f"result_respuestas: {result_respuestas}")
+    # logger.info(f"result_respuestas: {result_respuestas}")
 
     if not result_respuestas:
         return []
 
     lista_ids_preguntas = get_ids_preguntas_by_type(id_procedimiento=pa_id) or []
-    logger.info(f"lista_ids_preguntas: {lista_ids_preguntas}")
+    # logger.info(f"lista_ids_preguntas: {lista_ids_preguntas}")
 
     try:
         result_list = []
@@ -1485,7 +1449,7 @@ def get_all_respuestas(id_procedimiento):
             mapped = map_respuesta_row(row)
             if mapped is not None:
                 result_list.append(mapped)
-        logger.info(f"result_list: {result_list}")
+        # logger.info(f"result_list: {result_list}")
         return result_list
     except Exception as e:
         logger.exception(f"Error al preparar las respuestas: {e}")
@@ -1500,7 +1464,7 @@ def change_pa_status_procedimiento(id_procedimiento: int, perfil_id: int, rut: i
 
     :param id_procedimiento: El identificador numerico del PA.
     """
-    logger.info(f'Cambiando estado del PA {id_procedimiento}')
+    # logger.info(f'Cambiando estado del PA {id_procedimiento}')
     
     rut_is_admin_ctd_editor = perfil_id in [
         PERFIL_ADMIN_ID,
@@ -1520,16 +1484,16 @@ def change_pa_status_procedimiento(id_procedimiento: int, perfil_id: int, rut: i
         .where(procedimientos.id == id_procedimiento).returning('id')
     )
 
-    logger.info(f'Query para cambiar estado de PA: {query.get_sql()}')
+    # logger.info(f'Query para cambiar estado de PA: {query.get_sql()}')
     with DbConnector(return_cursor=True) as cursor:
         try:
             cursor.execute(query.get_sql())
             result = cursor.fetchone()
             if result is not None:
-                logger.info(f'El estado del PA ha sido cambiado exitosamente.')
+                # logger.info(f'El estado del PA ha sido cambiado exitosamente.')
                 _search_transactional_channels(oae_id, rut, perfil_id, id_procedimiento)
                 return f'El estado del PA {result["id"]} ha sido cambiado'
-            logger.info(f'El estado del PA NO ha sido cambiado.')
+            # logger.info(f'El estado del PA NO ha sido cambiado.')
         except Exception as e:
             cursor.execute("ROLLBACK")
             logger.exception(f"No se puedo cambiar el estado del PA {id_procedimiento}: {e}")
@@ -1540,7 +1504,7 @@ def verificar_registros(oae: int) -> bool:
     la base de datos estan en
     estado 'Completado'
     """
-    logger.info(f'Verificando registros de OAE {oae}')
+    # logger.info(f'Verificando registros de OAE {oae}')
     with DbConnector(return_cursor=True) as cursor:
         query = (
                 Query.from_(procedimientos)
@@ -1548,11 +1512,11 @@ def verificar_registros(oae: int) -> bool:
                 .where(procedimientos.id_institucion == oae)
             )
         
-        logger.info(f'Query para verificar registros: {query.get_sql()}')
+        # logger.info(f'Query para verificar registros: {query.get_sql()}')
         cursor.execute(query.get_sql())
         result = cursor.fetchall()
         if result != []:
-            logger.info("Retornando resultados")
+            # logger.info("Retornando resultados")
             return all(record["estado"] == "Completado" for record in result)
         return False
         
@@ -1563,8 +1527,8 @@ def consulta_notificaciones(identificador, tipo):
     que cuentan con codigo_procedimiento y que han respondido la pregunta 
     de la sección Notificaciones.
     """
-    logger.info(f'Ingresando a la funcion consulta_notificaciones la cual consulta datos desde fuera de CPAT '
-                f'\nVerificando id de institucion {identificador}')
+    # logger.info(f'Ingresando a la funcion consulta_notificaciones la cual consulta datos desde fuera de CPAT '
+                # f'\nVerificando id de institucion {identificador}')
     
     with DbConnector(return_cursor=True) as cursor:
         query_oae_id = (Query.from_(instituciones).select(instituciones.id, instituciones.codigo,
@@ -1575,7 +1539,7 @@ def consulta_notificaciones(identificador, tipo):
         else:
             query_oae_id = (query_oae_id.where(instituciones.codigo == identificador))
         
-        logger.info(f'Query para obtener OAE_ID: {query_oae_id.get_sql()}')
+        # logger.info(f'Query para obtener OAE_ID: {query_oae_id.get_sql()}')
         cursor.execute(query_oae_id.get_sql())
         data = cursor.fetchone()
 
@@ -1584,7 +1548,7 @@ def consulta_notificaciones(identificador, tipo):
         oae = data[0]
         codigo = data[1]
         descripcion = data[2]
-        logger.info(f'El oae id es : {oae}')
+        # logger.info(f'El oae id es : {oae}')
 
         case_estado = Case().when(procedimientos.estado.isin(['Pendiente', 'Completado']) &
                                   (procedimientos.activo == True), 'Vigente').else_('No Vigente')
@@ -1615,11 +1579,11 @@ def consulta_notificaciones(identificador, tipo):
             )
         )
 
-        logger.info(f'Recuperando datos de notificaciones asociados a la OAE {oae}')
+        # logger.info(f'Recuperando datos de notificaciones asociados a la OAE {oae}')
         cursor.execute(query_select.get_sql())
-        logger.info(f'Query a ejecutar {query_select}')
+        # logger.info(f'Query a ejecutar {query_select}')
         resultado = cursor.fetchall()
-        logger.info(f'Los datos de la query : {resultado}')
+        # logger.info(f'Los datos de la query : {resultado}')
 
         if not resultado:
             return {"codigo_institucion": codigo, "id": oae, "institucion": descripcion, "procedimientos": []}, 1
@@ -1708,7 +1672,7 @@ def consulta_datos_institucion(oae) -> dict:
     Exception: If an error occurs while fetching the data from the database.
     """
     
-    logger.info(f'Verificando metadata de la institucion {oae}')
+    # logger.info(f'Verificando metadata de la institucion {oae}')
     
     try:
         with DbConnector(return_cursor=True) as cursor:
@@ -1719,10 +1683,10 @@ def consulta_datos_institucion(oae) -> dict:
                     .where(instituciones.id == oae)
                 )
             
-            logger.info(f'Query para obtener datos de la institucion: {query_oae_id.get_sql()}')
+            # logger.info(f'Query para obtener datos de la institucion: {query_oae_id.get_sql()}')
             cursor.execute(query_oae_id.get_sql())
             data_oae = cursor.fetchone()
-            logger.info(f'Los datos de institucion : {data_oae}')
+            # logger.info(f'Los datos de institucion : {data_oae}')
             data_json = procesar_data_json(data_oae)
             return data_json
     except Exception as e:
@@ -1746,7 +1710,7 @@ def procesar_notificaciones(resultados):
     # Reemplaza los corchetes en la columna 'columna_con_corchetes' con una cadena vacía
     df['id_preguntas_hijas'] = df['id_preguntas_hijas'].str.replace('[', '').str.replace(']', '')
     tabla = tabulate(df, headers='keys', tablefmt='pretty', showindex=False)    
-    logger.info(tabla)
+    # logger.info(tabla)
     
     # Utiliza replace para reemplazar los valores en blanco con NaN
     df['id_preguntas_hijas'].replace('', pd.NA, inplace=True)
@@ -1758,21 +1722,21 @@ def procesar_notificaciones(resultados):
 
     # Utiliza dropna para eliminar las filas que contienen NaN en la columna id_preguntas_hijas, estas corresponden a las etapas
     df_etapa = df.dropna(subset=['id_preguntas_hijas'], inplace=False)
-    logger.info('----- Dataframe de etapa -----')
+    # logger.info('----- Dataframe de etapa -----')
     tabla = tabulate(df_etapa, headers='keys', tablefmt='pretty', showindex=False)
-    logger.info(tabla)
+    # logger.info(tabla)
  
     df_respuestas = df[df['id_preguntas_hijas'].isna()]
-    logger.info('----- Valores de respuesta -----')
+    # logger.info('----- Valores de respuesta -----')
     tabla = tabulate(df_respuestas, headers='keys', tablefmt='pretty', showindex=False)    
-    logger.info(tabla)
+    # logger.info(tabla)
     
     # Merge de ambos dataframes
     df = pd.merge(df_etapa, df_respuestas, how='left',left_on=['id_interno_procedimiento', 'id_preguntas_hijas'],
                   right_on=['id_interno_procedimiento', 'id_pregunta'])
     tabla = tabulate(df, headers='keys', tablefmt='pretty', showindex=False)   
-    logger.info(f'----- Resultado MERGE -----') 
-    logger.info(tabla)
+    # logger.info(f'----- Resultado MERGE -----') 
+    # logger.info(tabla)
     
     columnas = ['codigo_procedimiento_x', 'nombre_proceso_administrativo_x', 'estado_x', 'respuesta_x', 'respuesta_y']
 
@@ -1792,7 +1756,7 @@ def procesar_notificaciones(resultados):
     # Convertir dataframe en Json 
     resultado_json = grouped_data.to_json(orient='records')     
     
-    logger.info(resultado_json)
+    # logger.info(resultado_json)
     return resultado_json
 
 
@@ -1831,7 +1795,7 @@ def obtener_index_alternativa(alternativa: int) -> bool:
     """
     Obtiene el index asociado a una alternativa
     """
-    logger.info(f'Ingresando a calcular el index_alternativa: {alternativa}')
+    # logger.info(f'Ingresando a calcular el index_alternativa: {alternativa}')
     with DbConnector(return_cursor=True) as cursor:
         query = (
                 Query.from_(alternativas)
@@ -1841,7 +1805,7 @@ def obtener_index_alternativa(alternativa: int) -> bool:
         
         cursor.execute(query.get_sql())
         result = cursor.fetchone()
-        logger.info(f"Retornando index_alternativa: {result}")
+        # logger.info(f"Retornando index_alternativa: {result}")
 
         return result["index_alt"]
         # return result[0]
@@ -1862,14 +1826,14 @@ def chequear_periodo_institucion(perfil_id, oae_id):
     """
     fecha_actual = datetime.now(santiagoTz).strftime("%Y-%m-%d %H:%M:%S")
 
-    logger.info(f'fecha_actual f_chequear_periodo_institucion: {fecha_actual}')
+    # logger.info(f'fecha_actual f_chequear_periodo_institucion: {fecha_actual}')
 
     with DbConnector(return_cursor=True) as cursor:
         query = f"SELECT cpat.f_chequear_periodo_institucion({perfil_id},{oae_id},'{fecha_actual}')"
         cursor.execute(query)
         result = cursor.fetchone()  
     
-    logger.info(f'result de f_chequear_periodo_institucion: {result}')
+    # logger.info(f'result de f_chequear_periodo_institucion: {result}')
     return result.get('f_chequear_periodo_institucion', 0)
 
 
@@ -1887,7 +1851,7 @@ def verificar_existencia_pa(nombre_pa, institucion_id, procedimiento_id=None):
     if procedimiento_id is not None:
         query = query.where(procedimientos.id.notin([procedimiento_id]))
 
-    logger.info(query.get_sql())
+    # logger.info(query.get_sql())
 
     with DbConnector(return_cursor=True) as cursor:
         cursor.execute(query.get_sql())
@@ -2052,7 +2016,7 @@ def auditoria_integracion_codificador(data_auditoria):
         datetime.now(santiagoTz).strftime(TIME_FORMAT)
     ).returning('id')
 
-    logger.info(query.get_sql())
+    # logger.info(query.get_sql())
     try:
         with DbConnector(return_cursor=True) as cursor:
             cursor.execute(query.get_sql())
