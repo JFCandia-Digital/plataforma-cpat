@@ -3,7 +3,7 @@ import datetime
 from flask import redirect, request, Response, g, make_response, jsonify
 from flask_smorest import Blueprint, abort
 from waitress import serve
-import os, logging, uuid, json, requests
+import os, logging, uuid, json
 from backend.modules.transaccion.functions import s3_actions
 from backend.modules.transaccion.functions.transactions import Transactions, TransactionException, OAENotFoundException, validate_delete_file, delete_archivo_transaccion
 from backend.modules.transaccion.models.errors import S3ObjectNotFound, NotZipFile, UserPermissions
@@ -15,11 +15,8 @@ from backend.modules.transaccion.models.validate_transactions import SecurityHea
 from webargs.flaskparser import use_args, parser
 from webargs import fields
 from werkzeug.exceptions import UnprocessableEntity, Forbidden, NotFound, MethodNotAllowed
-from backend.modules.transaccion.business.periodos_service import (
-    fetch_preguntas_habilitadas,
-    forward_auth_headers,
-    periodos_url,
-)
+from backend.modules.transaccion.business.periodos_service import fetch_preguntas_habilitadas
+from periodos import estado_periodo_actual
 from auditoria_service.collector import AuditContext
 from flask_jwt_extended import jwt_required
 from jwt_connector.connector import verificar_token_en_before_request
@@ -33,12 +30,6 @@ def get():
     message = "Hello World, reporte"
     return message, 200
 
-
-# HTTPS connection configuration
-verify_https_config = False
-
-PERIODOS_SRV_URL = os.getenv('PERIODOS_SRV_URL')
-logger.info(f'URL de periodos: {PERIODOS_SRV_URL}')
 
 # Audit Module
 audit = AuditContext(queue_name=os.getenv('QUEUE_NAME_AUDIT', 'auditoria'))
@@ -308,22 +299,12 @@ def get_upload_url(headers, querystr):
 
         # Validacion de periodos para usuarios no administrador
         try:
-            response = requests.get(
-                periodos_url(),
-                params={'modulo': 'transacciones', 'oae_id': oae_id},
-                headers=forward_auth_headers(),
-                verify=verify_https_config,
-            )
-            body = response.json()
-
+            body, _ = estado_periodo_actual(oae_id, 'transacciones')
         except Exception:
-            logger.debug(PERIODOS_NO_DISPONIBLE)
+            logger.exception(PERIODOS_NO_DISPONIBLE)
             return {'message': PERIODOS_NO_DISPONIBLE_EXCEP}, 503
 
-        if response.status_code in [500, 502]:
-            return {'message': PERIODOS_NO_DISPONIBLE}, 503
-
-        elif body['periodo_abierto'] != True:
+        if body.get('periodo_abierto') != True:
             return {'message': FUERA_PERIODO}, 423
 
     logger.debug('Generando upload URL')
@@ -492,23 +473,10 @@ def validate_transaction_file_exists(headers, querystr):
         logger.debug(f'El usuario que ha ingresado no es administrador, perfil: {perfil}')
 
         # Validacion de periodos para usuarios no administrador
-        autorization = request.headers['AUTHORIZATION']
-        cabecera = {
-            "Authorization": autorization,
-            "oae": str(headers['oae']),
-            "perfil": str(headers['perfil']),
-            "rut": str(headers['rut']),
-        }
-        response = requests.get(
-            periodos_url(),
-            params={'modulo': 'transacciones', 'oae_id': headers['oae']},
-            headers=cabecera,
-            verify=verify_https_config,
-        )
-        body = response.json()
+        body, _ = estado_periodo_actual(headers['oae'], 'transacciones')
         logger.debug(f'Respuesta de periodos: {body}')
 
-        if body['periodo_abierto'] != True:
+        if body.get('periodo_abierto') != True:
             delete_button = 'inactivo'
             upload_file = 'inactivo'
             logger.debug(f'Boton eliminar: {delete_button} Boton upload: {upload_file}, graphical_mode: inactivo')

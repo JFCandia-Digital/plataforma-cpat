@@ -54,6 +54,7 @@ check-permission = { path = "backend/libs/check_permission", develop = true }
 auditoria-service = { path = "backend/libs/auditoria-service", develop = true }
 log-connector = { path = "backend/libs/log-connector", develop = true }
 constantes = { path = "backend/libs/constantes", develop = true }
+periodos = { path = "backend/libs/periodos", develop = true }
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.0"

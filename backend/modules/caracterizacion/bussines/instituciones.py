@@ -561,8 +561,7 @@ def carga_ctd_data(rut: str = None):
                     procesados = []
 
                     if not institucion_codigo is None:
-                        url = os.getenv('URL_CTD',
-                                        'https://apidatos.digital.gob.cl/ctd_info_codigo?eclectocodigo=')
+                        url = os.getenv('URL_CTD','https://apidatos.digital.gob.cl/') + 'ctd_info_codigo?eclectocodigo='
                         request_ctd = requests.get(f"{url}{institucion_codigo}")
                         data_ctd = request_ctd.json() if request_ctd.status_code == 200 else []
 

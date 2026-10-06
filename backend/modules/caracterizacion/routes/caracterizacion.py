@@ -80,7 +80,7 @@ redis = Redis(
 
 redis_url = f"redis://{os.getenv('REDIS_HOST')}:{os.getenv('REDIS_PORT')}"
 conn = redis.from_url(redis_url)
-queue = Queue(os.getenv('QUEUE_NAME'),connection=conn)
+queue = Queue(os.getenv('QUEUE_NAME', 'rnt_integracion'), connection=conn)
 
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 TIME_ZONE = os.getenv('TIME_ZONE','Chile/Continental')
