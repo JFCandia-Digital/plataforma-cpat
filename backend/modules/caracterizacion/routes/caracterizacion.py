@@ -314,7 +314,7 @@ def create_crear_form(data, headers, oae_id):
             return make_response(jsonify({"message": "Ya existe un procedimiento con el nombre ingresado"}), 409)
         elif verificacion_pa == 0:
             id_record = create_procedimiento(procedimiento=data, perfil_id=perfil_id)
-            logging.info(f'Hasta aqui todod bien: {id_record}')
+            # logging.info(f'Hasta aqui todod bien: {id_record}')
             if id_record:
                 integracion_codificador(id_record)
             return make_response(jsonify({"id": id_record}), 200)
@@ -342,15 +342,21 @@ def listone_delete_update(headers, oae_id, pa_id):
 
 @blp.route('/caracterizacion/<int:oae_id>/<string:pa_id>', methods=['PATCH'])
 @use_args(FormularioPA(), location='json')
+@use_args(SecurityHeaders(), location='headers')
 @jwt_required()
 @audit.web_audit(seccion='caracterizacion/registro-tipo')
-def pa_type_patch(data, oae_id, pa_id):
-    # logger.info(f"Editando el tipo de registro del procedimiento: {pa_id}.")
-    # logger.info(f'OAE: {oae_id}.')
-
+def pa_type_patch(data, headers, oae_id, pa_id):
+    check_envio = chequear_periodo_institucion(perfil_id=headers['perfil'], oae_id=oae_id)
+    # Se verifica si la institución cerró el periodo
+    if check_envio == 404:
+        return make_response(jsonify({"message": "La institución ha cerrado el periodo, no puede seguir editando"}), 409)
+    elif check_envio == 409:
+        return make_response(jsonify({"message": "El periodo de actualización ha cerrado, no puede seguir editando"}), 409)
+    elif check_envio == 500:
+        return make_response(jsonify({"message": "Ocurrió un error al crear el registro. Intente nuevamente"}), 409)
+    
     tipo_procedimiento = data.get('tipo_procedimiento')
     update_procedimiento_tipo_registro(id_procedimiento=pa_id, tipo_registro=tipo_procedimiento)
-    bust_tables('procedimientos', 'formulario_preguntas', 'formulario_respuestas')
     return make_response(jsonify({"message": "Se actualizó el tipo de registro correctamente"}), 200)
 
 
