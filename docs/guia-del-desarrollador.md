@@ -242,7 +242,7 @@ cpat-ms-backend-api/
     auditoria/
     migracion/                # Rutas HTTP y la cadena Alembic del esquema
   backend/workers/            # Colas Redis: mismo código, cambia WORKER_MODULE
-  backend/libs/               # Conexión a Postgres, JWT, ClaveÚnica, logs
+  backend/shared/             # Código compartido: Postgres, JWT, ClaveÚnica, logs, periodos (backend.shared.*)
   backend/helm/               # Values del API, workers, Redis y smoke
   backend/modules/migracion/migrations/   # Única cadena Alembic del esquema cpat
   docker/backend/             # Imagen del API, entrypoint y Postgres local
@@ -344,7 +344,7 @@ La pantalla `/auth/access-denied` **cierra la sesión**. Un 403 de negocio (por 
 | Pieza | Dónde vive | Nota |
 |---|---|---|
 | Tablas | Schema `cpat` (`search_path=cpat`) | Es el mismo esquema de siempre |
-| Conexiones | `backend/libs/db-connector` (pool) | `DB_PORT` es el de Postgres, no el puerto del API |
+| Conexiones | `backend/shared/db_connector` (pool) | `DB_PORT` es el de Postgres, no el puerto del API |
 | Caché | Redis | Los listados de administración se cachean un rato. **No** se cachea `/estado-periodo` |
 | Archivos | Un bucket S3 (`S3_BUCKET_NAME`) | Prefijos: `documentos/`, `transacciones/`, `plantillas/`, `reports/`, … |
 | Periodos | `POST /periodos` | No pueden existir dos ventanas a la vez. Un 403 por fechas que se solapan es la regla, no un error de la API |
@@ -376,6 +376,6 @@ Los tests de este repo no usan la base con la que trabaja el equipo:
 python3 -m unittest tests.test_auth_module tests.test_swagger_ui tests.test_dev_up tests.test_libs_alignment
 ```
 
-El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toca `backend/` (incluye `backend/libs/`, `backend/helm/` y `backend/modules/migracion`), `docker/backend/` o `pyproject.toml`. Un cambio de esta guía, de scripts o del `docker-compose.yml` de la raíz no redespliega el cluster. Si hace falta un run igual: Actions → cpat-api-cert → Run workflow. Las claves viven en el Environment `cert` de GitHub, no en el repositorio.
+El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toca `backend/` (incluye `backend/shared/`, `backend/helm/` y `backend/modules/migracion`), `docker/backend/` o `pyproject.toml`. Un cambio de esta guía, de scripts o del `docker-compose.yml` de la raíz no redespliega el cluster. Si hace falta un run igual: Actions → cpat-api-cert → Run workflow. Las claves viven en el Environment `cert` de GitHub, no en el repositorio.
 
 No hay un segundo login. El módulo de autenticación es `backend/modules/autenticacion`: `GET /oauth`, `GET /callback/claveunica` y `POST /refresh`.

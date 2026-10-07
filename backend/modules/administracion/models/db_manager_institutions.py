@@ -8,8 +8,10 @@ from backend.modules.administracion.utils.queries import Queries
 import json
 import pandas as pd
 import io
+import os
+import logging
 
-
+logger = logging.getLogger(__name__)
 class DBInstitutionsManager(BaseDBMaganer):
     def __init__(self):
         self.queries = Queries()
@@ -76,7 +78,9 @@ class DBInstitutionsManager(BaseDBMaganer):
         return cursor.fetchone(), 200
     
     def _get_institutions_from_api(self):
-        response = requests.get('https://api.codificador.digital.gob.cl/codigos/1')
+        endpoint=os.getenv("URL_GESTOR_CODIGO") + '/codigos/1'
+        # logger.info(f"URL_GESTOR_CODIGO: {endpoint}")
+        response = requests.get(endpoint)
         return response.json()['codigos']
 
     def _institutions_excel(self, data):

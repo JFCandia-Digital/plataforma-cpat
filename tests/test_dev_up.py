@@ -258,7 +258,7 @@ class LayoutTest(unittest.TestCase):
         self.assertIn("AWS_ACCESS_KEY_ID", compose)
         self.assertIn("backend/app.py", guide)
         self.assertIn("backend/modules/", guide)
-        self.assertIn("backend/libs/", guide)
+        self.assertIn("backend/shared/", guide)
         self.assertIn("GET /oauth", guide)
         self.assertIn("cpat-front", guide)
         self.assertIn("frontend/", guide)

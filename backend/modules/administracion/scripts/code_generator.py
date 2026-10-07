@@ -8,7 +8,7 @@ from psycopg2.extras import execute_values
 from pypika import Schema, functions as fn, PostgreSQLQuery as Query
 from pypika import Order, Query, Table, Field
 
-from db_connector.connector import DbConnector
+from backend.shared.db_connector.connector import DbConnector
 from backend.modules.administracion.scripts.gestor_codigo import GestorCodigos
 from backend.modules.administracion.scripts.exception import ExceptionProcedure
 from backend.modules.administracion.utils.correo_template import *

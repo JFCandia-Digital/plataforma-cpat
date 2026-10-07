@@ -14,7 +14,7 @@ from typing import Dict, List, Union
 
 from backend.modules.caracterizacion.utils.db import DbConnector, execute_query
 from backend.modules.caracterizacion.actions.periodos_service import fetch_preguntas_habilitadas
-from archivo_transacciones import eliminar as eliminar_archivo_transacciones
+from backend.shared.archivo_transacciones import eliminar as eliminar_archivo_transacciones
 from backend.modules.caracterizacion.utils.db import cache, Cache
 from backend.modules.caracterizacion.utils.exceptions import IntegrityException,IncompatibleData
 from backend.modules.caracterizacion.utils.helpers import DateTimeEncoder, is_allowed_by_access
@@ -1893,9 +1893,15 @@ def integracion_codificador(id_pa, nombre_pa=None):
                                   "codigo_estado": 500}
                 auditoria_integracion_codificador(data_auditoria)
 
+            url_codificador = os.getenv("URL_GESTOR_CODIGO") + '/admin/codificacion/31/codigo'
+            
+            logging.info(f'URL GESTOR DE CODIGOS: {url_codificador}')
+
             data = crea_cuerpo_endpoint_codificador(item_pa, (codigo.split("-"))[2])
-            endpoint = IntegracionCodificador(endpoint=os.getenv("URL_GESTOR_CODIGO"),
-                                              priv_key=os.getenv("KEY_GESTOR_CODIGO"))
+            endpoint = IntegracionCodificador(endpoint=url_codificador,priv_key=os.getenv("KEY_GESTOR_CODIGO"))
+            
+            logging.info(f'Data endpoint: {endpoint}')
+            
             endpoint.set_url("/agregar")
             response, status_code = endpoint.pull_nuevo_codigo(json.dumps(data))
             logging.info(f'Status result: {status_code}')

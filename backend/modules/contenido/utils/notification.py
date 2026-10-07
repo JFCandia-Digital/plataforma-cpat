@@ -7,7 +7,7 @@ from pypika import Schema
 from pypika import PostgreSQLQuery as Query
 from backend.modules.contenido.models.errors import Duplicated, IdNotFound
 from psycopg2.errors import UniqueViolation
-from db_connector.connector import DbConnector, Cache
+from backend.shared.db_connector.connector import DbConnector, Cache
 from backend.modules.contenido.models.resources import SendNotificationSchema
 from backend.modules.contenido.functions.send_notification import simple_notification_connector
 

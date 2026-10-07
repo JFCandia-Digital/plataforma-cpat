@@ -8,7 +8,7 @@ No cachear /estado-periodo (es sesión, no tabla).
 import logging
 import os
 
-from db_connector.connector import Cache
+from backend.shared.db_connector.connector import Cache
 
 logger = logging.getLogger(__name__)
 

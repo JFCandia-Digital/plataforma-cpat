@@ -4,12 +4,11 @@ import sys
 import unittest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-for path in (ROOT, os.path.join(ROOT, 'backend', 'libs', 'periodos')):
-    if path not in sys.path:
-        sys.path.insert(0, path)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 
 from backend.modules.administracion.utils.queries import Queries  # noqa: E402
-from periodos import queries  # noqa: E402
+from backend.shared.periodos import queries  # noqa: E402
 
 
 class PeriodosLibParityTest(unittest.TestCase):

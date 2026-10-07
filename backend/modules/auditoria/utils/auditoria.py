@@ -1,4 +1,4 @@
-from db_connector.connector import DbConnector
+from backend.shared.db_connector.connector import DbConnector
 from backend.modules.auditoria.utils.detail_builder import (
     _build_caracterizacion_detail,
     _build_admin_create_user_detail,

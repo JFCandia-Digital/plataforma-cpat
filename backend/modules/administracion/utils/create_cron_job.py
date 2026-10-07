@@ -18,7 +18,7 @@ JOB_GESTOR_CODIGO_TIMEOUT = os.getenv('JOB_GESTOR_CODIGO_TIMEOUT', 3600)
 def create_cron_job(date, period_id):
     host = os.getenv('REDIS_HOST','redis')
     port = os.getenv('REDIS_PORT', '6379')
-    url = os.getenv('URL_GESTOR_CODIGO')
+    url = os.getenv('URL_GESTOR_CODIGO') + '/admin/codificacion/31/codigo'
     key = os.getenv('KEY_GESTOR_CODIGO')
     
     redis_url = f"redis://{host}:{port}"

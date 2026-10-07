@@ -25,7 +25,7 @@ def local_login():
     rut = "".join(ch for ch in str(body.get("rut") or "") if ch.isdigit())
     if not rut:
         return jsonify(detail="rut requerido"), 400
-    from db_connector.connector import DbConnector
+    from backend.shared.db_connector.connector import DbConnector
 
     with DbConnector() as cursor:
         row = cursor.execute(

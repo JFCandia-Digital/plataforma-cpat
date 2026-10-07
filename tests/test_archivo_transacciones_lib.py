@@ -5,14 +5,13 @@ import unittest
 from unittest import mock
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-for path in (ROOT, os.path.join(ROOT, 'backend', 'libs', 'archivo-transacciones')):
-    if path not in sys.path:
-        sys.path.insert(0, path)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 
 # transactions <-> s3_actions es circular; la app entra por s3_actions.
 from backend.modules.transaccion.functions import s3_actions  # noqa: E402,F401
 from backend.modules.transaccion.functions.transactions import Transactions  # noqa: E402
-from archivo_transacciones import eliminar_archivo_transacciones  # noqa: E402
+from backend.shared.archivo_transacciones import eliminar_archivo_transacciones  # noqa: E402
 
 
 class ArchivoTransaccionesParityTest(unittest.TestCase):

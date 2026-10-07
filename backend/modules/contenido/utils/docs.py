@@ -5,7 +5,7 @@ from pypika import PostgreSQLQuery as Query
 from pypika import functions as fn
 from backend.modules.contenido.models.errors import Duplicated, IdNeeded, IdNotFound, PresignedUrlException
 import psycopg2.errors
-from db_connector.connector import DbConnector, Cache
+from backend.shared.db_connector.connector import DbConnector, Cache
 import logging, os, re
 from backend.modules.contenido.functions.s3_actions import generate_presigned_url
 import requests

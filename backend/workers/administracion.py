@@ -5,7 +5,6 @@ import logging
 from dotenv import load_dotenv
 from rq import Worker, Queue
 #, Connection)
-#sys.path.append("../../libs")
 #from app.scripts.code_generator import iterate_insertion_codes
 
 logger = logging.getLogger(__name__)

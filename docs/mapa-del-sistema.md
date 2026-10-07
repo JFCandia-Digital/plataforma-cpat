@@ -525,7 +525,7 @@ Orden de entrada: [guia-del-desarrollador.md](guia-del-desarrollador.md).
 |---|---|
 | ¿Dónde está el login? | `backend/modules/autenticacion/routes/autenticacion.py` |
 | ¿Por qué 4 h de JWT? | El redirect no manda `refresh_token`; `backend/app.py` |
-| ¿Por qué hay pool en el conector? | `backend/libs/db-connector/.../connector.py` |
+| ¿Por qué hay pool en el conector? | `backend/shared/db_connector/connector.py` |
 | ¿Por qué Swagger en blanco? | `backend/swagger_policy.py` |
 | ¿Qué libs quedaron? | `CHANGELOG.md` + `tests/test_libs_alignment.py` |
 | ¿Qué paths pisa el ALB? | `backend/helm/values-cpat-api-cert.yaml` |

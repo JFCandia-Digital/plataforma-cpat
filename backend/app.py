@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import log_connector.log_connector  # formato CPAT + hora Chile (devel 897e6b2)
+import backend.shared.log_connector.log_connector  # formato CPAT + hora Chile (devel 897e6b2)
 import os
 from datetime import timedelta
 
@@ -12,7 +12,7 @@ from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from flask_smorest import Api
 from flask_talisman import Talisman
-from jwt_connector.connector import jwtConfigs
+from backend.shared.jwt_connector.connector import jwtConfigs
 
 from backend.auth_local import bp as auth_local_bp
 from backend.swagger_policy import install_swagger_aliases, openapi_app_config, talisman_csp
