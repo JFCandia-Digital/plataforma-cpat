@@ -37,7 +37,8 @@ from backend.modules.caracterizacion.bussines.formulario import (
     chequear_periodo_institucion,
     verificar_existencia_pa,
     obtener_institucionid_por_pa,
-    integracion_codificador
+    integracion_codificador,
+    eliminar_vigencia_codificador
 )
 from backend.modules.caracterizacion.actions.backup_pa import create_backup
 from backend.modules.caracterizacion.utils.code_generator import procesar_preguntas
@@ -337,6 +338,8 @@ def listone_delete_update(headers, oae_id, pa_id):
         oae_id=oae_id,
         perfil_id=headers['perfil']
     )
+    if not error:
+        eliminar_vigencia_codificador(pa_id)
     return jsonify({ "error": error, "codigo_procedimiento": codigo, "status": 200 })
 
 
