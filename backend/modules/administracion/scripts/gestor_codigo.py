@@ -1,5 +1,5 @@
 import logging, requests
-#import hashlib
+import hashlib
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 #import ed25519
 
@@ -30,9 +30,17 @@ class GestorCodigos(object):
         signature = signing_key.sign(m.digest())
         logging.debug(signature.hex())
         """
-        signing_key = Ed25519PrivateKey.from_private_bytes(self._priv_key)
-        message_bytes = data.encode("utf-8")
-        signature = signing_key.sign(message_bytes)
+        if isinstance(self._priv_key, str):
+            raw_bytes = bytes.fromhex(self._priv_key)
+            seed_bytes = raw_bytes[:32]
+        else:
+            seed_bytes = self._priv_key[:32]
+
+        signing_key = Ed25519PrivateKey.from_private_bytes(seed_bytes)
+        m = hashlib.sha256()
+        m.update(data.encode('utf-8'))
+        message_digest = m.digest()
+        signature = signing_key.sign(message_digest)
         logging.debug(signature.hex())
         return signature.hex()
     
