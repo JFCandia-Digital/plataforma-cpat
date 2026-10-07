@@ -37,7 +37,9 @@ from backend.modules.caracterizacion.bussines.formulario import (
     chequear_periodo_institucion,
     verificar_existencia_pa,
     obtener_institucionid_por_pa,
-    integracion_codificador
+    crear_codigo_codificador,
+    modificar_codigo_codificador,
+    eliminar_codigo_codificador
 )
 from backend.modules.caracterizacion.actions.backup_pa import create_backup
 from backend.modules.caracterizacion.utils.code_generator import procesar_preguntas
@@ -282,7 +284,6 @@ def create_crear_form(data, headers, oae_id):
     este no crea las preguntas o el formulario.
     """
     # logger.info(f'Creando Caracterización con ID de institución ${oae_id}')
-    logger.debug("Datos del formulario recibidos: %s", data)
 
     perfil_id = headers.get('perfil')
 
@@ -316,7 +317,7 @@ def create_crear_form(data, headers, oae_id):
             id_record = create_procedimiento(procedimiento=data, perfil_id=perfil_id)
             # logging.info(f'Hasta aqui todod bien: {id_record}')
             if id_record:
-                integracion_codificador(id_record)
+                crear_codigo_codificador(id_record)
             return make_response(jsonify({"id": id_record}), 200)
     else:
         return make_response(jsonify({"message": "Ha ocurrido un error en verificación pa"}), 500)
@@ -337,6 +338,9 @@ def listone_delete_update(headers, oae_id, pa_id):
         oae_id=oae_id,
         perfil_id=headers['perfil']
     )
+    if not error:
+        modificar_codigo_codificador(pa_id)
+        eliminar_codigo_codificador(pa_id)
     return jsonify({ "error": error, "codigo_procedimiento": codigo, "status": 200 })
 
 
@@ -445,13 +449,10 @@ def task_status(task_id):
     '''
     Job para integracion
     '''
-    logging.info(f"Consultado estado de trabajo : {task_id}")
 
     try:
         job = Job.fetch(task_id, connection=conn)
 
-        logger.debug(f"Job latest_result: {job.latest_result()}")
-        logger.debug(job.latest_result())
 
         status = job.get_status(refresh=True)
         # logger.info(f"Estado de trabajo: {status}")
@@ -488,8 +489,6 @@ def integration_data_services(headers, qry_str, institucion_code, service):
     param qry_string: contine el id numerico de la OAE y la seleccion para la pregunta con ID 95
     '''
     # logger.info(f"Procesando servicio: {service}")
-    logger.debug(f'Headers: {headers}')
-    logger.debug(f'Query string: {qry_str}')
 
     service = service.lower()
     if service == 'instituciones':  # TODO: mostrar igual a este
@@ -748,7 +747,6 @@ def integracion_ctd(headers):
 def integracion_ctd_estatus(tarea_id):
     ''' Job para integracion ctd '''
     try:
-        logging.info(f"Consultado estado de trabajo : {tarea_id}")
         job = Job.fetch(tarea_id, connection=conn)
         status = job.get_status(refresh=True)
 

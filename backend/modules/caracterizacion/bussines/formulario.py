@@ -20,6 +20,7 @@ from backend.modules.caracterizacion.utils.exceptions import IntegrityException,
 from backend.modules.caracterizacion.utils.helpers import DateTimeEncoder, is_allowed_by_access
 
 from backend.modules.caracterizacion.utils.code_generator import IntegracionCodificador
+from backend.modules.administracion.scripts.code_generator import create_body_data_endpoint
 from backend.modules.caracterizacion.utils.respuesta_rows import (
     COLS_SELECT_RESPUESTAS,
     map_respuesta_row,
@@ -132,10 +133,9 @@ def _purge_transactions(oae_id:int, rut:int, perfil_id: int) -> None:
 
         elif status_code == 404:
             # El 404 no es realmente un problema.
-            logger.warning('Archivo de transacciones eliminado correctamente.')
-            logger.warning(response)
+            pass
         else:
-            logger.error(f'Error {status_code}, no se ha eliminado el archivo: {response}')
+            pass
     except Exception:
         logger.exception('Ha ocurrido un error al intentar eliminar un archivo de trx')
 
@@ -333,7 +333,6 @@ def read_procedimiento(perfil_id: int, oae_id: int = None, id_procedimiento: int
         # logger.info('No se encuentran parametros. Verificando si el perfil es Admin.')
         is_perfil_id_admin = perfil_id in [PERFIL_ADMIN_ID]
         if not is_perfil_id_admin:
-            logger.warning('El perfil no es Admin.')
             raise NotAdminError()
 
     query = create_read_procedimiento_query(
@@ -451,7 +450,7 @@ def remove_procedimiento(id_procedimiento: int, fecha_actualizacion: datetime, r
         .set(procedimientos.estado, "Eliminado")
         .set(procedimientos.fecha_actualizacion, fecha_actualizacion)
         .set(procedimientos.fecha_eliminacion, fecha_actualizacion)
-        .set(procedimientos.estado_modificacion_registro, True)
+        .set(procedimientos.estado_modificacion_registro, False)
         .where(procedimientos.id == id_procedimiento)
     )
 
@@ -460,10 +459,8 @@ def remove_procedimiento(id_procedimiento: int, fecha_actualizacion: datetime, r
         #result = cursor.fetchone()
 
     _search_transactional_channels(oae_id, rut, perfil_id, id_procedimiento)
-
     rut_is_admin = is_rut_a_profile_id(rut, oae_id)
     pa_is_deleted = check_pa_is_deleted(id_procedimiento)
-
     if rut_is_admin and pa_is_deleted:  
         # Por regla, si un PA esta en 'Eliminado' y un Admin lo vuelve a eliminar,
         # entonces el PA se desactiva.
@@ -1134,7 +1131,6 @@ def get_ids_preguntas_by_type(id_procedimiento: int) -> list:
             aplicacion = tipo_procedimiento_from_row(result)
             # logger.info('Se encontró el tipo de aplicacion segun el id_procedimiento')
             if not aplicacion:
-                logger.error(f"No se puede obtener información del procedimiento {id_procedimiento}")
                 raise IncompatibleData('No se ha podido recuperar información')
         else:
             return []
@@ -1871,8 +1867,10 @@ def verificar_existencia_pa(nombre_pa, institucion_id, procedimiento_id=None):
         return 1
         # return result
 
-def integracion_codificador(id_pa, nombre_pa=None):
-
+def obtener_registro_codificador(id_pa):
+    """
+    Obtiene los datos de un PA desde la vista cpat.v_registros_codificador para integrar con el codificador
+    """
     query = "SELECT id_oae, codigo_oae, numero_oae, id_registro, codigo_registro, id_codificador, " \
             "padre_codificador, codigo_rnt, nombre, tipo_registro, tipo_registro_descripcion, estado_registro, " \
             "area_responsable, cargo_responsable, numero_ley, url_ley, otras_fuentes_normativas, otras_fuentes, " \
@@ -1880,93 +1878,98 @@ def integracion_codificador(id_pa, nombre_pa=None):
             "notificaciones_practicadas, etapas_notificaciones, fecha_creacion, fecha_actualizacion, " \
             "fecha_fin_vigencia, estado_modificacion_registro from cpat.v_registros_codificador " \
             "where id_registro = %s"
+    with DbConnector(return_cursor=True) as cursor:
+        cursor.execute(query, (id_pa,))
+        return cursor.fetchone()
+
+
+def crear_codigo_codificador(id_pa, nombre_pa=None):
+    try:
+        item_pa = obtener_registro_codificador(id_pa)
+        codigo = item_pa["codigo_registro"]
+        if not codigo:
+            data_auditoria = {"pa_id": item_pa['id_registro'],"detalle": "No se generó el código, integración no realizada","codigo_estado": 500}
+            auditoria_integracion_codificador(data_auditoria)
+
+        url_codificador = os.getenv("URL_GESTOR_CODIGO") + '/admin/codificacion/31/codigo'
+        data = create_body_data_endpoint(item_pa, (codigo.split("-"))[2], "crear")
+        endpoint = IntegracionCodificador(endpoint=url_codificador,priv_key=os.getenv("KEY_GESTOR_CODIGO"))
+        endpoint.set_url("/agregar")
+        response, status_code = endpoint.pull_nuevo_codigo(json.dumps(data))
+
+        if status_code == 200:
+            id_codificador = response["id"]
+            padre_codificador = response["padre"]
+            actualizar_pa_con_codificador([{'id': item_pa['id_registro'],'id_codificador': id_codificador,'padre_codificador': padre_codificador}])
+            data_auditoria = {"pa_id": item_pa['id_registro'],"detalle": json.dumps({"id_codificador": id_codificador,"padre_codificador": padre_codificador}),"codigo_estado": status_code}
+            auditoria_integracion_codificador(data_auditoria)
+        else:
+            data_auditoria = {"pa_id": item_pa['id_registro'], "detalle": str(response)[0:1000],
+                              "codigo_estado": status_code}
+            auditoria_integracion_codificador(data_auditoria)
+    except Exception as e:
+        logging.info(f'Error en crear_codigo_codificador(): {e}')
+
+def modificar_codigo_codificador(id_pa):
+    """
+    Informa al codificador la modificación de datos de un PA (endpoint /{codigo_registro}/modificar)
+    """
 
     try:
-        with DbConnector(return_cursor=True) as cursor:
-            cursor.execute(query, (id_pa,))
-            item_pa = cursor.fetchone()
-            codigo = item_pa["codigo_registro"]
-            if not codigo:
-                logging.info('No generó código')
-                data_auditoria = {"pa_id": item_pa['id_registro'],
-                                  "detalle": "No se generó el código, integración no realizada",
-                                  "codigo_estado": 500}
-                auditoria_integracion_codificador(data_auditoria)
+        item_pa = obtener_registro_codificador(id_pa)
 
-            url_codificador = os.getenv("URL_GESTOR_CODIGO") + '/admin/codificacion/31/codigo'
-            
-            logging.info(f'URL GESTOR DE CODIGOS: {url_codificador}')
+        if item_pa is None:
+            return
 
-            data = crea_cuerpo_endpoint_codificador(item_pa, (codigo.split("-"))[2])
-            endpoint = IntegracionCodificador(endpoint=url_codificador,priv_key=os.getenv("KEY_GESTOR_CODIGO"))
-            
-            logging.info(f'Data endpoint: {endpoint}')
-            
-            endpoint.set_url("/agregar")
-            response, status_code = endpoint.pull_nuevo_codigo(json.dumps(data))
-            logging.info(f'Status result: {status_code}')
+        codigo_registro = item_pa["codigo_registro"]
+        if codigo_registro is None or item_pa["id_codificador"] is None:
+            return
 
-            if status_code == 200:
-                logging.info(f'Genero un código 1: {response}')
-                id_codificador = response["id"]
-                padre_codificador = response["padre"]
-                actualizar_pa_con_codificador([{'id': item_pa['id_registro'],
-                                                'id_codificador': id_codificador,
-                                                'padre_codificador': padre_codificador}])
-                data_auditoria = {"pa_id": item_pa['id_registro'],
-                                  "detalle": json.dumps({"id_codificador": id_codificador,
-                                                         "padre_codificador": padre_codificador}),
-                                  "codigo_estado": status_code}
-                auditoria_integracion_codificador(data_auditoria)
-            else:
-                 logging.info('No generó código')
-                 data_auditoria = {"pa_id": item_pa['id_registro'], "detalle": str(response)[0:1000],
-                                   "codigo_estado": status_code}
-                 auditoria_integracion_codificador(data_auditoria)
+        url_codificador = os.getenv("URL_GESTOR_CODIGO") + '/admin/codificacion/31/codigo'
+        endpoint = IntegracionCodificador(endpoint=url_codificador, priv_key=os.getenv("KEY_GESTOR_CODIGO"))
+        endpoint.set_url(f"/{codigo_registro}/modificar")
+        data = create_body_data_endpoint(item_pa, codigo_registro, "modificar")
+        response, status_code = endpoint.pull_nuevo_codigo(json.dumps(data))
+
+        if status_code == 200:
+            detalle = "Actualizado Correctamente"
+        else:
+            detalle = f"Actualización Fallida - {str(response)}"[0:1000]
+        auditoria_integracion_codificador({"pa_id": item_pa['id_registro'],"detalle": detalle,"codigo_estado": status_code})
     except Exception as e:
-        logging.info(f'Error integracion_codificador(): {e}')
+        logging.info(f'Error en modificar_codigo_codificador(): {e}')
 
+def eliminar_codigo_codificador(id_pa):
+    """
+    Informa al codificador la eliminación de vigencia de un PA (endpoint /{codigo_registro}/eliminarVigencia)
+    """
 
-def crea_cuerpo_endpoint_codificador(procedimiento: dict, cod_number: str) -> dict:
-    '''
-    Crea el diccionario que se envia al servicio Gestor de Codigos
-    '''
-    prepare_data = {
-        "codigo_oae": procedimiento['codigo_oae'],
-        "numero_oae": procedimiento['numero_oae'],
-        "correlativo": cod_number,
-        "id_institucion": procedimiento['id_oae'],
-        "id_registro": procedimiento['id_registro'],
-        "codigo_rnt": procedimiento['codigo_rnt'],
-        # "nombre": procedimiento['nombre'],
-        # "descripcion": procedimiento['descripcion'],
-        "tipo_registro": procedimiento['tipo_registro'],
-        "tipo_registro_descripcion": procedimiento['tipo_registro_descripcion'],
-        "estado_registro": procedimiento['estado_registro'],
-        "area_responsable": procedimiento['area_responsable'],
-        "cargo_responsable": procedimiento['cargo_responsable'],
-        "numero_ley": procedimiento['numero_ley'],
-        "url_ley": procedimiento['url_ley'],
-        "otras_fuentes_normativas": procedimiento['otras_fuentes_normativas'],
-        "otras_fuentes": procedimiento['otras_fuentes'],
-        "pago_asociado": procedimiento['pago_asociado'],
-        "otros_pagos": procedimiento['otros_pagos'],
-        "url_inicio": procedimiento['url_inicio'],
-        "url_ficha_chileatiende": procedimiento['url_ficha_chileatiende'],
-        "notificaciones_practicadas": procedimiento['notificaciones_practicadas'],
-        "etapas_notificaciones": procedimiento['etapas_notificaciones'],
-        "fecha_creacion": str(procedimiento['fecha_creacion']) if not procedimiento['fecha_creacion'] is None else None,
-        "fecha_actualizacion": str(procedimiento['fecha_actualizacion']) if not procedimiento[
-                                                                                    'fecha_actualizacion'] is None else None,
-        "fecha_fin_vigencia": str(procedimiento['fecha_fin_vigencia']) if not procedimiento[
-                                                                                  'fecha_fin_vigencia'] is None else None
-    }
-    data = {
-        "descripcion": procedimiento.get('nombre'),
-        'info_extra': json.dumps(prepare_data, ensure_ascii=False)
-    }
+    try:
+        item_pa = obtener_registro_codificador(id_pa)
 
-    return data
+        if item_pa is None:
+            return
+
+        codigo_registro = item_pa["codigo_registro"]
+        if codigo_registro is None or item_pa["id_codificador"] is None:
+            return
+
+        url_codificador = os.getenv("URL_GESTOR_CODIGO") + '/admin/codificacion/31/codigo'
+        endpoint = IntegracionCodificador(endpoint=url_codificador, priv_key=os.getenv("KEY_GESTOR_CODIGO"))
+        endpoint.set_url(f"/{codigo_registro}/eliminarVigencia")
+
+        data = create_body_data_endpoint(item_pa, codigo_registro, "eliminar")
+        response, status_code = endpoint.pull_nuevo_codigo(json.dumps(data))
+        if status_code == 200:
+            detalle = "Eliminado Correctamente"
+        else:
+            detalle = f"Eliminación Fallida - {str(response)}"[0:1000]
+
+        auditoria_integracion_codificador({"pa_id": item_pa['id_registro'],
+                                           "detalle": detalle,
+                                           "codigo_estado": status_code})
+    except Exception as e:
+        logging.info(f'Error eliminar_codigo_codificador(): {e}')
 
 def obtiene_correlativo_para_codificador(oae_id):
     '''
@@ -1980,7 +1983,6 @@ def obtiene_correlativo_para_codificador(oae_id):
         last_pa_code = cursor.fetchall()
 
     if last_pa_code[0]['f_max_correlativo_pa'] is None:
-        logging.info(f'Ocurrió un error en la función que obtiene ultimo correlativo y esta retorno null')
         return []
     return last_pa_code[0]['f_max_correlativo_pa']
 
@@ -1999,7 +2001,6 @@ def actualizar_pa_con_codificador(update_processes: list):
                 .set(procedimientos.padre_codificador, process['padre_codificador'])
                 .where(procedimientos.id == process['id'])  # Suponiendo que el índice corresponde al ID del registro en la base de datos
             )
-            logging.info(f'Generando query para insertar Codigo {update_query}')
             cursor.execute(update_query.get_sql())
 
 
