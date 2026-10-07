@@ -377,7 +377,6 @@ def change_pa_status(headers, args):
         oae_id=headers.get('oae')
     )
     g.data['id_record'] = str(pa_id)  # Para audit
-    bust_tables('procedimientos', 'formulario_preguntas', 'formulario_respuestas')
     return make_response(jsonify({"message": result}), 200)
 
 
