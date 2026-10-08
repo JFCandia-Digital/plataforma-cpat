@@ -13,7 +13,8 @@ from backend.modules.reporte.service.generators import XLSXCustom, CSVCustom, ZI
 from backend.modules.reporte.schemas.extra import ReportFileAPIQueryParameters, UserScopeHeaders
 from backend.modules.reporte.schemas.report_schema import ReportFileSchema
 from backend.modules.reporte.utils.s3 import generate_presigned_url, upload_file
-from backend.modules.reporte.utils.helpers import build_report_filepath, clean_temporary, get_current_year
+from backend.modules.reporte.utils.helpers import (build_report_filepath, clean_temporary, get_current_year,
+                                                   ruta_archivo_brechas)
 from backend.modules.reporte.utils.queries import get_instituciones_por_id, get_mes_anio_brecha_instituciones
 from backend.modules.reporte.service.ct_export import is_central_filter, is_municipality_filter, report_job_timeout
 from flask.views import MethodView
@@ -105,7 +106,7 @@ class ReportFileContentCustom(MethodView):
                     file_format,
                 )
                 raise
-
+            logging.info(f'path {temporary_path}')
             try:
                 upload_file(
                     bucket_name=BaseConfig.S3_REPORTS_BUCKET,
