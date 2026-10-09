@@ -165,7 +165,7 @@ def get_instituciones_organismo(id_institucion: int, option_proveedor: str = Non
         logger.debug('Corrigiendo tipo de dato')
         codigo_institucion = str(codigo_institucion)
 
-    url_services = os.getenv("ORG_CERTIFICATES_INTEGRATION_ENDPOINT", "https://apidatos.digital.gob.cl/pisee_catalogo_servicio")
+    url_services = os.getenv("ORG_CERTIFICATES_INTEGRATION_ENDPOINT")
     querystring = { "organismo": codigo_institucion }
 
     response = requests.get(url_services,params=querystring)
