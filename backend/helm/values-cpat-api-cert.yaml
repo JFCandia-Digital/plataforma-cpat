@@ -184,6 +184,8 @@ vars:
     OTEL_LOGS_EXPORTER: "none"
     OTEL_METRICS_EXPORTER: "none"
     OTEL_SDK_DISABLED: "false"
+    # Las sondas no abren span. Si el exportador se traba, /health sigue respondiendo.
+    OTEL_PYTHON_EXCLUDED_URLS: "/health$,/ready$"
     FORCE_HTTPS: "false"
     WEB_CONCURRENCY: "3"
     GUNICORN_TIMEOUT: "180"

@@ -21,3 +21,16 @@ def post_fork(server, worker):
         reset_pools()
     except Exception:
         pass
+    # El entrypoint no envuelve gunicorn con opentelemetry-instrument:
+    # ese wrapper arranca el BatchSpanProcessor en el padre y el fork deja
+    # el lock tomado. initialize() corre en el worker, antes de cargar la app.
+    if os.getenv("OTEL_SDK_DISABLED", "true").lower() == "true":
+        return
+    try:
+        from opentelemetry.instrumentation.auto_instrumentation import initialize
+
+        initialize()
+    except Exception:
+        import traceback
+
+        traceback.print_exc()

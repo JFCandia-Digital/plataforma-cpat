@@ -31,8 +31,8 @@ class DBUsersManager(BaseDBMaganer):
         if kwargs.get('rut') and not result:
             return ResponseFactory.user_not_exists(rut=kwargs.get('rut'))
         
-        logging.info(f"result {result}")
-        logging.info(f"status_code {status_code}")
+        logging.info("usuarios filas=%s", len(result) if result else 0)
+        logging.info("status_code %s", status_code)
 
         return result, status_code        
 

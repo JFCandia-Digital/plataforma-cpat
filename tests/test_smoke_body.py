@@ -7,7 +7,14 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from backend.smoke import _bind, _coerce_json_ids, _format_json_body, _operate_ctx
+from backend.smoke import (
+    _bind,
+    _coerce_json_ids,
+    _format_json_body,
+    _is_transport_timeout,
+    _operate_ctx,
+    json_summary,
+)
 from backend.smoke_catalog import (
     DOC_POST_BODY,
     Probe,
@@ -77,6 +84,24 @@ class SmokeBindCoerceTest(unittest.TestCase):
         filled = Probe(**{**probe.__dict__, "json_body": {"tramite_id": 1}})
         ctx = {"jwt": "not-a-real-jwt", "rut": "44444444", "oae": "578", "perfil": "1"}
         self.assertEqual(_operate_ctx(filled, ctx), {})
+
+
+class SmokeSummaryTest(unittest.TestCase):
+    def test_truncated_user_list_is_not_printed(self):
+        raw = '{"Items":[{"apellidos":"PEREZ","correo":"a@b.cl","nombres":"Ana"}]'
+        self.assertEqual(json_summary(raw), "json-incompleto")
+        self.assertNotIn("PEREZ", json_summary(raw))
+
+    def test_complete_json_counts_items_without_values(self):
+        raw = json.dumps({"Items": [{"nombres": "Ana"}, {"nombres": "Luis"}]})
+        summary = json_summary(raw)
+        self.assertIn("Items=2", summary)
+        self.assertNotIn("Ana", summary)
+
+    def test_timeout_retries_only_transport(self):
+        self.assertTrue(_is_transport_timeout({"ok": False, "status": 0, "detail": "timed out"}))
+        self.assertFalse(_is_transport_timeout({"ok": False, "status": 500, "detail": "timed out"}))
+        self.assertFalse(_is_transport_timeout({"ok": True, "status": 200, "detail": "200"}))
 
 
 class SmokeEvaluateMissingTest(unittest.TestCase):

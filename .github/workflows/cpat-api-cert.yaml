@@ -338,9 +338,21 @@ jobs:
       run: |
         set -euo pipefail
         aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
+        kubectl -n ${{ env.NAMESPACE }} rollout status deploy/cpat-api --timeout=180s
         kubectl -n ${{ env.NAMESPACE }} rollout status deploy/cpat-smoke --timeout=120s
-        kubectl -n ${{ env.NAMESPACE }} exec deploy/cpat-smoke -- \
-          /opt/pysetup/.venv/bin/python -m backend.smoke --guia
+        # El primer request de un worker recién forkeado puede no volver.
+        # La guía reintenta ese timeout; si el pod todavía no está en el Service, se repite el proceso.
+        ok=0
+        for i in $(seq 1 3); do
+          if kubectl -n ${{ env.NAMESPACE }} exec deploy/cpat-smoke -- \
+            /opt/pysetup/.venv/bin/python -m backend.smoke --guia; then
+            ok=1
+            break
+          fi
+          echo "in-cluster contract attempt ${i}/3 failed, 15s"
+          sleep 15
+        done
+        [ "${ok}" = 1 ]
 
     - name: run full in-cluster contract (report)
       continue-on-error: true
