@@ -175,6 +175,7 @@ vars:
   map:
     PYTHONPATH: /opt/cpat
     ENVIRONMENT: cert
+    ENV: "#{ENV}#"
     OTEL_SERVICE_NAME: cpat-api
     OTEL_RESOURCE_ATTRIBUTES: "deployment.environment=cert,service.namespace=cpat"
     OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy.grafana.svc.cluster.local:4318
