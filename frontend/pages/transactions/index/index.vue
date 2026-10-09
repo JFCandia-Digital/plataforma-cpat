@@ -1,7 +1,7 @@
 <script setup>
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import FlowUploadFile from './components/FlowUploadFile.vue'
 import { getInstitutionsTransactionsService } from '~~/services/transactions'
 import { useSessionStore } from '~/stores/session.store'

@@ -9,7 +9,7 @@ import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { useSessionStore } from '~/stores/session.store'
 import { getSelectOptions, onFilterTable } from '~~/utils/table.utility'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 
 const sessionStore = useSessionStore()
 const router = useRouter()

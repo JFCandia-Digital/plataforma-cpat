@@ -8,6 +8,14 @@ Change log de todos los cambios relacionados al Front end de CPAT
 
 - Trazas del navegador con OpenTelemetry hacia `/otlp` (nginx las reenvía a Alloy). En el notebook quedan apagadas.
 
+## version [4.0.13]-[2026-06-10]
+
+### Change 
+
+- Migración nuxt de v3.7.0 a v4.6.0
+https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/b959a94fe8283a5b3f79e84884f1ef223396a896
+
+
 ## version [4.0.12]-[2026-06-10]
 
 ### Change 

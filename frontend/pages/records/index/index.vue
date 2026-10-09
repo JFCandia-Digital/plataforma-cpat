@@ -3,7 +3,7 @@ import RecordsTable from './components/RecordsTable'
 import RecordTypes from './components/RecordTypes'
 import { useSessionStore } from '~/stores/session.store'
 import { useRecordStore } from '~/stores/record.store'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import { getRecordsOAE } from '~/services/records/getRecordsOae.service'
 // import { getHeader } from '~/services/contents/getHeader.service'
 

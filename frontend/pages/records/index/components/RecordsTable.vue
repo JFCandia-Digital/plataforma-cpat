@@ -9,7 +9,7 @@ import { useAsync } from '~/composables/useAsync'
 import { useSessionStore } from '~/stores/session.store'
 import { getSelectOptions, onFilterTable } from '~~/utils/table.utility'
 import { useRecordStore } from '~/stores/record.store'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import { getPeriodsStatusService } from '~/services/periods/getPeriodsStatus.service'
 import { getPeriodStateAdapter } from '~/adapters/periods/getPeriodState.adapter'
 

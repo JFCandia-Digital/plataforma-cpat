@@ -4,7 +4,7 @@ import { getPeriodStateAdapter } from '~/adapters/periods/getPeriodState.adapter
 import { logoutRedirectService } from '~/services/auth/logoutRedirect.service'
 import { useSessionStore } from '~/stores/session.store'
 import { useRecordStore } from '~/stores/record.store'
-import { useRouter, useRoute } from '~/.nuxt/vue-router'
+import { useRouter, useRoute } from '#imports'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { Icon } from '@iconify/vue'

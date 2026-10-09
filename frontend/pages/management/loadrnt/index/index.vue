@@ -6,7 +6,7 @@ import { getRntStatusService } from '~/services/integrations/getRntStatus.servic
 import { useAlertsStore } from '~/stores/alerts.store'
 import { useSessionStore } from '~/stores/session.store'
 import { onMounted } from 'vue';
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 const router = useRouter()
 const sessionStore = useSessionStore()
 const env = useRuntimeConfig()

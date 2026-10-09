@@ -8,7 +8,7 @@ import { createRecordService } from '~/services/records/createRecord.service'
 import { useSessionStore } from '~/stores/session.store'
 import { useRecordStore } from '~/stores/record.store'
 import { useAlertsStore } from '~/stores/alerts.store'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import { getInstructionsByIdService } from '~/services/contents/getInstructionsById.service'
 import { getInstitutionsService } from '~/services/users/getInstitutions.service'
 
