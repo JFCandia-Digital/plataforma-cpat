@@ -1,12 +1,9 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-import { createResolver } from '@nuxt/kit'
 import vuetify from 'vite-plugin-vuetify'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve as r } from 'node:path'
 import dotenv from 'dotenv'
 dotenv.config()
-
-//const { resolve } = createResolver(import.meta.url)
 
 const currentDir = dirname(fileURLToPath(import.meta.url))
 const resolvePath = (path: string) => r(currentDir, path)
@@ -15,6 +12,7 @@ const resolvePath = (path: string) => r(currentDir, path)
 const apiBase = process.env.API_BASE || ''
 
 export default defineNuxtConfig({
+    compatibilityDate: '2026-10-09',
     runtimeConfig: {
         public: {
             /* local || (DEV || TEST || PROD) */
@@ -53,7 +51,8 @@ export default defineNuxtConfig({
     },
     modules: ['@pinia/nuxt'],
     pinia: {
-        autoImports: ['defineStore', ['defineStore', 'definePiniaStore']],
+        // Sin auto-import de stores: recordssss.store.js duplica useRecordStore y pisaría al real.
+        storesDirs: [],
     },
     hooks: {
         'vite:extendConfig': (config) => {
@@ -72,6 +71,8 @@ export default defineNuxtConfig({
             preprocessorOptions: {
                 scss: {
                     quietDeps: true,
+                    // Los SFC hacen @use './settings' desde cualquier carpeta; la API moderna de Sass ya no resuelve desde el cwd.
+                    loadPaths: [currentDir],
                 },
             },
         },

@@ -5,7 +5,7 @@ import { useAsync } from '~/composables/useAsync'
 import { createBackupService } from '~/services/backups/createBackup.service'
 import { useSessionStore } from '~/stores/session.store'
 import { useAlertsStore } from '~/stores/alerts.store'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 const router = useRouter()
 
 const sessionStore = useSessionStore()

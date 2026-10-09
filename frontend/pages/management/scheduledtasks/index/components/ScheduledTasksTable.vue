@@ -106,7 +106,7 @@ const checkHistoryTasks = () => {
         btnDisabled.value = (data.existe_tarea) ? true : false
     }
     const failed = (err) => {
-        btnDisabled = false
+        btnDisabled.value = false
         throw 'ERROR: No se han podido obtener registros:: ' + err
     }
     useAsync(fetch, success, failed, () => {})

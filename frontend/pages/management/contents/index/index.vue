@@ -7,7 +7,7 @@ import DiagnosisTable from './components/DiagnosisTable.vue'
 import HelpList from '../../help/HelpList.vue'
 
 import { useSessionStore } from '~/stores/session.store'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 
 /** services */
 import { getContent } from '~~/services/content/content.service'

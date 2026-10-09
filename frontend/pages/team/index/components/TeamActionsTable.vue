@@ -4,7 +4,7 @@ import { useAsync } from '~/composables/useAsync'
 import { deleteTeamService } from '~/services/team/deleteTeam.service'
 import { useSessionStore } from '~/stores/session.store'
 import { useAlertsStore } from '~/stores/alerts.store'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import { getTeamService } from '~/services/team/getTeam.service'
 import { getTeamAdapter } from '~/adapters/team/getTeam.adapter'
 
