@@ -23,13 +23,13 @@ from backend.modules.administracion.validations import (
     validate_users,
     audit_period
     )
-import requests
 from waitress import serve
 from webargs.flaskparser import use_args, parser
 from werkzeug.exceptions import UnprocessableEntity
 from werkzeug.datastructures import MultiDict
-from auditoria_service.collector import AuditContext
-from periodos import obtener_estado_periodo
+from backend.shared.auditoria_service.collector import AuditContext
+from backend.shared.periodos import obtener_estado_periodo
+from backend.modules.caracterizacion.bussines.formulario import verificar_registros
 from backend.modules.administracion.utils.correo_template import *
 from backend.modules.administracion.utils.create_cron_job import agregar_tarea_programada_notificaciones, eliminar_tarea_programada_notificaciones, \
     create_cron_job, obtener_estado_tarea_programada_historico, ejecucion_primera_vez_historico, \
@@ -40,7 +40,7 @@ from backend.modules.administracion.notificaciones.models import Notification
 from backend.modules.administracion.notificaciones.encryptors import Base64NotificationEncryptor
 from backend.modules.administracion.notificaciones.services import DGDEmailNotificationService
 from flask_jwt_extended import jwt_required
-from jwt_connector.connector import verificar_token_en_before_request
+from backend.shared.jwt_connector.connector import verificar_token_en_before_request
 from backend.modules.administracion.utils.list_cache import table_get, bust_tables
 
 logger = logging.getLogger(__name__)
@@ -48,8 +48,6 @@ audit = AuditContext(queue_name=os.getenv('QUEUE_NAME_AUDIT', 'auditoria'))
 
 blp = Blueprint("Administracion", __name__, description="Operaciones de reporte")
 application_json = 'application/json'
-CONTENIDOS_URL = os.getenv('CONTENIDOS_URL')
-CARACTERIZACION_URL = os.getenv('CARACTERIZACION_URL')
 
 # Hashmap for names of months in english into spanish
 MONTHS_MAP = {
@@ -81,12 +79,12 @@ def build_response(response: dict, status_code: int):
     Examples:
         >>> build_response({'message': 'Hello, World!'}, 200)
     '''
-    logging.info(f'RESPONSE BUILD: {response}')
+    # logging.info(f'RESPONSE BUILD: {response}')
 
     # Convert sets to lists for JSON serialization
     response = convert_sets_to_lists(response)
 
-    logging.info(f'RESPONSE AFTER CONVERSION: {response}')
+    # logging.info(f'RESPONSE AFTER CONVERSION: {response}')
 
     return make_response(jsonify(response), status_code)
 
@@ -224,24 +222,14 @@ def institutions(headers, oae_id):
         errors = validate_institutions.ValidateQueryStringsInstitutions().validate(request.args)
         if errors:
             return build_response(errors, 400)
-        extra = {'oae_id': oae_id, **{k: request.args.get(k) for k in request.args}}
-        response, status_code = table_get(
-            'instituciones',
-            headers,
-            extra,
-            lambda: endpoints.get(oae_id=oae_id, query_string_params=request.args),
-        )
+        response, status_code = endpoints.get(oae_id=oae_id, query_string_params=request.args)
     elif request.method == 'POST':
         response, status_code = endpoints.post()
-        if status_code in (200, 201, 207):
-            bust_tables('instituciones')
     elif request.method == 'PUT':
         errors = validate_institutions.ValidateModInstitutions().validate(body)
         if errors:
             return build_response(errors, 400)
         response, status_code = endpoints.put(oae_id=oae_id, body=body)
-        if status_code == 200:
-            bust_tables('instituciones')
     return build_response(response, status_code)
 
 
@@ -258,12 +246,7 @@ def profiles(headers, perfil_id):
 
     endpoints = profiles_endpoints.ProfilesEndpoints(db_manager_profiles.DBProfilesManager)
     if request.method == 'GET':
-        response, status_code = table_get(
-            'perfiles',
-            headers,
-            {'perfil_id': perfil_id},
-            lambda: endpoints.get(profile_id=perfil_id),
-        )
+        response, status_code = endpoints.get(profile_id=perfil_id)
     elif request.method == 'PUT':
         errors = {'body': ['El body debe ser una lista.']} if not isinstance(body, list) else {}
         if not errors:
@@ -271,22 +254,12 @@ def profiles(headers, perfil_id):
         if [value for value in errors.values() if value]:
             return build_response(errors, 400)
         response, status_code = endpoints.put(profile_id=perfil_id, body=body)
-        if status_code == 200:
-            bust_tables('perfiles')
     return build_response(response, status_code)
 
 
 @logger_decorator
 def connect_to_content_services(json_notification):
     try:
-        logging.info(f"previo a llamada de servicio {CONTENIDOS_URL}")
-        '''
-        response = requests.post(CONTENIDOS_URL, json=json_notification)
-        if response.status_code == 200:
-            return 200
-        elif response.status_code in [500, 502]:
-            return 503
-        '''
         response, status_code = send_auto_notification(json_notification)
         if status_code == 200:
             return 200
@@ -359,18 +332,10 @@ def users(headers, user_id):
     endpoints = users_endpoints.UsersEndpoints(db_manager_users.DBUsersManager)
 
     if request.method == 'GET':
-        logging.info("GET /usuarios/<user_id>")
-
         errors = validate_users.ValidateQueryStringUsers().validate(request.args)
         if errors:
             return errors, 400
-        extra = {'rut': user_id, **{k: request.args.get(k) for k in request.args}}
-        response, status_code = table_get(
-            'usuarios',
-            headers,
-            extra,
-            lambda: endpoints.get(rut=user_id, params=request.args),
-        )
+        response, status_code = endpoints.get(rut=user_id, params=request.args)
         return build_response(response, status_code)
     elif request.method == 'POST':
         errors = validate_users.ValidateCreateUsers().validate(body)
@@ -378,7 +343,6 @@ def users(headers, user_id):
             return build_response(errors, 400)
         response, status_code = endpoints.post(body=body, headers=headers)
         if status_code == 200:
-            bust_tables('usuarios', 'grupos')
             send_data_to_notificator(
                 status_code=status_code,
                 notification_id=1,
@@ -398,7 +362,6 @@ def users(headers, user_id):
             profile_id=request.args['perfil_id']
         )
         if status_code == 200:
-            bust_tables('usuarios', 'grupos')
             send_data_to_notificator(
                 status_code=status_code,
                 notification_id=2,
@@ -411,16 +374,12 @@ def users(headers, user_id):
         if errors:
             return build_response(errors, 400)
         response, status_code = endpoints.put(rut=user_id, body=body)
-        if status_code == 200:
-            bust_tables('usuarios', 'grupos')
         return build_response(response, status_code)
     elif request.method == 'PATCH':
         errors = validate_users.ValidateModUserProfile().validate(body)
         if errors:
             return build_response(errors, 400)
         response, status_code = endpoints.patch(rut=user_id, body=body, headers=headers)
-        if status_code == 200:
-            bust_tables('usuarios', 'grupos')
         return build_response(response, status_code)
 
 
@@ -450,28 +409,17 @@ def groups(headers):
 
     endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
     if request.method == 'GET':
-        extra = {k: request.args.get(k) for k in request.args}
-        response, status_code = table_get(
-            'grupos',
-            headers,
-            extra,
-            lambda: endpoints.get(headers=headers, params=request.args),
-        )
+        response, status_code = endpoints.get(headers=headers, params=request.args)
     elif request.method == 'DELETE':
         errors = validate_groups.ValidateGroup().validate(request.args)
         if errors:
             return build_response(errors, 400)
-        response, status_code = endpoints.delete(rut=request.args['rut'], perfil_id=request.args['perfil_id'],
-                                                 headers=headers)
-        if status_code == 200:
-            bust_tables('grupos', 'usuarios')
+        response, status_code = endpoints.delete(rut=request.args['rut'], perfil_id=request.args['perfil_id'], headers=headers)
     elif request.method == 'PATCH':
         errors = validate_groups.ValidateGroup().validate(body)
         if errors:
             return build_response(errors, 400)
         response, status_code = endpoints.patch(body=body, headers=headers)
-        if status_code == 200:
-            bust_tables('grupos', 'usuarios')
     return build_response(response, status_code)
 
 
@@ -480,17 +428,13 @@ def groups(headers):
 
 @logger_decorator
 def verify_registries_complete_service(headers):
-    headers = {
-        'oae': str(headers.get('oae')),
-        'rut': str(headers.get('rut')),
-        'perfil': str(headers.get('perfil'))
-    }
-    response_caract = requests.get(CARACTERIZACION_URL, headers=headers)
-    if response_caract.status_code != 200:
+    try:
+        all_registries_complete = verificar_registros(int(headers.get('oae')))
+    except Exception:
         # Service fail
+        logger.exception(f"Error al verificar registros de caracterizacion: {Exception}")
         return False
-    caract_data = response_caract.json()
-    if caract_data.get('all_registries_complete') is not True:
+    if all_registries_complete is not True:
         # Transactions not completed
         return False
     return True
@@ -498,9 +442,7 @@ def verify_registries_complete_service(headers):
 
 def get_body_from_request(request):
     body_ = None
-    # GET con Content-Type: application/json y sin body hace que Flask
-    # ejecute request.json y responda 400. El SPA manda ese header en axios.
-    if request.method not in ('GET', 'HEAD', 'OPTIONS') and request.headers.get('Content-Type') == application_json:
+    if request.headers.get('Content-Type') == application_json:
         body_ = request.json
     return body_
 
@@ -510,7 +452,6 @@ def notification_handler(body, endpoints):
     Maneja los diferentes datos que se requieren para
     las diferentes notificacion
     """
-    # https://docs.google.com/spreadsheets/d/1Zb9_ga0xFXOZc54TxEp8Ymgjd75OxbNffrLUS6NV6PY/edit?usp=sharing
     now = datetime.now()
     fecha = now.strftime("%d-%m-%Y %H:%M:%S")
     logging.info(f"obteniendo data para armar llamadas - {fecha}")

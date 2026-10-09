@@ -289,7 +289,7 @@ def __upsert_tramites(registro, id_institucion: int) -> None:
                 ## Inserta a la tabla procedimiento_administrativo
                 cursor.execute(query.get_sql())
                 result = cursor.fetchone()
-                rut_creador = os.getenv('RUT_CREADOR_RNT', 44444444)
+                rut_creador = os.getenv('RUT_CREADOR_RNT')
 
                 # Si se inserta correctamente, se debe insertar las respuestas.
                 if result is None:

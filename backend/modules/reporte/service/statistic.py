@@ -10,7 +10,7 @@ from backend.modules.reporte.schemas.extra import ReportAPIQueryParameters, User
 from backend.modules.reporte.utils.helpers import period_transactions_enabled
 from backend.modules.reporte.utils.queries import get_estadisticas, get_statictis_general
 from flask.views import MethodView
-from db_connector.connector import Cache
+from backend.shared.db_connector.connector import Cache
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)

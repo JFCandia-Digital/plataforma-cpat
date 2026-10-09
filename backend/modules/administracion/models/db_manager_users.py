@@ -317,7 +317,7 @@ class DBUsersManager(BaseDBMaganer):
         """
         Metodo para obtener uno o todos los usuarios de la base de datos
         """
-        from db_connector.connector import DbConnector
+        from backend.shared.db_connector.connector import DbConnector
         with DbConnector() as cursor:
             cursor.execute(self.queries.get_users_institutions(body=body))
             users_institutions = cursor.fetchall()

@@ -1,23 +1,25 @@
-"""Las libs de cert son las de devel. Lo extra tiene que estar justificado."""
+"""Las ex-libs viven en backend/shared como parte del proyecto. Lo extra tiene que estar justificado."""
 
 from __future__ import annotations
 
+import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LIBS = ROOT / "backend" / "libs"
+SHARED = ROOT / "backend" / "shared"
 
-# Carpetas de libs que el API usa (no path-deps sueltas).
-DEVEL_LIB_DIRS = frozenset(
+# Paquetes compartidos (antes path-deps en backend/libs).
+SHARED_PACKAGES = frozenset(
     {
-        "auditoria-service",
+        "archivo_transacciones",
+        "auditoria_service",
         "check_permission",
         "claveunica",
         "constantes",
-        "db-connector",
-        "jwt-connector",
-        "log-connector",
+        "db_connector",
+        "jwt_connector",
+        "log_connector",
         "logger",
         "periodos",
     }
@@ -34,23 +36,50 @@ REMOVED_WITH_DEVEL = frozenset(
     }
 )
 
+BARE_IMPORT = re.compile(
+    r"^\s*(from|import) (%s)\b" % "|".join(sorted(SHARED_PACKAGES)), re.M
+)
+
+
+def _python_files():
+    for base in ("backend", "tests", "docker", "scripts"):
+        for path in (ROOT / base).rglob("*.py"):
+            if "__pycache__" not in path.parts:
+                yield path
+
 
 class LibsAlignmentTest(unittest.TestCase):
-    def test_lib_dirs_match_devel(self):
-        present = {p.name for p in LIBS.iterdir() if p.is_dir()}
-        self.assertEqual(present, DEVEL_LIB_DIRS)
+    def test_shared_packages(self):
+        present = {
+            p.name for p in SHARED.iterdir()
+            if p.is_dir() and p.name != "__pycache__"
+        }
+        self.assertEqual(present, SHARED_PACKAGES)
+        for name in SHARED_PACKAGES:
+            self.assertTrue((SHARED / name / "__init__.py").is_file(), name)
 
-    def test_removed_dirs_are_gone(self):
+    def test_libs_folder_is_gone(self):
+        self.assertFalse((ROOT / "backend" / "libs").exists())
         for name in REMOVED_WITH_DEVEL:
-            self.assertFalse((LIBS / name).exists(), name)
+            self.assertFalse((SHARED / name).exists(), name)
 
-    def test_pyproject_dropped_smorest_crud(self):
+    def test_shared_is_not_installed_by_poetry(self):
         text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertNotIn('path = "libs/smorest-crud"', text)
-        self.assertIn('path = "backend/libs/db-connector"', text)
+        self.assertNotIn("backend/libs", text)
+        self.assertNotIn("backend/shared", text.split("#")[0])
+        self.assertNotIn("develop = true", text)
         self.assertNotIn("smorest-crud =", text)
-        self.assertIn("log-connector", text)
-        self.assertIn("auditoria-service", text)
+        dockerfile = (ROOT / "docker" / "backend" / "Dockerfile").read_text(encoding="utf-8")
+        self.assertNotIn("backend/libs", dockerfile)
+
+    def test_imports_use_backend_shared(self):
+        hits = []
+        for path in _python_files():
+            body = path.read_text(encoding="utf-8", errors="replace")
+            for match in BARE_IMPORT.finditer(body):
+                line = body.count("\n", 0, match.start()) + 1
+                hits.append(f"{path.relative_to(ROOT)}:{line}")
+        self.assertEqual(hits, [])
 
     def test_backend_does_not_import_removed_libs(self):
         banned = (
@@ -72,14 +101,12 @@ class LibsAlignmentTest(unittest.TestCase):
         leftover = [
             path
             for path in (ROOT / "backend").rglob("log_config.yaml")
-            if "libs" not in path.parts
+            if "shared" not in path.parts
         ]
         self.assertEqual(leftover, [])
 
     def test_db_connector_pool_is_documented_cert_delta(self):
-        connector = (
-            LIBS / "db-connector" / "db_connector" / "connector.py"
-        ).read_text(encoding="utf-8")
+        connector = (SHARED / "db_connector" / "connector.py").read_text(encoding="utf-8")
         self.assertIn("ThreadedConnectionPool", connector)
         self.assertIn("class Cache", connector)
 

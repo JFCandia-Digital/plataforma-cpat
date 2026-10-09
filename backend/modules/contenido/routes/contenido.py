@@ -6,7 +6,7 @@ from flask_cors import CORS
 from flask_talisman import Talisman
 from werkzeug.exceptions import InternalServerError, NotFound, UnprocessableEntity
 from webargs.flaskparser import use_args, parser
-from auditoria_service.collector import AuditContext
+from backend.shared.auditoria_service.collector import AuditContext
 from marshmallow import fields, ValidationError
 
 from backend.modules.contenido.utils.docs import create_document, delete_document, find_documents, update_document, cert_s3_parts
@@ -48,9 +48,9 @@ from backend.modules.contenido.utils.helpdocs import delete_help_doc, get_help_d
 from backend.modules.contenido.utils.help_section import get_faq, get_help_desk, get_manuals, insertar_faq, actualizar_faq, eliminar_faq, \
     obtener_faq, actualizar_orden_faq, obtener_recomendaciones, update_brechas_recomendacion
 
-from check_permission import check_permission
+from backend.shared.check_permission import check_permission
 from flask_smorest import Blueprint
-from constantes import PermissionEnum
+from backend.shared.constantes import PermissionEnum
 
 app = Blueprint("Contenido", __name__, description="Servicio de Contenido")
 

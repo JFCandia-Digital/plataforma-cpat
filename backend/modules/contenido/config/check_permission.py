@@ -1,2 +1,2 @@
-from check_permission import CheckPermission
+from backend.shared.check_permission import CheckPermission
 check_permission = CheckPermission()

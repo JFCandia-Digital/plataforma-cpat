@@ -1,5 +1,5 @@
 import os, logging, logging.config, pytz
-from db_connector.connector import DbConnector, Cache
+from backend.shared.db_connector.connector import DbConnector, Cache
 from pypika import Order, Schema
 from pypika import functions as fn, PostgreSQLQuery as Query
 

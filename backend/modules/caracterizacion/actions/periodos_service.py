@@ -1,5 +1,5 @@
 """Antes era un GET loopback a PERIODOS_SRV_URL (/estado-periodo); ahora llama a la lib periodos."""
-from periodos import preguntas_habilitadas_actuales
+from backend.shared.periodos import preguntas_habilitadas_actuales
 
 
 def fetch_preguntas_habilitadas(oae_id) -> dict:

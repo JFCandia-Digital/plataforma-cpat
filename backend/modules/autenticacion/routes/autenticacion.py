@@ -6,7 +6,7 @@ from flask_smorest import Blueprint, abort
 from flask_jwt_extended import create_access_token, create_refresh_token, get_jwt_identity, jwt_required
 from backend.modules.autenticacion.config import cache
 from backend.modules.autenticacion.repositorio.usuarios import UsuariosRepositorio
-from claveunica import oauth2_claveunica
+from backend.shared.claveunica import oauth2_claveunica
 import logging
 
 logger = logging.getLogger(__name__)

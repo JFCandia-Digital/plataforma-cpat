@@ -10,7 +10,8 @@ import pandas as pd
 from abc import ABC, abstractmethod
 from backend.modules.reporte.config.common import BaseConfig
 from backend.modules.reporte.service.data_providers import DTIDataProvider, IDataProvider
-from backend.modules.reporte.utils.helpers import build_report_filepath, clean_temporary, get_current_year
+from backend.modules.reporte.utils.helpers import (build_report_filepath, clean_temporary, get_current_year,
+                                                   ruta_archivo_zip)
 from backend.modules.reporte.utils.queries import (get_dti_institutions, get_institutions_indicador_vigente,
                                get_mes_anio_brecha_instituciones)
 import uuid
