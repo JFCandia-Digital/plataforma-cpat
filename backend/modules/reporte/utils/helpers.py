@@ -122,6 +122,7 @@ def process_new_pregunta_id(pregunta_id, texto_libre_value, id_alternativas_esco
     else:
         consolidated_data[pregunta_id] = [texto_libre_value] if texto_libre_value != '' else id_alternativas_escogidas
 
+
 def process_existing_pregunta_id(pregunta_id, texto_libre_value, id_alternativas_escogidas, id_pregunta_multiple_columns, consolidated_data, repeated_questions):
     if pregunta_id in id_pregunta_multiple_columns:
         suffix = repeated_questions[pregunta_id]
@@ -287,9 +288,6 @@ def sanitize_procedure_form(
     return consolidated_data_per_form
 
 
-
-
-
 def reorder_procedures_columns(dictionary):
     """
     Orders the keys of a nested dictionary based on specific criteria.
@@ -339,3 +337,17 @@ def reorder_procedures_columns(dictionary):
         return None
 
     return ordered_dict
+
+
+def ruta_archivo_brechas(codigo_seguimiento: str, fecha, fmt: str) -> str:
+    uuid_str = str(uuid.uuid4())
+    filepath = f'reports/{codigo_seguimiento}_DIAGNOSTICO_CPAT_{fecha}_{uuid_str[0:8]}.{fmt}'
+    return sanitize_filename(filepath)
+
+
+def ruta_archivo_zip(nombre: str, fmt: str) -> str:
+    #date_now = datetime.now(ZoneInfo(BaseConfig.TIME_ZONE))
+    #anio = date_now.year
+    filepath = f'reports/{nombre}.{fmt}'
+    return sanitize_filename(filepath)
+
