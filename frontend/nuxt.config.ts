@@ -65,7 +65,26 @@ export default defineNuxtConfig({
     },
     vite: {
         optimizeDeps: {
-            include: ['@newrelic/browser-agent']
+            // Pre-empaquetadas al arrancar: si Vite las descubre a mitad de /auth/callback recarga la página y se pierde el token.
+            include: [
+                '@newrelic/browser-agent',
+                '@iconify/vue',
+                '@opentelemetry/exporter-trace-otlp-http',
+                '@opentelemetry/instrumentation',
+                '@opentelemetry/instrumentation-document-load',
+                '@opentelemetry/resources',
+                '@opentelemetry/sdk-trace-base',
+                '@tato30/vue-pdf',
+                '@vueup/vue-quill',
+                'axios',
+                'chart.js',
+                'chart.js/auto',
+                'moment',
+                'moment-timezone',
+                'vuedraggable',
+                'vue-json-pretty',
+                'vue-json-excel3',
+            ],
         },
         css: {
             preprocessorOptions: {
