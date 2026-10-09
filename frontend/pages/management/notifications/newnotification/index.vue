@@ -7,7 +7,7 @@ import { getProfilesAdapter } from '~/adapters/users/getProfiles.adapter'
 import { postUsersTypeService } from '~/services/users/postUsersType.service'
 import { postNotificationsService } from '~/services/notifications/postNotifications.service'
 import { sendNotificationsService } from '~/services/notifications/sendNotifications.service'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import { useAlertsStore } from '~/stores/alerts.store'
 const sessionStore = useSessionStore()
 const alertsStore = useAlertsStore()

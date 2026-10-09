@@ -48,7 +48,7 @@
 
 <script setup>
 import { useSessionStore } from '~/stores/session.store'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import { onMounted } from 'vue';
 const sessionStore = useSessionStore()
 const router = useRouter()
