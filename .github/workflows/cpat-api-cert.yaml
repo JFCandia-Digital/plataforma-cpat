@@ -73,6 +73,7 @@ jobs:
             missing=1
             ;;
         esac
+        require URL_GESTOR_CODIGO "${{ vars.URL_GESTOR_CODIGO }}"
         if [ "${missing}" -ne 0 ]; then
           echo "Completa las Variables en Settings → Environments → cert." >&2
           exit 1
@@ -121,6 +122,7 @@ jobs:
         CLAVE_UNICA_CLIENT_ID: "${{ vars.CLAVE_UNICA_CLIENT_ID }}"
         CLAVE_UNICA_CLIENT_SECRET: "${{ vars.CLAVE_UNICA_CLIENT_SECRET }}"
         ENV: "${{ vars.ENV }}"
+        URL_GESTOR_CODIGO: "${{ vars.URL_GESTOR_CODIGO }}"
 
     - name: reject leftover interpolation tokens
       run: |

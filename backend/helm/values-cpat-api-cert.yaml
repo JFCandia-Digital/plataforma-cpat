@@ -226,7 +226,7 @@ vars:
     S3_BUCKET_PREFIX: documentos
     S3_UPLOAD_PATH_PA: respaldos
     S3_REPORTS_BUCKET: bucket-cpat-cert
-    URL_GESTOR_CODIGO: https://codificador.digital.gob.cl
+    URL_GESTOR_CODIGO: "#{URL_GESTOR_CODIGO}#"
     KEY_GESTOR_CODIGO: ""
     JOB_GESTOR_CODIGO_TIMEOUT: "30"
     JOB_TIME_OUT: "30"
