@@ -1,7 +1,7 @@
 <script setup>
 import { usePolicie, blockedByMissingTeam } from '~/composables/usePolicie'
 import { useSessionStore } from '~/stores/session.store'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 
 /** services */
 import { getContent } from '~~/services/content/content.service'

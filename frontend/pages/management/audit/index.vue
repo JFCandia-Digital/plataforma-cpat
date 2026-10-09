@@ -1,6 +1,6 @@
 <script setup>
 import { useSessionStore } from '~/stores/session.store'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import { getNoInstitutionsService } from '~/services/users/getInstitutions.service'
 import { getSeccionService } from '~/services/audit/getSeccion.service'
 import TableFiltersAudit from "./sections/TableFilters.vue";

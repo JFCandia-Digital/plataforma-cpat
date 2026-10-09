@@ -1,7 +1,7 @@
 <script setup>
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { useSessionStore } from '~/stores/session.store'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import { getReportsService } from '~/services/reports/getReports.service'
 import { getReportsUrlService } from '~/services/reports/getReportsUrl.service'
 import { getCronStatusService } from '~/services/reports/getCronStatus.service'

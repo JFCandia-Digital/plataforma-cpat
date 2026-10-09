@@ -4,7 +4,7 @@ import { getInstitutionbyIdService } from '~/services/users/getInstitutionbyId.s
 import { putInstitutionsService } from '~/services/users/putInstitutions.service'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import { useAlertsStore } from '~/stores/alerts.store'
 import { useSessionStore } from '~/stores/session.store'
 

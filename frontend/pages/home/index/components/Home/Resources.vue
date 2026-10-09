@@ -20,7 +20,7 @@
 
 
 <script setup>
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import { useSessionStore } from '~/stores/session.store'
 
 const router = useRouter()

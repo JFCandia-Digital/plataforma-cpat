@@ -1,7 +1,7 @@
 <script setup>
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { useSessionStore } from '~/stores/session.store'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import TeamTable from './components/TeamTable'
 import { getPeriodsStatusService } from '~/services/periods/getPeriodsStatus.service'
 import { getPeriodStateAdapter } from '~/adapters/periods/getPeriodState.adapter'
