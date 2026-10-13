@@ -88,6 +88,10 @@ TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 TIME_ZONE = os.getenv('TIME_ZONE','Chile/Continental')
 santiagoTz = pytz.timezone(TIME_ZONE)
 
+rutas_sn_validacion_tkn = ['/caracterizacion/procedimientos/codigo/notificador',
+                           '/caracterizacion/procedimientos/id/notificador']
+
+
 @blp.route("/")
 def get():
     message = "Hello World, Caracterizacion"
@@ -215,7 +219,7 @@ def before_request_func():
 
     '''
     # validacion del token para que no genere error cuando expira
-    error_response = verificar_token_en_before_request()
+    error_response = None if request.path in rutas_sn_validacion_tkn else verificar_token_en_before_request()
     if error_response:
         # evitamos el error 500
         return error_response
@@ -690,11 +694,8 @@ def handle_verificar_registros(headers):
     return {'all_registries_complete': all_registries_complete}, 200
 
 
-# @app.route('/caracterizacion/notificador', methods=['GET'])
-# @use_args(SecurityHeaders(),location='headers')
 @blp.route('/caracterizacion/procedimientos/codigo/notificador', methods=['GET'])
 @use_args(ValidateQueryStringAPINotificador(), location='query')
-@jwt_required()
 def handle_api_notificador(params):
     '''API que retorna las notificaciones asociadas a los procedimientos de una instititución'''
 
@@ -707,8 +708,6 @@ def handle_api_notificador(params):
 
 
 @blp.route('/caracterizacion/procedimientos/id/notificador', methods=['GET'])
-@jwt_required()
-# @use_args(SecurityHeaders(),location='headers')
 @use_args(ValidateQueryStringIdAPINotificador(), location='query')
 def obtener_notificaciones_pa_id(params):
     ''' API que retorna las notificaciones asociadas a los procedimientos de una instititución por id '''
