@@ -27,7 +27,7 @@ TIME_FORMAT = os.getenv('TIME_FORMAT', "%Y-%m-%d %H:%M:%S")
 TIME_ZONE = os.getenv('TIME_ZONE', 'Chile/Continental')
 santiagoTz = pytz.timezone(TIME_ZONE)
 TIMEOUT = float(os.getenv("PERIODOS_TIMEOUT") or 5)
-NOTIFICADOR_SRV_URL = os.getenv('NOTIFICADOR_SRV_URL', 'https://apidatos.digital.gob.cl/notificador_etapa_pa_cpat')
+NOTIFICADOR_SRV_URL = os.getenv('NOTIFICADOR_SRV_URL')
 
 Lit = CustomFunction('', ['val'])
 now = CustomFunction('NOW', [])
