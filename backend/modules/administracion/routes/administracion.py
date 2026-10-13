@@ -797,8 +797,8 @@ def send_auto_notification(send_notification_data):
         return {'message': 'La notificación no está activa'}, 400
     html_body = agregar_firma_correos(desired_auto_notification['body'])
 
-    enviroment = os.getenv('SW_AGENT_NAME')
-    if enviroment == 'cpat-administracion-devel':
+    enviroment = os.getenv('ENV')
+    if not enviroment == 'prod':
         desired_auto_notification['subject'] += ' - DEVEL'
 
     notification = Notification(
