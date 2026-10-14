@@ -1,35 +1,36 @@
-import { ref, onMounted, onUnmounted } from 'vue';
+import { onMounted, onUnmounted } from 'vue';
 
-//45 minutos en milisegundos
-const INACTIVITY_TIME = 45 * 60 * 1000;
+//30 minutos en milisegundos
+const INACTIVITY_TIME = 30 * 60 * 1000;
+const CHECK_TIME = 60 * 1000;
+const EVENTS = ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll'];
 
 export const useInactivityWatcher = (logoutCallback) => {
-    const ultimaActividad = ref(Date.now());
-    let timeoutId = null;
-
-    const resetTimeout = () => {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => {
-            logoutCallback();
-        }, INACTIVITY_TIME);
-    };
+    let ultimaActividad = Date.now();
+    let intervalId = null;
 
     const actualizarActividad = () => {
-        ultimaActividad.value = Date.now();
-        resetTimeout();
+        ultimaActividad = Date.now();
+    };
+
+    // Compara contra el reloj real: funciona aunque la pestaña haya estado suspendida.
+    const verificar = () => {
+        if (Date.now() - ultimaActividad >= INACTIVITY_TIME) logoutCallback();
+    };
+
+    const alVolver = () => {
+        if (document.visibilityState === 'visible') verificar();
     };
 
     onMounted(() => {
-        resetTimeout();
-        window.addEventListener('mousemove', actualizarActividad);
-        window.addEventListener('keydown', actualizarActividad);
-        window.addEventListener('scroll', actualizarActividad);
+        intervalId = setInterval(verificar, CHECK_TIME);
+        EVENTS.forEach((e) => window.addEventListener(e, actualizarActividad, { passive: true, capture: true }));
+        document.addEventListener('visibilitychange', alVolver);
     });
 
     onUnmounted(() => {
-        clearTimeout(timeoutId);
-        window.removeEventListener('mousemove', actualizarActividad);
-        window.removeEventListener('keydown', actualizarActividad);
-        window.removeEventListener('scroll', actualizarActividad);
+        clearInterval(intervalId);
+        EVENTS.forEach((e) => window.removeEventListener(e, actualizarActividad, { capture: true }));
+        document.removeEventListener('visibilitychange', alVolver);
     });
 }

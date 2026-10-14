@@ -55,7 +55,7 @@ def create_app():
     # El redirect de autenticacion no pasa refresh_token al SPA.
     #app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=4)
     # app.config["JWT_REFRESH_TOKEN_EXPIRES"] = timedelta(hours=4)
-    app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(minutes=5)
+    app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(minutes=15)
     app.config["JWT_REFRESH_TOKEN_EXPIRES"] = timedelta(hours=9)
     app.config["SQLALCHEMY_DATABASE_URI"] = (
         f"postgresql+psycopg2://{os.getenv('DB_USER')}:{os.getenv('DB_PASS')}@"
