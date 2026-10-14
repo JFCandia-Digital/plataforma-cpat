@@ -299,8 +299,8 @@ def enviar_notificacion_programada(notificacion_id, destinatarios, mes):
         }
 
         desired_auto_notification = find_auto_notifications(id=notificacion_id)[0]
-        enviroment = os.getenv('SW_AGENT_NAME')
-        if (enviroment == 'cpat-administracion-devel'):
+        enviroment = os.getenv('ENV')
+        if not enviroment == 'prod':
             desired_auto_notification['subject'] += ' - DEVEL'
 
         html_body = agregar_firma_correos(desired_auto_notification['body'])

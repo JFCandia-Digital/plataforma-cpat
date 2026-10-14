@@ -64,9 +64,9 @@ def simple_notification_connector(notification_data: SendNotificationSchema):
     cantidad_emails = len(lista)
     lista_auxiliar = []
 
-    logger.info(f" var_sg_name {os.getenv('SW_AGENT_NAME')}")
-    entorno_dev = str(os.getenv('SW_AGENT_NAME', ''))
-    if entorno_dev == 'cpat-contenidos-devel':
+    logger.info(f" var_sg_name {os.getenv('ENV')}")
+    entorno_dev = str(os.getenv('ENV', ''))
+    if not entorno_dev == 'prod':
         subject += ' - DEVEL'
         logger.info(f"{subject}")
 
