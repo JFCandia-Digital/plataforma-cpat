@@ -12,11 +12,6 @@ import logging
 logger = logging.getLogger(__name__)
 blp = Blueprint("autenticacion", __name__, description="endpoints de autenticacion")
 
-@blp.route("/")
-def get():
-    message = "Hello World, autenticacion"
-    return message, 200
-
 
 @blp.route("/oauth")
 class UserOAuth(MethodView):
@@ -62,19 +57,13 @@ class UserOAuthCallback(MethodView):
             user = UsuariosRepositorio.verificar_usuario(info_run['numero'])
             if user is None:
                 return redirect(f"{os.getenv('BASE_URL')}auth/error")
-            """
-            else:
-                user.touch()
-            """
+
             rut = user["rut"]
             access_token = create_access_token(identity=str(rut), fresh=True)
             refresh_token = create_refresh_token(identity=str(rut))
 
-            logging.info(f"USER: {user}")
-            logging.info(f"TOKEN: {access_token}")
-            logging.info(f"REFRESH: {refresh_token}")
-            logging.info(f"URL: {os.getenv('BASE_URL')}auth/callback?token={access_token}&refresh_token={refresh_token}&rut={rut}")
-            return redirect(f"{os.getenv('BASE_URL')}auth/callback?token={access_token}&rut={rut}")
+            #redirect(f"{os.getenv('BASE_URL')}auth/callback?token={access_token}&rut={rut}")
+            return redirect(f"{os.getenv('BASE_URL')}auth/callback?token={access_token}&refresh_token={refresh_token}&rut={rut}")
 
         except Exception as e:
             logging.error(e)
