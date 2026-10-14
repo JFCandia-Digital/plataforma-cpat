@@ -583,6 +583,7 @@ def carga_ctd_data(rut: str = None):
                                     break
 
                         if ctd_flag is True:
+                            correo = correo.strip() if os.getenv('ENV') == 'prod' else None
                             data = [str(rut_titular), str(nombre_completo), correo.strip(), str(institucion_id), str(rut)]
                             query_funcion = "select * from cpat.f_actualiza_ctd_institucion(%s);"
                             procesados.append(data)

@@ -18,10 +18,11 @@ const sessionStore = useSessionStore()
 const router = useRouter()
 const route = useRoute()
 const session = ref(null)
-const access = ref({ token: null, rut: null })
+const access = ref({ token: null, refresh_token: null, rut: null })
 const env = useRuntimeConfig()
 
 useInactivityWatcher(() => {
+    if (!sessionStore.logged) return
     sessionStore.removeSession()
     window.location.href = env.public.LOGOUT_WEB
 })
@@ -62,7 +63,7 @@ const invalidSession = async () => {
     getCallbackAccess()
 
     if (access.value.token && access.value.rut) {
-        sessionStore.tokenFormatted({ token: access.value.token, rut: access.value.rut })
+        sessionStore.tokenFormatted({ token: access.value.token, refresh_token: access.value.refresh_token, rut: access.value.rut })
         getUserInfo()
         return true
     }
@@ -124,6 +125,7 @@ const userOnlyOneProfile = (data) => {
 const getCallbackAccess = () => {
     const params = process.client && new URLSearchParams(window.location.search)
     access.value.token = params.getAll('token')[0] || null
+    access.value.refresh_token = params.getAll('refresh_token')[0] || null
     access.value.rut = params.getAll('rut')[0] || null
 }
 
