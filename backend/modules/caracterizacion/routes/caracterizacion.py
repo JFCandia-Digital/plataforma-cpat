@@ -18,7 +18,7 @@ import pytz
 #Estructuras de datos de entrada y salida
 from backend.modules.caracterizacion.models.forms import (
     SecurityHeaders, FormularioPA, FormularioPreguntas, ValidateQueryStringAPINotificador,
-    ValidateQueryStringIdAPINotificador
+    ValidateQueryStringIdAPINotificador, ValidateApiKeyNotificador
 )
 from backend.modules.caracterizacion.bussines.formulario import (
     create_procedimiento,
@@ -696,9 +696,11 @@ def handle_verificar_registros(headers):
 
 @blp.route('/caracterizacion/procedimientos/codigo/notificador', methods=['GET'])
 @use_args(ValidateQueryStringAPINotificador(), location='query')
-def handle_api_notificador(params):
+@use_args(ValidateApiKeyNotificador(), location='headers')
+def handle_api_notificador(params, headers):
     '''API que retorna las notificaciones asociadas a los procedimientos de una instititución'''
 
+    logging.info(params)
     codigo_institucion = params['codigo_institucion']
     # resultado, flag = consulta_notificaciones(codigo_institucion, "codigo")
     resultado, flag = consulta_notificaciones_(codigo_institucion, "codigo_oae")
@@ -709,9 +711,11 @@ def handle_api_notificador(params):
 
 @blp.route('/caracterizacion/procedimientos/id/notificador', methods=['GET'])
 @use_args(ValidateQueryStringIdAPINotificador(), location='query')
-def obtener_notificaciones_pa_id(params):
+@use_args(ValidateApiKeyNotificador(), location='headers')
+def obtener_notificaciones_pa_id(params, headers):
     ''' API que retorna las notificaciones asociadas a los procedimientos de una instititución por id '''
 
+    logging.info(params)
     id_institucion = params['id']
     resultado, flag = consulta_notificaciones_(id_institucion, "id")
     if flag == 0:

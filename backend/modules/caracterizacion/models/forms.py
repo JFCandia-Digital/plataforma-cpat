@@ -1,11 +1,12 @@
 from marshmallow import Schema, fields, EXCLUDE, INCLUDE, pre_load
+from marshmallow.validate import Equal
 from datetime import datetime
 import os, pytz
 
 TIME_ZONE = os.getenv('TIME_ZONE','Chile/Continental')
 TIME_FORMAT = os.getenv('TIME_FORMAT', "%Y-%m-%d %H:%M:%S")
 MSG_FIELD_REQUIRED = "El campo es obligatorio"
-
+API_KEY_CORRECTA = os.getenv("NOTIFICADOR_API_KEY", "")
 santiagoTz = pytz.timezone(TIME_ZONE)
 
 import logging
@@ -189,3 +190,16 @@ class ValidateQueryStringIdAPINotificador(Schema):
         "required": "El id debe venir como querystring, es obligatorio",
         "null":  "No se ha enviado valor en el campo codigo_institucion"
     })
+
+class ValidateApiKeyNotificador(Schema):
+    """
+    Clase para validar querystrings enviados al servicio API Notificador
+    """
+    api_key = fields.String(required=True,
+                            data_key="X-API-Key",
+                            validate=Equal(
+                                comparable=API_KEY_CORRECTA,
+                                error="La API Key proporcionada es incorrecta o no está autorizada"
+                            ),
+                            error_messages={"required": "El key debe en el header (X-API-Key)",
+                                            "null":  "No viene api_key en cabecera"})
