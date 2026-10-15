@@ -645,6 +645,7 @@ def handle_respuestas_put(formulario, headers, pa_id):
                     perfil_id=headers['perfil'],
                     oae_id=institucion_id
                 )
+                modificar_codigo_codificador(pa_id)
                 # logger.info("_____________________________")
                 # logger.info(f"Resultado de save_respuestas: {result}")
 
