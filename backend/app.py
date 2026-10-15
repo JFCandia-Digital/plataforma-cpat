@@ -7,12 +7,12 @@ import os
 from datetime import timedelta
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
-from flask_jwt_extended import JWTManager
+from flask_jwt_extended import JWTManager, get_jwt_identity
 from flask_smorest import Api
 from flask_talisman import Talisman
-from backend.shared.jwt_connector.connector import jwtConfigs
+from backend.shared.jwt_connector.connector import jwtConfigs, verificar_token_en_before_request
 
 from backend.auth_local import bp as auth_local_bp
 from backend.swagger_policy import install_swagger_aliases, openapi_app_config, talisman_csp
@@ -20,7 +20,7 @@ from backend.modules.administracion.routes.administracion import blp as administ
 from backend.modules.auditoria.routes.auditoria import app as auditoria_blp
 from backend.modules.autenticacion.config.cache import cache
 from backend.modules.autenticacion.routes.autenticacion import blp as autenticacion_blp
-from backend.modules.caracterizacion.routes.caracterizacion import blp as caracterizacion_blp
+from backend.modules.caracterizacion.routes.caracterizacion import blp as caracterizacion_blp, rutas_sn_validacion_tkn
 from backend.modules.contenido.config import check_permission
 from backend.modules.contenido.routes.contenido import app as contenido_blp
 from backend.modules.migracion.routes.migracion import blp as migracion_blp
@@ -83,6 +83,20 @@ def create_app():
 
     app.register_blueprint(auth_local_bp)
     install_swagger_aliases(app)
+
+    # Los módulos del legado confían en el header rut (antes estaban dentro de una VPC).
+    # Se exige que coincida con el rut firmado en el JWT. Las rutas del notificador (api-key) quedan fuera.
+    @app.before_request
+    def validar_rut_contra_jwt():
+        rut = request.headers.get("rut")
+        if not rut or request.path in rutas_sn_validacion_tkn:
+            return None
+        error = verificar_token_en_before_request()
+        if error:
+            return error
+        if rut.strip() != get_jwt_identity():
+            return jsonify(message="El rut no corresponde al token.", error="rut_mismatch"), 403
+        return None
 
     @app.get("/health")
     def health():
