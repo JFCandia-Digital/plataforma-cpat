@@ -46,7 +46,6 @@ santiagoTz = pytz.timezone(TIME_ZONE)
 ELIMIMINAR_ARCHIVO_TRX = os.getenv('ELIMIMINAR_ARCHIVO_TRX','DROP_TRANSACCIONES')
 ID_NIVEL_DIGITALIZACION = os.getenv('ID_NIVEL_DIGITALIZACION',23)
 ID_NIVEL_0 = os.getenv('ID_NIVEL_0',83)
-ID_PREGUNTA_CANALES = None
 
 # Identificadores de perfiles (env llega como string; comparar con headers int)
 PERFIL_ADMIN_ID = int(os.getenv('PERFIL_ADMIN_ID') or 1)
@@ -72,7 +71,7 @@ def get_id_pregunta_canales() -> int:
     Obtiene el id de la pregunta que contiene los canales digitales.
     '''
     try:
-        query = Query.from_(preguntas).column('id_pregunta', 'acciones')
+        query = Query.from_(preguntas).select('id_pregunta', 'acciones')
         result = execute_query(query, many=True)
         for row in result:
             action = json.loads(row['acciones'])
@@ -86,7 +85,11 @@ def get_id_pregunta_canales() -> int:
         logger.warning('ID actualizacion de transacciones por defecto.')
         return 27
 
-ID_PREGUNTA_CANALES = redis_cache.get_or_set('ID_PREGUNTA_CANALES', get_id_pregunta_canales)
+def obtener_id_pregunta_canales() -> int:
+    '''
+    Id de la pregunta de canales digitales (cacheado en Redis). Se calcula al usarse, no al importar el módulo.
+    '''
+    return int(redis_cache.get_or_set('ID_PREGUNTA_CANALES', get_id_pregunta_canales))
 
 class NotFoundDataException(Exception):
     pass
@@ -1351,8 +1354,9 @@ def check_digital_channels(cursor, formulario: List[Dict], id_procedimiento: int
             dato. La metadata
     """
     # logger.info("Checking: eliminar transacciones.")
-    # logger.info(f"ID_PREGUNTA_CANALES = {ID_PREGUNTA_CANALES}")
-    answer_iter = filter(lambda answer: answer["id_pregunta"] == int(ID_PREGUNTA_CANALES), formulario)
+    id_pregunta_canales = obtener_id_pregunta_canales()
+    # logger.info(f"id_pregunta_canales = {id_pregunta_canales}")
+    answer_iter = filter(lambda answer: answer["id_pregunta"] == id_pregunta_canales, formulario)
     try:
         # Se espera que solo haya un item que cumpla la condición.
         respuesta = next(answer_iter)
@@ -1368,7 +1372,7 @@ def check_digital_channels(cursor, formulario: List[Dict], id_procedimiento: int
     sql = Query.from_(respuestas).select(respuestas.id_alternativa, procedimientos.id_institucion)
     sql = sql.join(procedimientos).on(respuestas.id_procedimiento == procedimientos.id)
     sql = sql.where(respuestas.id_procedimiento == id_procedimiento)
-    sql = sql.where(respuestas.id_pregunta == ID_PREGUNTA_CANALES)
+    sql = sql.where(respuestas.id_pregunta == id_pregunta_canales)
     
     # logger.info(" ## SQL DE BUSQUEDA ##")
     # logger.info(sql.get_sql())
