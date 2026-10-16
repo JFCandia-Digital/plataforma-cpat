@@ -2,8 +2,8 @@
 import { Icon } from '@iconify/vue'
 import { VDataTable } from 'vuetify/labs/VDataTable'
 import { getScheduledTasksService } from '~/services/scheduledtasks/getScheduledTasks.service'
-import { getCheckHistoricalScheduledTaskService } from '~/services/scheduledtasks/getScheduledTasks.service'
-import { postSchedulinHistoricalTasks} from '~/services/scheduledtasks/postScheduledTasks.service'
+import { getCheckHistoricalScheduledTaskService, getCheckNightlyScheduledTaskService } from '~/services/scheduledtasks/getScheduledTasks.service'
+import { postSchedulinHistoricalTasks, postSchedulingNightlyTask } from '~/services/scheduledtasks/postScheduledTasks.service'
 import { getScheduledTasksAdapter } from '~/adapters/scheduledtasks/getScheduledTasks.adapter'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
@@ -31,6 +31,7 @@ const itemsPerPage = ref(10)
 const numPage = ref(1)
 const refresh = ref(0)
 const btnDisabled = ref(false)
+const btnNocturnaDisabled = ref(false)
 
 onMounted(() => {
     getData()
@@ -49,6 +50,7 @@ const getData = () => {
         refresh.value++
         btnDisabled.value = false
         checkHistoryTasks()
+        checkNightlyTask()
     }
     const failed = (err) => {
         throw 'ERROR: No se han podido obtener registros de las tareas programadas:: ' + err
@@ -111,6 +113,40 @@ const checkHistoryTasks = () => {
     }
     useAsync(fetch, success, failed, () => {})
 }
+
+const schedulingNightlyTask = () => {
+    btnNocturnaDisabled.value = true
+    const fetch = async () => await callToFetch(postSchedulingNightlyTask())
+    const success = (data) => {
+        getData()
+        btnNocturnaDisabled.value = false
+        alertsStore.setAlert({
+            type: 'success',
+            text: 'Tarea nocturna programada con éxito',
+        })
+    }
+    const failed = (err) => {
+        btnNocturnaDisabled.value = false
+        alertsStore.setAlert({
+                type: 'failed',
+                text: 'Ha habido un error al programar la tarea nocturna',
+            })
+        throw 'ERROR: No se ha podido programar la tarea nocturna:: ' + err
+    }
+    useAsync(fetch, success, failed, () => {})
+}
+
+const checkNightlyTask = () => {
+    const fetch = async () => await callToFetch(getCheckNightlyScheduledTaskService())
+    const success = (data) => {
+        btnNocturnaDisabled.value = (data.existe_tarea) ? true : false
+    }
+    const failed = (err) => {
+        btnNocturnaDisabled.value = false
+        throw 'ERROR: No se han podido obtener registros:: ' + err
+    }
+    useAsync(fetch, success, failed, () => {})
+}
 </script>
 
 <template>
@@ -138,6 +174,9 @@ const checkHistoryTasks = () => {
         <!--:event="schedulinHistoricalTasks"-->
         <InputsBtnPrimaryDisabled :disabled="btnDisabled" :icon="'tabler:refresh'" :event="schedulinHistoricalTasks">
             Programar Histórico
+        </InputsBtnPrimaryDisabled>
+        <InputsBtnPrimaryDisabled class="ml-2" :disabled="btnNocturnaDisabled" :icon="'tabler:moon'" :event="schedulingNightlyTask">
+            Programar Tarea Nocturna
         </InputsBtnPrimaryDisabled>
     </v-row>
     <v-row>
