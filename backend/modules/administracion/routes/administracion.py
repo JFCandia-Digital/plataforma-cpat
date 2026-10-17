@@ -35,6 +35,7 @@ from backend.modules.administracion.utils.create_cron_job import agregar_tarea_p
     create_cron_job, obtener_estado_tarea_programada_historico, ejecucion_primera_vez_historico, \
     mostrar_tareas_programadas, eliminar_tarea_programada_por_id as borrar_tarea_programada_por_id
 from backend.modules.administracion.scripts.code_generator import gestion_tarea_programada_historico
+from backend.modules.caracterizacion.bussines.tarea_nocturna import programar_tarea_nocturna, existe_tarea_nocturna
 from backend.modules.administracion.notificaciones.notificacion import find_auto_notifications
 from backend.modules.administracion.notificaciones.models import Notification
 from backend.modules.administracion.notificaciones.encryptors import Base64NotificationEncryptor
@@ -891,6 +892,31 @@ def crea_task_historico(headers):
     job_id = ejecucion_primera_vez_historico()
     mensaje = f'Tarea ejecutada correctamente - id: {job_id}' if job_id else 'Tarea con errores'
     return {"message": mensaje}, 200
+
+
+@blp.route('/tareas-programadas/tareas/nocturna', methods=['POST'])
+@use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
+@logger_decorator
+def crea_task_nocturna(headers):
+    if headers['perfil'] != 1:
+        return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
+
+    job_id = programar_tarea_nocturna()
+    mensaje = f'Tarea nocturna programada correctamente - id: {job_id}' if job_id else 'Tarea con errores'
+    return {"message": mensaje}, 200
+
+
+@blp.route('/tareas-programadas/tareas/nocturna/estado', methods=['GET'])
+@use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
+@logger_decorator
+def verificar_existencia_tarea_nocturna(headers):
+    try:
+        return jsonify({"existe_tarea": existe_tarea_nocturna() is not None}), 200
+    except Exception as e:
+        logging.error(f"Error: {e}")
+        return jsonify({"existe_tarea": False}), 500
 
 
 @blp.route('/tareas-programadas/tareas', methods=['GET'])

@@ -52,3 +52,7 @@ def verificar_token_en_before_request():
     except pyjwt.exceptions.ExpiredSignatureError:
         # Si el token expiró, evitamos el crash 500 y devolvemos tu 401 limpio
         return jsonify({"message": "The token has expired.", "error": "token_expired"}), 401
+
+    except pyjwt.exceptions.InvalidTokenError:
+        # Token mal formado o con firma inválida (p. ej. "Not enough segments"): 401, no 500
+        return jsonify({"message": "Signature verification failed.", "error": "invalid_token"}), 401

@@ -63,7 +63,7 @@ def get_url_login_claveunica(url, client_id, redirect_uri, state=uuid.uuid4()):
 # POST request for authorization_code to Clave Unica
 def request_authorization_code(url, client_id, client_secret, redirect_uri, code, state=uuid.uuid4()):
     resp = requests.post(url, data=get_params_access_token(
-        client_id, client_secret, redirect_uri, code, state), headers=get_headers_authorization_code())
+        client_id, client_secret, redirect_uri, code, state), headers=get_headers_authorization_code(), timeout=10)
     if resp.status_code != 200:
         raise Exception('Clave Unica http status error: {status_code}. Error al obtener authorization_code de Clave Unica.'.format(
             status_code=resp.status_code))
@@ -72,7 +72,7 @@ def request_authorization_code(url, client_id, client_secret, redirect_uri, code
 
 #  POST Request to obtain information of Clave Unica user
 def request_info_user(url, access_token):
-    resp = requests.post(url, headers=get_headers_bearer_token(access_token))
+    resp = requests.post(url, headers=get_headers_bearer_token(access_token), timeout=10)
     if resp.status_code != 200:
         raise Exception('Clave Unica http status error: {status_code}. Error al obtener infouser de Clave Unica.'.format(
             status_code=resp.status_code))

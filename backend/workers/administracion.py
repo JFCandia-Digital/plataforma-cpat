@@ -9,6 +9,17 @@ from rq import Worker, Queue
 
 logger = logging.getLogger(__name__)
 
+# RQ no configura logging de la aplicación: se habilitan los INFO de bussines de caracterización
+# (tarea nocturna, carga CTD) para que salgan en stdout / logs del contenedor
+_bussines_logger = logging.getLogger('backend.modules.caracterizacion.bussines')
+if not _bussines_logger.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(name)s | %(message)s'))
+    _bussines_logger.addHandler(_handler)
+    _bussines_logger.setLevel(logging.INFO)
+    # Evita duplicados si algún módulo llama logging.error() directo y Python auto-configura el root
+    _bussines_logger.propagate = False
+
 load_dotenv()
 
 listen = [os.getenv('QUEUE_NAME','administracion_process')]

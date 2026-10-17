@@ -56,6 +56,23 @@ class AuditContext(object):
         "PUT" : "actualizar",
     }
 
+    @staticmethod
+    def _get_client_ip(request):
+        '''
+        Obtiene la IP del cliente desde el header configurado en HOST_HEADER_NAME.
+        Acepta tanto el nombre HTTP ('X-Forwarded-For') como el estilo WSGI environ
+        ('HTTP_X_FORWARDED_FOR'). Si el header no viene, usa X-Forwarded-For o remote_addr.
+        '''
+        header_name = HOST_HEADER_NAME
+        if header_name.upper().startswith('HTTP_'):
+            header_name = header_name[5:].replace('_', '-')
+
+        value = request.headers.get(header_name) or request.headers.get('X-Forwarded-For')
+        if value:
+            # X-Forwarded-For puede traer varias IPs: "cliente, proxy1, proxy2"
+            return value.split(',')[0].strip()
+        return request.remote_addr
+
     def _create_record(self, request, seccion, request_method, data_detalle = None):
         detalle_data_record = None
         id_record = 1   # Default para servicios que no utilizan registros
@@ -87,7 +104,7 @@ class AuditContext(object):
             "periodo_id": periodo_id_calculated,
             "registro_afectado": id_record,
             "detalle": detalle_record_json_str,
-            "direccion_ip": request.headers[HOST_HEADER_NAME],
+            "direccion_ip": self._get_client_ip(request),
             "fecha_creacion": datetime.now(santiagoTz).strftime(TIME_FORMAT)
         } 
         return record

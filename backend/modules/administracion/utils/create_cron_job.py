@@ -143,7 +143,8 @@ def mostrar_tareas_programadas():
     cola = Queue('administracion_process', connection=conn)
     nombre_script = {
         "app.scripts.code_generator.tarea_programada_historico": "Tarea Histórico",
-        "app.scripts.code_generator.iterate_insertion_codes": "Tarea Cierre Periodo"
+        "app.scripts.code_generator.iterate_insertion_codes": "Tarea Cierre Periodo",
+        "backend.modules.caracterizacion.bussines.tarea_nocturna.ejecutar_tarea_nocturna": "Tarea Nocturna CTD/Integraciones"
     }
 
     mapa_ids = {}

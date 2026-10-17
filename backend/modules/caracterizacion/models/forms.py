@@ -6,7 +6,8 @@ import os, pytz
 TIME_ZONE = os.getenv('TIME_ZONE','Chile/Continental')
 TIME_FORMAT = os.getenv('TIME_FORMAT', "%Y-%m-%d %H:%M:%S")
 MSG_FIELD_REQUIRED = "El campo es obligatorio"
-API_KEY_CORRECTA = os.getenv("NOTIFICADOR_API_KEY", "")
+# Sin variable definida queda None: Equal(None) rechaza cualquier api-key (incluida la vacía)
+API_KEY_CORRECTA = os.getenv("NOTIFICADOR_API_KEY") or None
 santiagoTz = pytz.timezone(TIME_ZONE)
 
 import logging

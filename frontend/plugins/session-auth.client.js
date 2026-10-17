@@ -3,7 +3,7 @@ import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 import { useSessionStore } from '~~/stores/session.store'
 import { currentPathHeader } from '~~/utils/currentPathHeader'
 
-const AUTH_SKIP = /\/auth\/local(?:\/|$)|\/oauth(?:\/|$)|\/callback\/claveunica|\/refresh(?:\/|$)/
+const AUTH_SKIP = /\/auth\/local(?:\/|$)|\/auth\/exchange(?:\/|$)|\/oauth(?:\/|$)|\/callback\/claveunica|\/refresh(?:\/|$)/
 const S3_SKIP = /amazonaws\.com|\.s3[.-]/i
 
 function isWrite(method) {

@@ -54,3 +54,4 @@ frontend/.output/
 *.xlsx
 **/*.xlsx
 !backend/**/templates/*.xlsx
+scripts/.env.local
