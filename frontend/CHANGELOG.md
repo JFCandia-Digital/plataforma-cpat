@@ -2,6 +2,21 @@
 
 Change log de todos los cambios relacionados al Front end de CPAT
 
+## version [4.0.14]-[2026-10-15]
+
+### Change
+
+- Login ClaveÚnica: `/auth/callback` recibe `?code=` y lo canjea en `POST /auth/exchange` por los tokens; ya no lee `token`, `refresh_token` ni `rut` de la URL. `API_OAUTH` debe usar el mismo host que `CLAVE_UNICA_REDIRECT_URI` del API (en el notebook, `localhost`).
+https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/705a557
+
+- Uso del refresh token: el access dura 15 min y se renueva a los 13 min. Inactividad baja a 30 min y se mide contra el reloj real (funciona aunque la pestaña haya estado suspendida).
+https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/78bef19
+
+### Fix
+
+- Logout: la página final ya no redirige a `LOGOUT_WEB` (apuntaba a sí misma y generaba un loop).
+https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/60e33f7
+
 ## version [4.0.13]-[2026-09-24]
 
 ### Add
