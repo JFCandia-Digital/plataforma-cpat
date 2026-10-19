@@ -142,8 +142,8 @@ def mostrar_tareas_programadas():
     conn = redis.from_url(redis_url)
     cola = Queue('administracion_process', connection=conn)
     nombre_script = {
-        "app.scripts.code_generator.tarea_programada_historico": "Tarea Histórico",
-        "app.scripts.code_generator.iterate_insertion_codes": "Tarea Cierre Periodo",
+        "backend.modules.administracion.scripts.code_generator.tarea_programada_historico": "Tarea Histórico",
+        "backend.modules.administracion.scripts.code_generator.iterate_insertion_codes": "Tarea Cierre Periodo",
         "backend.modules.caracterizacion.bussines.tarea_nocturna.ejecutar_tarea_nocturna": "Tarea Nocturna CTD/Integraciones"
     }
 
@@ -217,7 +217,7 @@ def obtener_estado_tarea_programada_historico():
         redis_url = f"redis://{os.getenv('REDIS_HOST', 'redis')}:{os.getenv('REDIS_PORT', '6379')}"
         conn = redis.from_url(redis_url)
         cola = Queue('administracion_process', connection=conn)
-        nombre_script = "app.scripts.code_generator.tarea_programada_historico"
+        nombre_script = "backend.modules.administracion.scripts.code_generator.tarea_programada_historico"
 
         reg_sched = ScheduledJobRegistry(queue=cola)
         reg_started = StartedJobRegistry(queue=cola)
