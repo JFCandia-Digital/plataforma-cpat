@@ -85,11 +85,24 @@ def create_app():
     install_swagger_aliases(app)
 
     # Los módulos del legado confían en el header rut (antes estaban dentro de una VPC).
-    # Se exige que coincida con el rut firmado en el JWT. Las rutas del notificador (api-key) quedan fuera.
+    # Se exige que coincida con el rut firmado en el JWT de acceso.
+    # /refresh trae un refresh JWT: verificar_token_en_before_request solo acepta access
+    # y devolvería 401 invalid_token si el cliente también manda el header rut.
+    rutas_sin_access = {
+        "/refresh",
+        "/auth/exchange",
+        "/auth/local",
+        "/oauth",
+        "/callback/claveunica",
+        "/health",
+        "/ready",
+    }
+
     @app.before_request
     def validar_rut_contra_jwt():
         rut = request.headers.get("rut")
-        if not rut or request.path in rutas_sn_validacion_tkn:
+        path = request.path.rstrip("/") or "/"
+        if not rut or path in rutas_sn_validacion_tkn or path in rutas_sin_access:
             return None
         error = verificar_token_en_before_request()
         if error:
