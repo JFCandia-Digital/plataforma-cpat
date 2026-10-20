@@ -44,7 +44,6 @@ from flask_jwt_extended import jwt_required
 from backend.shared.jwt_connector.connector import verificar_token_en_before_request
 from backend.shared.check_permission import check_permission
 from backend.shared.constantes import PermissionEnum, ModuleEnum
-from backend.modules.administracion.utils.list_cache import table_get, bust_tables
 
 logger = logging.getLogger(__name__)
 audit = AuditContext(queue_name=os.getenv('QUEUE_NAME_AUDIT', 'auditoria'))
@@ -573,128 +572,163 @@ def notification_handler(body, endpoints):
         )
 
 
-@blp.route('/periodos', defaults={'period_id': None}, methods=['GET', 'POST'])
-@blp.route('/periodos/<period_id>', methods=['GET', 'DELETE', 'PUT'])
-@blp.route('/periodos/<period_id>/oaes', methods=['GET', 'PATCH'])
+@blp.route('/periodos', defaults={'period_id': None}, methods=['GET'])
+@blp.route('/periodos/<period_id>', methods=['GET'])
+@blp.route('/periodos/<period_id>/oaes', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.HOME))
 @audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
 @logger_decorator
-def periods(headers, period_id):
+def get_periods(headers, period_id):
     """
-    Funcion que se encarga de manejar las peticiones relacionadas a los periodos
+    Obtiene los periodos, uno por su id o sus instituciones
     """
-    body = get_body_from_request(request)
-
     endpoints = periods_endpoints.PeriodsEndpoints(db_manager_periods.DBPeriodsManager)
-    if request.method == 'GET':
-        response, status_code = endpoints.get(period_id=period_id, path=request.path)
-
-    elif request.method == 'POST':
-        errors = validate_periods.ValidateCreatePeriods().validate(body)
-        if errors:
-            return build_response(errors, 400)
-        response, status_code = endpoints.post(body=body, headers=headers)
-
-        if status_code == 200:
-            logging.info(f"Fecha fin del FRONT: {response['fecha_fin']}")
-            job_id_cierre = create_cron_job(response['fecha_fin'], response['id'])
-            fecha_obj = datetime.strptime(body['fecha_inicio'], "%Y-%m-%dT%H:%M")
-            month_name = fecha_obj.strftime("%B")
-            nombre_mes = MONTHS_MAP[month_name]
-            job_id = agregar_tarea_programada_notificaciones(3, fecha_obj, nombre_mes, response['nivel_notificacion'])
-
-            if job_id is not None and job_id_cierre is not None:
-                logging.info(f'### tarea_id_apertura: {job_id} - tarea_id_cierre: {job_id_cierre} ###')
-                periodo = db_manager_periods.DBPeriodsManager()
-                data, status = periodo.actualiza_periodo_job_id(periodo=response['id'], job_id=job_id,
-                                                                job_id_cierre=job_id_cierre)
-            else:
-                logging.info(f'### ocurrio un error al programar tareas ###')
-
-
-    elif request.method == 'PATCH':
-        errors = validate_periods.ValidateModOAEPeriods().validate(body)
-        if errors:
-            return build_response(errors, 400)
-
-        # endpoints = periods_endpoints.PeriodStatusEndpoints(db_manager_periods.PeriodStatus)
-        # response_, status_code_ = endpoints.get(
-        #     params={"oae_id": request.args.get("oae_id"), "modulo": "caracterizacion"},
-        #     rut=request.headers.get('rut'),
-        #     headers=request.headers
-        # )
-        # if status_code_ == 200:
-        #     if not response_["caracterizacion_completado"] or not response_["habilitado"] \
-        #             or not response_["transacciones_completado"] or not response_["transacciones"]:
-        #         return build_response({"message": "No se puede volver a enviar"}, 409)
-        # else:
-        #     return build_response({"message": "Error no se pudo realizar validación del periodo"}, 404)
-
-        response, status_code = endpoints.patch(period_id=period_id, body=body, headers=headers)
-        if status_code == 200:
-            notification_handler(body=body, endpoints=endpoints)
-
-    elif request.method == 'PUT':
-        errors = validate_periods.ValidateModPeriods().validate(body)
-        if errors:
-            return build_response(errors, 400)
-
-        periodo = db_manager_periods.DBPeriodsManager()
-        flag_validacion, flag_envio, mensaje = periodo.valida_modificacion_periodo(period_id, body['fecha_inicio'])
-
-        if flag_validacion:
-            response, status_code = endpoints.put(period_id=period_id, body=body, headers=headers)
-            if status_code == 200:
-                tarea_eliminada_cierre = eliminar_tarea_programada_notificaciones(response['tarea_id_cierre']) if \
-                    response['tarea_id_cierre'] is not None else True
-
-                job_id_cierre = None
-                job_id = None
-
-                if tarea_eliminada_cierre:
-                    job_id_cierre = create_cron_job(response['fecha_fin'], response['id'])
-
-                if flag_envio:
-                    logging.info(f'Se debe enviar notificación')
-                    tarea_eliminada_apertura = eliminar_tarea_programada_notificaciones(response['tarea_id_apertura']) \
-                        if response['tarea_id_apertura'] is not None else True
-
-                    if tarea_eliminada_apertura:
-                        fecha_inicio = response['fecha_inicio']
-                        month_name = fecha_inicio.strftime("%B")
-                        nombre_mes = MONTHS_MAP[month_name]
-                        job_id = agregar_tarea_programada_notificaciones(3, fecha_inicio, nombre_mes,
-                                                                         response['nivel_notificacion'])
-                        if job_id is None:
-                            logging.info(f'Ocurrio error al eliminar job de envio')
-                else:
-                    job_id = response['tarea_id_apertura']
-
-                logging.info(f'### job_id_apertura: {job_id} - job_id_cierre: {job_id_cierre}')
-                data, status = periodo.actualiza_periodo_job_id(periodo=response['id'], job_id=job_id,
-                                                                job_id_cierre=job_id_cierre)
-        else:
-            status_code = 400
-            response = {'message': mensaje}
-
-    elif request.method == 'DELETE':
-        periodo = db_manager_periods.DBPeriodsManager()
-        data_periodo = periodo.obtiene_periodo_por_id(period_id)
-        response, status_code = endpoints.delete(period_id=period_id)
-
-        if status_code == 204:
-
-            if data_periodo['tarea_id_cierre'] is not None:
-                tarea_eliminada_cierre = eliminar_tarea_programada_notificaciones(data_periodo['tarea_id_cierre'])
-
-            if data_periodo['tarea_id_apertura'] is not None:
-                tarea_eliminada_apertura = eliminar_tarea_programada_notificaciones(data_periodo['tarea_id_apertura'])
-
-    if request.method != 'GET' and status_code in (200, 201, 204):
-        bust_tables('periodos')
+    response, status_code = endpoints.get(period_id=period_id, path=request.path)
     return build_response(response, status_code)
 
+
+@blp.route('/periodos', methods=['POST'])
+@use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
+@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
+@logger_decorator
+def create_period(headers):
+    """
+    Crea un periodo y programa sus tareas de apertura y cierre
+    """
+    body = get_body_from_request(request)
+    endpoints = periods_endpoints.PeriodsEndpoints(db_manager_periods.DBPeriodsManager)
+    errors = validate_periods.ValidateCreatePeriods().validate(body)
+    if errors:
+        return build_response(errors, 400)
+    response, status_code = endpoints.post(body=body, headers=headers)
+
+    if status_code == 200:
+        logging.info(f"Fecha fin del FRONT: {response['fecha_fin']}")
+        job_id_cierre = create_cron_job(response['fecha_fin'], response['id'])
+        fecha_obj = datetime.strptime(body['fecha_inicio'], "%Y-%m-%dT%H:%M")
+        month_name = fecha_obj.strftime("%B")
+        nombre_mes = MONTHS_MAP[month_name]
+        job_id = agregar_tarea_programada_notificaciones(3, fecha_obj, nombre_mes, response['nivel_notificacion'])
+
+        if job_id is not None and job_id_cierre is not None:
+            logging.info(f'### tarea_id_apertura: {job_id} - tarea_id_cierre: {job_id_cierre} ###')
+            periodo = db_manager_periods.DBPeriodsManager()
+            data, status = periodo.actualiza_periodo_job_id(periodo=response['id'], job_id=job_id,
+                                                            job_id_cierre=job_id_cierre)
+        else:
+            logging.info(f'### ocurrio un error al programar tareas ###')
+
+    return build_response(response, status_code)
+
+
+@blp.route('/periodos/<period_id>', methods=['PUT'])
+@use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
+@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
+@logger_decorator
+def update_period(headers, period_id):
+    """
+    Modifica un periodo y reprograma sus tareas
+    """
+    body = get_body_from_request(request)
+    endpoints = periods_endpoints.PeriodsEndpoints(db_manager_periods.DBPeriodsManager)
+    errors = validate_periods.ValidateModPeriods().validate(body)
+    if errors:
+        return build_response(errors, 400)
+
+    periodo = db_manager_periods.DBPeriodsManager()
+    flag_validacion, flag_envio, mensaje = periodo.valida_modificacion_periodo(period_id, body['fecha_inicio'])
+
+    if flag_validacion:
+        response, status_code = endpoints.put(period_id=period_id, body=body, headers=headers)
+        if status_code == 200:
+            tarea_eliminada_cierre = eliminar_tarea_programada_notificaciones(response['tarea_id_cierre']) if \
+                response['tarea_id_cierre'] is not None else True
+
+            job_id_cierre = None
+            job_id = None
+
+            if tarea_eliminada_cierre:
+                job_id_cierre = create_cron_job(response['fecha_fin'], response['id'])
+
+            if flag_envio:
+                logging.info(f'Se debe enviar notificación')
+                tarea_eliminada_apertura = eliminar_tarea_programada_notificaciones(response['tarea_id_apertura']) \
+                    if response['tarea_id_apertura'] is not None else True
+
+                if tarea_eliminada_apertura:
+                    fecha_inicio = response['fecha_inicio']
+                    month_name = fecha_inicio.strftime("%B")
+                    nombre_mes = MONTHS_MAP[month_name]
+                    job_id = agregar_tarea_programada_notificaciones(3, fecha_inicio, nombre_mes,
+                                                                     response['nivel_notificacion'])
+                    if job_id is None:
+                        logging.info(f'Ocurrio error al eliminar job de envio')
+            else:
+                job_id = response['tarea_id_apertura']
+
+            logging.info(f'### job_id_apertura: {job_id} - job_id_cierre: {job_id_cierre}')
+            data, status = periodo.actualiza_periodo_job_id(periodo=response['id'], job_id=job_id,
+                                                            job_id_cierre=job_id_cierre)
+    else:
+        status_code = 400
+        response = {'message': mensaje}
+
+    return build_response(response, status_code)
+
+
+@blp.route('/periodos/<period_id>', methods=['DELETE'])
+@use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
+@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
+@logger_decorator
+def delete_period(headers, period_id):
+    """
+    Elimina un periodo y sus tareas programadas
+    """
+    endpoints = periods_endpoints.PeriodsEndpoints(db_manager_periods.DBPeriodsManager)
+    periodo = db_manager_periods.DBPeriodsManager()
+    data_periodo = periodo.obtiene_periodo_por_id(period_id)
+    response, status_code = endpoints.delete(period_id=period_id)
+
+    if status_code == 204:
+
+        if data_periodo['tarea_id_cierre'] is not None:
+            tarea_eliminada_cierre = eliminar_tarea_programada_notificaciones(data_periodo['tarea_id_cierre'])
+
+        if data_periodo['tarea_id_apertura'] is not None:
+            tarea_eliminada_apertura = eliminar_tarea_programada_notificaciones(data_periodo['tarea_id_apertura'])
+
+    return build_response(response, status_code)
+
+
+@blp.route('/periodos/<period_id>/oaes', methods=['PATCH'])
+@use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.VALIDATE_SEND, (ModuleEnum.HOME, ModuleEnum.MANAGEMENT))
+@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
+@logger_decorator
+def update_period_oaes(headers, period_id):
+    """
+    Envía, aprueba o rechaza el periodo de una institución
+    """
+    body = get_body_from_request(request)
+    endpoints = periods_endpoints.PeriodsEndpoints(db_manager_periods.DBPeriodsManager)
+    errors = validate_periods.ValidateModOAEPeriods().validate(body)
+    if errors:
+        return build_response(errors, 400)
+
+    response, status_code = endpoints.patch(period_id=period_id, body=body, headers=headers)
+    if status_code == 200:
+        notification_handler(body=body, endpoints=endpoints)
+
+    return build_response(response, status_code)
 
 @blp.route('/estado-periodo', methods=['GET'])
 @jwt_required()
@@ -737,24 +771,38 @@ def compliance_status():
 
 
 @blp.route('/carga-masiva', methods=['GET'])
+@use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
+# @logger_decorator
+def get_bulk_loads(headers):
+    """
+    Lista las cargas masivas
+    """
+    endpoints = bulk_load_endpoints.BulkLoadEndpointsUsers(db_manager_bulk_load.DBBulkLoadUsers)
+    response, status_code = endpoints.get()
+    return build_response(response, status_code)
+
+
 @blp.route('/carga-masiva/usuarios', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 # @logger_decorator
 def bulk_load_users(headers):
+    """
+    Procesa la carga masiva de usuarios
+    """
     endpoints = bulk_load_endpoints.BulkLoadEndpointsUsers(db_manager_bulk_load.DBBulkLoadUsers)
-    if request.method == 'GET':
-        response, status_code = endpoints.get()
-    elif request.method == 'POST':
-        errors = validate_bulk_load.ValidateBulkLoad().validate(request.json)
-        if errors:
-            return build_response(errors, 400)
-        try:
-            response, status_code = endpoints.post(body=request.json, rut=headers['rut'], oae=headers['oae'])
-        except S3ObjectNotFound as e:
-            return handle_s3_object_not_found(e)
-        except S3ActionsException as e:
-            return handle_s3_action_error(e)
+    errors = validate_bulk_load.ValidateBulkLoad().validate(request.json)
+    if errors:
+        return build_response(errors, 400)
+    try:
+        response, status_code = endpoints.post(body=request.json, rut=headers['rut'], oae=headers['oae'])
+    except S3ObjectNotFound as e:
+        return handle_s3_object_not_found(e)
+    except S3ActionsException as e:
+        return handle_s3_action_error(e)
     return build_response(response, status_code)
 
 
