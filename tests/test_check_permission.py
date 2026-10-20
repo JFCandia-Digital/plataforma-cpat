@@ -29,6 +29,12 @@ def make_app(register=True):
     def textos():
         return {'ok': True}, 200
 
+    @app.route('/cabecera')
+    @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.HOME, ModuleEnum.RECORDS),
+                      fallback_module=ModuleEnum.HOME)
+    def cabecera():
+        return {'ok': True}, 200
+
     return app
 
 
@@ -106,6 +112,33 @@ class CheckPermissionTest(unittest.TestCase):
         with patch('backend.shared.check_permission.check_permission.DbConnector', db):
             response = make_app().test_client().delete('/gestion', headers=HEADERS)
         self.assertEqual(response.status_code, 500)
+
+    def test_fallback_module_para_pantalla_fuera_de_la_lista(self):
+        headers = {**HEADERS, 'Current-path': '/settings'}
+        response, cursor = self.call('/cabecera', 'get', headers, {'has_access': True})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(cursor.execute.call_args.args[1]['url_path'], 'home')
+
+    def test_fallback_module_no_cambia_modulo_permitido(self):
+        headers = {**HEADERS, 'Current-path': '/records'}
+        response, cursor = self.call('/cabecera', 'get', headers, {'has_access': True})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(cursor.execute.call_args.args[1]['url_path'], 'records')
+
+    def test_fallback_module_sigue_validando_permiso(self):
+        headers = {**HEADERS, 'Current-path': '/settings'}
+        response, _ = self.call('/cabecera', 'get', headers, {'has_access': False})
+        self.assertEqual(response.status_code, 403)
+
+    def test_fallback_module_no_reemplaza_current_path_faltante(self):
+        headers = {k: v for k, v in HEADERS.items() if k != 'Current-path'}
+        response, cursor = self.call('/cabecera', 'get', headers, {'has_access': True})
+        self.assertEqual(response.status_code, 403)
+        cursor.execute.assert_not_called()
+
+    def test_fallback_module_debe_estar_en_modules(self):
+        with self.assertRaises(ValueError):
+            check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT, fallback_module=ModuleEnum.HOME)
 
     def test_module_from_path(self):
         self.assertEqual(CheckPermission.module_from_path('/home?x=1'), 'home')

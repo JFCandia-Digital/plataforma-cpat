@@ -423,6 +423,7 @@ def users(headers, user_id):
 @blp.route('/usuarios/instituciones', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def postUsersInstitutions(headers):
     """
@@ -437,8 +438,8 @@ def postUsersInstitutions(headers):
 @blp.route('/grupos', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
-# Lo llama la cabecera (HeaderUser) desde cualquier pantalla.
-@check_permission(PermissionEnum.READ_ALL, tuple(ModuleEnum))
+# Lo llama la cabecera (HeaderUser) desde cualquier pantalla, incluso las que no son módulo.
+@check_permission(PermissionEnum.READ_ALL, tuple(ModuleEnum), fallback_module=ModuleEnum.HOME)
 @logger_decorator
 def get_groups(headers):
     """
@@ -732,6 +733,8 @@ def update_period_oaes(headers, period_id):
 
 @blp.route('/estado-periodo', methods=['GET'])
 @jwt_required()
+# Lo llama la cabecera (HeaderUser) desde cualquier pantalla, incluso las que no son módulo.
+@check_permission(PermissionEnum.READ_ALL, tuple(ModuleEnum), fallback_module=ModuleEnum.HOME)
 @logger_decorator
 def period_status():
     """
@@ -751,6 +754,7 @@ def period_status():
 
 @blp.route('/estado-cumplimiento', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.HOME)
 @logger_decorator
 def compliance_status():
     """
@@ -982,6 +986,7 @@ def envio_notificaciones_programadas():
 @blp.route('/proceso/periodos/<period_id>/oaes/<oae_id>', methods=['PATCH'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def process(headers, period_id, oae_id):
     if headers['perfil'] != 1:

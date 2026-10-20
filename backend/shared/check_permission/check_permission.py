@@ -48,7 +48,7 @@ class CheckPermission:
         path = urlparse(current_path).path
         return path.strip('/').split('/')[0] or None
 
-    def check(self, permission, modules, default_module=None):
+    def check(self, permission, modules, default_module=None, fallback_module=None):
         """
         Lanza Forbidden si el acceso no está permitido. Los errores de BD se
         propagan (500) en vez de disfrazarse de 403.
@@ -58,6 +58,8 @@ class CheckPermission:
             rechaza.
         default_module: módulo a usar si el cliente no envía Current-path.
             Sin él, el header es obligatorio.
+        fallback_module: módulo contra el que se valida cuando el Current-path
+            no está en `modules` (p. ej. /settings), en vez de rechazar.
         """
         permission = PermissionEnum(permission)
         endpoint = f"{request.method} {request.path}"
@@ -85,8 +87,11 @@ class CheckPermission:
             logger.warning(f"check_permission {endpoint}: denegado, falta Current-path y no hay default_module")
             raise Forbidden("Falta header Current-path")
         if module not in modules:
-            logger.warning(f"check_permission {endpoint}: denegado, módulo '{module}' no está en {sorted(modules)}")
-            raise Forbidden("Unauthorized")
+            if not fallback_module:
+                logger.warning(f"check_permission {endpoint}: denegado, módulo '{module}' no está en {sorted(modules)}")
+                raise Forbidden("Unauthorized")
+            logger.info(f"check_permission {endpoint}: módulo '{module}' no permitido, se valida con '{fallback_module}'")
+            module = fallback_module
         logger.debug(
             f"check_permission {endpoint}: módulo '{module}' "
             f"(desde {'Current-path' if path_module else 'default_module'})"
