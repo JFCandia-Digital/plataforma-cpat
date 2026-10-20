@@ -1,1 +1,1 @@
-from .constantes import PermissionEnum
+from .constantes import PermissionEnum, ModuleEnum

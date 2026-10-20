@@ -21,7 +21,7 @@ from backend.modules.auditoria.routes.auditoria import app as auditoria_blp
 from backend.modules.autenticacion.config.cache import cache
 from backend.modules.autenticacion.routes.autenticacion import blp as autenticacion_blp
 from backend.modules.caracterizacion.routes.caracterizacion import blp as caracterizacion_blp, rutas_sn_validacion_tkn
-from backend.modules.contenido.config import check_permission
+from backend.shared.check_permission import check_permission_ext
 from backend.modules.contenido.routes.contenido import app as contenido_blp
 from backend.modules.migracion.routes.migracion import blp as migracion_blp
 from backend.modules.reporte.config import db as reporte_db
@@ -68,7 +68,7 @@ def create_app():
     jwtConfigs(jwt)
     cache.init_app(app)
     reporte_db.init_app(app)
-    check_permission.init_app(app)
+    check_permission_ext.init_app(app)
 
     api = Api(app)
     api.register_blueprint(administracion_blp)
