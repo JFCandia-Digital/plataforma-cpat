@@ -809,6 +809,7 @@ def bulk_load_users(headers):
 @blp.route('/carga-masiva/carga-archivo/usuarios', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def load_file_users(headers):
     errors = validate_bulk_load.ValidateBulkLoad().validate(request.args)
@@ -829,6 +830,7 @@ def load_file_users(headers):
 @blp.route('/carga-masiva/plantillas/usuarios', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def get_user_template(headers):
     try:
@@ -846,6 +848,7 @@ def get_user_template(headers):
 @blp.route('/carga-masiva/caracterizacion', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def bulk_load_pa(headers):
     errors = validate_bulk_load.ValidateBulkLoadPA().validate(request.json)
@@ -864,6 +867,7 @@ def bulk_load_pa(headers):
 @blp.route('/carga-masiva/carga-archivo/caracterizacion', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def load_file_pa(headers):
     errors = validate_bulk_load.ValidateBulkLoad().validate(request.args)
@@ -884,6 +888,7 @@ def load_file_pa(headers):
 @blp.route('/carga-masiva/plantillas/caracterizacion', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def get_pa_template(headers):
     try:
@@ -993,6 +998,7 @@ def process(headers, period_id, oae_id):
 @blp.route('/tareas-programadas/tareas/historico', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def crea_task_historico(headers):
     if headers['perfil'] != 1:
@@ -1006,6 +1012,7 @@ def crea_task_historico(headers):
 @blp.route('/tareas-programadas/tareas/nocturna', methods=['POST'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def crea_task_nocturna(headers):
     if headers['perfil'] != 1:
@@ -1019,6 +1026,7 @@ def crea_task_nocturna(headers):
 @blp.route('/tareas-programadas/tareas/nocturna/estado', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def verificar_existencia_tarea_nocturna(headers):
     try:
@@ -1031,6 +1039,7 @@ def verificar_existencia_tarea_nocturna(headers):
 @blp.route('/tareas-programadas/tareas', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def obtener_detalle_tareas_programadas(headers):
     tareas = mostrar_tareas_programadas()
@@ -1040,6 +1049,7 @@ def obtener_detalle_tareas_programadas(headers):
 @blp.route('/tareas-programadas/tareas/<id_tarea>', methods=['DELETE'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def eliminar_tarea_programada_por_id(headers, id_tarea=None):
     if id_tarea:
@@ -1053,6 +1063,7 @@ def eliminar_tarea_programada_por_id(headers, id_tarea=None):
 @blp.route('/tareas-programadas/tareas/historico/estado', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def verificar_existencia_tareas_programadas_historico(headers):
     existe, status = obtener_estado_tarea_programada_historico()
