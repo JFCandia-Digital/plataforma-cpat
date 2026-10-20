@@ -42,6 +42,8 @@ from backend.modules.administracion.notificaciones.encryptors import Base64Notif
 from backend.modules.administracion.notificaciones.services import DGDEmailNotificationService
 from flask_jwt_extended import jwt_required
 from backend.shared.jwt_connector.connector import verificar_token_en_before_request
+from backend.shared.check_permission import check_permission
+from backend.shared.constantes import PermissionEnum, ModuleEnum
 from backend.modules.administracion.utils.list_cache import table_get, bust_tables
 
 logger = logging.getLogger(__name__)
@@ -207,54 +209,89 @@ def health():
     return "Aplicacion funcionando."
 
 
-@blp.route('/instituciones', defaults={'oae_id': None}, methods=['GET', 'POST'])
-@blp.route('/instituciones/<oae_id>', methods=['GET', 'PUT'])
+@blp.route('/instituciones', defaults={'oae_id': None}, methods=['GET'])
+@blp.route('/instituciones/<oae_id>', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @logger_decorator
 @jwt_required()
-def institutions(headers, oae_id):
+@check_permission(PermissionEnum.READ_ALL,
+                  (ModuleEnum.MANAGEMENT, ModuleEnum.HOME, ModuleEnum.RECORDS, ModuleEnum.TEAM))
+def get_institutions(headers, oae_id):
     """
-    Funcion que se encarga de manejar las peticiones relacionadas a las instituciones
+    Obtiene todas las instituciones o una por su id
+    """
+    errors = validate_institutions.ValidateQueryStringsInstitutions().validate(request.args)
+    if errors:
+        return build_response(errors, 400)
+    endpoints = institutions_endpoints.InstitutionsEndpoints(db_manager_institutions.DBInstitutionsManager)
+    response, status_code = endpoints.get(oae_id=oae_id, query_string_params=request.args)
+    return build_response(response, status_code)
+
+
+@blp.route('/instituciones', methods=['POST'])
+@use_args(security_validations.SecurityValidations(), location='headers')
+@logger_decorator
+@jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
+def create_institution(headers):
+    """
+    Crea instituciones
+    """
+    endpoints = institutions_endpoints.InstitutionsEndpoints(db_manager_institutions.DBInstitutionsManager)
+    response, status_code = endpoints.post()
+    return build_response(response, status_code)
+
+
+@blp.route('/instituciones/<oae_id>', methods=['PUT'])
+@use_args(security_validations.SecurityValidations(), location='headers')
+@logger_decorator
+@jwt_required()
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
+def update_institution(headers, oae_id):
+    """
+    Actualiza los datos de una institución
     """
     body = get_body_from_request(request)
-
+    errors = validate_institutions.ValidateModInstitutions().validate(body)
+    if errors:
+        return build_response(errors, 400)
     endpoints = institutions_endpoints.InstitutionsEndpoints(db_manager_institutions.DBInstitutionsManager)
-    if request.method == 'GET':
-        errors = validate_institutions.ValidateQueryStringsInstitutions().validate(request.args)
-        if errors:
-            return build_response(errors, 400)
-        response, status_code = endpoints.get(oae_id=oae_id, query_string_params=request.args)
-    elif request.method == 'POST':
-        response, status_code = endpoints.post()
-    elif request.method == 'PUT':
-        errors = validate_institutions.ValidateModInstitutions().validate(body)
-        if errors:
-            return build_response(errors, 400)
-        response, status_code = endpoints.put(oae_id=oae_id, body=body)
+    response, status_code = endpoints.put(oae_id=oae_id, body=body)
     return build_response(response, status_code)
 
 
 @blp.route('/perfiles', defaults={'perfil_id': None}, methods=['GET'])
-@blp.route('/perfiles/<perfil_id>', methods=['GET', 'PUT'])
+@blp.route('/perfiles/<perfil_id>', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM))
 @logger_decorator
-def profiles(headers, perfil_id):
+def get_profiles(headers, perfil_id):
     """
-    Funcion que se encarga de manejar las peticiones relacionadas a los perfiles
+    Obtiene todos los perfiles o uno por su id
+    """
+    endpoints = profiles_endpoints.ProfilesEndpoints(db_manager_profiles.DBProfilesManager)
+    response, status_code = endpoints.get(profile_id=perfil_id)
+    return build_response(response, status_code)
+
+
+@blp.route('/perfiles/<perfil_id>', methods=['PUT'])
+@use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
+@logger_decorator
+def update_profile(headers, perfil_id):
+    """
+    Actualiza los permisos de un perfil por módulo
     """
     body = get_body_from_request(request)
-
+    errors = {'body': ['El body debe ser una lista.']} if not isinstance(body, list) else {}
+    if not errors:
+        errors = {body.index(module): validate_profiles.ValidateModProfiles().validate(module) for module in body}
+    if [value for value in errors.values() if value]:
+        return build_response(errors, 400)
     endpoints = profiles_endpoints.ProfilesEndpoints(db_manager_profiles.DBProfilesManager)
-    if request.method == 'GET':
-        response, status_code = endpoints.get(profile_id=perfil_id)
-    elif request.method == 'PUT':
-        errors = {'body': ['El body debe ser una lista.']} if not isinstance(body, list) else {}
-        if not errors:
-            errors = {body.index(module): validate_profiles.ValidateModProfiles().validate(module) for module in body}
-        if [value for value in errors.values() if value]:
-            return build_response(errors, 400)
-        response, status_code = endpoints.put(profile_id=perfil_id, body=body)
+    response, status_code = endpoints.put(profile_id=perfil_id, body=body)
     return build_response(response, status_code)
 
 
@@ -398,29 +435,53 @@ def postUsersInstitutions(headers):
     return build_response(response, status_code)
 
 
-@blp.route('/grupos', methods=['GET', 'DELETE', 'PATCH'])
+@blp.route('/grupos', methods=['GET'])
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
+# Lo llama la cabecera (HeaderUser) desde cualquier pantalla.
+@check_permission(PermissionEnum.READ_ALL, tuple(ModuleEnum))
 @logger_decorator
-def groups(headers):
+def get_groups(headers):
     """
-    Funcion que se encarga de manejar las peticiones relacionadas a los usuarios
+    Obtiene los integrantes del equipo de la institución
+    """
+    endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
+    response, status_code = endpoints.get(headers=headers, params=request.args)
+    return build_response(response, status_code)
+
+
+@blp.route('/grupos', methods=['DELETE'])
+@use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.DELETE, ModuleEnum.TEAM)
+@logger_decorator
+def delete_group_member(headers):
+    """
+    Quita a un integrante del equipo
+    """
+    errors = validate_groups.ValidateGroup().validate(request.args)
+    if errors:
+        return build_response(errors, 400)
+    endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
+    response, status_code = endpoints.delete(rut=request.args['rut'], perfil_id=request.args['perfil_id'], headers=headers)
+    return build_response(response, status_code)
+
+
+@blp.route('/grupos', methods=['PATCH'])
+@use_args(security_validations.SecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.TEAM)
+@logger_decorator
+def update_group(headers):
+    """
+    Actualiza los integrantes del equipo
     """
     body = get_body_from_request(request)
-
+    errors = validate_groups.ValidateGroup().validate(body)
+    if errors:
+        return build_response(errors, 400)
     endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
-    if request.method == 'GET':
-        response, status_code = endpoints.get(headers=headers, params=request.args)
-    elif request.method == 'DELETE':
-        errors = validate_groups.ValidateGroup().validate(request.args)
-        if errors:
-            return build_response(errors, 400)
-        response, status_code = endpoints.delete(rut=request.args['rut'], perfil_id=request.args['perfil_id'], headers=headers)
-    elif request.method == 'PATCH':
-        errors = validate_groups.ValidateGroup().validate(body)
-        if errors:
-            return build_response(errors, 400)
-        response, status_code = endpoints.patch(body=body, headers=headers)
+    response, status_code = endpoints.patch(body=body, headers=headers)
     return build_response(response, status_code)
 
 
