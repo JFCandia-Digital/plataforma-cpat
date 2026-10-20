@@ -169,7 +169,7 @@ No copies dumps de producción o de cert al notebook. No subas al git el `.env`,
 
 ### 1.7 Migraciones
 
-Las tablas del esquema `cpat` se migran con Alembic desde `backend/modules/migracion/migrations`. Hay una sola cadena. El head actual es `93820c5708d0`. La revisión `f8fcdc9d6523` continúa `2316865e1329` con los cambios de `url_path` que ya estaban en este módulo. El archivo de cada cambio queda en `versions/`. Los CSV que esas revisiones leen están en `sql_scripts/data`, al lado. El driver es `psycopg2-binary` (`requirements.txt` de esa carpeta).
+Las tablas del esquema `cpat` se migran con Alembic desde `backend/modules/migracion/migrations`. Hay una sola cadena. El head actual es `8e26bc3911e2`. La revisión `f8fcdc9d6523` continúa `2316865e1329` con los cambios de `url_path` que ya estaban en este módulo. El archivo de cada cambio queda en `versions/`. Los CSV que esas revisiones leen están en `sql_scripts/data`, al lado. El driver es `psycopg2-binary` (`requirements.txt` de esa carpeta).
 
 El arranque de todos los días ya aplica lo pendiente. `python3 scripts/dev_up.py --stack host-env-db` corre `alembic upgrade head` contra el Postgres del `.env` y después levanta el API. En Windows el mismo script es `py -3 scripts\dev_up.py --stack host-env-db`. `--no-migrate` se lo salta. La base vacía de Docker (`--postgres local`) no entra en esa cadena.
 
