@@ -21,6 +21,8 @@ from backend.shared.archivo_transacciones import eliminar as eliminar_archivo_tr
 from backend.shared.auditoria_service.collector import AuditContext
 from flask_jwt_extended import jwt_required
 from backend.shared.jwt_connector.connector import verificar_token_en_before_request
+from backend.shared.check_permission import check_permission
+from backend.shared.constantes import PermissionEnum, ModuleEnum
 
 logger = logging.getLogger(__name__)
 blp = Blueprint("Transaccion", __name__, description="Operaciones de reporte")
@@ -187,6 +189,7 @@ def before_request_func():
 
 @blp.route('/transacciones/filtro', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 def validate_user_filter(headers, querystr):
@@ -215,6 +218,7 @@ def validate_user_filter(headers, querystr):
 
 @blp.route('/transacciones/descargas/template_transaccion', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 def download_template_transaction(headers, querystr):
@@ -263,6 +267,7 @@ def download_template_transaction(headers, querystr):
 
 @blp.route('/transacciones/uploadurl', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"nombre_original": fields.Str(required=True), "oae_id": fields.Int(required=True)}, location='query')
 def get_upload_url(headers, querystr):
@@ -334,6 +339,7 @@ def get_upload_url(headers, querystr):
 
 @blp.route('/transacciones/validacion', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"nombre_archivo": fields.UUID(required=True), "oae_id": fields.Int(required=True)}, location="query")
 @audit.web_audit(seccion='transacciones/archivo')
@@ -399,6 +405,7 @@ def validate_file_transactions(headers, querystr):
 
 @blp.route('/transacciones/datos', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 def get_total_transactions(headers, querystr):
@@ -435,6 +442,7 @@ def get_total_transactions(headers, querystr):
 
 @blp.route('/transacciones/archivo', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 def validate_transaction_file_exists(headers, querystr):
@@ -509,6 +517,7 @@ def validate_transaction_file_exists(headers, querystr):
 
 @blp.route('/transacciones/archivo', methods=['DELETE'])
 @jwt_required()
+@check_permission(PermissionEnum.DELETE, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 @audit.web_audit(seccion='transacciones/archivo')

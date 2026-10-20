@@ -11,6 +11,8 @@ from backend.modules.reporte.utils.helpers import period_transactions_enabled
 from backend.modules.reporte.utils.queries import get_estadisticas, get_statictis_general
 from flask.views import MethodView
 from backend.shared.db_connector.connector import Cache
+from backend.shared.check_permission import check_permission
+from backend.shared.constantes import PermissionEnum, ModuleEnum
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -26,6 +28,7 @@ class StatisticDetail(MethodView):
     """
     #schema_class = ReportDetailSchema
 
+    @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.HOME, ModuleEnum.STATISTICS))
     @use_args(UserScopeHeaders(), location='headers')
     def get(self, headers: dict, statistic_id=None):
         
@@ -39,6 +42,7 @@ class StatisticGeneral(MethodView):
     statistics general by institution
     """
 
+    @check_permission(PermissionEnum.READ_ALL, ModuleEnum.STATISTICS)
     @use_args(UserScopeHeaders(), location='headers')
     def get(self, headers: dict, oae_id=None):
         try:

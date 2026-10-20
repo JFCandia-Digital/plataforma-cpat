@@ -111,6 +111,7 @@ class CheckPermissionTest(unittest.TestCase):
         self.assertEqual(CheckPermission.module_from_path('/home?x=1'), 'home')
         self.assertEqual(CheckPermission.module_from_path('/management/contents#a'), 'management')
         self.assertIsNone(CheckPermission.module_from_path('/'))
+        self.assertEqual(CheckPermission.module_from_path('/statistics?oae=1'), 'statistics')
         self.assertIsNone(CheckPermission.module_from_path(None))
 
     def test_default_module_debe_estar_en_modules(self):
