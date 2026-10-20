@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 
 import { useRouter } from '#imports'
@@ -32,7 +33,7 @@ onBeforeMount(async () => {
                     <v-col sm="12" class="pa-0">
                         <TextsTitleSection>{{ content.title }}</TextsTitleSection>
                         <TextsTextSection class="mt-5">
-                            <span v-html="content.content"></span>
+                            <span v-html="safeRichText(content.content)"></span>
                         </TextsTextSection>
                         <TextsSubtitleSection class="my-5">Buscar registros de instituciones</TextsSubtitleSection>
                         <UserTable></UserTable>

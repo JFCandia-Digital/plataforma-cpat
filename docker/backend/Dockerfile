@@ -27,7 +27,9 @@ RUN poetry install --no-root --no-ansi
 # OpenTelemetry (trazas OTLP → Alloy → Tempo). Logs: stdout → Alloy → Loki.
 # El bootstrap instala lo que detecta (Flask, requests, SQLAlchemy, Redis, boto).
 # En el notebook OTEL_SDK_DISABLED=true; cert lo prende en Helm.
+# pip del venv al día: la versión que trae la imagen base suele tener CVEs (pip-audit los reporta)
 RUN . /opt/pysetup/.venv/bin/activate \
+    && pip install --no-cache-dir -U pip \
     && pip install --no-cache-dir \
          opentelemetry-distro \
          opentelemetry-exporter-otlp-proto-http \

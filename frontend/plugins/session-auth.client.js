@@ -89,9 +89,11 @@ export default defineNuxtPlugin(() => {
                         if (next && process.client) {
                             const session = JSON.parse(sessionStorage.getItem('session') || '{}')
                             session.token = next
+                            // /refresh rota el refresh_token: el anterior deja de servir
+                            if (data?.refresh_token) session.refresh_token = data.refresh_token
                             sessionStorage.setItem('session', JSON.stringify(session))
                             try {
-                                useSessionStore().setToken(next)
+                                useSessionStore().setToken(next, data?.refresh_token)
                             } catch {
                                 /* store no montado */
                             }

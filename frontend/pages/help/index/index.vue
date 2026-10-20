@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 /** components */
 import HelpFAQ from './components/HelpFAQ.vue'
 
@@ -32,7 +33,7 @@ onBeforeMount(async () => {
                         <TextsTitleSection>{{ content.title }} </TextsTitleSection>
                         <TextsTextSection class="mt-2"> 
                             <!-- {{ content.content }} -->
-                            <div v-html="content.content"></div>
+                            <div v-html="safeRichText(content.content)"></div>
                         </TextsTextSection>
                         <v-card class="mt-5 bg-main" elevation="0">
                             <v-tabs class="tabs" v-model="tab" color="var(--primary)" align-tabs="center">

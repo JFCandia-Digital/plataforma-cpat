@@ -26,8 +26,6 @@ def send_notification_service(to: list[str], subject: str, message: str, sender_
             'X-API-KEY': os.getenv('EMAIL_API_KEY')
         }
 
-        logger.debug(f"headers de send_notifcation{headers}")
-        
         body = {
             'from': f"\"{sender_name}\" <{os.getenv('EMAIL_FROM_ADDRESS')}>",
             'to': to,

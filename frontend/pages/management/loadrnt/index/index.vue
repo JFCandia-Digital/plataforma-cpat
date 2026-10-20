@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { downloadRntService } from '~/services/integrations/downloadRnt.service'
@@ -122,7 +123,7 @@ const getStatus =  () => {
                     <v-col class="pa-0">
                         <TextsTitleSection v-show="data">{{data.items[0].title}} </TextsTitleSection>
                         <TextsTextSection v-show="data" class="my-5">
-                            <span v-html="data.items[0].content"></span>
+                            <span v-html="safeRichText(data.items[0].content)"></span>
                         </TextsTextSection>
                         <InputsBtnPrimary
                             :disabled="false"
