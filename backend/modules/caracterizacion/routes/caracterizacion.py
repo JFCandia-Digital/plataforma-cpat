@@ -66,6 +66,8 @@ from backend.modules.caracterizacion.bussines.procedimientos_integracion import 
 from redis import Redis
 from flask_jwt_extended import jwt_required
 from backend.shared.jwt_connector.connector import verificar_token_en_before_request
+from backend.shared.check_permission import check_permission
+from backend.shared.constantes import PermissionEnum, ModuleEnum
 import logging
 
 logger = logging.getLogger(__name__)
@@ -258,6 +260,7 @@ def before_request_func():
 @blp.route('/caracterizacion/<int:oae_id>/<string:ca_id>', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.RECORDS)
 def list_all_forms(headers, oae_id, ca_id):
     """
     Lista todos los registros de procedimientos registrados en CPAT. Solo a nivel de vista, 
@@ -281,6 +284,7 @@ def list_all_forms(headers, oae_id, ca_id):
 @use_args(FormularioPA(), location='json')
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.RECORDS)
 @audit.web_audit(seccion='caracterizacion/registro')
 def create_crear_form(data, headers, oae_id):
     """
@@ -330,6 +334,7 @@ def create_crear_form(data, headers, oae_id):
 @blp.route('/caracterizacion/<int:oae_id>/<string:pa_id>', methods=['DELETE'])
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.DELETE, ModuleEnum.RECORDS)
 @audit.web_audit(seccion='caracterizacion/registro')
 def listone_delete_update(headers, oae_id, pa_id):
     """
@@ -352,6 +357,7 @@ def listone_delete_update(headers, oae_id, pa_id):
 @use_args(FormularioPA(), location='json')
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.RECORDS)
 @audit.web_audit(seccion='caracterizacion/registro-tipo')
 def pa_type_patch(data, headers, oae_id, pa_id):
     check_envio = chequear_periodo_institucion(perfil_id=headers['perfil'], oae_id=oae_id)
@@ -372,6 +378,7 @@ def pa_type_patch(data, headers, oae_id, pa_id):
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"pa_id": fields.Integer(required=True)}, location='json')
 @jwt_required()
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.RECORDS)
 @audit.web_audit(seccion='caracterizacion/registro-estado', check_http_codes_per_path={"path": "/caracterizacion/change_pa_status", "http_codes": [200]})
 def change_pa_status(headers, args):
     """
@@ -391,6 +398,7 @@ def change_pa_status(headers, args):
 @blp.route('/caracterizacion/filtro-pa', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, (ModuleEnum.RECORDS, ModuleEnum.HOME, ModuleEnum.STATISTICS))
 def list_pas_filter(headers):
     """
     Retorna una lista de OAEs, filtrando los ministerios.
@@ -417,6 +425,7 @@ def list_pas_filter(headers):
 
 @blp.route('/integracion/tramites', methods=['POST'])
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 def integracion_rnt():
     """
     Genera un job asincrono para cargar los tramites desde RNT
@@ -432,6 +441,7 @@ def integracion_rnt():
 
 @blp.route('/integracion/tramites/<task_id>', methods=['DELETE'])
 @jwt_required()
+@check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
 def remove_job(task_id):
     try:
         # logger.info(f'Cancelando job: {task_id}')
@@ -449,6 +459,7 @@ def remove_job(task_id):
 
 @blp.route('/integracion/tramites/<task_id>/status', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 def task_status(task_id):
     '''
     Job para integracion
@@ -486,6 +497,7 @@ def task_status(task_id):
 @use_args({"id_inst": fields.Int(), "seleccion": fields.String(load_default=None)}, location='query')
 @use_args({"institucion_code": fields.String(required=False, load_default=None)}, location='query')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.RECORDS)
 def integration_data_services(headers, qry_str, institucion_code, service):
     '''
     El front manda id_inst para la pregunta actual y como respuesta seleccionada
@@ -546,6 +558,7 @@ def integration_data_services(headers, qry_str, institucion_code, service):
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"oae_id_admin": fields.Int(load_default=None, required=False)}, location='query')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, (ModuleEnum.RECORDS, ModuleEnum.MANAGEMENT))
 def get_pregunta_by_pa(headers_args, args, cod_pa):
     """
     Servicio que retorna las preguntas para el formulario de un PA.
@@ -579,6 +592,7 @@ def get_pregunta_by_pa(headers_args, args, cod_pa):
 
 @blp.route('/caracterizacion/formulario/respuesta/<pa_id>', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.RECORDS)
 def handle_respuestas_get(pa_id):
     """"
     Obtener todas las respuestas por tipo de caracterización
@@ -598,6 +612,7 @@ def handle_respuestas_get(pa_id):
 @use_args(FormularioPreguntas(many=True), location="array_object")
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.RECORDS)
 @audit.web_audit(seccion='caracterizacion/registro')
 def handle_respuestas_put(formulario, headers, pa_id):
     """
@@ -669,6 +684,7 @@ def handle_respuestas_put(formulario, headers, pa_id):
 
 @blp.route('/caracterizacion/create-backup', methods=['POST'])
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 def handle_create_backup():
     try:
         # Usa la función create_backup para crear el backup
@@ -735,6 +751,7 @@ def create_app():
 @blp.route('/superset', methods=['POST'])
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 def integracion_ctd(headers):
     """ Genera un job asincrono para cargar de data instituciones obtenida en ctd """
 
@@ -748,6 +765,7 @@ def integracion_ctd(headers):
 
 @blp.route('/superset/<tarea_id>/status', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 def integracion_ctd_estatus(tarea_id):
     ''' Job para integracion ctd '''
     try:
@@ -772,6 +790,7 @@ def integracion_ctd_estatus(tarea_id):
 @blp.route('/caracterizacion/notificador-etapa', methods=['POST'])
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 def integracion_notificador_etapa(headers):
     """ Genera un job asincrono para cargar de data de etapas """
     tarea = queue.enqueue(actualiza_procedimientos_integraciones,
@@ -784,6 +803,7 @@ def integracion_notificador_etapa(headers):
 @blp.route('/caracterizacion/notificador-etapa/<tarea_id>/status', methods=['GET'])
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 def integracion_notificador_etapa_status(headers, tarea_id):
     ''' status de integracion notificador etapa por id '''
 
@@ -809,6 +829,7 @@ def integracion_notificador_etapa_status(headers, tarea_id):
 @blp.route('/caracterizacion/transacciones/status', methods=['PUT'])
 @use_args(SecurityHeaders(), location='headers')
 @jwt_required()
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
 def integracion_notificador_etapa_status(headers, tarea_id):
     ''' status de integracion notificador etapa por id '''
 

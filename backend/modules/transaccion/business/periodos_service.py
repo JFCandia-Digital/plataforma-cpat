@@ -1,4 +1,4 @@
-"""Antes era un GET loopback a PERIODOS_SRV_URL (/estado-periodo); ahora llama a la lib periodos."""
+"""Antes era un GET loopback a /estado-periodo; ahora llama a la lib periodos."""
 from backend.shared.periodos import preguntas_habilitadas_actuales
 
 

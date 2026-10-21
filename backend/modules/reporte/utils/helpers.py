@@ -2,11 +2,9 @@ import json
 from typing import Dict, List, Union
 import logging
 import os
-import requests
 from collections import OrderedDict
 from datetime import datetime
 from openpyxl import load_workbook
-from requests.exceptions import RequestException
 from typing import Dict, Iterable, Iterator
 from zoneinfo import ZoneInfo
 from backend.modules.reporte.config.common import BaseConfig
@@ -73,20 +71,7 @@ def period_transactions_enabled(oae_id: int) -> bool:
     :param oae_id: The OAE to check period.
     :return: True if period transactions are enabled, False otherwise.
     """
-    url = BaseConfig.PERIODS_SRV_URL
-    query_parameters = {
-        'modulo': 'transacciones',
-        'oae_id': oae_id
-    }
-    try:
-        return True
-        response = requests.get(url, params=query_parameters)
-        response.raise_for_status()
-    except RequestException:
-        logger.exception('Error while checking period transactions.')
-        return False
-
-    return response.json().get('transacciones', False)
+    return True
 
 
 def rejoin_sql_by_clause(query: str, clause: str, extra: str) -> str:

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Aplica la única cadena Alembic de este módulo.
 
-El head es f8fcdc9d6523. Continúa 2316865e1329 con las revisiones
-de url_path que ya corrieron en cert. Si la base está en 2316865e1329
-y la columna ya existe, se marca el head sin volver a ejecutarlas.
+La cadena debe tener un solo head. f8fcdc9d6523 es la revisión que
+continúa 2316865e1329 con los cambios de url_path que ya corrieron en
+cert. Si la base está en 2316865e1329 y la columna ya existe, se marca
+f8fcdc9d6523 sin volver a ejecutarlas y se sigue hasta el head.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 
-PRODUCT_HEAD = "f8fcdc9d6523"
+URL_PATH_REVISION = "f8fcdc9d6523"
 BEFORE_URL_PATH = "2316865e1329"
 
 
@@ -29,17 +30,17 @@ def main() -> int:
     os.environ.setdefault("TARGET_SCHEMA", "cpat")
     cfg = Config("alembic.ini")
     heads = ScriptDirectory.from_config(cfg).get_heads()
-    if heads != [PRODUCT_HEAD]:
-        print(f"La cadena debe tener un solo head ({PRODUCT_HEAD}). Hay: {heads}", file=sys.stderr)
+    if len(heads) != 1:
+        print(f"La cadena debe tener un solo head. Hay: {heads}", file=sys.stderr)
         return 1
     current = _current_versions()
     if current == [BEFORE_URL_PATH] and _url_path_exists():
         print(
             "url_path ya está en cpat.modulos. "
-            f"Se marca {PRODUCT_HEAD} sin repetir esas revisiones.",
+            f"Se marca {URL_PATH_REVISION} sin repetir esas revisiones.",
             flush=True,
         )
-        command.stamp(cfg, PRODUCT_HEAD)
+        command.stamp(cfg, URL_PATH_REVISION)
     elif (not current or any(version not in _known(cfg) for version in current)) and _product_tables_exist():
         print(
             "La versión guardada no está en esta cadena. "
@@ -50,7 +51,7 @@ def main() -> int:
             _clear_version_rows()
         command.stamp(cfg, BEFORE_URL_PATH)
         if _url_path_exists():
-            command.stamp(cfg, PRODUCT_HEAD)
+            command.stamp(cfg, URL_PATH_REVISION)
     command.upgrade(cfg, "head")
     print("alembic upgrade head terminó.")
     return 0
