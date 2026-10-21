@@ -1322,7 +1322,7 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                 update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_update)
 
                 # logger.info("Ejecucion de función de procedimientos digitales")
-                ejecutar_funcion_chequeo_digital(cursor, id_procedimiento)
+                ejecutar_funcion_chequeo_digital(cursor, id_procedimiento)  
 
                 # Si se pudieron insertar o actualizar las respuestas, devuelve Success
                 return {

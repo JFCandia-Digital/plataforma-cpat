@@ -661,8 +661,6 @@ def handle_respuestas_put(formulario, headers, pa_id):
                     oae_id=institucion_id
                 )
                 modificar_codigo_codificador(pa_id)
-                # logger.info("_____________________________")
-                # logger.info(f"Resultado de save_respuestas: {result}")
 
                 g.data['id_record'] = str(pa_id)
 
