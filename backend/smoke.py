@@ -549,6 +549,8 @@ def _bind(probe: Probe, ctx: dict) -> Probe:
                 "rut": str(ctx["rut"]),
                 "oae": str(ctx["oae"]),
                 "perfil": str(ctx["perfil"]),
+                # Sin Current-path check_permission responde 403, igual que haría con el SPA.
+                "Current-path": probe.current_path or "/home",
             }
         )
     if getattr(probe, "id", "") == "ses-refresh":
