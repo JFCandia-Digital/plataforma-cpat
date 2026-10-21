@@ -660,12 +660,13 @@ def handle_respuestas_put(formulario, headers, pa_id):
                     perfil_id=headers['perfil'],
                     oae_id=institucion_id
                 )
-                modificar_codigo_codificador(pa_id)
-
                 g.data['id_record'] = str(pa_id)
 
-                if not result:
-                    return make_response(jsonify({"message": "No se han podido guardar las respuestas"}), 304)
+                # save_respuestas devuelve {"error": ...} en vez de lanzar.
+                if not result or "error" in result:
+                    return make_response(jsonify({"message": "No se han podido guardar las respuestas"}), 500)
+
+                modificar_codigo_codificador(pa_id)
                 return make_response(jsonify({"message": "Respuestas guardadas correctamente"}), 200)
         else:
             return make_response(jsonify({"message": "Ha ocurrido un error en verificación pa"}), 500)

@@ -1106,51 +1106,39 @@ def get_ids_preguntas_by_type(id_procedimiento: int) -> list:
     Retorna una lista con IDs de la tabla preguntas.
     Las preguntas que tengan el mismo tipo de 'aplicacion' (PA, PT, TR)
     que el tipo de registro/procedimiento.
-    Clave Redis namespaced: no usar el id crudo (colisiona en db=1).
     '''
     # logger.info('Ingresando a get_ids_preguntas_by_type')
     # logger.info(f'Id procedimiento: {id_procedimiento}')
-    try:
-        pa_id = int(id_procedimiento)
-    except (TypeError, ValueError):
-        return []
 
-    cache_key = f"ids_preguntas_tipo:{pa_id}"
-    try:
-        hit = redis_cache.get_list(cache_key)
-        if hit is not None:
-            return hit
-    except Exception:
-        logger.exception('Cache ids_preguntas_tipo get')
-
+    # Selecciona el tipo de procedimiento en base al id_procedimiento
     query_tipo_procedimiento = Query.from_(procedimientos) \
     .select("tipo_procedimiento") \
-    .where(procedimientos.id == pa_id)
+    .where(procedimientos.id == id_procedimiento)
     
     try:
         result = execute_query(query_tipo_procedimiento, many=False)
         # logger.info(result)
         if result is not None:
+            # Guarda el valor de la query
             aplicacion = tipo_procedimiento_from_row(result)
             # logger.info('Se encontró el tipo de aplicacion segun el id_procedimiento')
             if not aplicacion:
+                logger.error(f"No se puede obtener información del procedimiento {id_procedimiento}")
                 raise IncompatibleData('No se ha podido recuperar información')
         else:
             return []
 
+        # Selecciona los ids de las preguntas
         query_pregunta = Query.from_(preguntas).select("id_pregunta")
+        # Selecciona las preguntas segun su tipo de 'aplicacion'
         query_pregunta = __preguntas_where_builder(aplicacion, query_pregunta)
         # logger.info(query_pregunta.get_sql())
-        result_pregunta  = execute_query(query_pregunta, many=True) or []
-        ids = [pregunta_id_from_row(item) for item in result_pregunta]
-        ids = [item for item in ids if item is not None]
-        try:
-            redis_cache.set_list(cache_key, ids)
-        except Exception:
-            logger.exception('Cache ids_preguntas_tipo set')
-        return ids
+        result_pregunta  = execute_query(query_pregunta, many=True)
+        # execute_query devuelve RealDictRow: item[0] lanza KeyError
+        ids = [pregunta_id_from_row(item) for item in result_pregunta or []]
+        return [item for item in ids if item is not None]
     except Exception:
-        logger.exception('Error en get_ids_preguntas_by_type')
+        logger.exception(f'Error en get_ids_preguntas_by_type() para el procedimiento {id_procedimiento}')
         return []
 
     
@@ -1322,7 +1310,7 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                 update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_update)
 
                 # logger.info("Ejecucion de función de procedimientos digitales")
-                ejecutar_funcion_chequeo_digital(cursor, id_procedimiento)  
+                ejecutar_funcion_chequeo_digital(cursor, id_procedimiento)
 
                 # Si se pudieron insertar o actualizar las respuestas, devuelve Success
                 return {
