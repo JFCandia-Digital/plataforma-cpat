@@ -1202,6 +1202,10 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
     try:
         lista_ids_preguntas_a_modificar = get_ids_preguntas_by_type(id_procedimiento=id_procedimiento)
         # logger.info("preguntas a modificar son {}".format(lista_ids_preguntas_a_modificar))
+        if not lista_ids_preguntas_a_modificar:
+            # Sin la lista se borrarían todas las respuestas sin insertar ninguna.
+            logger.error(f"save_respuestas {id_procedimiento}: sin preguntas para el tipo de registro, no se guarda")
+            return {"error": "No se pudieron obtener las preguntas del registro"}
 
         with DbConnector(return_cursor=True) as cursor:
             id_preguntas_modificadas = []
@@ -1222,16 +1226,12 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                     oae_id=oae_id   
                 )
 
-                # TODO: Check if this approach is correct
-                # ---------------------------------------------------
-                # Delete all answers before insert
+                # Se borran las respuestas en la misma transacción que los INSERT,
+                # así un error posterior también revierte el borrado.
                 delete_query = Query.from_(respuestas).delete().where(
                     respuestas.id_procedimiento == id_procedimiento
-                ).returning(respuestas.id_pregunta)
-                result = execute_query(delete_query, many=True)
-                # logger.info(f'delete_query: {delete_query}')
-                # logger.info(f"Deleted answers: {result}")
-                # ---------------------------------------------------
+                )
+                cursor.execute(delete_query.get_sql())
 
                 for respuesta in formulario:
 
@@ -1300,6 +1300,16 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
 
                         # Actualiza los campos de la tabla procedimiento_administrativo
                         update_procedimiento_administrativo(cursor, id_pregunta, id_procedimiento, respuesta)
+
+                if id_preguntas_no_modificadas:
+                    logger.warning(
+                        f"save_respuestas {id_procedimiento}: preguntas fuera del tipo de registro, "
+                        f"no se guardan: {id_preguntas_no_modificadas}"
+                    )
+                if not id_preguntas_modificadas:
+                    cursor.execute("ROLLBACK")
+                    logger.error(f"save_respuestas {id_procedimiento}: ninguna respuesta pertenece al registro, no se guarda")
+                    return {"error": "Ninguna respuesta pertenece al registro"}
 
                 # Si todas las operaciones se realizan correctamente, se compromete la transacción
                 cursor.execute("COMMIT")

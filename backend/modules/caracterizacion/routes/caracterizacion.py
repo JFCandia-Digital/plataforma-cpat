@@ -663,8 +663,9 @@ def handle_respuestas_put(formulario, headers, pa_id):
                 g.data['id_record'] = str(pa_id)
 
                 # save_respuestas devuelve {"error": ...} en vez de lanzar.
+                rsp = "No se han podido guardar las respuestas" + str(result)
                 if not result or "error" in result:
-                    return make_response(jsonify({"message": "No se han podido guardar las respuestas"}), 500)
+                    return make_response(jsonify({"message": rsp}), 500)
 
                 modificar_codigo_codificador(pa_id)
                 return make_response(jsonify({"message": "Respuestas guardadas correctamente"}), 200)
