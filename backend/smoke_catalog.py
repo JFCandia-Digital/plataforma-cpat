@@ -153,6 +153,8 @@ class Probe:
     query: str = ""
     json_body: dict | list | None = None
     extra_headers: dict = field(default_factory=dict)
+    # Pantalla del SPA que hace la llamada; check_permission la lee de Current-path.
+    current_path: str = ""
     scopes: tuple[str, ...] = ("incluster", "public")
     auth: str = ""
     public: bool | None = None
@@ -839,6 +841,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "management/userandprofile: GET /usuarios con Bearer + rut/oae/perfil.",
         "200 JSON con Items.",
         scopes=("incluster",),
+        current_path="/management",
     ),
     _p(
         "ses-instituciones",
@@ -850,6 +853,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "pages/management/institutions → UserTable pega /instituciones.",
         "200 JSON. Es el listado que ve el admin.",
         scopes=("incluster",),
+        current_path="/management",
     ),
     _p(
         "ses-perfiles",
@@ -861,6 +865,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "Combo de perfiles en alta de usuario.",
         "200 JSON.",
         scopes=("incluster",),
+        current_path="/management",
     ),
     _p(
         "ses-periodos",
@@ -872,6 +877,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "pages/management/periods.",
         "200 JSON con periodos vigentes/históricos.",
         scopes=("incluster",),
+        current_path="/management",
     ),
     _p(
         "ses-estado-periodo",
@@ -918,6 +924,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "pages/records → GET /caracterizacion/{oae} (getRecords.service).",
         "200 JSON. Es el tablero de PA/TR/PT.",
         scopes=("incluster",),
+        current_path="/records",
     ),
     _p(
         "ses-filtro-pa",
@@ -929,6 +936,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "getRecordsOAE() → GET /caracterizacion/filtro-pa.",
         "200 JSON para el combo de OAE del listado.",
         scopes=("incluster",),
+        current_path="/records",
     ),
     _p(
         "ses-ayuda-11",
@@ -940,6 +948,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "pages/records hace useFetch /contenidos/ayuda/11.",
         "200 JSON o 404 si el doc 11 no está en cert (aviso de contenido, no de borde).",
         scopes=("incluster",),
+        current_path="/records",
     ),
     _p(
         "ses-auditoria",
@@ -952,6 +961,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "200 JSON (puede ser lista vacía).",
         query="?regs_pagina=10",
         scopes=("incluster",),
+        current_path="/management",
     ),
     _p(
         "ses-tx-datos",
@@ -964,6 +974,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "200 JSON. Un 500 aquí con sesión es un bug real, no un 401 envuelto.",
         query="?oae_id={oae}",
         scopes=("incluster",),
+        current_path="/transactions",
     ),
     _p(
         "ses-tx-filtro",
@@ -976,6 +987,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "200 JSON.",
         query="?oae_id={oae}",
         scopes=("incluster",),
+        current_path="/transactions",
     ),
     _p(
         "ses-documentos",
@@ -987,6 +999,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "pages/resources y management/contents. url_preview same-origin; url_file de bucket-cpat-cert, no contenidos.cpat.gob.cl.",
         "200 JSON. Si url_file apunta a S3 de prod/devel, fallo: el dump no se reescribió al bucket de cert.",
         scopes=("incluster",),
+        current_path="/resources",
     ),
     _p(
         "ses-faq",
@@ -998,6 +1011,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "El home estático no las usa todas; la gestión de ayuda sí.",
         "200 JSON o 403 si check_permission niega al perfil de prueba.",
         scopes=("incluster",),
+        current_path="/management",
     ),
     _p(
         "ses-reports",
@@ -1009,6 +1023,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "API /reports (Ingress order 20). No es la página Vue.",
         "200 JSON.",
         scopes=("incluster",),
+        current_path="/reports",
     ),
     _p(
         "ses-refresh",
@@ -1056,6 +1071,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "Pantalla de plantillas y estado de cargas.",
         "200 JSON.",
         scopes=("incluster",),
+        current_path="/management",
     ),
     _p(
         "ses-plantilla-usuarios",
@@ -1067,6 +1083,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "Presign S3. Prueba IRSA + JWT a la vez.",
         "200 con URL o JSON de plantilla.",
         scopes=("incluster",),
+        current_path="/management",
     ),
     _p(
         "ses-tareas",
@@ -1078,6 +1095,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "Cron de notificaciones. Worker administracion.",
         "200 JSON.",
         scopes=("incluster",),
+        current_path="/management",
     ),
     _p(
         "ses-preguntas",
@@ -1089,6 +1107,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "Plantilla del cuestionario (sin PA). El SPA pide /pregunta/{id} después de las respuestas.",
         "200 JSON de preguntas (banco completo si no hay PA).",
         scopes=("incluster",),
+        current_path="/records",
     ),
     _p(
         "ses-respuesta",
@@ -1100,6 +1119,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "pages/records/form llama GET .../respuesta/{id} antes del esquema. Sin filas es 200 [].",
         "200 JSON (lista, posiblemente vacía). Un 404 deja el formulario en blanco.",
         scopes=("incluster",),
+        current_path="/records",
     ),
     _p(
         "ses-tx-archivo",
@@ -1112,6 +1132,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "200 JSON. 404 de archivo es negocio, no borde.",
         query="?oae_id={oae}",
         scopes=("incluster",),
+        current_path="/transactions",
     ),
     _p(
         "ses-aud-filtros",
@@ -1123,6 +1144,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "Combos de la pantalla de auditoría.",
         "200 JSON.",
         scopes=("incluster",),
+        current_path="/management",
     ),
     _p(
         "ses-notif",
@@ -1134,6 +1156,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "management/contents → notificaciones.",
         "200 JSON o 403 de política.",
         scopes=("incluster",),
+        current_path="/management",
     ),
     _p(
         "ses-diagnostico",
@@ -1145,6 +1168,7 @@ SESSION_PROBES: tuple[Probe, ...] = (
         "Recomendaciones del diagnóstico.",
         "200 JSON o 403 de política.",
         scopes=("incluster",),
+        current_path="/management",
     ),
     _p(
         "ses-stats",

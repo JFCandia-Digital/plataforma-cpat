@@ -61,7 +61,7 @@ El catálogo manda un body **completo** que debe fallar por **regla de negocio**
 | 200 en POST/PUT/PATCH | El smoke habría creado o mutado el recurso | **FALLO** — no debe escribir |
 | 401 con Bearer en un GET de listado | JWT, secret o TTL | Volver a **Firmar token** |
 | 401 en escritura de **Puerta** | Esa fila no envía Bearer | Candado OK |
-| 403 | Sesión llegó; institución/perfil no alcanzan | Ajusta 578 / 1 (o el whoami real) |
+| 403 | Sesión llegó; institución/perfil no alcanzan. Si el cuerpo dice *Falta header Current-path* o el log de la API dice *módulo … no está en …*, a la fila le falta o le sobra `current_path` en el catálogo | Ajusta 578 / 1 (o el whoami real), o el `current_path` de la fila |
 | 422 | Faltan headers `rut` / `oae` / `perfil` o no son enteros | Completa la barra |
 
 `oae_id: "{oae}"` en el catálogo se interpola y se manda como **entero** (marshmallow `Int()`).
