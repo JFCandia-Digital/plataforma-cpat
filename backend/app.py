@@ -138,7 +138,12 @@ def create_app():
         if rut and rut.strip() != get_jwt_identity():
             return jsonify(message="El rut no corresponde al token.", error="rut_mismatch"), 403
         # perfil y oae también vienen del cliente: deben ser una asignación real del usuario.
-        # El administrador (perfil 1) puede consultar cualquier institución. Valores no numéricos los rechaza el schema.
+        # El administrador (perfil 1) puede consultar cualquier institución.
+        # Solo dígitos ASCII: "+1" o "1_0" no se validarían aquí pero el schema (int()) los aceptaría como 1 y 10.
+        for nombre in ("perfil", "oae"):
+            valor = (request.headers.get(nombre) or "").strip()
+            if valor and not (valor.isascii() and valor.isdigit()):
+                return jsonify(message=f"Header {nombre} inválido.", error="header_invalido"), 403
         perfil = _header_int("perfil")
         oae = _header_int("oae")
         if perfil is None and oae is None:
