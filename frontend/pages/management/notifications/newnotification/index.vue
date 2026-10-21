@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import { getProfilesService } from '~/services/users/getProfiles.service'
@@ -356,7 +357,7 @@ const validateForm = () => {
                                 </v-row>
                                 <v-row style="margin:0px">
                                     <div
-                                    v-html="body_rich"
+                                    v-html="safeRichText(body_rich)"
                                         style="
                                             height: auto;
                                             min-height: 150px;

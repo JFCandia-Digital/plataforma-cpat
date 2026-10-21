@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import PeriodsTable from './components/PeriodsTable.vue'
 
 import { useSessionStore } from '~/stores/session.store'
@@ -32,7 +33,7 @@ onBeforeMount(() => {
                     <v-col class="pa-0">
                         <TextsTitleSection v-show="data">{{ data.items[0].title }}</TextsTitleSection>
                         <TextsTextSection v-show="data" class="my-2">
-                            <span v-html="data.items[0].content"></span>
+                            <span v-html="safeRichText(data.items[0].content)"></span>
                         </TextsTextSection>
                         <TextsSubtitleSection class="my-5">Buscar Procesos de actualización</TextsSubtitleSection>
                         <periods-table />

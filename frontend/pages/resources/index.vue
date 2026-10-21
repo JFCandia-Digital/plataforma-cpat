@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 /** composables */
 const [loading, callToFetch] = useFetchAndLoad()
 
@@ -82,7 +83,7 @@ const getResources = () => {
                     <v-col sm="12" class="pa-0">
                         <TextsTextSection class="my-2">
                             <!-- {{ content.content }} -->
-                            <div v-html="content.content"></div>
+                            <div v-html="safeRichText(content.content)"></div>
                         </TextsTextSection>
                     </v-col>
                 </v-row>

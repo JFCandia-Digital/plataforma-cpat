@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import { usePolicie, blockedByMissingTeam } from '~/composables/usePolicie'
 import PeriodsTable from './components/PeriodsTable.vue'
 import { useSessionStore } from '~/stores/session.store'
@@ -45,7 +46,7 @@ const createNewPeriod = () => {
                 <v-row class="ma-0" justify="space-between">
                     <v-col sm="12" class="pa-0">
                         <TextsTextSection class="my-2">
-                            <span v-html="content.content"></span>
+                            <span v-html="safeRichText(content.content)"></span>
                         </TextsTextSection>
 
                         <TextsSubtitleSection class="my-5">Buscar Periodos de actualización</TextsSubtitleSection>

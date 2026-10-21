@@ -70,9 +70,10 @@ export const useSessionStore = defineStore('session', {
             this.session = { ...this.session, route: newRoute }
             process.client && window.sessionStorage.setItem('session', JSON.stringify(this.session))
         },
-        setToken(newToken) {
+        setToken(newToken, newRefreshToken) {
             // console.log({ newToken })
-            this.session = { ...this.session, token: newToken }
+            // /refresh rota el refresh_token: el anterior deja de servir, hay que guardar el nuevo
+            this.session = { ...this.session, token: newToken, ...(newRefreshToken ? { refresh_token: newRefreshToken } : {}) }
             process.client && window.sessionStorage.setItem('session', JSON.stringify(this.session))
         },
         setProfile(newProfile) {
@@ -214,7 +215,7 @@ export const useSessionStore = defineStore('session', {
             const fetch = async () => await callToFetch(refreshTokenService(this.refresh_token))
 
             const success = (data) => {
-                if (data.token) this.setToken(data.token)
+                if (data.token) this.setToken(data.token, data.refresh_token)
                 return true
             }
 

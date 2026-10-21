@@ -9,10 +9,18 @@ def jwtConfigs(jwt):
             401,
         )
 
+    @jwt.revoked_token_loader
+    def revoked_token_callback(jwt_header, jwt_payload):
+        return (
+            jsonify({"message": "The token has been revoked.", "error": "token_revoked"}),
+            401,
+        )
+
     @jwt.invalid_token_loader
     def invalid_token_callback(error):
+        # error trae el motivo real (firma, formato, refresh usado como access, etc.)
         return (
-            jsonify({"message": "Signature verification failed.", "error": "invalid_token"}),
+            jsonify({"message": error, "error": "invalid_token"}),
             401,
         )
 
@@ -53,6 +61,6 @@ def verificar_token_en_before_request():
         # Si el token expiró, evitamos el crash 500 y devolvemos tu 401 limpio
         return jsonify({"message": "The token has expired.", "error": "token_expired"}), 401
 
-    except pyjwt.exceptions.InvalidTokenError:
+    except pyjwt.exceptions.InvalidTokenError as e:
         # Token mal formado o con firma inválida (p. ej. "Not enough segments"): 401, no 500
-        return jsonify({"message": "Signature verification failed.", "error": "invalid_token"}), 401
+        return jsonify({"message": str(e), "error": "invalid_token"}), 401

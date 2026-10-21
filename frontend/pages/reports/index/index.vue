@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { useSessionStore } from '~/stores/session.store'
 import { useRouter } from '#imports'
@@ -226,7 +227,7 @@ const validateButton = (item, selectedType) => {
                         <TextsTitleSection>{{ content.title }} </TextsTitleSection>
                         <TextsTextSection>
                             <!-- {{ content.content }} -->
-                            <div v-html="content.content"></div>
+                            <div v-html="safeRichText(content.content)"></div>
                         </TextsTextSection>
                         <div class="mt-5 mx-0 px-0" v-if="reports == null">
                             <v-skeleton-loader type="article"></v-skeleton-loader>

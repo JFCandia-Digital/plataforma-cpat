@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { getNotificationsByIdService } from '~/services/notifications/notification.service'
@@ -160,7 +161,7 @@ const getProfiles = () => {
                             <strong>Mensaje:</strong>
                         </v-col>
                         <v-col cols="12">
-                            <div class="container-html" v-html="body"></div>
+                            <div class="container-html" v-html="safeRichText(body)"></div>
                         </v-col>
 
                         <v-col cols="12">
