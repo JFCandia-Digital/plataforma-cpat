@@ -193,7 +193,6 @@ vars:
     GUNICORN_TIMEOUT: "180"
     TIME_ZONE: America/Santiago
     DATE_TIME_FORMAT: "%Y-%m-%d %H:%M:%S"
-    TIME_FORMAT: "%H:%M:%S"
     AWS_REGION: "#{AWS_REGION}#"
     DB_HOST: "#{DB_HOST}#"
     DB_PORT: "#{DB_PORT}#"
