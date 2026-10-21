@@ -1,5 +1,9 @@
+import logging
+
 from flask import jsonify
 import jwt as pyjwt
+
+logger = logging.getLogger(__name__)
 
 def jwtConfigs(jwt):
     @jwt.expired_token_loader
@@ -18,9 +22,10 @@ def jwtConfigs(jwt):
 
     @jwt.invalid_token_loader
     def invalid_token_callback(error):
-        # error trae el motivo real (firma, formato, refresh usado como access, etc.)
+        # El motivo real (firma, formato, refresh usado como access, etc.) va al log, no al cliente
+        logger.info(f"Token inválido: {error}")
         return (
-            jsonify({"message": error, "error": "invalid_token"}),
+            jsonify({"message": "Token inválido.", "error": "invalid_token"}),
             401,
         )
 
@@ -63,4 +68,5 @@ def verificar_token_en_before_request():
 
     except pyjwt.exceptions.InvalidTokenError as e:
         # Token mal formado o con firma inválida (p. ej. "Not enough segments"): 401, no 500
-        return jsonify({"message": str(e), "error": "invalid_token"}), 401
+        logger.info(f"Token inválido: {e}")
+        return jsonify({"message": "Token inválido.", "error": "invalid_token"}), 401

@@ -1,12 +1,12 @@
-from marshmallow import Schema, fields, EXCLUDE, INCLUDE, pre_load
-from marshmallow.validate import Equal
+from marshmallow import Schema, fields, EXCLUDE, INCLUDE, pre_load, ValidationError
 from datetime import datetime
+import hmac
 import os, pytz
 
 TIME_ZONE = os.getenv('TIME_ZONE','Chile/Continental')
 TIME_FORMAT = os.getenv('TIME_FORMAT', "%Y-%m-%d %H:%M:%S")
 MSG_FIELD_REQUIRED = "El campo es obligatorio"
-# Sin variable definida queda None: Equal(None) rechaza cualquier api-key (incluida la vacía)
+# Sin variable definida queda None: _api_key_valida rechaza cualquier api-key (incluida la vacía)
 API_KEY_CORRECTA = os.getenv("NOTIFICADOR_API_KEY") or None
 santiagoTz = pytz.timezone(TIME_ZONE)
 
@@ -192,15 +192,18 @@ class ValidateQueryStringIdAPINotificador(Schema):
         "null":  "No se ha enviado valor en el campo codigo_institucion"
     })
 
+def _api_key_valida(valor):
+    # compare_digest tarda lo mismo sin importar en qué carácter difiere (evita ataques de tiempo)
+    if not API_KEY_CORRECTA or not hmac.compare_digest(valor.encode(), API_KEY_CORRECTA.encode()):
+        raise ValidationError("La API Key proporcionada es incorrecta o no está autorizada")
+
+
 class ValidateApiKeyNotificador(Schema):
     """
     Clase para validar querystrings enviados al servicio API Notificador
     """
     api_key = fields.String(required=True,
                             data_key="X-API-Key",
-                            validate=Equal(
-                                comparable=API_KEY_CORRECTA,
-                                error="La API Key proporcionada es incorrecta o no está autorizada"
-                            ),
+                            validate=_api_key_valida,
                             error_messages={"required": "El key debe en el header (X-API-Key)",
                                             "null":  "No viene api_key en cabecera"})
