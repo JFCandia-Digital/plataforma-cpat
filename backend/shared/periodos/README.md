@@ -16,7 +16,7 @@ with DbConnector() as cursor:
 ```
 
 Dentro de una petición Flask (toma `rut`/`oae`/`perfil` de los headers, como el
-antiguo loopback HTTP a `PERIODOS_SRV_URL`):
+antiguo endpoint `/estado-periodo`):
 
 ```python
 from backend.shared.periodos import estado_periodo_actual, preguntas_habilitadas_actuales

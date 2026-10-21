@@ -7,7 +7,6 @@ from webargs.flaskparser import use_args
 from backend.modules.reporte.models import Indicator, Report
 from backend.modules.reporte.schemas.report_schema import ReportDetailSchema, ReportDocumentSchema
 from backend.modules.reporte.schemas.extra import ReportAPIQueryParameters, UserScopeHeaders
-from backend.modules.reporte.utils.helpers import period_transactions_enabled
 from backend.modules.reporte.utils.queries import get_estadisticas, get_statictis_general
 from flask.views import MethodView
 from backend.shared.db_connector.connector import Cache
