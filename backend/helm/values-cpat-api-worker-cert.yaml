@@ -126,7 +126,6 @@ vars:
     RNT_URL: https://test.digital.gob.cl
     RNT_LOGIN: ""
     RNT_PASSWORD: ""
-    CARACTERIZACION_URL: http://cpat-api:8000/caracterizacion/verificar-registros
     CONTENIDOS_URL: http://cpat-api:8000
     PERIODOS_SRV_URL: http://cpat-api:8000/estado-periodo
     PERIODS_SRV_URL: http://cpat-api:8000/estado-periodo

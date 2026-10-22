@@ -8,9 +8,9 @@ import logging
 from datetime import datetime
 from backend.modules.administracion.exceptions.custom_exceptions import S3ObjectNotFound, S3ActionsException
 from backend.modules.administracion.endpoints import bulk_load_endpoints, groups_endpoints, institutions_endpoints, periods_endpoints, \
-    profiles_endpoints, users_endpoints, emails_endpoints, process_periods_institutions_endpoint
+    profiles_endpoints, users_endpoints, process_periods_institutions_endpoint
 from backend.modules.administracion.models import db_manager_bulk_load, db_manager_groups, db_manager_institutions, db_manager_periods, \
-    db_manager_profiles, db_manager_users, db_manager_emails, db_manager_process
+    db_manager_profiles, db_manager_users, db_manager_process
 from backend.modules.administracion.utils.logger import logger_decorator
 from backend.modules.administracion.utils.s3_actions import get_s3_url
 from backend.modules.administracion.validations import (
@@ -1011,48 +1011,6 @@ def send_auto_notification(send_notification_data):
         notification=notification,
     )
     return {'message': 'La notificación fue enviada con éxito!'}, 200
-
-
-@blp.route('/envio_notificacion', methods=['GET'])
-@jwt_required()
-@logger_decorator
-def envio_notificaciones_programadas():
-    from backend.modules.administracion.scripts.code_generator import enviar_notificacion_programada
-    try:
-        data_cuerpo = request.get_json(silent=True)
-        if not isinstance(data_cuerpo, dict):
-            return build_response(
-                {"message": "Se requiere JSON con mes, notificacion_id y nivel_notificacion"},
-                400,
-            )
-        mes = data_cuerpo['mes']
-        notificacion_id = data_cuerpo['notificacion_id']
-        nivel_notificacion = data_cuerpo['nivel_notificacion']
-        endpoints_emails = emails_endpoints.EmailsEndpoints(db_manager_emails.DBEmailsManager)
-        data_emails, status = endpoints_emails.get(nivel_notificacion=nivel_notificacion)
-
-        if status == 200 and data_emails != []:
-            correos = [mail['correo'] for mail in data_emails]
-            correos = correos
-            respuesta_notificacion = enviar_notificacion_programada(notificacion_id=notificacion_id,
-                                                                    destinatarios=correos, mes=mes)
-            if respuesta_notificacion:
-                estado = 200
-                mensaje = "Envio de notificaciones exitoso"
-                logging.error("Envio de notificaciones exitoso")
-            else:
-                estado = 404
-                mensaje = "Error en el envio de notificaciones - id notificacion no encontrado o no se envio"
-                logging.error("Error en el envio de notificaciones - id notificacion no encontrado o no se envio")
-        else:
-            logging.error("No se han encontrado emails")
-            estado = 404
-            mensaje = "No se han encontrado emails"
-    except Exception as e:
-        estado = 500
-        mensaje = "Error en el envio de notificaciones"
-        logging.error(f"ha ocurrido un error {e}")
-    return {"message": mensaje}, estado
 
 
 @blp.route('/proceso/periodos/<period_id>/oaes/<oae_id>', methods=['PATCH'])

@@ -473,16 +473,6 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "401 sin token.",
     ),
     _p(
-        "adm-notificacion",
-        "Administración",
-        "Listado envío notificación",
-        "GET",
-        "/envio_notificacion",
-        "jwt",
-        "Disparo de correos desde administración (EMAIL_* puede estar vacío en cert).",
-        "401 sin token.",
-    ),
-    _p(
         "aud-registros",
         "Auditoría",
         "Listar registros de auditoría",
@@ -542,16 +532,6 @@ HTTP_PROBES: tuple[Probe, ...] = (
         "headers",
         "pages/records/form carga el cuestionario.",
         "422/401 sin credenciales.",
-    ),
-    _p(
-        "car-verificar",
-        "Caracterización",
-        "Verificar registros",
-        "GET",
-        "/caracterizacion/verificar-registros",
-        "headers",
-        "Chequeo de existencia de PA antes de editar.",
-        "422/401.",
     ),
     _p(
         "car-integracion-post",

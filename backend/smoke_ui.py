@@ -1957,7 +1957,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
 │       /oauth /callback/claveunica /refresh /auth/local
 │       /usuarios /instituciones /perfiles /periodos
 │       /estado-periodo /estado-cumplimiento /grupos
-│       /carga-masiva /tareas-programadas /envio_notificacion
+│       /carga-masiva /tareas-programadas
 │       /transacciones /auditoria /caracterizacion
 │       /integracion /superset /contenidos /ayuda /reports
 │       /proceso                         → cpat-api:8000

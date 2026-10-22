@@ -168,8 +168,6 @@ ingress:
       pathType: Prefix
     - path: /estado-cumplimiento
       pathType: Prefix
-    - path: /envio_notificacion
-      pathType: Prefix
   tls: []
 
 vars:
@@ -216,7 +214,6 @@ vars:
     CLAVE_UNICA_OPENID_TOKEN: https://accounts.claveunica.gob.cl/openid/token/
     CLAVE_UNICA_OPENID_USER_INFO: https://accounts.claveunica.gob.cl/openid/userinfo/
     BASE_URL: https://cpat.cert.digital.gob.cl/
-    CARACTERIZACION_URL: http://cpat-api:8000/caracterizacion/verificar-registros
     CONTENIDOS_URL: http://cpat-api:8000
     PERIODOS_SRV_URL: http://cpat-api:8000/estado-periodo
     PERIODS_SRV_URL: http://cpat-api:8000/estado-periodo

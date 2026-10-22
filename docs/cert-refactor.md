@@ -87,7 +87,7 @@ Mismo `group.name` (`cpat-cert`). Gana el `group.order` más bajo si dos Prefix 
 | | order | paths |
 |---|---|---|
 | Smoke | 15 | `/_smoke` (informe visual del contrato) |
-| API | 20 | `/health`, `/ready`, `/docs`, `/openapi.json`, `/oauth`, `/callback/claveunica`, `/refresh`, `/auth/local`, negocio (`/usuarios`, `/transacciones`, `/auditoria`, `/grupos`, `/carga-masiva`, `/tareas-programadas`, `/integracion`, `/superset`, `/proceso`, `/estado-cumplimiento`, `/envio_notificacion`, …) |
+| API | 20 | `/health`, `/ready`, `/docs`, `/openapi.json`, `/oauth`, `/callback/claveunica`, `/refresh`, `/auth/local`, negocio (`/usuarios`, `/transacciones`, `/auditoria`, `/grupos`, `/carga-masiva`, `/tareas-programadas`, `/integracion`, `/superset`, `/proceso`, `/estado-cumplimiento`, …) |
 | Front | 100 | `/` (incluye `/auth/callback`) |
 
 No publicar `/auth/callback` en el Ingress del API: esa vuelta es el SPA. `/callback/claveunica` sí va en el API.
