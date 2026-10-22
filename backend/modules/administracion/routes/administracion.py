@@ -352,72 +352,142 @@ def send_data_to_notificator(notification_id: int, subject_parameters: dict, sta
     connect_to_content_services(json_notification)
 
 
-@blp.route('/usuarios', defaults={'user_id': None}, methods=['GET', 'POST'])
-@blp.route('/usuarios/<user_id>', methods=['GET', 'DELETE', 'PUT', 'PATCH'])
+@blp.route('/usuarios', methods=['GET'])
+@use_args(security_validations.UserSecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
+@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
+@logger_decorator
+def get_users(headers):
+    """
+    Lista los usuarios
+    """
+    logging.info("ALL /usuarios/<user_id>")
+    endpoints = users_endpoints.UsersEndpoints(db_manager_users.DBUsersManager)
+    errors = validate_users.ValidateQueryStringUsers().validate(request.args)
+    if errors:
+        return errors, 400
+    response, status_code = endpoints.get(rut=None, params=request.args)
+    return build_response(response, status_code)
+
+
+@blp.route('/usuarios/<user_id>', methods=['GET'])
 @use_args(security_validations.UserSecurityValidations(), location='headers')
 @jwt_required()
 @audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
 @logger_decorator
-def users(headers, user_id):
+def get_user(headers, user_id):
     """
-    Funcion que se encarga de manejar las peticiones relacionadas a los usuarios
+    Obtiene un usuario por su rut
     """
     logging.info("ALL /usuarios/<user_id>")
+    endpoints = users_endpoints.UsersEndpoints(db_manager_users.DBUsersManager)
+    errors = validate_users.ValidateQueryStringUsers().validate(request.args)
+    if errors:
+        return errors, 400
+    response, status_code = endpoints.get(rut=user_id, params=request.args)
+    return build_response(response, status_code)
 
+
+@blp.route('/usuarios', methods=['POST'])
+@use_args(security_validations.UserSecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.CREATE, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM))
+@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
+@logger_decorator
+def create_user(headers):
+    """
+    Crea un usuario y le notifica por correo
+    """
+    logging.info("ALL /usuarios/<user_id>")
     body = get_body_from_request(request)
     headers['oae'] = request.headers.get('oae')
     endpoints = users_endpoints.UsersEndpoints(db_manager_users.DBUsersManager)
-
-    if request.method == 'GET':
-        errors = validate_users.ValidateQueryStringUsers().validate(request.args)
-        if errors:
-            return errors, 400
-        response, status_code = endpoints.get(rut=user_id, params=request.args)
-        return build_response(response, status_code)
-    elif request.method == 'POST':
-        errors = validate_users.ValidateCreateUsers().validate(body)
-        if errors:
-            return build_response(errors, 400)
-        response, status_code = endpoints.post(body=body, headers=headers)
-        if status_code == 200:
-            send_data_to_notificator(
-                status_code=status_code,
-                notification_id=1,
-                subject_parameters={},
-                correo=endpoints.db_manager.user_data.get('correo'),
-                nombre=endpoints.db_manager.user_data.get('nombres'),
-                perfil_name=endpoints.db_manager.user_data.get('perfil_name', {}).get('nombre')
-            )
-        return build_response(response, status_code)
-    elif request.method == 'DELETE':
-        errors = validate_users.ValidateDeleteUser().validate(request.args)
-        if errors:
-            return build_response(errors, 400)
-        response, status_code = endpoints.delete(
-            rut=user_id,
-            oae_id=request.args['oae_id'],
-            profile_id=request.args['perfil_id']
+    errors = validate_users.ValidateCreateUsers().validate(body)
+    if errors:
+        return build_response(errors, 400)
+    response, status_code = endpoints.post(body=body, headers=headers)
+    if status_code == 200:
+        send_data_to_notificator(
+            status_code=status_code,
+            notification_id=1,
+            subject_parameters={},
+            correo=endpoints.db_manager.user_data.get('correo'),
+            nombre=endpoints.db_manager.user_data.get('nombres'),
+            perfil_name=endpoints.db_manager.user_data.get('perfil_name', {}).get('nombre')
         )
-        if status_code == 200:
-            send_data_to_notificator(
-                status_code=status_code,
-                notification_id=2,
-                subject_parameters={},
-                correo=endpoints.db_manager.user_data.get('correo')
-            )
-        return build_response(response, status_code)
-    elif request.method == 'PUT':
-        errors = validate_users.ValidateModUsers().validate(body)
-        if errors:
-            return build_response(errors, 400)
-        response, status_code = endpoints.put(rut=user_id, body=body)
-        return build_response(response, status_code)
-    elif request.method == 'PATCH':
-        errors = validate_users.ValidateModUserProfile().validate(body)
-        if errors:
-            return build_response(errors, 400)
-        response, status_code = endpoints.patch(rut=user_id, body=body, headers=headers)
-        return build_response(response, status_code)
+    return build_response(response, status_code)
+
+
+@blp.route('/usuarios/<user_id>', methods=['PUT'])
+@use_args(security_validations.UserSecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.UPDATE, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM))
+@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
+@logger_decorator
+def update_user(headers, user_id):
+    """
+    Actualiza los datos de un usuario
+    """
+    logging.info("ALL /usuarios/<user_id>")
+    body = get_body_from_request(request)
+    endpoints = users_endpoints.UsersEndpoints(db_manager_users.DBUsersManager)
+    errors = validate_users.ValidateModUsers().validate(body)
+    if errors:
+        return build_response(errors, 400)
+    response, status_code = endpoints.put(rut=user_id, body=body)
+    return build_response(response, status_code)
+
+
+@blp.route('/usuarios/<user_id>', methods=['PATCH'])
+@use_args(security_validations.UserSecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.TEAM)
+@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
+@logger_decorator
+def update_user_profile(headers, user_id):
+    """
+    Actualiza el perfil de un usuario
+    """
+    logging.info("ALL /usuarios/<user_id>")
+    body = get_body_from_request(request)
+    headers['oae'] = request.headers.get('oae')
+    endpoints = users_endpoints.UsersEndpoints(db_manager_users.DBUsersManager)
+    errors = validate_users.ValidateModUserProfile().validate(body)
+    if errors:
+        return build_response(errors, 400)
+    response, status_code = endpoints.patch(rut=user_id, body=body, headers=headers)
+    return build_response(response, status_code)
+
+
+@blp.route('/usuarios/<user_id>', methods=['DELETE'])
+@use_args(security_validations.UserSecurityValidations(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.DELETE, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM))
+@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
+@logger_decorator
+def delete_user(headers, user_id):
+    """
+    Quita un perfil a un usuario y le notifica por correo
+    """
+    logging.info("ALL /usuarios/<user_id>")
+    endpoints = users_endpoints.UsersEndpoints(db_manager_users.DBUsersManager)
+    errors = validate_users.ValidateDeleteUser().validate(request.args)
+    if errors:
+        return build_response(errors, 400)
+    response, status_code = endpoints.delete(
+        rut=user_id,
+        oae_id=request.args['oae_id'],
+        profile_id=request.args['perfil_id']
+    )
+    if status_code == 200:
+        send_data_to_notificator(
+            status_code=status_code,
+            notification_id=2,
+            subject_parameters={},
+            correo=endpoints.db_manager.user_data.get('correo')
+        )
+    return build_response(response, status_code)
 
 
 @blp.route('/usuarios/instituciones', methods=['POST'])
