@@ -2,6 +2,18 @@
 
 Change log de todos los cambios relacionados al Front end de CPAT
 
+## version [4.0.15]-[2026-10-19]
+
+### Security
+
+- HTML del servidor saneado antes de pintarlo con `v-html`: encabezados de páginas, ayuda y notificaciones (21 vistas). `safeRichText` (`helpers/richText.js`) pasa a usar `DOMParser` con lista blanca de etiquetas de Quill; la versión anterior con expresiones regulares dejaba pasar `<img/src=x/onerror=...>`.
+
+- Rotación del refresh token: el interceptor de 401 y la renovación cada 13 min guardan el `refresh_token` nuevo que devuelve `/refresh`. Requiere el API 4.0.15 (ver `backend/CHANGELOG.md`): desplegar ambos juntos.
+
+- Logout: antes de ir a ClaveÚnica se llama a `POST /logout` para revocar la sesión en el API (`fetch` con `keepalive`).
+
+- CSP en nginx (`docker/frontend/nginx.conf`): nonce por request para los scripts inline de Nuxt, sin `'unsafe-inline'` en `script-src`. Permite Iconify, URLs prefirmadas de S3, YouTube, Google Fonts y el worker de pdf.js.
+
 ## version [4.0.14]-[2026-10-15]
 
 ### Change

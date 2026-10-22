@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import InstructionTable from './components/InstructionTable'
 import NotificationsTable from './components/NotificationsTable'
@@ -36,7 +37,7 @@ onBeforeMount(async () => {
                     <v-col class="pa-0">
                         <TextsTitleSection>{{ content.title }}</TextsTitleSection>
                         <TextsTextSection class="mt-5">
-                            <span v-html="content.content"></span>
+                            <span v-html="safeRichText(content.content)"></span>
                             <v-card class="mt-5 bg-main" elevation="0">
                                 <v-tabs
                                     style="margin-bottom: 20px"

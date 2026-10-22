@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
@@ -60,7 +61,7 @@ onBeforeMount(() => {
                     <v-col class="pa-0">
                         <TextsTitleSection v-show="data">{{data.items[0].title}} </TextsTitleSection>
                         <TextsTextSection  v-show="data" class="my-5">
-                            <span v-html="data.items[0].content"></span>
+                            <span v-html="safeRichText(data.items[0].content)"></span>
                         </TextsTextSection>
                         <InputsBtnPrimary :disabled="loadingBackup" :icon="'clarity:backup-restore-line'" :event="createBackup">
                             Crear punto de recuperación

@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useRouter } from '#imports'
@@ -75,7 +76,7 @@ const getData = () => {
                         <TextsTitleSection v-show="datatitle?.items?.[0]?.title">{{datatitle?.items?.[0]?.title}} </TextsTitleSection>
                         <TextsTextSection v-show="datatitle?.items?.[0]" style="margin: 8px 0px !important;"> 
                             <!-- {{datatitle.items[0].content}} -->
-                            <div v-html="datatitle?.items?.[0]?.content"></div>
+                            <div v-html="safeRichText(datatitle?.items?.[0]?.content)"></div>
                         </TextsTextSection>
                         <v-autocomplete
                             v-if="show_selected == true && data.length > 0"

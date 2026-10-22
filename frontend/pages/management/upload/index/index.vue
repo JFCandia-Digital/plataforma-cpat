@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import UploadTable from './components/UploadTable'
 import ProceedingsTable from './components/ProceedingsTable.vue'
 import { useSessionStore } from '~/stores/session.store'
@@ -33,7 +34,7 @@ const tab_upload = ref(sessionStore.content)
                     <v-col class="pa-0">
                         <TextsTitleSection v-show="data">{{data.items[0].title}}</TextsTitleSection>
                         <TextsTextSection  v-show="data" class="mt-2">
-                            <span v-html="data.items[0].content"></span>
+                            <span v-html="safeRichText(data.items[0].content)"></span>
                         </TextsTextSection>
                         <v-card class="mt-5 bg-main" elevation="0">
                             <v-tabs

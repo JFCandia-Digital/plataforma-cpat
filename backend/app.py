@@ -12,6 +12,7 @@ from flask_cors import CORS
 from flask_jwt_extended import JWTManager, get_jwt_identity
 from flask_smorest import Api
 from flask_talisman import Talisman
+from backend.shared.db_connector.connector import DbConnector
 from backend.shared.jwt_connector.connector import jwtConfigs, verificar_token_en_before_request
 
 from backend.auth_local import bp as auth_local_bp
@@ -20,7 +21,7 @@ from backend.modules.administracion.routes.administracion import blp as administ
 from backend.modules.auditoria.routes.auditoria import app as auditoria_blp
 from backend.modules.autenticacion.config.cache import cache
 from backend.modules.autenticacion.routes.autenticacion import blp as autenticacion_blp
-from backend.modules.caracterizacion.routes.caracterizacion import blp as caracterizacion_blp, rutas_sn_validacion_tkn
+from backend.modules.caracterizacion.routes.caracterizacion import blp as caracterizacion_blp
 from backend.shared.check_permission import check_permission_ext
 from backend.modules.contenido.routes.contenido import app as contenido_blp
 from backend.modules.migracion.routes.migracion import blp as migracion_blp
@@ -29,12 +30,20 @@ from backend.modules.reporte.routes.reporte import blp as reporte_blp
 from backend.modules.transaccion.routes.transaccion import blp as transaccion_blp
 
 
+
+def _header_int(nombre):
+    valor = (request.headers.get(nombre) or "").strip()
+    return int(valor) if valor.isdigit() else None
+
+
 def create_app():
     load_dotenv()
     app = Flask("backend")
     app.url_map.strict_slashes = False
 
-    CORS(app, origins="*", methods=["DELETE", "GET", "PATCH", "POST", "PUT", "OPTIONS"])
+    # Solo el front (BASE_URL). En cert front y API comparten origen detrás del ALB; en local el front corre en :3000
+    front = (os.getenv("BASE_URL") or "").rstrip("/")
+    CORS(app, origins=[front] if front else [], methods=["DELETE", "GET", "PATCH", "POST", "PUT", "OPTIONS"])
 
     force_https = os.getenv("FORCE_HTTPS", "false").lower() == "true"
     Talisman(
@@ -66,6 +75,13 @@ def create_app():
 
     jwt = JWTManager(app)
     jwtConfigs(jwt)
+
+    # Sesiones revocadas por POST /logout o por reuso de un refresh_token (autenticacion.py).
+    # Todos los tokens de una sesión llevan el mismo sid; los emitidos antes de sid usan su jti.
+    @jwt.token_in_blocklist_loader
+    def sesion_revocada(jwt_header, jwt_payload):
+        return cache.get(f"sesion_revocada:{jwt_payload.get('sid') or jwt_payload['jti']}") is not None
+
     cache.init_app(app)
     reporte_db.init_app(app)
     check_permission_ext.init_app(app)
@@ -84,31 +100,63 @@ def create_app():
     app.register_blueprint(auth_local_bp)
     install_swagger_aliases(app)
 
-    # Los módulos del legado confían en el header rut (antes estaban dentro de una VPC).
-    # Se exige que coincida con el rut firmado en el JWT de acceso.
-    # /refresh trae un refresh JWT: verificar_token_en_before_request solo acepta access
-    # y devolvería 401 invalid_token si el cliente también manda el header rut.
-    rutas_sin_access = {
-        "/refresh",
-        "/auth/exchange",
-        "/auth/local",
-        "/oauth",
-        "/callback/claveunica",
-        "/health",
-        "/ready",
+    # Los módulos del legado venían de una VPC y varios endpoints no piden token (o solo lo piden si llega
+    # el header rut). Aquí se exige un JWT de acceso en todo, salvo estos endpoints públicos.
+    # Por nombre de endpoint y no por path, para no depender de PREFIX.
+    endpoints_publicos = {
+        # Login ClaveÚnica. /refresh y /logout traen un refresh JWT que valida su propio @jwt_required(refresh=True)
+        "autenticacion.UserOAuth",
+        "autenticacion.UserOAuthCallback",
+        "autenticacion.exchange",
+        "autenticacion.refresh",
+        "autenticacion.logout",
+        "cpat_auth_local.local_login",
+        # Probes
+        "health",
+        "ready",
+        # Swagger
+        "api-docs.openapi_swagger_ui",
+        "api-docs.openapi_json",
+        "swagger_legacy_docs-spec",
+        "swagger_legacy_docs-spec_docs",
+        "static",
+        # Notificador: se protege con X-API-Key
+        "Caracterizacion.handle_api_notificador",
+        "Caracterizacion.obtener_notificaciones_pa_id",
     }
 
     @app.before_request
-    def validar_rut_contra_jwt():
-        rut = request.headers.get("rut")
-        path = request.path.rstrip("/") or "/"
-        if not rut or path in rutas_sn_validacion_tkn or path in rutas_sin_access:
+    def exigir_jwt():
+        # endpoint None = ruta inexistente: que responda el 404/405 de Flask
+        if request.method == "OPTIONS" or request.endpoint is None or request.endpoint in endpoints_publicos:
             return None
         error = verificar_token_en_before_request()
         if error:
             return error
-        if rut.strip() != get_jwt_identity():
+        # Los módulos del legado confían en el header rut: debe ser el del token
+        rut = request.headers.get("rut")
+        if rut and rut.strip() != get_jwt_identity():
             return jsonify(message="El rut no corresponde al token.", error="rut_mismatch"), 403
+        # perfil y oae también vienen del cliente: deben ser una asignación real del usuario.
+        # El administrador (perfil 1) puede consultar cualquier institución.
+        # Solo dígitos ASCII: "+1" o "1_0" no se validarían aquí pero el schema (int()) los aceptaría como 1 y 10.
+        for nombre in ("perfil", "oae"):
+            valor = (request.headers.get(nombre) or "").strip()
+            if valor and not (valor.isascii() and valor.isdigit()):
+                return jsonify(message=f"Header {nombre} inválido.", error="header_invalido"), 403
+        perfil = _header_int("perfil")
+        oae = _header_int("oae")
+        if perfil is None and oae is None:
+            return None
+        with DbConnector() as cursor:
+            cursor.execute(
+                "select 1 from cpat.usuarios_instituciones_perfiles where rut::text = %s"
+                " and (%s::int is null or perfil_id = %s::int)"
+                " and (%s::int is null or oae_id = %s::int or perfil_id = 1) limit 1",
+                (get_jwt_identity(), perfil, perfil, oae, oae),
+            )
+            if cursor.fetchone() is None:
+                return jsonify(message="Perfil o institución no asignados al usuario.", error="perfil_invalido"), 403
         return None
 
     @app.get("/health")

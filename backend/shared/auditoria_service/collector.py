@@ -140,7 +140,8 @@ class AuditContext(object):
                 if request_method in method_to_filter:
                     flag_http_method_exclude = True
 
-                logging.debug(f'Headers: {request.headers}')
+                # Sin Authorization: el token no debe quedar en los logs
+                logging.debug(f'Headers: { {k: v for k, v in request.headers.items() if k.lower() != "authorization"} }')
                 logging.debug(request.data)
     
                 # Check flag_method

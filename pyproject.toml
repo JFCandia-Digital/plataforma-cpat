@@ -52,6 +52,7 @@ psycopg = "3.1.10"
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.0"
 debugpy = "^1.8.8"
+pip-audit = "^2.10.1"
 
 [build-system]
 requires = ["poetry-core"]
