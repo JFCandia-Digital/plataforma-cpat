@@ -90,7 +90,7 @@ def handle_not_found_error(e):
 
 @blp.errorhandler(Exception)
 def all_exeptions(e):
-    from backend.http_errors import http_for_uncaught
+    from backend.shared.error_handler.http_errors import http_for_uncaught
     mapped = http_for_uncaught(e)
     if mapped:
         return mapped

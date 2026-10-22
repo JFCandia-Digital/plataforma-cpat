@@ -10,6 +10,8 @@ fuente; tests y smoke la leen.
 
 from __future__ import annotations
 
+import os
+
 SWAGGER_UI_CDN = "https://cdn.jsdelivr.net"
 SWAGGER_UI_DIST = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
 OPENAPI_URL_PREFIX = "/"
@@ -18,28 +20,45 @@ OPENAPI_SWAGGER_UI_PATH = "/docs"
 LEGACY_SWAGGER_PATHS = ("/docs-spec", "/docs-spec/docs")
 
 
+def docs_habilitados() -> bool:
+    """Swagger expone el mapa completo de la API: solo fuera de producción (mismo criterio que /auth/local)."""
+    return os.getenv("ENVIRONMENT", "").lower() in ("local", "dev", "devel", "cert")
+
+
 def openapi_app_config() -> dict[str, str]:
-    return {
+    config = {
         "API_TITLE": "CPAT API",
         "API_VERSION": "v1",
         "OPENAPI_VERSION": "3.0.3",
-        "OPENAPI_URL_PREFIX": OPENAPI_URL_PREFIX,
-        "OPENAPI_SWAGGER_UI_PATH": OPENAPI_SWAGGER_UI_PATH,
-        "OPENAPI_SWAGGER_UI_URL": SWAGGER_UI_DIST,
     }
+    # Sin OPENAPI_URL_PREFIX flask-smorest no registra /openapi.json ni /docs
+    if docs_habilitados():
+        config.update({
+            "OPENAPI_URL_PREFIX": OPENAPI_URL_PREFIX,
+            "OPENAPI_SWAGGER_UI_PATH": OPENAPI_SWAGGER_UI_PATH,
+            "OPENAPI_SWAGGER_UI_URL": SWAGGER_UI_DIST,
+        })
+    return config
 
 
 def talisman_csp() -> dict[str, list[str]]:
     """CSP del proceso API. El SPA tiene la suya en nginx; esto solo cubre HTML de Flask."""
-    return {
+    policy = {
         "default-src": ["'self'", "*.digital.gob.cl"],
-        "script-src": ["'self'", "'unsafe-inline'", SWAGGER_UI_CDN],
-        "style-src": ["'self'", "'unsafe-inline'", SWAGGER_UI_CDN],
-        "img-src": ["'self'", "data:", SWAGGER_UI_CDN],
-        "font-src": ["'self'", "data:", SWAGGER_UI_CDN],
-        "connect-src": ["'self'", SWAGGER_UI_CDN],
+        "script-src": ["'self'"],
+        "style-src": ["'self'"],
+        "img-src": ["'self'", "data:"],
+        "font-src": ["'self'", "data:"],
+        "connect-src": ["'self'"],
         "frame-ancestors": ["'self'", "*.digital.gob.cl"],
     }
+    # CDN e inline solo los pide swagger-ui: con /docs apagado no se abren
+    if docs_habilitados():
+        for directive in ("script-src", "style-src"):
+            policy[directive] += ["'unsafe-inline'", SWAGGER_UI_CDN]
+        for directive in ("img-src", "font-src", "connect-src"):
+            policy[directive].append(SWAGGER_UI_CDN)
+    return policy
 
 
 def csp_header(policy: dict[str, list[str]] | None = None) -> str:
@@ -77,6 +96,9 @@ def csp_allows_swagger_ui(header: str) -> tuple[bool, str]:
 def install_swagger_aliases(app) -> None:
     """GET /docs-spec y /docs-spec/docs → /docs. No es una segunda UI."""
     from flask import redirect
+
+    if not docs_habilitados():
+        return
 
     def _to_docs():
         return redirect("/docs", code=302)

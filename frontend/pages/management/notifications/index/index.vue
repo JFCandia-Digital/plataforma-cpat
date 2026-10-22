@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import { usePolicie, blockedByMissingTeam } from '~/composables/usePolicie'
 import { useSessionStore } from '~/stores/session.store'
 import { useRouter } from '#imports'
@@ -51,7 +52,7 @@ const createNotification = () => {
                 <v-row class="ma-0" justify="space-between">
                     <v-col sm="12" class="pa-0">
                         <TextsTextSection class="my-2">
-                            <span v-html="content.content"></span>
+                            <span v-html="safeRichText(content.content)"></span>
                         </TextsTextSection>
                         <TextsSubtitleSection class="my-5">Buscar notificaciones</TextsSubtitleSection>
                         <notification-table />

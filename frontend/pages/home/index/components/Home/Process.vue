@@ -9,7 +9,7 @@
                     </div>
                 </v-col>
                 <v-col md="12">
-                    <div class="mt-5" v-html="content.content"></div>
+                    <div class="mt-5" v-html="safeRichText(content.content)"></div>
                 </v-col>
             </v-row>
             <!-- <v-row v-for="i in 3" :key="i">
@@ -27,6 +27,7 @@
 
 
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 /** services */
 import { getContent } from '~~/services/content/content.service'
 import { useSessionStore } from '~/stores/session.store'

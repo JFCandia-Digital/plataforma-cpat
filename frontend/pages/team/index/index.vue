@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { useSessionStore } from '~/stores/session.store'
 import { useRouter } from '#imports'
@@ -96,7 +97,7 @@ const getPeriodData = () => {
                     <v-col sm="12"> 
                         <TextsTitleSection  v-show="datatitle">{{datatitle.items[0]?.title}}</TextsTitleSection>
                         <TextsTextSection class="mt-5" v-show="datatitle">
-                            <div v-html="datatitle.items[0]?.content"></div>
+                            <div v-html="safeRichText(datatitle.items[0]?.content)"></div>
                             <!-- {{datatitle.items[0]?.content}} -->
                             <TextsSubtitleSection class="my-5">Buscar usuarios</TextsSubtitleSection>
                             <TeamTable></TeamTable>

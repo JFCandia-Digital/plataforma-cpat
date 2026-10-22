@@ -1,4 +1,5 @@
 <script setup>
+import { safeRichText } from '~/helpers/richText'
 import { Icon } from '@iconify/vue'
 import moment from '~/utils/customMoment'
 import { VDataTable } from 'vuetify/labs/VDataTable'
@@ -122,7 +123,7 @@ const filterTable = (column, value) => {
                 </template>
 
                 <template v-slot:item.subject="{ item }">
-                    <div v-html="item.columns.subject"></div>
+                    <div v-html="safeRichText(item.columns.subject)"></div>
                 </template>
 
                 <template v-slot:item.send_date="{ item }">
