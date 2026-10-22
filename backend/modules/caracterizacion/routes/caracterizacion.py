@@ -31,7 +31,6 @@ from backend.modules.caracterizacion.bussines.formulario import (
     ProcessClosedException,
     NotAdminError,
     change_pa_status_procedimiento,
-    verificar_registros,
     consulta_notificaciones,
     consulta_notificaciones_,
     chequear_periodo_institucion,
@@ -696,19 +695,6 @@ def handle_create_backup():
     except Exception as e:
         # Si hay un error, devuelve un error 500
         return make_response(jsonify({"error": str(e)}), 500)
-
-
-@blp.route('/caracterizacion/verificar-registros', methods=['GET'])
-@use_args(SecurityHeaders(), location='headers')
-@jwt_required()
-def handle_verificar_registros(headers):
-    '''
-    Verifica si los registros en la base de datos estan completos
-    '''
-    oae = headers['oae']
-    all_registries_complete = verificar_registros(oae)
-
-    return {'all_registries_complete': all_registries_complete}, 200
 
 
 @blp.route('/caracterizacion/procedimientos/codigo/notificador', methods=['GET'])
