@@ -374,6 +374,8 @@ def get_users(headers):
 @blp.route('/usuarios/<user_id>', methods=['GET'])
 @use_args(security_validations.UserSecurityValidations(), location='headers')
 @jwt_required()
+# El login y Manager.vue piden los datos del propio usuario sin perfil ni oae.
+@check_permission(PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM), self_param='user_id')
 @audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
 @logger_decorator
 def get_user(headers, user_id):
