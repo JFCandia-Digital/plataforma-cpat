@@ -9,10 +9,12 @@ from backend.modules.reporte.schemas.report_schema import ReportDetailSchema, Re
 from backend.modules.reporte.schemas.extra import ReportAPIQueryParameters, UserScopeHeaders
 from backend.modules.reporte.utils.helpers import period_transactions_enabled
 from backend.modules.reporte.utils.queries import get_available_periods_brecha,is_dti_institution,get_institutions_by_profile,get_status_institution,get_available_month,get_available_years
-from db_connector.connector import DbConnector, Cache
+from backend.shared.db_connector.connector import DbConnector, Cache
 from flask.views import MethodView
 from backend.modules.reporte.config import db
 from flask import request
+from backend.shared.check_permission import check_permission
+from backend.shared.constantes import PermissionEnum, ModuleEnum
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -58,6 +60,7 @@ class ReportDetail(MethodView):
     """
     schema_class = ReportDetailSchema
 
+    @check_permission(PermissionEnum.READ_ALL, ModuleEnum.REPORTS)
     @use_args(UserScopeHeaders(), location='headers')
     def get(self, headers: dict, report_id: int):
         # logger.info(f'Getting report with id: {report_id}')
@@ -106,6 +109,7 @@ class ReportList(MethodView):
 
         return documents
     
+    @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.REPORTS, ModuleEnum.HOME))
     @use_args(ReportAPIQueryParameters(), location='query')
     def get(self, query_params: dict):
         oae      = request.headers.get('oae')

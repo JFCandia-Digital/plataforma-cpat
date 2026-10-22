@@ -228,14 +228,12 @@ export const useSessionStore = defineStore('session', {
             useAsync(fetch, success, failed, () => { })
         },
         startRefreshInterval() {
-            this.stopRefreshInterval()
-            // El módulo autenticacion no entrega refresh_token al SPA (redirect devel).
-            // El access en cert dura 4 h. Si más adelante llega refresh_token, se renueva aquí.
-            if (!this.refresh_token) return false
+            // Access dura 15 min (JWT_ACCESS_TOKEN_EXPIRES); se renueva a los 13 min.
+            if (!this.refresh_token || this.refreshInterval) return false
             if (this.token) this.refreshToken()
             this.refreshInterval = setInterval(() => {
                 if (this.refresh_token) this.refreshToken()
-            }, 8 * 60 * 1000)
+            }, 13 * 60 * 1000)
         },
         stopRefreshInterval() {
             if (!this.refreshInterval) return false

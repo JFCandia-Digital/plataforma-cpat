@@ -8,7 +8,7 @@ from psycopg2.extras import execute_values
 from pypika import Schema, functions as fn, PostgreSQLQuery as Query
 from pypika import Order, Query, Table, Field
 
-from db_connector.connector import DbConnector
+from backend.shared.db_connector.connector import DbConnector
 from backend.modules.administracion.scripts.gestor_codigo import GestorCodigos
 from backend.modules.administracion.scripts.exception import ExceptionProcedure
 from backend.modules.administracion.utils.correo_template import *
@@ -16,10 +16,14 @@ from backend.modules.administracion.notificaciones.notificacion import find_auto
 from backend.modules.administracion.notificaciones.models import Notification
 from backend.modules.administracion.notificaciones.encryptors import Base64NotificationEncryptor
 from backend.modules.administracion.notificaciones.services import DGDEmailNotificationService
+from backend.modules.administracion.endpoints import emails_endpoints
+from backend.modules.administracion.models import db_manager_emails
 import os
 from datetime import datetime, time, timedelta
 import pytz
 import threading
+
+logger = logging.getLogger(__name__)
 
 '''
 TABLAS
@@ -56,7 +60,7 @@ def get_oae_list():
     id_values = []
     for id in oae_list:
         id_values.append(id['id'])
-    logging.info(f'Lista de instituciones {id_values}, {type(id_values)}')
+    logger.info(f'Lista de instituciones {id_values}, {type(id_values)}')
     return id_values
     
 
@@ -92,7 +96,7 @@ def get_last_pa_code_and_null(oae_id):
     )
     '''
         
-    logging.info(f'Ejecutando query {last_pa_code_query}')
+    logger.info(f'Ejecutando query {last_pa_code_query}')
     
     null_pa_codes_query = (
             Query.from_(procedimiento_administrativo).select(
@@ -110,7 +114,7 @@ def get_last_pa_code_and_null(oae_id):
             .orderby(procedimiento_administrativo.id)
         ).get_sql()
     
-    logging.info(f'Ejecutando query {null_pa_codes_query}')
+    logger.info(f'Ejecutando query {null_pa_codes_query}')
     
     with DbConnector() as cursor:
         '''
@@ -122,10 +126,10 @@ def get_last_pa_code_and_null(oae_id):
         cursor.execute(null_pa_codes_query)
         null_pa_codes = cursor.fetchall()
 
-    logging.info(f'Ultimos codigos {last_pa_code}')    
-    logging.info(f'PA sin codigos {null_pa_codes}')
+    logger.info(f'Ultimos codigos {last_pa_code}')    
+    logger.info(f'PA sin codigos {null_pa_codes}')
     if last_pa_code[0]['f_max_correlativo_pa'] is None:
-        logging.info(f'Ocurrio un error en la función que obtiene ultimo correlativo y esta retorno null')
+        logger.info(f'Ocurrio un error en la función que obtiene ultimo correlativo y esta retorno null')
         return [], []
     return last_pa_code, null_pa_codes
 
@@ -144,7 +148,7 @@ def insert_pa_codes_into_db(update_processes: list):
                 .set(procedimiento_administrativo.padre_codificador, process['padre_codificador'])
                 .where(procedimiento_administrativo.id == process['id'])  # Suponiendo que el índice corresponde al ID del registro en la base de datos
             )
-            logging.info(f'Generando query para insertar Codigo {update_query}')
+            logger.info(f'Generando query para insertar Codigo {update_query}')
             cursor.execute(update_query.get_sql())
             
 def close_period(period_id):
@@ -162,7 +166,7 @@ def populate_bechas_instituciones(period_id):
         cursor.execute(query, (period_id,))
         data = cursor.fetchall()
         result = data[0]['f_calculo_brechas']
-        logging.info(f"Resultado de f_calculo_brechas: {result}")
+        logger.info(f"Resultado de f_calculo_brechas: {result}")
 
 def check_period_and_date(period_id, date):
     with DbConnector() as cursor:
@@ -215,12 +219,12 @@ def iterate_insertion_codes(period_id, date, url, key):
     lista_instituciones = get_oae_list()
     
     for institucion in lista_instituciones:
-        logging.info(f'Generando codigo para la institucion {institucion}'.center(90,'-'))
+        logger.info(f'Generando codigo para la institucion {institucion}'.center(90,'-'))
         set_pa_code_per_oae(institucion, period_id, date, url, key)
     close_period(period_id)
     populate_bechas_instituciones(period_id)
     """
-    logging.info("iterate_insertion_codes")
+    logger.info("iterate_insertion_codes")
     integration_pa_with_decodificador(period_id, date, url, key)
     close_period(period_id)
     populate_bechas_instituciones(period_id)
@@ -235,8 +239,8 @@ def set_pa_code_per_oae(oae_id, period_id, date, url, key):
     
     last_pa_code, null_pa_codes = get_last_pa_code_and_null(oae_id)
     '''
-    logging.info(f'last_pa_code: {last_pa_code}')
-    logging.info(f'null_pa_codes: {null_pa_codes}')
+    logger.info(f'last_pa_code: {last_pa_code}')
+    logger.info(f'null_pa_codes: {null_pa_codes}')
     last_pa_oae_code = {
         oae_code_generator(procedimiento['codigo']): procedimiento['max_codigo_procedimiento'] 
         for procedimiento in last_pa_code
@@ -248,7 +252,7 @@ def set_pa_code_per_oae(oae_id, period_id, date, url, key):
         try:
             endpoint = GestorCodigos(endpoint=url, priv_key=key)
         except TypeError:
-            logging.info('Hubo un error en la conexion al gestor de Codigo')
+            logger.info('Hubo un error en la conexion al gestor de Codigo')
             return []
 
         max_correlativo = last_pa_code[0]['f_max_correlativo_pa']
@@ -261,32 +265,32 @@ def set_pa_code_per_oae(oae_id, period_id, date, url, key):
             max_correlativo += 1
             cod_number = "{:05}".format(max_correlativo)
             new_code = f"{procedimiento['tipo_procedimiento']}-{oae_code_generator(procedimiento['codigo'])}-{cod_number}"
-            logging.debug('Imprimiendo new_code'.center(30,'-'))
-            logging.debug(new_code)
+            logger.debug('Imprimiendo new_code'.center(30,'-'))
+            logger.debug(new_code)
             #last_pa_oae_code[oae_code_generator(procedimiento['codigo'])] = new_code
 
             mandatory_fields = ['id', 'codigo', 'descripcion', 'tipo_procedimiento']
             if not all(field in procedimiento for field in mandatory_fields):
-                logging.info(f'El procedimiento con id {procedimiento["id"]} no tiene todos los campos necesarios para generar el codigo')
+                logger.info(f'El procedimiento con id {procedimiento["id"]} no tiene todos los campos necesarios para generar el codigo')
                 raise ExceptionProcedure(f'El procedimiento {procedimiento} no tiene todos los campos necesarios para generar el codigo')
 
-            logging.info('Procedimiento administrativo asociado'.center(90,'-'))
-            logging.info(f'PA: {procedimiento} Codigo: {cod_number}')
+            logger.info('Procedimiento administrativo asociado'.center(90,'-'))
+            logger.info(f'PA: {procedimiento} Codigo: {cod_number}')
             data = create_code_generator_data(procedimiento, cod_number)
             response = endpoint.pull_nuevo_codigo(json.dumps(data))
-            logging.info(f"\nResponse del servicio Gestor de Codigos: {response}")
+            logger.info(f"\nResponse del servicio Gestor de Codigos: {response}")
             update_processes.append({'id': procedimiento['id'], 'codigo_procedimiento': new_code})
 
         insert_pa_codes_into_db(update_processes)
         return update_processes
     
-    logging.info(f'La fecha de fin se modificó, porque no existe el periodo con id {period_id} y fecha de fin {date}.')
+    logger.info(f'La fecha de fin se modificó, porque no existe el periodo con id {period_id} y fecha de fin {date}.')
     return []
 
 def enviar_notificacion_programada(notificacion_id, destinatarios, mes):
 
     try:
-        logging.info(f'Esta es la tarea programada de prueba que se ejecuta')
+        logger.info(f'Esta es la tarea programada de prueba que se ejecuta')
         data_notification = {
             'notificationId': notificacion_id,
             'bodyParameters': {},
@@ -297,8 +301,8 @@ def enviar_notificacion_programada(notificacion_id, destinatarios, mes):
         }
 
         desired_auto_notification = find_auto_notifications(id=notificacion_id)[0]
-        enviroment = os.getenv('SW_AGENT_NAME')
-        if (enviroment == 'cpat-administracion-devel'):
+        enviroment = os.getenv('ENV')
+        if not enviroment == 'prod':
             desired_auto_notification['subject'] += ' - DEVEL'
 
         html_body = agregar_firma_correos(desired_auto_notification['body'])
@@ -325,22 +329,41 @@ def enviar_notificacion_programada(notificacion_id, destinatarios, mes):
 
         return True
     except Exception as e:
-        logging.error(f'Error en la tarea programada {e}')
+        logger.error(f'Error en la tarea programada {e}')
         return False
 
 def llamada_servicio_notificaciones(notificacion_id, mes, nivel_notificacion):
+    """
     import requests
     body = {
         'notificacion_id': notificacion_id,
         'mes': mes,
         'nivel_notificacion': nivel_notificacion
     }
-    url = 'https://administracion/envio_notificacion'
+    url = 'http://cpat-api:8000/envio_notificacion'
+    logging.info('url notificaciones: %s',url)
     response = requests.get(url, json=body, verify=False)
     if response.status_code == 200:
-        logging.info(f'Respuesta del servicio de notificaciones {response.text}')
+        logger.info(f'Respuesta del servicio de notificaciones {response.text}')
     else:
-        logging.error(f'Error en la respuesta del servicio de notificaciones {response.text}')
+        logger.error(f'Error en la respuesta del servicio de notificaciones {response.text}')
+    """
+    try:
+        endpoints_emails = emails_endpoints.EmailsEndpoints(db_manager_emails.DBEmailsManager)
+        data_emails, status = endpoints_emails.get(nivel_notificacion=nivel_notificacion)
+        if status == 200 and data_emails != []:
+            correos = [mail['correo'] for mail in data_emails]
+            correos = correos
+            respuesta_notificacion = enviar_notificacion_programada(notificacion_id=notificacion_id,
+                                                                    destinatarios=correos, mes=mes)
+            if respuesta_notificacion:
+                logger.info("Envio de notificaciones exitoso")
+            else:
+                logger.error("Error en el envio de notificaciones - id notificacion no encontrado o no se envio")
+        else:
+            logger.error("No se han encontrado emails")
+    except Exception as e:
+        logger.error(f"ha ocurrido un error {e}")
 
 
 def integration_pa_with_decodificador(period_id, date, url, key):
@@ -452,7 +475,7 @@ def integration_pa_with_decodificador(period_id, date, url, key):
                                                buffer_actualizados_exito)
                             cursor.connection.commit()
                         except Exception as e:
-                            logging.error(f"error - {e}")
+                            logger.error(f"error - {e}")
                             cursor.connection.rollback()
                         finally:
                             buffer_actualizados_exito.clear()
@@ -466,7 +489,7 @@ def integration_pa_with_decodificador(period_id, date, url, key):
                     cursor.connection.commit()
                 except Exception as e:
                     cursor.connection.rollback()
-                    logging.error(f"error - {e}")
+                    logger.error(f"error - {e}")
                 finally:
                     cursor.connection.autocommit = estado_original_autocommit
 
@@ -483,7 +506,7 @@ def get_view_registros_codificador():
         pa_data = cursor.fetchall()
 
     if pa_data is None:
-        logging.info(f'Ocurrió un error en la función que obtiene ultimo correlativo y esta retorno null')
+        logger.info(f'Ocurrió un error en la función que obtiene ultimo correlativo y esta retorno null')
         return [], []
     return pa_data
 
@@ -500,7 +523,7 @@ def get_max_correlativo_per_oae(oae_id):
         last_pa_code = cursor.fetchall()
 
     if last_pa_code[0]['f_max_correlativo_pa'] is None:
-        logging.info(f'Ocurrió un error en la función que obtiene ultimo correlativo y esta retorno null')
+        logger.info(f'Ocurrió un error en la función que obtiene ultimo correlativo y esta retorno null')
         return [], []
     return last_pa_code[0]['f_max_correlativo_pa']
 
@@ -564,12 +587,12 @@ def update_estado_modificacion_registro_pa():
             .update(procedimiento_administrativo)
             .set(procedimiento_administrativo.estado_modificacion_registro, False)
         )
-        logging.info(f'Modificando estado de registros {update_query}')
+        logger.info(f'Modificando estado de registros {update_query}')
         cursor.execute(update_query.get_sql())
 
 
 def gestion_tarea_programada_historico():
-    from utils.create_cron_job import agregar_tarea_programada_historico
+    from backend.modules.administracion.utils.create_cron_job import agregar_tarea_programada_historico
     with DbConnector() as cursor:
         query = "Select count(1) from cpat.tareas_programadas"
         cursor.execute(query)
@@ -607,17 +630,18 @@ def obtener_fecha_dia_siguiente():
 
 
 def hilo_historico_cpat():
-    logging.info(f'Ejecución historico')
+    logger.info(f'Ejecución historico')
     try:
         with DbConnector() as cursor:
             query = "select historico.f_guardado_historico();"
             cursor.execute(query)
-    except Exception as e:
-        logging.info(f'Error en ejecución función historico:', e)
+    except Exception:
+        logger.exception('Error en ejecución función historico')
+        raise
 
 
 def tarea_programada_historico():
-    from utils.create_cron_job import agregar_tarea_programada_historico
+    from backend.modules.administracion.utils.create_cron_job import agregar_tarea_programada_historico
 
     fecha_actualizacion = datetime.now(pytz.timezone('Chile/Continental'))
     fecha_verificacion = fecha_actualizacion.date().isoformat()
@@ -626,8 +650,8 @@ def tarea_programada_historico():
     try:
         with DbConnector() as cursor:
 
-            logging.info(f'****************************')
-            logging.info(f'Búsqueda de tarea para el día de hoy')
+            logger.info(f'****************************')
+            logger.info(f'Búsqueda de tarea para el día de hoy')
 
             query_tarea = "Select id from cpat.tareas_programadas where estado='Pendiente' and " \
                           "fecha_limite::DATE = %s"
@@ -635,8 +659,13 @@ def tarea_programada_historico():
             id_tarea = cursor.fetchone()
 
             if id_tarea:
-                logging.info(f'****************************')
-                logging.info(f'Actualización tarea anterior')
+                # El histórico va antes de marcar la tarea: la conexión es autocommit y si falla debe quedar Pendiente
+                logger.info(f'****************************')
+                logger.info(f'Ejecución procedimiento historico')
+                hilo_historico_cpat()
+
+                logger.info(f'****************************')
+                logger.info(f'Actualización tarea anterior')
                 update_query = (
                     Query
                     .update(tareas_programadas)
@@ -646,14 +675,8 @@ def tarea_programada_historico():
                 )
                 cursor.execute(update_query.get_sql())
 
-                logging.info(f'****************************')
-                logging.info(f'Ejecución procedimiento historico de manera asincrona')
-                hilo_historico_cpat()
-                #hilo_db_historico = threading.Thread(target=hilo_historico_cpat)
-                #hilo_db_historico.start()
-
-                logging.info(f'****************************')
-                logging.info(f'Creación en base de nueva tarea programada')
+                logger.info(f'****************************')
+                logger.info(f'Creación en base de nueva tarea programada')
                 fecha_tarea = obtener_fecha_primer_dia_mes_siguiente()
 
                 query_tarea = Query.into(tareas_programadas).columns(tareas_programadas.nombre_tarea,
@@ -668,11 +691,11 @@ def tarea_programada_historico():
                      'Pendiente'))
                 cursor.execute(str(query_tarea))
             else:
-                logging.info(f'****************************')
-                logging.info(f'No existe tarea para el día de hoy')
+                logger.info(f'****************************')
+                logger.info(f'No existe tarea para el día de hoy')
 
     except Exception as e:
-        logging.error(f'Error: {e}')
+        logger.error(f'Error: {e}')
         flag_ejecucion = False
     finally:
         agregar_tarea_programada_historico()

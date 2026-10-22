@@ -19,6 +19,18 @@ export const getUserInfoService = (rut) => {
     }
 }
 
+/**
+ * POST /auth/exchange: canjea el código de un solo uso que deja /callback/claveunica en la URL.
+ * @returns { access_token, refresh_token, rut } */
+export const exchangeCodeService = (code) => {
+    const env = useRuntimeConfig()
+    const controller = loadAbort()
+    const base = (env.public.API_OAUTH || env.public.API_AUTH || env.public.API_BASE || '').replace(/\/$/, '')
+    return {
+        call: axios.post(`${base}/auth/exchange`, { code }),
+        controller,
+    }
+}
 
 /**
  * POST /refresh del módulo autenticacion (Bearer = refresh JWT).

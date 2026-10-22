@@ -3,9 +3,9 @@ import datetime
 from flask import redirect, request, Response, g, make_response, jsonify
 from flask_smorest import Blueprint, abort
 from waitress import serve
-import os, logging, uuid, json, requests
+import os, logging, uuid, json
 from backend.modules.transaccion.functions import s3_actions
-from backend.modules.transaccion.functions.transactions import Transactions, TransactionException, OAENotFoundException, validate_delete_file, delete_archivo_transaccion
+from backend.modules.transaccion.functions.transactions import Transactions, TransactionException, OAENotFoundException, validate_delete_file
 from backend.modules.transaccion.models.errors import S3ObjectNotFound, NotZipFile, UserPermissions
 from backend.modules.transaccion.models import validate_transactions
 from backend.modules.transaccion.functions.file_validations import validate_data_types
@@ -15,14 +15,14 @@ from backend.modules.transaccion.models.validate_transactions import SecurityHea
 from webargs.flaskparser import use_args, parser
 from webargs import fields
 from werkzeug.exceptions import UnprocessableEntity, Forbidden, NotFound, MethodNotAllowed
-from backend.modules.transaccion.business.periodos_service import (
-    fetch_preguntas_habilitadas,
-    forward_auth_headers,
-    periodos_url,
-)
-from auditoria_service.collector import AuditContext
+from backend.modules.transaccion.business.periodos_service import fetch_preguntas_habilitadas
+from backend.shared.periodos import estado_periodo_actual
+from backend.shared.archivo_transacciones import eliminar as eliminar_archivo_transacciones
+from backend.shared.auditoria_service.collector import AuditContext
 from flask_jwt_extended import jwt_required
-from jwt_connector.connector import verificar_token_en_before_request
+from backend.shared.jwt_connector.connector import verificar_token_en_before_request
+from backend.shared.check_permission import check_permission
+from backend.shared.constantes import PermissionEnum, ModuleEnum
 
 logger = logging.getLogger(__name__)
 blp = Blueprint("Transaccion", __name__, description="Operaciones de reporte")
@@ -33,12 +33,6 @@ def get():
     message = "Hello World, reporte"
     return message, 200
 
-
-# HTTPS connection configuration
-verify_https_config = False
-
-PERIODOS_SRV_URL = os.getenv('PERIODOS_SRV_URL')
-logger.info(f'URL de periodos: {PERIODOS_SRV_URL}')
 
 # Audit Module
 audit = AuditContext(queue_name=os.getenv('QUEUE_NAME_AUDIT', 'auditoria'))
@@ -195,6 +189,7 @@ def before_request_func():
 
 @blp.route('/transacciones/filtro', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 def validate_user_filter(headers, querystr):
@@ -223,6 +218,7 @@ def validate_user_filter(headers, querystr):
 
 @blp.route('/transacciones/descargas/template_transaccion', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 def download_template_transaction(headers, querystr):
@@ -271,6 +267,7 @@ def download_template_transaction(headers, querystr):
 
 @blp.route('/transacciones/uploadurl', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"nombre_original": fields.Str(required=True), "oae_id": fields.Int(required=True)}, location='query')
 def get_upload_url(headers, querystr):
@@ -308,22 +305,12 @@ def get_upload_url(headers, querystr):
 
         # Validacion de periodos para usuarios no administrador
         try:
-            response = requests.get(
-                periodos_url(),
-                params={'modulo': 'transacciones', 'oae_id': oae_id},
-                headers=forward_auth_headers(),
-                verify=verify_https_config,
-            )
-            body = response.json()
-
+            body, _ = estado_periodo_actual(oae_id, 'transacciones')
         except Exception:
-            logger.debug(PERIODOS_NO_DISPONIBLE)
+            logger.exception(PERIODOS_NO_DISPONIBLE)
             return {'message': PERIODOS_NO_DISPONIBLE_EXCEP}, 503
 
-        if response.status_code in [500, 502]:
-            return {'message': PERIODOS_NO_DISPONIBLE}, 503
-
-        elif body['periodo_abierto'] != True:
+        if body.get('periodo_abierto') != True:
             return {'message': FUERA_PERIODO}, 423
 
     logger.debug('Generando upload URL')
@@ -352,6 +339,7 @@ def get_upload_url(headers, querystr):
 
 @blp.route('/transacciones/validacion', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"nombre_archivo": fields.UUID(required=True), "oae_id": fields.Int(required=True)}, location="query")
 @audit.web_audit(seccion='transacciones/archivo')
@@ -417,6 +405,7 @@ def validate_file_transactions(headers, querystr):
 
 @blp.route('/transacciones/datos', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 def get_total_transactions(headers, querystr):
@@ -453,6 +442,7 @@ def get_total_transactions(headers, querystr):
 
 @blp.route('/transacciones/archivo', methods=['GET'])
 @jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location="headers")
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 def validate_transaction_file_exists(headers, querystr):
@@ -492,23 +482,10 @@ def validate_transaction_file_exists(headers, querystr):
         logger.debug(f'El usuario que ha ingresado no es administrador, perfil: {perfil}')
 
         # Validacion de periodos para usuarios no administrador
-        autorization = request.headers['AUTHORIZATION']
-        cabecera = {
-            "Authorization": autorization,
-            "oae": str(headers['oae']),
-            "perfil": str(headers['perfil']),
-            "rut": str(headers['rut']),
-        }
-        response = requests.get(
-            periodos_url(),
-            params={'modulo': 'transacciones', 'oae_id': headers['oae']},
-            headers=cabecera,
-            verify=verify_https_config,
-        )
-        body = response.json()
+        body, _ = estado_periodo_actual(headers['oae'], 'transacciones')
         logger.debug(f'Respuesta de periodos: {body}')
 
-        if body['periodo_abierto'] != True:
+        if body.get('periodo_abierto') != True:
             delete_button = 'inactivo'
             upload_file = 'inactivo'
             logger.debug(f'Boton eliminar: {delete_button} Boton upload: {upload_file}, graphical_mode: inactivo')
@@ -540,6 +517,7 @@ def validate_transaction_file_exists(headers, querystr):
 
 @blp.route('/transacciones/archivo', methods=['DELETE'])
 @jwt_required()
+@check_permission(PermissionEnum.DELETE, ModuleEnum.TRANSACTIONS)
 @use_args(SecurityHeaders(), location='headers')
 @use_args({"oae_id": fields.Int(required=True)}, location='query')
 @audit.web_audit(seccion='transacciones/archivo')
@@ -551,40 +529,12 @@ def delete_transaction_file(headers, querystr):
     logger.info(
         'Llamando a la función que elimina un registro de archivo de transaccion de la bd y luego borra el archivo xlsx en S3')
 
-    oae_id_header = headers['oae']
-    rut = headers['rut']
-    oae_query_string = querystr['oae_id']
-    perfil = headers['perfil']
-
-    transactions = Transactions()
-
-    resultado = transactions.valida_perfil(rut, oae_id_header, perfil)
-    if resultado != True:
-        logger.info(f'resultado de la validacion de perfil es: {resultado}')
-        return {'message': ERROR_PERFIL}, 403
-
-    # Obtener permisos del perfil. Requiere permiso Borrar = True
-    permisos = json.loads(transactions.valida_permisos(perfil))
-    logger.debug(f'Permisos recibidos: {permisos}')
-
-    if permisos['borrar'] != True:
-        logger.info('No cuenta con los permisos para realizar esta acción')
-        return {'message': ERROR_PERMISOS}, 403
-
-    oae_id = check_query_oae(oae_id_header, oae_query_string, perfil)
-
-    nombre_archivo = transactions.select_transaction_register(oae_id)
-    logger.info(nombre_archivo)
-
-    if not nombre_archivo:
-        logger.info('No hay archivo asociado a la oae.')
-        return {f'message': ['"No hay archivo asociado a la oae"']}, 404
-    logger.info('Archivo encontrado, procediendo a eliminarlo de la base de datos y luego de S3')
-
-    response = delete_archivo_transaccion(oae_id, rut, nombre_archivo)
-    logger.info(response)
-
-    return {
-        'message': ['"Se ha eliminado el registro"']
-    }, 200
+    response, status_code = eliminar_archivo_transacciones(
+        rut=headers['rut'],
+        oae_header=headers['oae'],
+        perfil=headers['perfil'],
+        oae_id=querystr['oae_id'],
+    )
+    logger.info(f'Resultado de eliminar archivo de transacciones: {status_code} {response}')
+    return response, status_code
 

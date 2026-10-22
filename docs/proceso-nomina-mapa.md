@@ -80,7 +80,7 @@ HeaderUser (layout default, no /auth/profile)
   → GET /estado-periodo → sessionStore.period.{habilitado, periodo_id, estado_id, …}
 
 GET /caracterizacion/formulario/pregunta/{codigo}
-  → HTTP loopback GET {PERIODOS_SRV_URL}  (= http://cpat-api:8000/estado-periodo)
+  → backend.shared.periodos.estado_periodo_actual (in-process)
   → reenvía Authorization + rut/oae/perfil
   → si ≠200 / timeout / schema → default {periodo_id:0, periodo_abierto:false, preguntas_habilitadas:[]}
   → _check_edicion_pregunta_habilitada:
@@ -136,17 +136,12 @@ Botones en Procesos: “Cerrar proceso” si `state_id ∈ {1,3,6}`; “Abrir pr
 
 ## 4. Comunicaciones legado MS → cert
 
-En devel/prod cada módulo era un servicio. En cert el mismo Flask registra todos los blueprints. **El candado no se inlinó**: caracterización, transacciones y contenidos siguen haciendo `requests.get` a `PERIODOS_SRV_URL`.
+En devel/prod cada módulo era un servicio. En cert el mismo Flask registra todos los blueprints. El candado ya se inlinó: caracterización, transacciones y contenidos llaman a la lib `backend/shared/periodos`.
 
 Helm cert (`values-cpat-api-cert.yaml` / worker):
 
 | Env | Valor cert | Callers vivos |
 |---|---|---|
-| `PERIODOS_SRV_URL` | `http://cpat-api:8000/estado-periodo` | `caracterizacion/actions/periodos_service.py`, `transaccion/business/periodos_service.py`, `contenido/utils/periodos_service.py` |
-| `PERIODS_SRV_URL` | igual | `reporte/utils/helpers.py` — **muerto** (`return True` antes del GET) |
-| `CARACTERIZACION_URL` | `http://cpat-api:8000/caracterizacion/verificar-registros` | `verify_registries_complete_service` — **sin callers** |
-| `CONTENIDOS_URL` | `http://cpat-api:8000` | `connect_to_content_services`: POST HTTP **comentado**; usa `send_auto_notification` in-process |
-| `CPAT_TRX_ELIMINAR_ARCHIVO` | `http://cpat-api:8000/transacciones/archivo` | `formulario._purge_transactions` DELETE (cambio de canal digital) |
 | `URL_GESTOR_CODIGO` | `https://codificador.digital.gob.cl` | worker `administracion` al `fecha_fin` |
 
 Timeout loopback: `PERIODOS_TIMEOUT` default 5 s. JWT se reenvía; si el hop interno llega sin `Authorization` → 401 → default cerrado.
@@ -158,7 +153,7 @@ Workers (RQ, Redis `cpat-cert`):
 | `cpat-api-worker-administracion` | `administracion_process` + scheduler | Cierre al `fecha_fin`: códigos + `close_period` (`periodos.habilitado=false` **y** todas las filas OAE). Mails de apertura. Histórico. |
 | `cpat-api-worker-auditoria` | `auditoria` | Bitácora. No abre campos. |
 | `cpat-api-worker-caracterizacion` | `rnt_integracion` | RNT externo. No abre campos. |
-| `cpat-api-worker-reporte` | reportes | Excel/CSV. `PERIODS_SRV_URL` muerto. |
+| `cpat-api-worker-reporte` | reportes | Excel/CSV. |
 
 `create_cron_job` en el POST de periodos **sí** está vivo (el comentario en `db_manager_periods.post` es el call interno; la ruta lo invoca después del insert). Si el worker no corre `with_scheduler=True`, `fecha_fin` no cierra.
 
@@ -389,7 +384,6 @@ Cachea GET de tablas (`list:instituciones|usuarios|perfiles|grupos|periodos|proc
 | D11 | HeaderUser no refresca | solo `onMounted` | `HeaderUser.vue` | Tras Abrir proceso hay que recargar. |
 | D12 | `estado_id==2` fuerza cerrado | `PeriodStatus.get` | `db_manager_periods.py` | Validación autoridad = campos grises. |
 | D13 | Cierre RQ apaga todas las OAE | `close_period` | `code_generator.py` | A las 23:19 del 12 el candado cae aunque Procesos lo hubiera abierto. |
-| D14 | `CARACTERIZACION_URL` muerto | función sin callers | `administracion.py` | El cierre “¿está completa la nómina?” no pasa por verificar-registros. |
 | D15 | Ayuda Procesos `items[0]` | `processes/index/index.vue` | mismo patrón ya conocido | Página Procesos puede romper si falta doc 5. |
 
 No tocar en este mapa: Pug, `hasNotAccess`, `view_reports` vs `view_records`, S3 región, OOM reportes (ya parcheados en esta línea).

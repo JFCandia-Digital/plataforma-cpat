@@ -28,7 +28,7 @@
 </template>
 
 <script setup>
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import { useSessionStore } from '~/stores/session.store'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { getInstructionsByIdService } from '~/services/contents/getInstructionsById.service'

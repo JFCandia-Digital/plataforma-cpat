@@ -1920,7 +1920,7 @@ def render_page(result: dict | None, running: bool, focus: str = "#guia") -> byt
       <div class="cards">
         <article class="card">
           <h3>Un proceso, seis módulos</h3>
-          <p><code>backend</code> registra los blueprints de administración, auditoría, caracterización, contenidos, reportes, transacciones y autenticación. Gunicorn :8000. Las variables <code>CARACTERIZACION_URL</code> y hermanas apuntan a <code>http://cpat-api:8000</code>.</p>
+          <p><code>backend</code> registra los blueprints de administración, auditoría, caracterización, contenidos, reportes, transacciones y autenticación. Gunicorn :8000.</p>
           <div class="pair"><div class="was">6 imágenes · :8443</div><div class="is">ECR cpat-cert-api · un tag para API, workers y smoke</div></div>
         </article>
         <article class="card">

@@ -108,7 +108,7 @@ ingress:
     alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-3-2021-06
   # Login (módulo autenticacion, mismo contrato que devel):
   # ClaveÚnica vuelve a /callback/claveunica en ESTE Ingress (order 20).
-  # El API redirige al SPA /auth/callback?token=&rut=. No publicar /callback en el front.
+  # El API redirige al SPA /auth/callback?code=; el SPA lo canjea en POST /auth/exchange. No publicar /callback en el front.
   hosts:
   - host: "#{API_INGRESS_HOST}#"
     paths:
@@ -127,6 +127,8 @@ ingress:
     - path: /callback/claveunica
       pathType: Prefix
     - path: /refresh
+      pathType: Prefix
+    - path: /auth/exchange
       pathType: Prefix
     - path: /auth/local
       pathType: Prefix
@@ -175,6 +177,7 @@ vars:
   map:
     PYTHONPATH: /opt/cpat
     ENVIRONMENT: cert
+    ENV: "#{ENV}#"
     OTEL_SERVICE_NAME: cpat-api
     OTEL_RESOURCE_ATTRIBUTES: "deployment.environment=cert,service.namespace=cpat"
     OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy.grafana.svc.cluster.local:4318
@@ -183,12 +186,13 @@ vars:
     OTEL_LOGS_EXPORTER: "none"
     OTEL_METRICS_EXPORTER: "none"
     OTEL_SDK_DISABLED: "false"
+    # Las sondas no abren span. Si el exportador se traba, /health sigue respondiendo.
+    OTEL_PYTHON_EXCLUDED_URLS: "/health$,/ready$"
     FORCE_HTTPS: "false"
     WEB_CONCURRENCY: "3"
     GUNICORN_TIMEOUT: "180"
     TIME_ZONE: America/Santiago
     DATE_TIME_FORMAT: "%Y-%m-%d %H:%M:%S"
-    TIME_FORMAT: "%H:%M:%S"
     AWS_REGION: "#{AWS_REGION}#"
     DB_HOST: "#{DB_HOST}#"
     DB_PORT: "#{DB_PORT}#"
@@ -225,7 +229,7 @@ vars:
     S3_BUCKET_PREFIX: documentos
     S3_UPLOAD_PATH_PA: respaldos
     S3_REPORTS_BUCKET: bucket-cpat-cert
-    URL_GESTOR_CODIGO: https://codificador.digital.gob.cl
+    URL_GESTOR_CODIGO: "#{URL_GESTOR_CODIGO}#"
     KEY_GESTOR_CODIGO: ""
     JOB_GESTOR_CODIGO_TIMEOUT: "30"
     JOB_TIME_OUT: "30"

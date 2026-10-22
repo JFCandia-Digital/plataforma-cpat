@@ -27,7 +27,7 @@ TIME_FORMAT = os.getenv('TIME_FORMAT', "%Y-%m-%d %H:%M:%S")
 TIME_ZONE = os.getenv('TIME_ZONE', 'Chile/Continental')
 santiagoTz = pytz.timezone(TIME_ZONE)
 TIMEOUT = float(os.getenv("PERIODOS_TIMEOUT") or 5)
-NOTIFICADOR_SRV_URL = os.getenv('NOTIFICADOR_SRV_URL', 'https://apidatos.digital.gob.cl/notificador_etapa_pa_cpat')
+NOTIFICADOR_SRV_URL = os.getenv('NOTIFICADOR_SRV_URL')
 
 Lit = CustomFunction('', ['val'])
 now = CustomFunction('NOW', [])
@@ -37,17 +37,19 @@ class ErrorNegocio(Exception):
 
 
 def actualiza_procedimientos_integraciones():
+    inicio = datetime.now(santiagoTz)
+    logger.info(f"actualiza_procedimientos_integraciones: inicio {inicio.strftime('%Y-%m-%d %H:%M:%S %Z')}")
     try:
 
-        response = requests.get(NOTIFICADOR_SRV_URL, timeout=TIMEOUT, verify=False)
+        response = requests.get(NOTIFICADOR_SRV_URL, timeout=TIMEOUT)
 
         if response.ok:
             data = json.loads(response.content)
             if data:
                 result = upsert_notificador(data)
                 if result:
-                    logging.info("Integración realizada éxito")
-                    #return {"mensaje": "Integración realizada éxito"}, 200
+                    logger.info("Integración realizada con éxito")
+                    return
 
                 raise ErrorNegocio("Error: ha fallado el proceso de actualización")
 
@@ -56,10 +58,13 @@ def actualiza_procedimientos_integraciones():
         raise ErrorNegocio("Error: No se pudo establecer conexión con notificador")
     except ErrorNegocio as e:
         #return {"mensaje": str(e)}, 500
-        logging.error("%s", str(e))
+        logger.error("%s", str(e))
     except Exception as e:
         #return {"mensaje": "Ha ocurrido una excepción no controlada"}, 500
-        logging.info("Error: Ha ocurrido una excepción no controlada", str(e))
+        logger.exception(f"Error: Ha ocurrido una excepción no controlada: {e}")
+    finally:
+        fin = datetime.now(santiagoTz)
+        logger.info(f"actualiza_procedimientos_integraciones: fin {fin.strftime('%Y-%m-%d %H:%M:%S %Z')} - duración: {fin - inicio}")
 
 
 def query_integracion_notificador():
@@ -106,15 +111,15 @@ def upsert_notificador(datos_json: dict):
                 for item in datos_json
             ]
             psycopg2.extras.execute_batch(cur, query_insert, valores)
-            logging.info(f"Cantidad valores tabla tmp {len(valores)}")
+            logger.info(f"Cantidad valores tabla tmp {len(valores)}")
 
             cur.execute(query_upsert)
-            logging.info(f"Upsert finalizado: {cur.rowcount} filas afectadas.")
+            logger.info(f"Upsert finalizado: {cur.rowcount} filas afectadas.")
 
             conn.commit()
             return True
         except Exception as e:
-            logging.error(str(e))
+            logger.error(f"Error en upsert_notificador: {e}")
             conn.rollback()
             return False
         finally:

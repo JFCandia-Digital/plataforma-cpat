@@ -5,10 +5,8 @@ import unittest
 from datetime import datetime, timezone
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-LIB = os.path.join(ROOT, 'libs', 'log-connector')
-for path in (LIB, ROOT):
-    if path not in sys.path:
-        sys.path.insert(0, path)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 
 try:
     import pytz
@@ -21,7 +19,7 @@ except ImportError:
 class LogConnectorTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from log_connector import log_connector as lc
+        from backend.shared.log_connector import log_connector as lc
 
         cls.lc = lc
 
@@ -46,7 +44,7 @@ class LogConnectorTest(unittest.TestCase):
 
 class LogConnectorFilesTest(unittest.TestCase):
     def test_library_landed_on_cert(self):
-        base = os.path.join(ROOT, 'libs', 'log-connector', 'log_connector')
+        base = os.path.join(ROOT, 'backend', 'shared', 'log_connector')
         self.assertTrue(os.path.isfile(os.path.join(base, 'log_connector.py')))
         self.assertTrue(os.path.isfile(os.path.join(base, 'log_config.yaml')))
 

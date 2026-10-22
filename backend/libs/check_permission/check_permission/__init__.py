@@ -1,2 +1,0 @@
-from check_permission.check_permission import CheckPermission
-from check_permission.decorators import check_permission

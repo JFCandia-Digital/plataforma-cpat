@@ -9,8 +9,16 @@ if [ -n "${AWS_ACCESS_KEY_ID:-}" ]; then
 fi
 # Trazas OTLP → Alloy → Tempo. Logs siguen por stdout.
 # Apagar en caliente: OTEL_SDK_DISABLED=true (el notebook lo deja así).
+# Gunicorn forkea después de arrancar Python. Si el SDK parte en el proceso
+# padre, el hilo que exporta trazas muere en el fork y el primer request de
+# ese worker se queda en el lock: /health del smoke da timeout y el request
+# siguiente, en un worker que ya respondió, pasa. Cada worker inicializa
+# el SDK en gunicorn_conf.py (post_fork), no aquí.
 if command -v opentelemetry-instrument >/dev/null 2>&1 \
    && [ "${OTEL_SDK_DISABLED:-true}" != "true" ]; then
+  if [ "$1" = "gunicorn" ]; then
+    exec "$@"
+  fi
   exec opentelemetry-instrument "$@"
 fi
 exec "$@"

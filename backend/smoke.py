@@ -549,6 +549,8 @@ def _bind(probe: Probe, ctx: dict) -> Probe:
                 "rut": str(ctx["rut"]),
                 "oae": str(ctx["oae"]),
                 "perfil": str(ctx["perfil"]),
+                # Sin Current-path check_permission responde 403, igual que haría con el SPA.
+                "Current-path": probe.current_path or "/home",
             }
         )
     if getattr(probe, "id", "") == "ses-refresh":
@@ -589,7 +591,9 @@ def json_summary(body: str) -> str:
     try:
         data = json.loads(body)
     except Exception:
-        return body[:180].replace("\n", " ")
+        # El listado de usuarios no cabe en el recorte y json.loads falla.
+        # No devolver el texto: el log del workflow imprimiría datos de personas.
+        return "json-incompleto"
     if isinstance(data, dict):
         extra = []
         for key in ("Items", "items", "roles", "data"):
@@ -831,7 +835,7 @@ def run_http_probe(probe: Probe, api: str, front: str, ctx: dict | None = None) 
     full_text = body.decode("utf-8", "replace")
     snippet = _redact_json_secrets(full_text[:8000])
     if bound.kind == "session200" and status == 200:
-        row["verdict"] = f"200 · {json_summary(snippet)}"
+        row["verdict"] = f"200 · {json_summary(full_text)}"
     if bound.id == "ses-whoami" and status == 200:
         row["scope_oae"] = _oae_from_whoami(
             full_text,
@@ -1021,6 +1025,32 @@ def run_session_suite(chk: Check, api: str, front: str, ctx: dict | None = None)
         chk.add(run_http_probe(probe, api, front, ctx))
 
 
+def _is_transport_timeout(row: dict) -> bool:
+    """Urllib no recibió status. Un 4xx/5xx no se reintenta."""
+    if row.get("ok"):
+        return False
+    if row.get("status") not in (0, None):
+        return False
+    text = f"{row.get('detail') or ''} {row.get('verdict') or ''}".lower()
+    return "timed out" in text or "timeout" in text
+
+
+def _probe_for_tutorial(probe: Probe, api: str, front: str, ctx: dict) -> dict:
+    """El primer request de un worker gunicorn a veces no vuelve (lock de trazas).
+
+    Los pasos siguientes del mismo proceso sí responden. Reintentar solo el
+    timeout, no un 401 o un 500.
+    """
+    row = run_http_probe(probe, api, front, ctx)
+    for attempt in (2, 3):
+        if not _is_transport_timeout(row):
+            break
+        print(f"RETRY  {probe.title}  sin respuesta, intento {attempt}/3", flush=True)
+        time.sleep(5)
+        row = run_http_probe(probe, api, front, ctx)
+    return row
+
+
 def execute_tutorial(ctx: dict | None = None) -> Check:
     """Guía corta: health, SPA, sesión, home, usuarios, transacciones, reportes, refresh."""
     chk = Check()
@@ -1047,7 +1077,8 @@ def execute_tutorial(ctx: dict | None = None) -> Check:
             continue
         if probe.id == "ses-whoami" and not ctx["jwt"]:
             continue
-        row = run_http_probe(probe, api, front, ctx if probe.kind == "session200" else {})
+        call_ctx = ctx if probe.kind == "session200" else {}
+        row = _probe_for_tutorial(probe, api, front, call_ctx)
         chk.add(row)
         if probe.id == "ses-whoami" and row.get("status") == 200:
             ctx["oae"] = row.get("scope_oae") or _oae_from_whoami(

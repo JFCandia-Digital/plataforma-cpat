@@ -20,11 +20,9 @@ RUN python3 -m venv $POETRY_VENV \
 ENV PATH="${PATH}:${POETRY_VENV}/bin"
 
 WORKDIR $PYSETUP_PATH
-COPY backend/libs /opt/cpat/backend/libs
 COPY pyproject.toml ./
-# poetry path deps esperan backend/libs relativo al pyproject
-RUN mkdir -p /opt/pysetup/backend && ln -s /opt/cpat/backend/libs /opt/pysetup/backend/libs \
-    && poetry install --no-root --no-ansi
+# Solo dependencias de terceros: backend/shared llega con COPY backend (PYTHONPATH=/opt/cpat).
+RUN poetry install --no-root --no-ansi
 
 # OpenTelemetry (trazas OTLP → Alloy → Tempo). Logs: stdout → Alloy → Loki.
 # El bootstrap instala lo que detecta (Flask, requests, SQLAlchemy, Redis, boto).

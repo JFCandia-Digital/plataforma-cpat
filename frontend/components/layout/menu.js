@@ -182,7 +182,7 @@ export const menuItems = [
     },
     {
         label: 'Reportes',
-        path: '/reportes',
+        path: '/reports',
         icon: 'mdi:file-document-outline',
         policie: ['view_reports'],
         submenu: null,
@@ -222,7 +222,7 @@ export const menuItems = [
     },
     {
         label: 'Estadísticas',
-        path: '/estadisticas',
+        path: '/statistics',
         icon: 'mdi:chart-bar',
         policie: ['view_help'],
         submenu: null,

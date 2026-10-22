@@ -14,7 +14,7 @@ import json
 import os
 import uuid
 
-from db_connector.connector import DbConnector
+from backend.shared.db_connector.connector import DbConnector
 from backend.modules.transaccion.functions import generals
 from backend.modules.transaccion.functions import s3_actions
 
@@ -189,12 +189,11 @@ class Transactions:
         logger.debug(f'Entrando al metodo "_db_conn_insert_bulk" de la clase "{self.__class__.__name__}".')  
         
         try:
-            with DbConnector() as cursor:
+            with DbConnector(return_cursor=True) as cursor:
                 psycopg2.extras.execute_values(cursor, insert_query, records.itertuples(index=False, name=None), page_size=10)
                 return True
         except (psycopg2.errors.UniqueViolation, psycopg2.ProgrammingError,psycopg2.errors.UndefinedTable) as e:
                 raise TransactionException(e)
-            
 
     def save_transaction(self, body, oae):
         """

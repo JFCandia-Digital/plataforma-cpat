@@ -5,9 +5,7 @@ from pypika import Order, functions as fn
 import pytz
 
 from backend.modules.administracion.models.base_db_manager import BaseDBMaganer
-from backend.modules.administracion.models.extra_periods import Transactions
 from backend.modules.administracion.utils.create_cron_job import create_cron_job
-from backend.modules.administracion.utils.date_generator import month_number
 from backend.modules.administracion.utils.logger import logger_decorator
 from backend.modules.administracion.utils.period_overlap import overlap_forbidden_message
 from backend.modules.administracion.utils.responses_factory import ResponseFactory
@@ -407,7 +405,7 @@ class DBPeriodsManager(BaseDBMaganer):
 
     @logger_decorator
     def actualiza_periodo_job_id(self, periodo, job_id, job_id_cierre) -> tuple:
-        from db_connector.connector import DbConnector
+        from backend.shared.db_connector.connector import DbConnector
         with DbConnector() as cursor:
             query = self.queries.update_query(
                 table=self.queries.periods,
@@ -421,7 +419,7 @@ class DBPeriodsManager(BaseDBMaganer):
         return resultado, 200
 
     def obtiene_periodo_por_id(self, periodo_id):
-        from db_connector.connector import DbConnector
+        from backend.shared.db_connector.connector import DbConnector
         with DbConnector() as cursor:
             cursor.execute(self.queries.select_query(
                 table=self.queries.periods,
@@ -435,7 +433,7 @@ class DBPeriodsManager(BaseDBMaganer):
         fecha_actual = datetime.now(pytz.timezone(self.tzone)).strftime(self.dateformat_specific)
         fecha_actual = datetime.strptime(fecha_actual, self.dateformat_specific)
 
-        from db_connector.connector import DbConnector
+        from backend.shared.db_connector.connector import DbConnector
         with DbConnector() as cursor:
             cursor.execute(self.queries.select_query(
                 table=self.queries.periods,
@@ -465,159 +463,3 @@ class ComplianceStatus(BaseDBMaganer):
         cursor.execute(self.queries.get_compliance_status(oae_id=kwargs['headers']['oae']))
         Compliance = cursor.fetchone()
         return Compliance, 200
-
-
-class PeriodStatus(BaseDBMaganer):
-    def __init__(self):
-        self.queries = Queries()
-        self.tzone = 'Chile/Continental'
-        self.dateformat_specific = '%Y-%m-%d %H:%M:%S'
-
-    @logger_decorator
-    def get(self, cursor: object, **kwargs) -> tuple:
-
-        logging.info('metedo usado desde aracterización')
-
-        logging.info(self.queries.select_query(table=self.queries.oaes, where=[self.queries.oaes.id==kwargs['params']['oae_id']]))
-
-        cursor.execute(self.queries.select_query(
-            table=self.queries.oaes, 
-            where=[self.queries.oaes.id==kwargs['params']['oae_id']]
-        ))
-        if not cursor.fetchone():
-            return ResponseFactory.not_found(key='oae_id', message=f'No existe la institucion con el id {kwargs["params"]["oae_id"]}.')
-        today = datetime.now(pytz.timezone(self.tzone)).strftime(self.dateformat_specific)
-
-        logging.info('Query de periodo')
-        logging.info(self.queries.get_period(date=today))
-
-        cursor.execute(self.queries.get_period(date=today))
-        period_id = cursor.fetchone()
-        cursor.execute(self.queries.select_query(
-            table=self.queries.periods_oaes,
-            where=[self.queries.periods_oaes.oae_id == kwargs['params']['oae_id'],
-                   self.queries.periods_oaes.periodo_id == period_id.get('periodo_id')]
-        ))
-        periodo_oae = cursor.fetchone()
-        #logging.info(periodo_oae)
-        logging.info(f"Habilitado: {periodo_oae.get('habilitado')}")
-        if not period_id \
-            or (period_id.get('fecha_fin') < datetime.strptime(today, self.dateformat_specific)
-                and not period_id.get('excepcion')) \
-            or (period_id.get('excepcion') and not periodo_oae.get('habilitado')):
-            return {
-                'periodo_abierto': False,
-                'periodo_id': None,
-                'habilitado': False,
-                'caracterizacion_completado': False, 
-                'transacciones': False, 
-                'transacciones_completado': False
-            }, 200
-        cursor.execute(self.queries.get_period_oae_status(
-            period_id=period_id['periodo_id'], oae_id=kwargs["params"]["oae_id"]))
-        result = cursor.fetchone()
-        try:
-            if kwargs["headers"]["perfil"] == '2':
-                cursor.execute(self.queries.update_query(
-                    table=self.queries.users_inst_prof, 
-                    values=[(self.queries.users_inst_prof.primer_ingreso, False)],
-                    where=[self.queries.users_inst_prof.rut==kwargs['rut'],
-                        self.queries.users_inst_prof.oae_id==kwargs["headers"]["oae"],
-                        self.queries.users_inst_prof.perfil_id==kwargs["headers"]["perfil"]]
-                ))
-        except KeyError:
-            logging.info('Llamado desde otro pod.')
-        period_id.update(result)
-        period_id.update({
-            "transacciones_completado": self.validate_transactions_procedures(cursor, kwargs["params"]["oae_id"]),
-            "caracterizacion_completado": self._is_oae_with_all_PA_complete(cursor, kwargs["params"]["oae_id"])
-        })
-        if kwargs['params']['modulo'] == 'transacciones':
-            period_id['periodo_abierto'] = True if period_id['transacciones'] and result['habilitado'] else False
-            logging.info(f'Return del perido 1 {period_id}')
-            return period_id, 200
-        cursor.execute(self.queries.available_questions_query(period_id=period_id['periodo_id']))
-        period_id.update({
-            'preguntas_habilitadas': [question_id['id_pregunta'] for question_id in cursor.fetchall()] if result['habilitado'] else []
-        })
-
-        try:
-            if period_id['perfil_cierre'] == 1:
-                cursor.execute(self.queries.get_compliance_status(oae_id=kwargs['params']['oae_id']))
-                data = cursor.fetchone()
-                if not data:
-                    period_id.update({"perfil_cierre": 3})
-                else:
-                    period_id.update({"perfil_cierre": 2})
-                logging.info(data)
-            if period_id['estado_id'] == 2:
-                period_id.update({"habilitado": False})
-        except Exception as e:
-            logging.info(e)
-
-        logging.info(f'Return del perido 2 {period_id}')
-
-        return period_id, 200
-    
-    @logger_decorator
-    def validate_transactions_procedures(self, cursor, oae_id):
-        """
-        Servicio que valida si están completas las transacciones para el año en curso
-        """
-        transactions = Transactions(cursor)
-        
-        resultado = transactions.validate_pa_pending(oae_id)
-        if resultado != 0:
-            logging.info(f'Caso False de Resultado de Transacciones')   
-            return False
-        
-        archivo = transactions.validate_trx_file(oae_id)
-
-        if archivo == 0:
-            logging.info(f'Caso False de Archivo de Transacciones')
-            return False
-        
-        cantidad_pa = transactions.count_procedures_trx(oae_id)
-        logging.info(f'Cantidad de pa: {cantidad_pa}')   
-        cantidad_trx = transactions.count_transactions(oae_id)
-        logging.info(f'Cantidad de transacciones: {cantidad_trx}')
-        cantidad_columas = month_number()
-        logging.info(f'Cantidad de columnas: {cantidad_columas}')
-        cantidad_pa_canales = cantidad_pa * cantidad_columas
-        if cantidad_pa_canales == cantidad_trx:
-            return True
-        return False
-        
-    @logger_decorator
-    def _is_oae_with_all_PA_complete(self, cursor, oae_id: int) -> bool:
-        """
-        Verifica si la OAE tiene todos los procedimientos administrativos completos
-        """
-        try:
-            cursor.execute(self.queries.select_query(
-                table=self.queries.admin_procedures,
-                select=fn.Count('*'),
-                where=[
-                    (self.queries.admin_procedures.estado.isin(['Completado', 'Pendiente'])),
-                    (self.queries.admin_procedures.id_institucion == oae_id)]
-            ))
-            result_total = cursor.fetchall()
-
-            if result_total[0]['count'] == 0:
-                logging.info('count de PA - No existen PA asociados a la institucion')
-                return False
-
-            cursor.execute(self.queries.select_query(
-                table=self.queries.admin_procedures,
-                select=fn.Count('*'),
-                where=[
-                    (self.queries.admin_procedures.estado.like('Completado')),
-                    (self.queries.admin_procedures.id_institucion == oae_id)]
-            ))
-            result_completos = cursor.fetchall()
-            logging.info(f'Count - PA completados y pendientes: {result_total[0]["count"]}')
-            logging.info(f'Count - PA completados: {result_completos[0]["count"]}')
-            return result_total[0]['count'] == result_completos[0]['count']
-        except Exception:
-            logging.exception('Error al consultar procedimientos administrativos')
-            return False

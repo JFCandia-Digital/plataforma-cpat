@@ -2,7 +2,7 @@
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import UserTable from './components/UserTable'
 import ProfileTable from './components/ProfileTable'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 const router = useRouter()
 const tab = ref(null)
 

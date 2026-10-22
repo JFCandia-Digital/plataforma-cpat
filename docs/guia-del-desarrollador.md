@@ -169,11 +169,11 @@ No copies dumps de producción o de cert al notebook. No subas al git el `.env`,
 
 ### 1.7 Migraciones
 
-Las tablas del esquema `cpat` se migran con Alembic desde `backend/modules/migracion/migrations`. Hay una sola cadena. El head es `f8fcdc9d6523`: continúa la revisión `2316865e1329` con los cambios de `url_path` que ya estaban en este módulo. El archivo de cada cambio queda en `versions/`. Los CSV que esas revisiones leen están en `sql_scripts/data`, al lado. El driver es `psycopg2-binary` (`requirements.txt` de esa carpeta).
+Las tablas del esquema `cpat` se migran con Alembic desde `backend/modules/migracion/migrations`. Hay una sola cadena. El head actual es `e17fbdb43b5e`. La revisión `f8fcdc9d6523` continúa `2316865e1329` con los cambios de `url_path` que ya estaban en este módulo. El archivo de cada cambio queda en `versions/`. Los CSV que esas revisiones leen están en `sql_scripts/data`, al lado. El driver es `psycopg2-binary` (`requirements.txt` de esa carpeta).
 
 El arranque de todos los días ya aplica lo pendiente. `python3 scripts/dev_up.py --stack host-env-db` corre `alembic upgrade head` contra el Postgres del `.env` y después levanta el API. En Windows el mismo script es `py -3 scripts\dev_up.py --stack host-env-db`. `--no-migrate` se lo salta. La base vacía de Docker (`--postgres local`) no entra en esa cadena.
 
-En cert, el workflow `cpat-api-cert` hace el mismo `alembic upgrade head` desde `backend/modules/migracion/migrations`, contra la base del Environment, y solo si termina bien sigue el deploy. El runner no tiene `python3-venv`, así que ese paso corre dentro de la imagen `python:3.13`. El usuario de la base no puede crear el esquema: si `cpat` ya existe, no se intenta de nuevo. Si la base ya tiene `url_path` en `cpat.modulos`, se marca el head `f8fcdc9d6523` y no se repiten esas revisiones. Una revisión ya aplicada no se vuelve a ejecutar.
+En cert, el workflow `cpat-api-cert` hace el mismo `alembic upgrade head` desde `backend/modules/migracion/migrations`, contra la base del Environment, y solo si termina bien sigue el deploy. El runner no tiene `python3-venv`, así que ese paso corre dentro de la imagen `python:3.13`. El usuario de la base no puede crear el esquema: si `cpat` ya existe, no se intenta de nuevo. Si la base ya tiene `url_path` en `cpat.modulos`, se marca la revisión `f8fcdc9d6523`, no se repiten esas revisiones y se sigue hasta el head. Una revisión ya aplicada no se vuelve a ejecutar.
 
 Para una revisión nueva, entra a `backend/modules/migracion/migrations`, crea un virtualenv, instala `requirements.txt` y exporta las mismas `DB_*` del `.env`:
 
@@ -242,7 +242,7 @@ cpat-ms-backend-api/
     auditoria/
     migracion/                # Rutas HTTP y la cadena Alembic del esquema
   backend/workers/            # Colas Redis: mismo código, cambia WORKER_MODULE
-  backend/libs/               # Conexión a Postgres, JWT, ClaveÚnica, logs
+  backend/shared/             # Código compartido: Postgres, JWT, ClaveÚnica, logs, periodos (backend.shared.*)
   backend/helm/               # Values del API, workers, Redis y smoke
   backend/modules/migracion/migrations/   # Única cadena Alembic del esquema cpat
   docker/backend/             # Imagen del API, entrypoint y Postgres local
@@ -344,7 +344,7 @@ La pantalla `/auth/access-denied` **cierra la sesión**. Un 403 de negocio (por 
 | Pieza | Dónde vive | Nota |
 |---|---|---|
 | Tablas | Schema `cpat` (`search_path=cpat`) | Es el mismo esquema de siempre |
-| Conexiones | `backend/libs/db-connector` (pool) | `DB_PORT` es el de Postgres, no el puerto del API |
+| Conexiones | `backend/shared/db_connector` (pool) | `DB_PORT` es el de Postgres, no el puerto del API |
 | Caché | Redis | Los listados de administración se cachean un rato. **No** se cachea `/estado-periodo` |
 | Archivos | Un bucket S3 (`S3_BUCKET_NAME`) | Prefijos: `documentos/`, `transacciones/`, `plantillas/`, `reports/`, … |
 | Periodos | `POST /periodos` | No pueden existir dos ventanas a la vez. Un 403 por fechas que se solapan es la regla, no un error de la API |
@@ -376,6 +376,6 @@ Los tests de este repo no usan la base con la que trabaja el equipo:
 python3 -m unittest tests.test_auth_module tests.test_swagger_ui tests.test_dev_up tests.test_libs_alignment
 ```
 
-El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toca `backend/` (incluye `backend/libs/`, `backend/helm/` y `backend/modules/migracion`), `docker/backend/` o `pyproject.toml`. Un cambio de esta guía, de scripts o del `docker-compose.yml` de la raíz no redespliega el cluster. Si hace falta un run igual: Actions → cpat-api-cert → Run workflow. Las claves viven en el Environment `cert` de GitHub, no en el repositorio.
+El workflow `.github/workflows/cpat-api-cert.yaml` corre si el push a `cert` toca `backend/` (incluye `backend/shared/`, `backend/helm/` y `backend/modules/migracion`), `docker/backend/` o `pyproject.toml`. Un cambio de esta guía, de scripts o del `docker-compose.yml` de la raíz no redespliega el cluster. Si hace falta un run igual: Actions → cpat-api-cert → Run workflow. Las claves viven en el Environment `cert` de GitHub, no en el repositorio.
 
 No hay un segundo login. El módulo de autenticación es `backend/modules/autenticacion`: `GET /oauth`, `GET /callback/claveunica` y `POST /refresh`.

@@ -2,12 +2,11 @@
 import { loginRedirectService } from '~/services/auth/loginRedirect.service'
 import { useSessionStore } from '~/stores/session.store'
 const sessionStore = useSessionStore()
-const env = useRuntimeConfig()
 definePageMeta({ layout: 'public' })
 
 onBeforeMount(() => {
+    // Página final del logout: no redirigir a LOGOUT_WEB (apunta aquí mismo y genera un loop).
     sessionStore.removeSession()
-    window.location.href = env.public.LOGOUT_WEB
 })
 </script>
 

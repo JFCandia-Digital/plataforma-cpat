@@ -9,7 +9,7 @@ import { useAsync } from '~/composables/useAsync'
 import { useSessionStore } from '~/stores/session.store'
 import { useAlertsStore } from '~/stores/alerts.store'
 import { onFilterTable } from '~~/utils/table.utility'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 
 const sessionStore = useSessionStore()
 const alertsStore = useAlertsStore()

@@ -1,7 +1,7 @@
 <script setup>
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 import UserTable from './components/UserTable'
 
 import { useSessionStore } from '~/stores/session.store'

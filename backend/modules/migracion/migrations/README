@@ -1,1 +1,1 @@
-Una sola cadena Alembic del esquema cpat. Las revisiones están en versions/. El head es f8fcdc9d6523.
+Una sola cadena Alembic del esquema cpat. Las revisiones están en versions/. El head actual es e17fbdb43b5e. f8fcdc9d6523 es la revisión de url_path que apply.py marca en bases que ya tienen esa columna.
