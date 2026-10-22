@@ -18,6 +18,7 @@ SHARED_PACKAGES = frozenset(
         "claveunica",
         "constantes",
         "db_connector",
+        "error_handler",
         "jwt_connector",
         "log_connector",
         "logger",

@@ -43,15 +43,22 @@ def openapi_app_config() -> dict[str, str]:
 
 def talisman_csp() -> dict[str, list[str]]:
     """CSP del proceso API. El SPA tiene la suya en nginx; esto solo cubre HTML de Flask."""
-    return {
+    policy = {
         "default-src": ["'self'", "*.digital.gob.cl"],
-        "script-src": ["'self'", "'unsafe-inline'", SWAGGER_UI_CDN],
-        "style-src": ["'self'", "'unsafe-inline'", SWAGGER_UI_CDN],
-        "img-src": ["'self'", "data:", SWAGGER_UI_CDN],
-        "font-src": ["'self'", "data:", SWAGGER_UI_CDN],
-        "connect-src": ["'self'", SWAGGER_UI_CDN],
+        "script-src": ["'self'"],
+        "style-src": ["'self'"],
+        "img-src": ["'self'", "data:"],
+        "font-src": ["'self'", "data:"],
+        "connect-src": ["'self'"],
         "frame-ancestors": ["'self'", "*.digital.gob.cl"],
     }
+    # CDN e inline solo los pide swagger-ui: con /docs apagado no se abren
+    if docs_habilitados():
+        for directive in ("script-src", "style-src"):
+            policy[directive] += ["'unsafe-inline'", SWAGGER_UI_CDN]
+        for directive in ("img-src", "font-src", "connect-src"):
+            policy[directive].append(SWAGGER_UI_CDN)
+    return policy
 
 
 def csp_header(policy: dict[str, list[str]] | None = None) -> str:

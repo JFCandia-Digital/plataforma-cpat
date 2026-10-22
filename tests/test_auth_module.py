@@ -13,7 +13,7 @@ class AuthModuleAlignmentTest(unittest.TestCase):
     def test_homemade_auth_module_is_gone(self):
         self.assertFalse((ROOT / "backend" / "auth.py").exists())
         self.assertTrue((ROOT / "backend" / "auth_local.py").is_file())
-        self.assertTrue((ROOT / "backend" / "http_errors.py").is_file())
+        self.assertTrue((ROOT / "backend" / "shared" / "error_handler" / "http_errors.py").is_file())
 
     def test_materialize_cert_env_is_gone(self):
         self.assertFalse((ROOT / "scripts" / "materialize-cert-env.py").exists())

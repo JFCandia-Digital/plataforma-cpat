@@ -101,7 +101,7 @@ def get():
 
 @blp.errorhandler(Exception)
 def error_servicio(e):
-    from backend.http_errors import http_for_uncaught
+    from backend.shared.error_handler.http_errors import http_for_uncaught
     mapped = http_for_uncaught(e)
     if mapped:
         return mapped

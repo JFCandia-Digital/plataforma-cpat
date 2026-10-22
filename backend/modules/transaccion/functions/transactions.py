@@ -20,22 +20,9 @@ from backend.modules.transaccion.functions import s3_actions
 
 from sqlalchemy import create_engine
 
-from logging.handlers import RotatingFileHandler
 from tabulate import tabulate
 
 logger = logging.getLogger(__name__)
-
-
-# Archivo de log
-debug_handler = logging.FileHandler('./transactions_db.log')
-# Nivel del log
-debug_handler = RotatingFileHandler('./transactions_db.log', maxBytes=419430400, backupCount=3)
-debug_handler.setLevel(logging.INFO)
-# Formato del log
-formatter = logging.Formatter('%(levelname)s %(asctime)s %(message)s', datefmt='%m/%d/%Y %I:%M:%S %p')
-debug_handler.setFormatter(formatter)
-# Enviar los registros logs a debud_handler
-logger.addHandler(debug_handler)
 
 
 class TransactionException(Exception):

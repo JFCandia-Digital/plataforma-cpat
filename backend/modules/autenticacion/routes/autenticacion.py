@@ -2,6 +2,7 @@ import os
 import datetime
 import secrets
 import time
+from urllib.parse import urlparse
 from flask import redirect, request, jsonify
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
@@ -28,9 +29,15 @@ class UserOAuth(MethodView):
         state = oauth2_claveunica.generate_state()
         cache.set(state, True, STATE_TTL)
 
+        # La cookie se crea en el host de esta request; si ClaveÚnica vuelve a otro host, no viaja al callback
+        redirect_uri = os.getenv('CLAVE_UNICA_REDIRECT_URI', '')
+        if urlparse(redirect_uri).netloc != request.host:
+            logger.warning(f"/oauth abierto en {request.host} pero ClaveÚnica vuelve a {urlparse(redirect_uri).netloc}: "
+                           f"la cookie {STATE_COOKIE} no viajará y el callback dará Expired State")
+
         url = oauth2_claveunica.get_url_login_claveunica(os.getenv('CLAVE_UNICA_AUTH_ENDPOINT'),
                                                          os.getenv('CLAVE_UNICA_CLIENT_ID'),
-                                                         os.getenv('CLAVE_UNICA_REDIRECT_URI'), state)
+                                                         redirect_uri, state)
         resp = redirect(url)
         resp.set_cookie(STATE_COOKIE, state, max_age=STATE_TTL, httponly=True, samesite="Lax",
                         secure=os.getenv("CLAVE_UNICA_REDIRECT_URI", "").startswith("https"), path=STATE_COOKIE_PATH)
@@ -44,7 +51,17 @@ class UserOAuthCallback(MethodView):
         state = request.args.get('state')
 
         # El state debe venir del mismo navegador (cookie) y ser de un solo uso (se borra de Redis)
-        if not state or state != request.cookies.get(STATE_COOKIE) or not cache.delete(state):
+        cookie = request.cookies.get(STATE_COOKIE)
+        if not state or state != cookie or not cache.delete(state):
+            if not state:
+                motivo = "ClaveÚnica no devolvió state"
+            elif cookie is None:
+                motivo = f"no llegó la cookie {STATE_COOKIE} (host del callback: {request.host})"
+            elif state != cookie:
+                motivo = "la cookie no coincide con el state"
+            else:
+                motivo = "state vencido, ya usado o Redis no lo tiene"
+            logger.warning(f"Callback ClaveÚnica rechazado: {motivo}")
             abort(400, message="Expired State. Please, try again.")
 
         # Cualquier falla con ClaveÚnica (cancelación, status != 200, timeout, respuesta sin RolUnico)
