@@ -6,7 +6,7 @@ from flask_cors import CORS
 from flask_talisman import Talisman
 from werkzeug.exceptions import InternalServerError, NotFound, UnprocessableEntity
 from webargs.flaskparser import use_args, parser
-from auditoria_service.collector import AuditContext
+from backend.shared.auditoria_service.collector import AuditContext
 from marshmallow import fields, ValidationError
 
 from backend.modules.contenido.utils.docs import create_document, delete_document, find_documents, update_document, cert_s3_parts
@@ -48,9 +48,9 @@ from backend.modules.contenido.utils.helpdocs import delete_help_doc, get_help_d
 from backend.modules.contenido.utils.help_section import get_faq, get_help_desk, get_manuals, insertar_faq, actualizar_faq, eliminar_faq, \
     obtener_faq, actualizar_orden_faq, obtener_recomendaciones, update_brechas_recomendacion
 
-from check_permission import check_permission
+from backend.shared.check_permission import check_permission
 from flask_smorest import Blueprint
-from constantes import PermissionEnum
+from backend.shared.constantes import PermissionEnum, ModuleEnum
 
 app = Blueprint("Contenido", __name__, description="Servicio de Contenido")
 
@@ -191,7 +191,7 @@ def before_request_func():
 
 
 @app.route('/contenidos/upload_file_url',methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 def get_upload_signed_url():
     """
     Función que genera una presigned url y carga de archivos
@@ -224,7 +224,7 @@ def get_upload_signed_url():
 
 
 @app.route('/contenidos/download_file_url',methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.RESOURCES, ModuleEnum.HELP))
 @use_args({"doc_title": fields.String(required=True), "document_type": fields.String(required=True), "id": fields.String(required=True)}, location="query")
 def get_download_signed_url(qry_string):
     """
@@ -258,7 +258,7 @@ def get_download_signed_url(qry_string):
 
 
 @app.route('/contenidos/archivo/<id_doc>', methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.RESOURCES, ModuleEnum.HELP))
 def servir_archivo_documento(id_doc):
     """Stream same-origin. vue-pdf no debe fetch al bucket (CORS + 400 de firma/región)."""
     rows = find_documents(**{"id": id_doc})
@@ -286,6 +286,7 @@ def servir_archivo_documento(id_doc):
 
 
 @app.route('/contenidos/documentos/<id_doc>', methods=['DELETE'])
+@check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
 @audit.web_audit(seccion='/contenidos/documentos/<id>')
 def eliminar_documento(id_doc):
     """
@@ -299,7 +300,7 @@ def eliminar_documento(id_doc):
 
 
 @app.route('/contenidos/documentos', methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.RESOURCES))
 def listar_documentos():
     """
     Servicio para obtener uno o todos los documentos
@@ -327,6 +328,7 @@ def listar_documentos():
 
 
 @app.route('/contenidos/documentos', methods=['POST'])
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @use_args(Documento(),location="json")
 def crear_registro_documento(data):
     """
@@ -354,6 +356,7 @@ def crear_registro_documento(data):
 Corregir DELETE por que no acepta body en swagger
 """
 @app.route('/contenidos/documentos', methods=['PATCH'])
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
 @use_args(Documento(update=True),location="json")
 @audit.web_audit(seccion='contenidos/documentos')
 def actualizar_documento(data):
@@ -382,6 +385,7 @@ Recursos:
 inserta o actualiza un documento
 """
 @app.route('/contenidos/ayuda',methods=['POST','PATCH'])
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
 @use_args(HelpDoc(),location="json")
 @audit.web_audit(seccion='/contenidos/ayuda')
 def create_doc_ayuda(document):
@@ -416,7 +420,7 @@ def create_doc_ayuda(document):
 
 
 @app.route('/contenidos/ayuda',methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 def get_all_docs_ayuda():
     """
     Obtiene informacion de los documentos de ayuda existentes
@@ -431,6 +435,7 @@ def get_all_docs_ayuda():
 
 
 @app.route('/contenidos/ayuda/<id>',methods=['DELETE'])
+@check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
 @audit.web_audit(seccion='/contenidos/ayuda/<id>')
 def delete_doc_ayuda(id):
     """
@@ -443,7 +448,12 @@ def delete_doc_ayuda(id):
 
 
 @app.route('/contenidos/ayuda/<id>',methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(
+    PermissionEnum.READ_ALL,
+    (ModuleEnum.HOME, ModuleEnum.RECORDS, ModuleEnum.MANAGEMENT, ModuleEnum.TEAM,
+     ModuleEnum.TRANSACTIONS, ModuleEnum.HELP, ModuleEnum.REPORTS, ModuleEnum.RESOURCES),
+    default_module=ModuleEnum.HOME,
+)
 def get_doc_ayuda(id):
     params = {}
     params.update({ 'id' : id})
@@ -467,7 +477,7 @@ def get_doc_ayuda(id):
 
 
 @app.route('/contenidos/notificaciones', methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 def get_all_notifications():
 
     logger.info(f"Obteniendo notificaciones")
@@ -479,7 +489,7 @@ def get_all_notifications():
 
 # Obtener un template específico por su ID
 @app.route('/contenidos/notificaciones/<template_id>', methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 def get_notification_by_id(template_id):
     logger.info(f"Obteniendo notificaciones por id:{template_id}")
     
@@ -489,6 +499,7 @@ def get_notification_by_id(template_id):
 
 
 @app.route('/contenidos/notificaciones', methods=['POST'])
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @use_args(NotificationSchema(), location="json")
 @audit.web_audit(seccion='/contenidos/notificaciones')
 def save_notification_data(notificacion):
@@ -503,6 +514,7 @@ def save_notification_data(notificacion):
 
 
 @app.route('/contenidos/notificaciones', methods=['PUT'])
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
 @use_args(NotificationSchema(update=True), location="json")
 @audit.web_audit(seccion='/contenidos/notificaciones')
 def edit_notification_data(notificacion):
@@ -523,6 +535,7 @@ def edit_notification_data(notificacion):
 
 
 @app.route('/contenidos/notificaciones/<id_notification>', methods=['DELETE'])
+@check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
 @audit.web_audit(seccion='/contenidos/notificaciones/<id_notification>')
 def delete_notification_data(id_notification):
     """
@@ -543,6 +556,7 @@ def delete_notification_data(id_notification):
 ################################
 
 @app.route('/contenidos/enviar_notificacion', methods=['POST'])
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @use_args(SendNotificationSchema(), location="json")
 @audit.web_audit(seccion='/contenidos/enviar_notificacion')
 def send_notification_proxy(notification_data):
@@ -563,6 +577,7 @@ def send_notification_proxy(notification_data):
 ######################################
 
 @app.route('/contenidos/notificaciones_automaticas', methods=['POST'])
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @use_args(AutoNotificationSchema(),location="json")
 @use_args(SecurityCredentials(),location="headers")
 @audit.web_audit(seccion='/contenidos/notificaciones_automaticas')
@@ -577,7 +592,7 @@ def create_automatic_notification(notification_data, headers):
 
 
 @app.route('/contenidos/notificaciones_automaticas', methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 def get_all_automatic_notifications():
     """
     Servicio obtener todas las notificaciones automaticas del modulo Contenidos
@@ -592,6 +607,7 @@ def get_all_automatic_notifications():
 
 
 @app.route('/contenidos/notificaciones_automaticas', methods=['PUT'])
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
 @use_args(AutoNotificationSchema(update=True),location="json")
 @use_args(SecurityCredentials(),location="headers")
 @audit.web_audit(seccion='/contenidos/notificaciones_automaticas')
@@ -606,6 +622,7 @@ def update_automatic_notification(notification, headers):
 
 
 @app.route('/contenidos/notificaciones_automaticas', methods=['DELETE'])
+@check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
 @audit.web_audit(seccion='/contenidos/notificaciones_automaticas')
 def delete_automatic_notification_proxy():
     """
@@ -639,8 +656,8 @@ def send_auto_notification(send_notification_data):
     desired_auto_notification = find_auto_notifications(id=send_notification_data['notificationId'])[0]
 
     subject = str(desired_auto_notification['subject']).format(**send_notification_data['subjectParameters'])
-    entorno_dev = str(os.getenv('SW_AGENT_NAME', ''))
-    if entorno_dev == 'cpat-contenidos-devel':
+    entorno_dev = str(os.getenv('ENV', ''))
+    if not entorno_dev == 'prod':
         subject += ' - DEVEL'
     notification = Notification(
         subject=subject,
@@ -672,7 +689,7 @@ Recursos:
 '''
 
 @app.route('/ayuda/preguntas_frecuentes', methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.HELP))
 def get_all_faq():
     """
     Servicio obtener una o todas las preguntas frecuentes del modulo Ayuda
@@ -721,7 +738,7 @@ def crud_preguntas_frecuentes(id=None):
 '''
 
 @app.route('/ayuda/manuales', methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.HELP)
 def get_all_manuals():
     """
     Servicio obtener una o todos los manuales del modulo Ayuda
@@ -737,7 +754,7 @@ def get_all_manuals():
 
 
 @app.route('/ayuda/mesa_ayuda', methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.HELP)
 def get_all_help_docs():
     """
     Servicio obtener todos las ayudas del modulo Ayuda
@@ -757,7 +774,7 @@ def create_app():
 
 # Preguntas frecuentes
 @app.route('/ayuda/preguntas_frecuentes/<id>', methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 def get_preguntas_frecuentes(id=None):
     """
     Servicio get de preguntas frecuentes
@@ -770,6 +787,7 @@ def get_preguntas_frecuentes(id=None):
 
 
 @app.route('/ayuda/preguntas_frecuentes', methods=['POST'])
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @use_args(FaqSchema(), location="json")
 def post_preguntas_frecuentes(args):
     """
@@ -783,6 +801,7 @@ def post_preguntas_frecuentes(args):
     return response, 201
 
 @app.route('/ayuda/preguntas_frecuentes', methods=['PATCH'])
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
 def patch_preguntas_frecuentes_orden():
     """
     Servicio patch de preguntas frecuentes
@@ -795,6 +814,7 @@ def patch_preguntas_frecuentes_orden():
     return response, 201
 
 @app.route('/ayuda/preguntas_frecuentes/<id>', methods=['PATCH'])
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
 @use_args(FaqSchema(), location="json")
 def patch_preguntas_frecuentes(args, id=None):
     """
@@ -808,6 +828,7 @@ def patch_preguntas_frecuentes(args, id=None):
     return response, 200
 
 @app.route('/ayuda/preguntas_frecuentes/<id>', methods=['DELETE'])
+@check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
 def delete_preguntas_frecuentes(id=None):
     """
     Servicio get de preguntas frecuentes
@@ -819,7 +840,7 @@ def delete_preguntas_frecuentes(id=None):
     return response, 200
 
 @app.route('/contenidos/diagnostico', methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 def get_brechas_recomendaciones():
     """
     Servicio get de brechas_recomendaciones
@@ -832,7 +853,7 @@ def get_brechas_recomendaciones():
 
 
 @app.route('/contenidos/diagnostico/<id>', methods=['GET'])
-@check_permission(PermissionEnum.READ_ALL)
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 def get_brechas_recomendaciones_by_id(id=None):
 
     logger.info("Proceso de get de brechas recomendaciones")
@@ -843,6 +864,7 @@ def get_brechas_recomendaciones_by_id(id=None):
 
 
 @app.route('/contenidos/diagnostico/<id>', methods=['PATCH'])
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
 @use_args(BrechaRecomendacionSchema(), location="json")
 def update_brechas_recomendaciones(args, id):
     """

@@ -1,4 +1,4 @@
-from db_connector.connector import DbConnector
+from backend.shared.db_connector.connector import DbConnector
 import logging
 
 
@@ -8,10 +8,9 @@ class UsuariosRepositorio:
     def verificar_usuario(rut_numero):
         with DbConnector() as cursor:
             try:
-                query = "select * from cpat.usuarios where rut = %s"
+                query = "select * from cpat.usuarios where rut = %s and estado = true"
                 result = cursor.execute(query, (str(rut_numero),)).fetchone()
                 if result:
-                    logging.info(result)
                     return result
                 else:
                     return None

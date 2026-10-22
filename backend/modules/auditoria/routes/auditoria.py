@@ -14,6 +14,8 @@ from backend.modules.auditoria.utils.fechas import validate_date
 from webargs.flaskparser import use_args
 from backend.modules.auditoria.utils.auditoria import Auditoria, AuditException
 from werkzeug.exceptions import UnprocessableEntity
+from backend.shared.check_permission import check_permission
+from backend.shared.constantes import PermissionEnum, ModuleEnum
 
 app = Blueprint("Auditoria", __name__, description="Auditoria")
 
@@ -43,6 +45,7 @@ def error_servicio(e):
 
 
 @app.route('/auditoria/registros', methods=['GET'])
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @use_args(SecurityHeaders(),location="headers")
 @use_args(ValidateQueryStringFilter(), location='query')
 @use_args(ValidateQueryStringPagination(), location='query')
@@ -66,6 +69,7 @@ def audit_register(headers, params, pages, sorting):
 
 
 @app.route('/auditoria/registros/detalle', methods=['GET'])
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @use_args(SecurityHeaders(),location="headers")
 @use_args(ValidateQueryStringDetail(), location='query')
 def audit_register_detail(headers,args):
@@ -79,6 +83,7 @@ def audit_register_detail(headers,args):
 
 
 @app.route('/auditoria/filtros/seccion', methods=['GET'])
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @use_args(SecurityHeaders(),location="headers")
 def audit_filter_section(headers):
     """

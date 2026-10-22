@@ -10,6 +10,8 @@ from backend.modules.reporte.service.statistic import StatisticDetail, Statistic
 from backend.modules.reporte.utils.queries import get_estadisticas, get_statictis_general
 from backend.modules.reporte.utils.s3 import resign_s3_get_url
 from backend.modules.reporte.service.ct_export import safe_job_error
+from backend.shared.check_permission import check_permission
+from backend.shared.constantes import PermissionEnum, ModuleEnum
 
 blp = Blueprint("Reporte", __name__, description="Servicion de Reporte")
 
@@ -19,6 +21,7 @@ def hello():
 
 
 @blp.route('/reports/jobs/<string:job_id>', methods=['GET'])
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.REPORTS)
 def get_job_status(job_id):
     job = queue.fetch_job(job_id)
     if job is None:
@@ -37,29 +40,6 @@ def get_job_status(job_id):
             'error': safe_job_error(job) if status == 'failed' else None,
         }
     return response_object, 200
-
-
-
-"""
-@blp.route('/reports/estadisticas/<int:statistic_id>', methods=['GET'])
-def get_statistics(statistic_id=None):
-    headers = request.headers
-    result = get_estadisticas(id_institucion=statistic_id)
-    if result:
-        return result, 200
-    else:
-        return {}, 404
-
-
-@blp.route('/reports/estadisticas/generales/<int:oae_id>', methods=['GET'])
-def get_statistics_general(oae_id=None):
-    headers = request.headers
-    result = get_statictis_general(oae_id)
-    if result:
-        return result, 200
-    else:
-        return {}, 404
-"""
 
 # Reports
 blp.route('/reports')(ReportList)

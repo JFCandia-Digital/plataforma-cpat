@@ -6,7 +6,7 @@ import pytz
 from datetime import datetime
 from pypika import Schema
 from pypika import PostgreSQLQuery as Query
-from db_connector.connector import DbConnector
+from backend.shared.db_connector.connector import DbConnector
 #from utils.db import DbConnector
 from .errors import Duplicated, IdNotFound
 

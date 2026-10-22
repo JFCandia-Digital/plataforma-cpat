@@ -6,9 +6,6 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-LIB = os.path.join(ROOT, 'libs', 'db-connector')
-if LIB not in sys.path:
-    sys.path.insert(0, LIB)
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
@@ -77,7 +74,7 @@ class DbConnectorPoolTest(unittest.TestCase):
         os.environ.setdefault('DB_DATABASE', 'cpat')
         os.environ.setdefault('DB_USER', 'cpat')
         os.environ.setdefault('DB_PASS', 'x')
-        from db_connector import connector as mod
+        from backend.shared.db_connector import connector as mod
         mod.reset_pools()
         self.mod = mod
 
@@ -158,8 +155,8 @@ class CacheRedisPoolTest(unittest.TestCase):
 
         fake.setex.side_effect = setex
         fake.get.side_effect = get
-        with patch('db_connector.connector.get_redis_client', return_value=fake):
-            from db_connector.connector import Cache
+        with patch('backend.shared.db_connector.connector.get_redis_client', return_value=fake):
+            from backend.shared.db_connector.connector import Cache
             cache = Cache('redis', 6379, ttl=30, bd=10)
             self.assertIsNone(cache.get_dict('k'))
             cache.set_dict('k', {'a': 1})

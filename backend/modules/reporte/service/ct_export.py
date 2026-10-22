@@ -108,7 +108,7 @@ def _close_named_cursor(cur) -> None:
 
 def iter_ct_rows(year, municipal: bool, oae_id, administrador: bool) -> Iterable[dict]:
     import psycopg2.extras
-    from db_connector.connector import DbConnector
+    from backend.shared.db_connector.connector import DbConnector
 
     params = ct_sql_params(year, municipal, oae_id, administrador)
     db = DbConnector()

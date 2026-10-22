@@ -11,17 +11,19 @@ import { useSessionStore } from '~/stores/session.store'
 import { useRoute, useRouter } from 'vue-router'
 
 /** services  */
-import { getUserInfoService } from '~~/services/auth/auth.service'
+import { exchangeCodeService, getUserInfoService } from '~~/services/auth/auth.service'
 
 const [loading, callToFetch] = useFetchAndLoad()
 const sessionStore = useSessionStore()
 const router = useRouter()
 const route = useRoute()
 const session = ref(null)
-const access = ref({ token: null, rut: null })
+// El code es de un solo uso: evita un segundo canje si watcher corre de nuevo mientras el primero está en curso
+let exchanging = false
 const env = useRuntimeConfig()
 
 useInactivityWatcher(() => {
+    if (!sessionStore.logged) return
     sessionStore.removeSession()
     window.location.href = env.public.LOGOUT_WEB
 })
@@ -59,16 +61,24 @@ const watcher = () => {
 const invalidSession = async () => {
     if (!validateIsPathname(['/auth/callback'])) return true
 
-    getCallbackAccess()
-
-    if (access.value.token && access.value.rut) {
-        sessionStore.tokenFormatted({ token: access.value.token, rut: access.value.rut })
-        getUserInfo()
-        return true
+    const code = process.client && new URLSearchParams(window.location.search).get('code')
+    if (!code) {
+        router.push('/auth/error')
+        throw new Error('ERROR: no se recibió el código de autenticación')
     }
+    if (exchanging) return true
+    exchanging = true
 
-    router.push('/auth/error')
-    throw new Error('ERROR: TOKEN o RUT no se han procesado correctamente')
+    const fetch = async () => await callToFetch(exchangeCodeService(code))
+    const success = (data) => {
+        sessionStore.tokenFormatted({ token: data.access_token, refresh_token: data.refresh_token, rut: data.rut })
+        getUserInfo()
+    }
+    const failed = (error) => {
+        router.push('/auth/error')
+        throw new Error('ERROR: no se pudo canjear el código de autenticación:: ' + error)
+    }
+    useAsync(fetch, success, failed, () => {})
 }
 
 /**
@@ -116,15 +126,6 @@ const userOnlyOneProfile = (data) => {
             is_first_login: data.profiles[0].profiles[0].is_first_login,
         },
     })
-}
-
-/**
- * @returns Obtiene los parametros alojados en la url (token, rut)
- */
-const getCallbackAccess = () => {
-    const params = process.client && new URLSearchParams(window.location.search)
-    access.value.token = params.getAll('token')[0] || null
-    access.value.rut = params.getAll('rut')[0] || null
 }
 
 /**

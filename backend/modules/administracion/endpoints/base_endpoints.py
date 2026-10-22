@@ -1,4 +1,4 @@
-from db_connector.connector import DbConnector
+from backend.shared.db_connector.connector import DbConnector
 from backend.modules.administracion.utils.logger import logger_decorator
 
 

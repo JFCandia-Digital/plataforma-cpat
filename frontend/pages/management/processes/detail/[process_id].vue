@@ -1,6 +1,6 @@
 <script setup>
 import ProcessesTableDetail from './components/ProcessesTableDetail.vue'
-import { useRouter } from '~/.nuxt/vue-router'
+import { useRouter } from '#imports'
 const router = useRouter()
 const route = useRoute()
 const processId = ref(route.params?.process_id)

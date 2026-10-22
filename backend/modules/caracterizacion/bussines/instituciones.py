@@ -23,6 +23,7 @@ TIME_FORMAT = os.getenv('TIME_FORMAT',"%Y-%m-%d %H:%M:%S")
 TIME_ZONE = os.getenv('TIME_ZONE','Chile/Continental')
 
 santiagoTz = pytz.timezone(TIME_ZONE)
+CTD_TIMEOUT = float(os.getenv('CTD_TIMEOUT') or 5)
 
 ###   TABLAS   ###
 instituciones = Table('instituciones',schema='cpat')
@@ -289,7 +290,7 @@ def __upsert_tramites(registro, id_institucion: int) -> None:
                 ## Inserta a la tabla procedimiento_administrativo
                 cursor.execute(query.get_sql())
                 result = cursor.fetchone()
-                rut_creador = os.getenv('RUT_CREADOR_RNT', 44444444)
+                rut_creador = os.getenv('RUT_CREADOR_RNT')
 
                 # Si se inserta correctamente, se debe insertar las respuestas.
                 if result is None:
@@ -514,8 +515,11 @@ def get_pas_filter(perfil_id: int, rut: int, oae_id: int) -> dict:
 
 def carga_ctd_data(rut: str = None):
     """ Lee data de instituciones, consume data servicio ctd la compara e inserta """
+    inicio = datetime.now(santiagoTz)
+    logger.info(f"carga_ctd_data: inicio {inicio.strftime('%Y-%m-%d %H:%M:%S %Z')}")
+    instituciones_procesadas = 0
+    instituciones_con_error = 0
     try:
-        logger.info("Ingresando a la funcion carga_ctd_data")
         query_instituciones = Query.from_(tbl_instituciones).select('codigo', 'id').where(
             tbl_instituciones.tipo.notin(['MIN','Ministerio','DPP','DPR'])
         ).where(
@@ -540,9 +544,8 @@ def carga_ctd_data(rut: str = None):
         )
 
         get_sql = query_instituciones.get_sql()
-        logger.info(f'SQL de Instituciones: {get_sql}')
+        # logger.info(f'SQL de Instituciones: {get_sql}')
         cantidad_instituciones = 0
-        instituciones_procesadas = 0
         job = get_current_job()
         with DbConnector() as conn:
             with conn.cursor() as cursor:
@@ -553,57 +556,62 @@ def carga_ctd_data(rut: str = None):
                 for item_institucion in data_instituciones:
                     institucion_id = item_institucion['id']
                     institucion_codigo = item_institucion['codigo']
-                    nombre_completo = ""
-                    correo = ""
-                    ctd_flag = False
-                    iproc_correcta = []
-                    iproc_error = []
-                    procesados = []
+                    try:
+                        nombre_completo = ""
+                        correo = ""
+                        ctd_flag = False
+                        iproc_correcta = []
+                        iproc_error = []
+                        procesados = []
 
-                    if not institucion_codigo is None:
-                        url = os.getenv('URL_CTD',
-                                        'https://apidatos.digital.gob.cl/ctd_info_codigo?eclectocodigo=')
-                        request_ctd = requests.get(f"{url}{institucion_codigo}")
-                        data_ctd = request_ctd.json() if request_ctd.status_code == 200 else []
+                        if not institucion_codigo is None:
+                            url = os.getenv('URL_CTD') + 'ctd_info_codigo?eclectocodigo='
+                            request_ctd = requests.get(f"{url}{institucion_codigo}", timeout=CTD_TIMEOUT)
+                            data_ctd = request_ctd.json() if request_ctd.status_code == 200 else []
 
-                        for item in data_ctd:
-                            if item['calidad'].lower() == 'titular' and item['estado'].lower() == 'vigente':
-                                nombre_completo = item['nombre_completo'] if item['nombre_completo'] is not None else ""
-                                correo = item['correo_electronico'] if item['correo_electronico'] is not None else ""
-                                rut_titular = item['rut'] if item['rut'] is not None else ""
-                                ctd_flag = True
-                                break
-
-                        if ctd_flag is False:
                             for item in data_ctd:
-                                if item['calidad'].lower() == 'subrogante' and item['estado'].lower() == 'vigente':
+                                if item['calidad'].lower() == 'titular' and item['estado'].lower() == 'vigente':
                                     nombre_completo = item['nombre_completo'] if item['nombre_completo'] is not None else ""
                                     correo = item['correo_electronico'] if item['correo_electronico'] is not None else ""
                                     rut_titular = item['rut'] if item['rut'] is not None else ""
                                     ctd_flag = True
                                     break
 
-                        if ctd_flag is True:
-                            data = [str(rut_titular), str(nombre_completo), correo.strip(), str(institucion_id), str(rut)]
-                            query_funcion = "select * from cpat.f_actualiza_ctd_institucion(%s);"
-                            procesados.append(data)
-                            cursor.execute(query_funcion, (data,))
-                            resultado = cursor.fetchall()
+                            if ctd_flag is False:
+                                for item in data_ctd:
+                                    if item['calidad'].lower() == 'subrogante' and item['estado'].lower() == 'vigente':
+                                        nombre_completo = item['nombre_completo'] if item['nombre_completo'] is not None else ""
+                                        correo = item['correo_electronico'] if item['correo_electronico'] is not None else ""
+                                        rut_titular = item['rut'] if item['rut'] is not None else ""
+                                        ctd_flag = True
+                                        break
 
-                            if resultado[0]['f_actualiza_ctd_institucion'] != 200:
-                                logger.error(f"Error al actualizar la institucion {institucion_codigo} - {institucion_id}")
-                                iproc_error.append({'codigo': institucion_codigo, 'id': institucion_id,
-                                                    'error': 'error en query'})
+                            if ctd_flag is True:
+                                correo = correo.strip() if os.getenv('ENV') == 'prod' else None
+                                data = [str(rut_titular), str(nombre_completo), correo, str(institucion_id), str(rut)]
+                                query_funcion = "select * from cpat.f_actualiza_ctd_institucion(%s);"
+                                procesados.append(data)
+                                cursor.execute(query_funcion, (data,))
+                                resultado = cursor.fetchall()
+
+                                if resultado[0]['f_actualiza_ctd_institucion'] != 200:
+                                    logger.error(f"Error al actualizar la Institución: {institucion_codigo} - {institucion_id}")
+                                    iproc_error.append({'codigo': institucion_codigo, 'id': institucion_id,
+                                                        'error': 'error en query'})
+                                else:
+                                    iproc_correcta.append({'codigo': institucion_codigo, 'id': institucion_id})
                             else:
-                                iproc_correcta.append({'codigo': institucion_codigo, 'id': institucion_id})
+                                logger.error(f"No se encontro CTD para la Institución: {institucion_codigo} - {institucion_id}")
+                                iproc_error.append({'codigo': institucion_codigo, 'id': institucion_id,
+                                                    'error': 'error en servicio'})
                         else:
-                            logger.error(f"No se encontro data en el servicio para {institucion_codigo} - {institucion_id}")
+                            logger.error(f"Institución sin codigo - {institucion_id}")
                             iproc_error.append({'codigo': institucion_codigo, 'id': institucion_id,
-                                                'error': 'error en servicio'})
-                    else:
-                        logger.error(f"Insititucion sin codigo - {institucion_id}")
-                        iproc_error.append({'codigo': institucion_codigo, 'id': institucion_id,
-                                            'error': 'error en institucion sin codigo'})
+                                                'error': 'error en institucion sin codigo'})
+                    except Exception as e:
+                        # Un error de una institución (red, SSL, respuesta inválida, BD) no detiene el resto
+                        logger.error(f"Error procesando la Institución: {institucion_codigo} - {institucion_id}: {e}")
+                        instituciones_con_error += 1
 
                     instituciones_procesadas += 1
                     avance_tarea = 100 * instituciones_procesadas / cantidad_instituciones
@@ -611,10 +619,13 @@ def carga_ctd_data(rut: str = None):
                     if job is not None:
                         job.meta['avance'] = avance_tarea
                         job.save_meta()
-        logger.info(f"Instituciones {cantidad_instituciones} - procesadas: {instituciones_procesadas}")
+        logger.info(f"Instituciones {cantidad_instituciones} - procesadas: {instituciones_procesadas} - "
+                    f"con error de proceso: {instituciones_con_error}")
     except Exception as e:
         logger.error(f"Error en carga_ctd_data: {e}")
 
+    fin = datetime.now(santiagoTz)
+    logger.info(f"carga_ctd_data: fin {fin.strftime('%Y-%m-%d %H:%M:%S %Z')} - duración: {fin - inicio}")
     return instituciones_procesadas
 
 

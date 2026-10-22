@@ -13,11 +13,14 @@ from backend.modules.reporte.service.generators import XLSXCustom, CSVCustom, ZI
 from backend.modules.reporte.schemas.extra import ReportFileAPIQueryParameters, UserScopeHeaders
 from backend.modules.reporte.schemas.report_schema import ReportFileSchema
 from backend.modules.reporte.utils.s3 import generate_presigned_url, upload_file
-from backend.modules.reporte.utils.helpers import build_report_filepath, clean_temporary, get_current_year
+from backend.modules.reporte.utils.helpers import (build_report_filepath, clean_temporary, get_current_year,
+                                                   ruta_archivo_brechas)
 from backend.modules.reporte.utils.queries import get_instituciones_por_id, get_mes_anio_brecha_instituciones
 from backend.modules.reporte.service.ct_export import is_central_filter, is_municipality_filter, report_job_timeout
 from flask.views import MethodView
 from backend.modules.reporte.config import db
+from backend.shared.check_permission import check_permission
+from backend.shared.constantes import PermissionEnum, ModuleEnum
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +36,7 @@ class ReportFileContentCustom(MethodView):
     generator_classes = {'CSV': CSVCustom, 'XLSX': XLSXCustom, 'ZIP': ZIPCustom, 'PDF': PDFCustom}
     schema_class = ReportFileSchema
 
+    @check_permission(PermissionEnum.READ_ALL, ModuleEnum.REPORTS)
     @use_args(ReportFileAPIQueryParameters(), location='query')
     def get(self, query_params: dict, report_id: int):
         report = db.get_or_404(Report, report_id)
@@ -52,8 +56,6 @@ class ReportFileContentCustom(MethodView):
         job = queue.enqueue(self.generate_report_job, report.id, file_format, data_provider_filters,
                             job_timeout=j_timeout, result_ttl=86400, failure_ttl=86400)
         return {'job_id': job.id}, 202
-        #job = self.generate_report_job(report.id, file_format, data_provider_filters)
-        #return {'job_id': job}, 202
 
     def generate_report_job(self, report_id: int, file_format: str, data_provider_filters: dict):
 
@@ -105,7 +107,7 @@ class ReportFileContentCustom(MethodView):
                     file_format,
                 )
                 raise
-
+            logging.info(f'path {temporary_path}')
             try:
                 upload_file(
                     bucket_name=BaseConfig.S3_REPORTS_BUCKET,
