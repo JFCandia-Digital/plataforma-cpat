@@ -52,10 +52,11 @@ def jwtConfigs(jwt):
 
 def verificar_token_en_before_request():
     """
-    Solo atajamos la expiración, que es el único error que se mete
-    en el camino de webargs y provoca el error 500.
+    Corre en before_request (antes que webargs) para que todo error de token sea 401 y no el 500
+    del errorhandler(Exception) de cada módulo.
     """
     from flask_jwt_extended import verify_jwt_in_request
+    from flask_jwt_extended.exceptions import JWTExtendedException
 
     try:
         # Forzamos la verificación al principio del before_request
@@ -70,3 +71,7 @@ def verificar_token_en_before_request():
         # Token mal formado o con firma inválida (p. ej. "Not enough segments"): 401, no 500
         logger.info(f"Token inválido: {e}")
         return jsonify({"message": "Token inválido.", "error": "invalid_token"}), 401
+
+    except JWTExtendedException as e:
+        # Sin token, refresh usado como access, token revocado
+        return jsonify({"message": str(e)}), 401

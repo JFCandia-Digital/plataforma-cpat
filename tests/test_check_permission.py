@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from flask import Flask
 
-from backend.http_errors import http_for_uncaught
+from backend.shared.error_handler.http_errors import http_for_uncaught
 from backend.shared.check_permission import CheckPermission, check_permission
 from backend.shared.constantes import ModuleEnum, PermissionEnum
 
