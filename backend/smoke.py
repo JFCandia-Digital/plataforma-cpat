@@ -387,6 +387,7 @@ NON_OPERATE_IDS = {
     "aud-detalle",
     "car-integracion-post",
     "car-superset-post",
+    "car-actualizacion-codigos-post",
     "adm-proceso",
     "tx-delete",
 }

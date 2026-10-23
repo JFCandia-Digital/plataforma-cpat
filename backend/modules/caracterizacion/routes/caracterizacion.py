@@ -62,6 +62,7 @@ from backend.modules.caracterizacion.bussines.instituciones import (
     carga_ctd_data
 )
 from backend.modules.caracterizacion.bussines.procedimientos_integracion import actualiza_procedimientos_integraciones
+from backend.modules.administracion.scripts.code_generator import actualizar_codigos_decodificador
 from redis import Redis
 from flask_jwt_extended import jwt_required
 from backend.shared.jwt_connector.connector import verificar_token_en_before_request
@@ -763,6 +764,43 @@ def integracion_ctd_estatus(tarea_id):
                 return {"estado": "Error", "avance": job.meta, "resultado": {}}, 502
             elif status == "finished":
                 # logger.info(job)
+                return {"estado": "Finalizado", "avance": 100, "resultado": job.result}, 200
+            else:
+                avance = 0 if job.meta == {} else job.meta["avance"]
+                return {"estado": "Executando", "avance": avance, "resultado": {}}, 200
+
+        return {"estado": "No disponible"}, 503
+    except NoSuchJobError:
+        return {'estado': f'Error: {tarea_id} no se encuentra registrada.', "avance": 0, "resultado": {}}, 404
+
+
+@blp.route('/actualizacion-codigos', methods=['POST'])
+@use_args(SecurityHeaders(), location='headers')
+@jwt_required()
+@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
+def integracion_actualizacion_codigos(headers):
+    """ Genera un job asincrono para la actualización de códigos en decodificador """
+
+    # Mismo worker que la sincronización del cierre de periodo (administracion)
+    tarea = Queue('administracion_process', connection=conn).enqueue(
+        actualizar_codigos_decodificador, job_timeout=os.getenv('JOB_GESTOR_CODIGO_TIMEOUT', 3600),
+        result_ttl=os.environ.get('JOB_TTL_TIME', 5000))
+    return {"tarea_id": tarea.id}, 202
+
+
+@blp.route('/actualizacion-codigos/<tarea_id>/status', methods=['GET'])
+@jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
+def integracion_actualizacion_codigos_estatus(tarea_id):
+    ''' Status del job de actualización de códigos '''
+    try:
+        job = Job.fetch(tarea_id, connection=conn)
+        status = job.get_status(refresh=True)
+
+        if status is not None:
+            if status == "failed":
+                return {"estado": "Error", "avance": job.meta, "resultado": {}}, 502
+            elif status == "finished":
                 return {"estado": "Finalizado", "avance": 100, "resultado": job.result}, 200
             else:
                 avance = 0 if job.meta == {} else job.meta["avance"]

@@ -68,6 +68,7 @@ class GestorCodigos(object):
                 data["status"] = status
                 return data, True
             except Exception as ex:
+                logging.warning(f'Respuesta no parseable del codificador ({status}): {response.text[:500]}')
                 if status == 200:
                     return {"mensaje": "Error en el parseo", "status": 200}, False
                 elif status == 409:
@@ -81,3 +82,20 @@ class GestorCodigos(object):
 
     def set_url(self, url: str):
         self._endpoint = self._endpoint_base + url
+
+    def consultar_codigo(self, codigo: str):
+        """
+        Consulta un código ya registrado en el codificador (GET público /codigos/<codificacion>/<codigo>)
+        codigo: código del registro, ej: TR-SUB00053-00052
+        Retorna el dict del código o None si no existe o falla la consulta
+        """
+        base, _, resto = self._endpoint_base.partition('/admin/codificacion/')
+        url = f'{base}/codigos/{resto.split("/")[0]}/{codigo}'
+        try:
+            response = requests.get(url, timeout=10)
+            response.raise_for_status()
+            codigos = response.json().get('codigos') or []
+        except Exception as e:
+            logging.exception(f'Error al consultar codigo {codigo} en codificador: {str(e)}')
+            return None
+        return next((c for c in codigos if c.get('codigo') == codigo), None)

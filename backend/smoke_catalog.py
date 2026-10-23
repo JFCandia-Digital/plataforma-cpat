@@ -556,6 +556,17 @@ HTTP_PROBES: tuple[Probe, ...] = (
         json_body={},
     ),
     _p(
+        "car-actualizacion-codigos-post",
+        "Caracterización",
+        "Job Actualización de Códigos",
+        "POST",
+        "/actualizacion-codigos",
+        "jwt",
+        "Dispara un job y luego se consulta /actualizacion-codigos/<id>/status. POST, no GET.",
+        "401/422/400. GET a esta ruta es 405 y no dice nada del flujo.",
+        json_body={},
+    ),
+    _p(
         "tx-datos",
         "Transacciones",
         "Totales de transacciones",
