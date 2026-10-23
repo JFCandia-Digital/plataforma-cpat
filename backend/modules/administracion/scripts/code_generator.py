@@ -403,7 +403,7 @@ def sincronizar_registros_decodificador(url=None, key=None):
                     if estado_registro.lower() == 'vigente' and estado_modificacion_registro is True \
                             and not codigo_registro is None and id_codificador is None:
 
-                        logger.info(f"Decodificador: creando registro {codigo_registro} (id_registro {id_procesado})")
+                        logger.info(f"Codificador: creando registro {codigo_registro} (id_registro {id_procesado})")
                         data = create_body_data_endpoint(item_pa, (codigo_registro.split("-"))[2], "crear")
                         endpoint.set_url("/agregar")
                         response, status_flag = endpoint.pull_nuevo_codigo(json.dumps(data))
@@ -421,7 +421,7 @@ def sincronizar_registros_decodificador(url=None, key=None):
                             status = 200
                             exito = True
                             buffer_insercion_exito.append((id_procesado, id_codificador, padre_codificador))
-                            logger.info(f"Decodificador: registro {codigo_registro} creado con id_codificador {id_codificador}")
+                            logger.info(f"Codificador: registro {codigo_registro} creado con id_codificador {id_codificador}")
                         elif recuperado:
                             id_codificador, padre_codificador = recuperado
                             mensaje = json.dumps({"id_codificador": id_codificador, "padre": padre_codificador,
@@ -429,11 +429,11 @@ def sincronizar_registros_decodificador(url=None, key=None):
                             status = 200
                             exito = True
                             buffer_insercion_exito.append((id_procesado, id_codificador, padre_codificador))
-                            logger.info(f"Decodificador: registro {codigo_registro} recuperado con id_codificador {id_codificador}")
+                            logger.info(f"Codificador: registro {codigo_registro} recuperado con id_codificador {id_codificador}")
                         else:
                             mensaje = f"Inserción Fallida - {response['mensaje']}"
                             status = response["status"]
-                            logger.error(f"Decodificador: error al crear {codigo_registro} - {status} {mensaje}")
+                            logger.error(f"Codificador: error al crear {codigo_registro} - {status} {mensaje}")
 
                         procesado = True
                         contador += 1
@@ -441,7 +441,7 @@ def sincronizar_registros_decodificador(url=None, key=None):
                     elif estado_registro.lower() == 'vigente' and estado_modificacion_registro is True \
                             and not codigo_registro is None and not id_codificador is None:
 
-                        logger.info(f"Decodificador: actualizando registro {codigo_registro} (id_codificador {id_codificador})")
+                        logger.info(f"Codificador: actualizando registro {codigo_registro} (id_codificador {id_codificador})")
                         data = create_body_data_endpoint(item_pa, codigo_registro, "modificar")
                         endpoint.set_url(f"/{codigo_registro}/modificar")
                         response, status_flag = endpoint.pull_nuevo_codigo(json.dumps(data))
@@ -450,10 +450,10 @@ def sincronizar_registros_decodificador(url=None, key=None):
                             # 200 sin body legible también se da por actualizado: el id ya está guardado
                             status, mensaje = (200, "Actualizado Correctamente")
                             exito = True
-                            logger.info(f"Decodificador: registro {codigo_registro} actualizado")
+                            logger.info(f"Codificador: registro {codigo_registro} actualizado")
                         else:
                             status, mensaje = (response["status"], f"Actualización Fallida - {response['mensaje']}")
-                            logger.error(f"Decodificador: error al actualizar {codigo_registro} - {status} {mensaje}")
+                            logger.error(f"Codificador: error al actualizar {codigo_registro} - {status} {mensaje}")
 
                         procesado = True
                         contador += 1
@@ -462,7 +462,7 @@ def sincronizar_registros_decodificador(url=None, key=None):
                     elif estado_registro.lower() == 'no vigente' and estado_modificacion_registro is True \
                             and not codigo_registro is None and not id_codificador is None:
 
-                        logger.info(f"Decodificador: eliminando vigencia del registro {codigo_registro} (id_codificador {id_codificador})")
+                        logger.info(f"Codificador: eliminando vigencia del registro {codigo_registro} (id_codificador {id_codificador})")
                         endpoint.set_url(f"/{codigo_registro}/eliminarVigencia")
                         data = create_body_data_endpoint(item_pa, codigo_registro, "eliminar")
                         response, status_flag = endpoint.pull_nuevo_codigo(json.dumps(data))
@@ -470,10 +470,10 @@ def sincronizar_registros_decodificador(url=None, key=None):
                         if response["status"] == 200:
                             status, mensaje = (200, "Eliminado Correctamente")
                             exito = True
-                            logger.info(f"Decodificador: vigencia del registro {codigo_registro} eliminada")
+                            logger.info(f"Codificador: vigencia del registro {codigo_registro} eliminada")
                         else:
                             status, mensaje = (response["status"], f"Eliminación Fallida - {response['mensaje']}")
-                            logger.error(f"Decodificador: error al eliminar {codigo_registro} - {status} {mensaje}")
+                            logger.error(f"Codificador: error al eliminar {codigo_registro} - {status} {mensaje}")
                         procesado = True
                         contador += 1
 
@@ -526,7 +526,7 @@ def recuperar_codigo_decodificador(endpoint, codigo_registro, id_registro):
     except (TypeError, ValueError):
         id_registro_codificador = None
     if str(id_registro_codificador) != str(id_registro):
-        logger.error(f"Decodificador: choque de código {codigo_registro}, en codificador pertenece a "
+        logger.error(f"Codificador: choque de código {codigo_registro}, en codificador pertenece a "
                      f"id_registro {id_registro_codificador} y localmente a {id_registro}")
         return None
     return codigo['id'], codigo['padre']
@@ -750,22 +750,22 @@ def tarea_programada_historico():
 
 
 def persist_api_result(cursor, pa_insert, audit_insert, pa_update):
-    # execute_values usa cursor.mogrify: requiere el cursor psycopg2, no el wrapper DbConnector
-    raw_cursor = cursor.cursor()
+    # Cursor nuevo de la misma conexión: execute_values necesita un cursor psycopg2 y el cursor
+    # del llamador se está recorriendo, ejecutar sobre él descarta el resultado del SELECT
+    with cursor.connection.cursor() as raw_cursor:
+        if pa_insert:
+            query_pa_insert = ("UPDATE cpat.procedimiento_administrativo AS t SET id_codificador = v.id_codificador,"
+                               "padre_codificador = v.padre_codificador FROM (VALUES %s) As v(id, id_codificador, "
+                               "padre_codificador) WHERE t.id = v.id")
+            execute_values(raw_cursor, query_pa_insert, pa_insert)
 
-    if pa_insert:
-        query_pa_insert = ("UPDATE cpat.procedimiento_administrativo AS t SET id_codificador = v.id_codificador,"
-                           "padre_codificador = v.padre_codificador FROM (VALUES %s) As v(id, id_codificador, "
-                           "padre_codificador) WHERE t.id = v.id")
-        execute_values(raw_cursor, query_pa_insert, pa_insert)
+        if pa_update:
+            query_pa_update = ("UPDATE cpat.procedimiento_administrativo SET estado_modificacion_registro = FALSE "
+                               "WHERE id = ANY(%s)")
+            raw_cursor.execute(query_pa_update, (pa_update,))
 
-    if pa_update:
-        query_pa_update = ("UPDATE cpat.procedimiento_administrativo SET estado_modificacion_registro = FALSE "
-                           "WHERE id = ANY(%s)")
-        cursor.execute(query_pa_update, (pa_update,))
-
-    if audit_insert:
-        query_auditoria = ("INSERT INTO cpat.auditoria_integracion_cod (pa_id, detalle, codigo_estado, fecha_creacion) "
-                           "values %s")
-        execute_values(raw_cursor, query_auditoria, audit_insert)
+        if audit_insert:
+            query_auditoria = ("INSERT INTO cpat.auditoria_integracion_cod (pa_id, detalle, codigo_estado, fecha_creacion) "
+                               "values %s")
+            execute_values(raw_cursor, query_auditoria, audit_insert)
 

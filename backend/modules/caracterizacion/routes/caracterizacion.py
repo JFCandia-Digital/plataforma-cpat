@@ -781,8 +781,10 @@ def integracion_ctd_estatus(tarea_id):
 def integracion_actualizacion_codigos(headers):
     """ Genera un job asincrono para la actualización de códigos en decodificador """
 
-    tarea = queue.enqueue(actualizar_codigos_decodificador, job_timeout=os.getenv('JOB_GESTOR_CODIGO_TIMEOUT', 3600),
-                          result_ttl=os.environ.get('JOB_TTL_TIME', 5000))
+    # Mismo worker que la sincronización del cierre de periodo (administracion)
+    tarea = Queue('administracion_process', connection=conn).enqueue(
+        actualizar_codigos_decodificador, job_timeout=os.getenv('JOB_GESTOR_CODIGO_TIMEOUT', 3600),
+        result_ttl=os.environ.get('JOB_TTL_TIME', 5000))
     return {"tarea_id": tarea.id}, 202
 
 
