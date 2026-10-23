@@ -394,7 +394,7 @@ def sincronizar_registros_decodificador(url=None, key=None):
                     job.meta['avance'] = 100 * registros_leidos / total_registros
                     job.save_meta()
                 try:
-                    procesado = False; mensaje = None; status = None; id_procesado = item_pa['id_registro']
+                    procesado = False; exito = False; mensaje = None; status = None; id_procesado = item_pa['id_registro']
                     estado_registro = item_pa['estado_registro']
                     estado_modificacion_registro = item_pa['estado_modificacion_registro']
                     codigo_registro = item_pa['codigo_registro']
@@ -408,13 +408,28 @@ def sincronizar_registros_decodificador(url=None, key=None):
                         endpoint.set_url("/agregar")
                         response, status_flag = endpoint.pull_nuevo_codigo(json.dumps(data))
 
+                        recuperado = None
+                        if not (status_flag and response["status"] == 200) and response["status"] in (200, 409):
+                            # 200 sin body legible o 409 "ya existe": el código pudo quedar creado en el
+                            # codificador sin que recibiéramos su id, se recupera consultándolo
+                            recuperado = recuperar_codigo_decodificador(endpoint, codigo_registro, id_procesado)
+
                         if status_flag and response["status"] == 200:
                             id_codificador = response["id"]
                             padre_codificador = response["padre"]
-                            mensaje = {"id_codificador": id_codificador, "padre": padre_codificador}
+                            mensaje = json.dumps({"id_codificador": id_codificador, "padre": padre_codificador})
                             status = 200
+                            exito = True
                             buffer_insercion_exito.append((id_procesado, id_codificador, padre_codificador))
                             logger.info(f"Decodificador: registro {codigo_registro} creado con id_codificador {id_codificador}")
+                        elif recuperado:
+                            id_codificador, padre_codificador = recuperado
+                            mensaje = json.dumps({"id_codificador": id_codificador, "padre": padre_codificador,
+                                                  "detalle": f"Recuperado desde codificador ({response['status']})"})
+                            status = 200
+                            exito = True
+                            buffer_insercion_exito.append((id_procesado, id_codificador, padre_codificador))
+                            logger.info(f"Decodificador: registro {codigo_registro} recuperado con id_codificador {id_codificador}")
                         else:
                             mensaje = f"Inserción Fallida - {response['mensaje']}"
                             status = response["status"]
@@ -431,8 +446,10 @@ def sincronizar_registros_decodificador(url=None, key=None):
                         endpoint.set_url(f"/{codigo_registro}/modificar")
                         response, status_flag = endpoint.pull_nuevo_codigo(json.dumps(data))
 
-                        if status_flag and response["status"] == 200:
+                        if response["status"] == 200:
+                            # 200 sin body legible también se da por actualizado: el id ya está guardado
                             status, mensaje = (200, "Actualizado Correctamente")
+                            exito = True
                             logger.info(f"Decodificador: registro {codigo_registro} actualizado")
                         else:
                             status, mensaje = (response["status"], f"Actualización Fallida - {response['mensaje']}")
@@ -450,8 +467,9 @@ def sincronizar_registros_decodificador(url=None, key=None):
                         data = create_body_data_endpoint(item_pa, codigo_registro, "eliminar")
                         response, status_flag = endpoint.pull_nuevo_codigo(json.dumps(data))
 
-                        if status_flag and response["status"] == 200:
+                        if response["status"] == 200:
                             status, mensaje = (200, "Eliminado Correctamente")
+                            exito = True
                             logger.info(f"Decodificador: vigencia del registro {codigo_registro} eliminada")
                         else:
                             status, mensaje = (response["status"], f"Eliminación Fallida - {response['mensaje']}")
@@ -467,7 +485,7 @@ def sincronizar_registros_decodificador(url=None, key=None):
                 finally:
                     if procesado:
                         buffer_auditoria.append((id_procesado, mensaje, status, fecha_actualizacion))
-                        if status == 200:
+                        if exito:
                             buffer_actualizados_exito.append(id_procesado)
 
                 if contador >= 1000:
@@ -493,6 +511,25 @@ def sincronizar_registros_decodificador(url=None, key=None):
                 logger.error(f"error - {e}")
             finally:
                 cursor.connection.autocommit = estado_original_autocommit
+
+
+def recuperar_codigo_decodificador(endpoint, codigo_registro, id_registro):
+    """
+    Busca en el codificador un código ya creado y valida que pertenezca al mismo registro
+    Retorna (id_codificador, padre_codificador) o None si no existe o es de otro registro
+    """
+    codigo = endpoint.consultar_codigo(codigo_registro)
+    if codigo is None:
+        return None
+    try:
+        id_registro_codificador = json.loads(codigo.get('info_extra') or '{}').get('id_registro')
+    except (TypeError, ValueError):
+        id_registro_codificador = None
+    if str(id_registro_codificador) != str(id_registro):
+        logger.error(f"Decodificador: choque de código {codigo_registro}, en codificador pertenece a "
+                     f"id_registro {id_registro_codificador} y localmente a {id_registro}")
+        return None
+    return codigo['id'], codigo['padre']
 
 
 def actualizar_codigos_decodificador():
