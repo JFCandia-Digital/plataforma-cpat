@@ -218,7 +218,7 @@ def iterate_insertion_codes(period_id, date, url, key):
     logger.info("iterate_insertion_codes")
     integration_pa_with_decodificador(period_id, date, url, key)
     close_period(period_id)
-    populate_bechas_instituciones(period_id)
+    #populate_bechas_instituciones(period_id)
 
 
 def set_pa_code_per_oae(oae_id, period_id, date, url, key):
