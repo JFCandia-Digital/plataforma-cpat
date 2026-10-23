@@ -164,6 +164,8 @@ ingress:
       pathType: Prefix
     - path: /superset
       pathType: Prefix
+    - path: /actualizacion-codigos
+      pathType: Prefix
     - path: /proceso
       pathType: Prefix
     - path: /estado-cumplimiento
