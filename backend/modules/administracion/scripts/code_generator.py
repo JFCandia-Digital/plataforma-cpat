@@ -440,6 +440,7 @@ def sincronizar_registros_decodificador(url=None, key=None):
 
                         procesado = True
                         contador += 1
+                        
 
                     elif estado_registro.lower() == 'no vigente' and estado_modificacion_registro is True \
                             and not codigo_registro is None and not id_codificador is None:
