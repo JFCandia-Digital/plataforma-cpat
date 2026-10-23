@@ -713,12 +713,14 @@ def tarea_programada_historico():
 
 
 def persist_api_result(cursor, pa_insert, audit_insert, pa_update):
+    # execute_values usa cursor.mogrify: requiere el cursor psycopg2, no el wrapper DbConnector
+    raw_cursor = cursor.cursor()
 
     if pa_insert:
         query_pa_insert = ("UPDATE cpat.procedimiento_administrativo AS t SET id_codificador = v.id_codificador,"
                            "padre_codificador = v.padre_codificador FROM (VALUES %s) As v(id, id_codificador, "
                            "padre_codificador) WHERE t.id = v.id")
-        execute_values(cursor, query_pa_insert, pa_insert)
+        execute_values(raw_cursor, query_pa_insert, pa_insert)
 
     if pa_update:
         query_pa_update = ("UPDATE cpat.procedimiento_administrativo SET estado_modificacion_registro = FALSE "
@@ -728,5 +730,5 @@ def persist_api_result(cursor, pa_insert, audit_insert, pa_update):
     if audit_insert:
         query_auditoria = ("INSERT INTO cpat.auditoria_integracion_cod (pa_id, detalle, codigo_estado, fecha_creacion) "
                            "values %s")
-        execute_values(cursor, query_auditoria, audit_insert)
+        execute_values(raw_cursor, query_auditoria, audit_insert)
 
