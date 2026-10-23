@@ -136,6 +136,16 @@ export const menuItems = [
                 first_time_ctd: false,
             },
             {
+                label: 'Actualización de Códigos PA',
+                path: '/management/updatecode',
+                policie: ['view_management'],
+                icon: 'mdi:user-group-outline',
+                submenu: null,
+                show_sidebar: true,
+                show_profile: false,
+                first_time_ctd: false,
+            },
+            {
                 label: 'Etapas de notificaciones',
                 path: '/management/loadnotification',
                 policie: ['view_management'],

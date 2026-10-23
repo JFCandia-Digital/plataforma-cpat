@@ -4,8 +4,6 @@ import redis
 import logging
 from dotenv import load_dotenv
 from rq import Worker, Queue
-#, Connection)
-#from app.scripts.code_generator import iterate_insertion_codes
 
 logger = logging.getLogger(__name__)
 

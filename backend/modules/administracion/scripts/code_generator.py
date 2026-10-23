@@ -22,6 +22,7 @@ import os
 from datetime import datetime, time, timedelta
 import pytz
 import threading
+from rq import get_current_job
 
 logger = logging.getLogger(__name__)
 
@@ -214,16 +215,6 @@ def iterate_insertion_codes(period_id, date, url, key):
     Esta funcion invoca la creacion de codigos 
     por cada institucion
     """
-    """
-    # Obtener id de instituciones activas
-    lista_instituciones = get_oae_list()
-    
-    for institucion in lista_instituciones:
-        logger.info(f'Generando codigo para la institucion {institucion}'.center(90,'-'))
-        set_pa_code_per_oae(institucion, period_id, date, url, key)
-    close_period(period_id)
-    populate_bechas_instituciones(period_id)
-    """
     logger.info("iterate_insertion_codes")
     integration_pa_with_decodificador(period_id, date, url, key)
     close_period(period_id)
@@ -238,14 +229,6 @@ def set_pa_code_per_oae(oae_id, period_id, date, url, key):
     """
     
     last_pa_code, null_pa_codes = get_last_pa_code_and_null(oae_id)
-    '''
-    logger.info(f'last_pa_code: {last_pa_code}')
-    logger.info(f'null_pa_codes: {null_pa_codes}')
-    last_pa_oae_code = {
-        oae_code_generator(procedimiento['codigo']): procedimiento['max_codigo_procedimiento'] 
-        for procedimiento in last_pa_code
-        }
-    '''
 
     update_processes = []
     if check_period_and_date(period_id, date):
@@ -333,21 +316,6 @@ def enviar_notificacion_programada(notificacion_id, destinatarios, mes):
         return False
 
 def llamada_servicio_notificaciones(notificacion_id, mes, nivel_notificacion):
-    """
-    import requests
-    body = {
-        'notificacion_id': notificacion_id,
-        'mes': mes,
-        'nivel_notificacion': nivel_notificacion
-    }
-    url = 'http://cpat-api:8000/envio_notificacion'
-    logging.info('url notificaciones: %s',url)
-    response = requests.get(url, json=body, verify=False)
-    if response.status_code == 200:
-        logger.info(f'Respuesta del servicio de notificaciones {response.text}')
-    else:
-        logger.error(f'Error en la respuesta del servicio de notificaciones {response.text}')
-    """
     try:
         endpoints_emails = emails_endpoints.EmailsEndpoints(db_manager_emails.DBEmailsManager)
         data_emails, status = endpoints_emails.get(nivel_notificacion=nivel_notificacion)
@@ -370,128 +338,169 @@ def integration_pa_with_decodificador(period_id, date, url, key):
     """
     Integración con decodificador - inserta, actualiza o elimina en decodificador
     """
-    error_endpoint = False
     if check_period_and_date(period_id, date):
-        try:
-            endpoint = GestorCodigos(endpoint=url, priv_key=key)
-        except TypeError:
-            error_endpoint = True
+        sincronizar_registros_decodificador(url, key)
 
-        if not error_endpoint:
-            query = ("SELECT id_oae, codigo_oae, numero_oae, id_registro, codigo_registro, id_codificador, "
-                     "padre_codificador, codigo_rnt, nombre, tipo_registro, tipo_registro_descripcion, "
-                     "estado_registro, area_responsable, cargo_responsable, numero_ley, url_ley, "
-                     "otras_fuentes_normativas, otras_fuentes, pago_asociado, otros_pagos, tipo_usuario, url_inicio, "
-                     "url_ficha_chileatiende, notificaciones_practicadas, etapas_notificaciones, fecha_creacion, "
-                     "fecha_actualizacion, fecha_fin_vigencia, estado_modificacion_registro "
-                     "from cpat.v_registros_codificador where estado_modificacion_registro=true "
-                     "order by estado_registro desc, codigo_registro desc")
 
-            TIME_ZONE = os.getenv('TIME_ZONE', 'Chile/Continental')
-            TIME_FORMAT = os.getenv('TIME_FORMAT', "%Y-%m-%dT%H:%M:%S+03:00")
-            santiagoTz = pytz.timezone(TIME_ZONE)
-            fecha_actualizacion = datetime.now(santiagoTz).strftime(TIME_FORMAT)
+def sincronizar_registros_decodificador(url=None, key=None):
+    """
+    Inserta, actualiza o elimina en decodificador los registros con estado_modificacion_registro=true
+    """
+    # Si no vienen url o key se toman de las variables de entorno, igual que create_cron_job
+    if not url and os.getenv('URL_GESTOR_CODIGO'):
+        url = os.getenv('URL_GESTOR_CODIGO') + '/admin/codificacion/31/codigo'
+    if not key:
+        key = os.getenv('KEY_GESTOR_CODIGO')
 
-            with (DbConnector() as cursor):
-                estado_original_autocommit = cursor.connection.autocommit
-                cursor.connection.autocommit = False
-                buffer_auditoria = []
-                buffer_insercion_exito = []
-                buffer_actualizados_exito = []
-                contador = 0
+    error_endpoint = False
+    try:
+        endpoint = GestorCodigos(endpoint=url, priv_key=key)
+    except TypeError:
+        error_endpoint = True
 
-                cursor.execute(query)
-                for item_pa in cursor:
-                    try:
-                        procesado = False; mensaje = None; status = None; id_procesado = item_pa['id_registro']
-                        estado_registro = item_pa['estado_registro']
-                        estado_modificacion_registro = item_pa['estado_modificacion_registro']
-                        codigo_registro = item_pa['codigo_registro']
-                        id_codificador = item_pa['id_codificador']
+    if not error_endpoint:
+        query = ("SELECT id_oae, codigo_oae, numero_oae, id_registro, codigo_registro, id_codificador, "
+                 "padre_codificador, codigo_rnt, nombre, tipo_registro, tipo_registro_descripcion, "
+                 "estado_registro, area_responsable, cargo_responsable, numero_ley, url_ley, "
+                 "otras_fuentes_normativas, otras_fuentes, pago_asociado, otros_pagos, tipo_usuario, url_inicio, "
+                 "url_ficha_chileatiende, notificaciones_practicadas, etapas_notificaciones, fecha_creacion, "
+                 "fecha_actualizacion, fecha_fin_vigencia, estado_modificacion_registro "
+                 "from cpat.v_registros_codificador where estado_modificacion_registro=true "
+                 "order by estado_registro desc, codigo_registro desc")
 
-                        if estado_registro.lower() == 'vigente' and estado_modificacion_registro is True \
-                                and not codigo_registro is None and id_codificador is None:
+        TIME_ZONE = os.getenv('TIME_ZONE', 'Chile/Continental')
+        TIME_FORMAT = os.getenv('TIME_FORMAT', "%Y-%m-%dT%H:%M:%S+03:00")
+        santiagoTz = pytz.timezone(TIME_ZONE)
+        fecha_actualizacion = datetime.now(santiagoTz).strftime(TIME_FORMAT)
 
-                            data = create_body_data_endpoint(item_pa, (codigo_registro.split("-"))[2], "crear")
-                            endpoint.set_url("/agregar")
-                            response, status_flag = endpoint.pull_nuevo_codigo(json.dumps(data))
+        with (DbConnector() as cursor):
+            estado_original_autocommit = cursor.connection.autocommit
+            cursor.connection.autocommit = False
+            buffer_auditoria = []
+            buffer_insercion_exito = []
+            buffer_actualizados_exito = []
+            contador = 0
 
-                            if status_flag and response["status"] == 200:
-                                id_codificador = response["id"]
-                                padre_codificador = response["padre"]
-                                mensaje = {"id_codificador": id_codificador, "padre": padre_codificador}
-                                status = 200
-                                buffer_insercion_exito.append((id_procesado, id_codificador, padre_codificador))
-                            else:
-                                mensaje = f"Inserción Fallida - {response['mensaje']}"
-                                status = response["status"]
+            job = get_current_job()
+            cursor.execute("SELECT count(*) as total from cpat.v_registros_codificador "
+                           "where estado_modificacion_registro=true")
+            total_registros = cursor.fetchone()['total']
+            registros_leidos = 0
 
-                            procesado = True
-                            contador += 1
-
-                        elif estado_registro.lower() == 'vigente' and estado_modificacion_registro is True \
-                                and not codigo_registro is None and not id_codificador is None:
-
-                            data = create_body_data_endpoint(item_pa, codigo_registro, "modificar")
-                            endpoint.set_url(f"/{codigo_registro}/modificar")
-                            response, status_flag = endpoint.pull_nuevo_codigo(json.dumps(data))
-
-                            if status_flag and response["status"] == 200:
-                                status, mensaje = (200, "Actualizado Correctamente")
-                            else:
-                                status, mensaje = (response["status"], f"Actualización Fallida - {response['mensaje']}")
-
-                            procesado = True
-                            contador += 1
-
-                        elif estado_registro.lower() == 'no vigente' and estado_modificacion_registro is True \
-                                and not codigo_registro is None and not id_codificador is None:
-
-                            endpoint.set_url(f"/{codigo_registro}/eliminarVigencia")
-                            data = create_body_data_endpoint(item_pa, codigo_registro, "eliminar")
-                            response, status_flag = endpoint.pull_nuevo_codigo(json.dumps(data))
-
-                            if status_flag and response["status"] == 200:
-                                status, mensaje = (200, "Eliminado Correctamente")
-                            else:
-                                status, mensaje = (response["status"], f"Eliminación Fallida - {response['mensaje']}")
-                            procesado = True
-                            contador += 1
-
-                    except Exception as e:
-                        procesado = True
-                        mensaje = json.dumps(str(e)[0:1000])
-                        status = 500
-                        contador += 1
-                    finally:
-                        if procesado:
-                            buffer_auditoria.append((id_procesado, mensaje, status, fecha_actualizacion))
-                            if status == 200:
-                                buffer_actualizados_exito.append(id_procesado)
-
-                    if contador >= 1000:
-                        try:
-                            persist_api_result(cursor, buffer_insercion_exito, buffer_auditoria,
-                                               buffer_actualizados_exito)
-                            cursor.connection.commit()
-                        except Exception as e:
-                            logger.error(f"error - {e}")
-                            cursor.connection.rollback()
-                        finally:
-                            buffer_actualizados_exito.clear()
-                            buffer_insercion_exito.clear()
-                            buffer_auditoria.clear()
-                            contador = 0
-
+            cursor.execute(query)
+            for item_pa in cursor:
+                registros_leidos += 1
+                if job is not None and total_registros > 0:
+                    job.meta['avance'] = 100 * registros_leidos / total_registros
+                    job.save_meta()
                 try:
-                    persist_api_result(cursor, buffer_insercion_exito, buffer_auditoria,
-                                       buffer_actualizados_exito)
-                    cursor.connection.commit()
+                    procesado = False; mensaje = None; status = None; id_procesado = item_pa['id_registro']
+                    estado_registro = item_pa['estado_registro']
+                    estado_modificacion_registro = item_pa['estado_modificacion_registro']
+                    codigo_registro = item_pa['codigo_registro']
+                    id_codificador = item_pa['id_codificador']
+
+                    if estado_registro.lower() == 'vigente' and estado_modificacion_registro is True \
+                            and not codigo_registro is None and id_codificador is None:
+
+                        logger.info(f"Decodificador: creando registro {codigo_registro} (id_registro {id_procesado})")
+                        data = create_body_data_endpoint(item_pa, (codigo_registro.split("-"))[2], "crear")
+                        endpoint.set_url("/agregar")
+                        response, status_flag = endpoint.pull_nuevo_codigo(json.dumps(data))
+
+                        if status_flag and response["status"] == 200:
+                            id_codificador = response["id"]
+                            padre_codificador = response["padre"]
+                            mensaje = {"id_codificador": id_codificador, "padre": padre_codificador}
+                            status = 200
+                            buffer_insercion_exito.append((id_procesado, id_codificador, padre_codificador))
+                            logger.info(f"Decodificador: registro {codigo_registro} creado con id_codificador {id_codificador}")
+                        else:
+                            mensaje = f"Inserción Fallida - {response['mensaje']}"
+                            status = response["status"]
+                            logger.error(f"Decodificador: error al crear {codigo_registro} - {status} {mensaje}")
+
+                        procesado = True
+                        contador += 1
+
+                    elif estado_registro.lower() == 'vigente' and estado_modificacion_registro is True \
+                            and not codigo_registro is None and not id_codificador is None:
+
+                        logger.info(f"Decodificador: actualizando registro {codigo_registro} (id_codificador {id_codificador})")
+                        data = create_body_data_endpoint(item_pa, codigo_registro, "modificar")
+                        endpoint.set_url(f"/{codigo_registro}/modificar")
+                        response, status_flag = endpoint.pull_nuevo_codigo(json.dumps(data))
+
+                        if status_flag and response["status"] == 200:
+                            status, mensaje = (200, "Actualizado Correctamente")
+                            logger.info(f"Decodificador: registro {codigo_registro} actualizado")
+                        else:
+                            status, mensaje = (response["status"], f"Actualización Fallida - {response['mensaje']}")
+                            logger.error(f"Decodificador: error al actualizar {codigo_registro} - {status} {mensaje}")
+
+                        procesado = True
+                        contador += 1
+
+                    elif estado_registro.lower() == 'no vigente' and estado_modificacion_registro is True \
+                            and not codigo_registro is None and not id_codificador is None:
+
+                        logger.info(f"Decodificador: eliminando vigencia del registro {codigo_registro} (id_codificador {id_codificador})")
+                        endpoint.set_url(f"/{codigo_registro}/eliminarVigencia")
+                        data = create_body_data_endpoint(item_pa, codigo_registro, "eliminar")
+                        response, status_flag = endpoint.pull_nuevo_codigo(json.dumps(data))
+
+                        if status_flag and response["status"] == 200:
+                            status, mensaje = (200, "Eliminado Correctamente")
+                            logger.info(f"Decodificador: vigencia del registro {codigo_registro} eliminada")
+                        else:
+                            status, mensaje = (response["status"], f"Eliminación Fallida - {response['mensaje']}")
+                            logger.error(f"Decodificador: error al eliminar {codigo_registro} - {status} {mensaje}")
+                        procesado = True
+                        contador += 1
+
                 except Exception as e:
-                    cursor.connection.rollback()
-                    logger.error(f"error - {e}")
+                    procesado = True
+                    mensaje = json.dumps(str(e)[0:1000])
+                    status = 500
+                    contador += 1
                 finally:
-                    cursor.connection.autocommit = estado_original_autocommit
+                    if procesado:
+                        buffer_auditoria.append((id_procesado, mensaje, status, fecha_actualizacion))
+                        if status == 200:
+                            buffer_actualizados_exito.append(id_procesado)
+
+                if contador >= 1000:
+                    try:
+                        persist_api_result(cursor, buffer_insercion_exito, buffer_auditoria,
+                                           buffer_actualizados_exito)
+                        cursor.connection.commit()
+                    except Exception as e:
+                        logger.error(f"error - {e}")
+                        cursor.connection.rollback()
+                    finally:
+                        buffer_actualizados_exito.clear()
+                        buffer_insercion_exito.clear()
+                        buffer_auditoria.clear()
+                        contador = 0
+
+            try:
+                persist_api_result(cursor, buffer_insercion_exito, buffer_auditoria,
+                                   buffer_actualizados_exito)
+                cursor.connection.commit()
+            except Exception as e:
+                cursor.connection.rollback()
+                logger.error(f"error - {e}")
+            finally:
+                cursor.connection.autocommit = estado_original_autocommit
+
+
+def actualizar_codigos_decodificador():
+    """
+    Ejecución manual de la sincronización con decodificador (url y key se toman del entorno)
+    """
+    logger.info("actualizar_codigos_decodificador: inicio")
+    sincronizar_registros_decodificador(None, None)
+    logger.info("actualizar_codigos_decodificador: fin")
 
 
 def get_view_registros_codificador():
