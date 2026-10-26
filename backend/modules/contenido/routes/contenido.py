@@ -644,13 +644,14 @@ def delete_automatic_notification_proxy():
 
 #######################################
 
+"""
 @app.route('/contenidos/auto_notification', methods=['POST'])
 @use_args(SendAutomaticNotificationSchema(), location="json")
 @audit.web_audit(seccion='/contenidos/automatic_notification')
 def send_auto_notification(send_notification_data):
-    """
-    API to interact with the automatic notification service.
-    """
+    
+    #API to interact with the automatic notification service.
+
     logger.info("Enviando notificacion automatica")
     logger.info(f"Buscanto template por id: {send_notification_data['notificationId']}")
     desired_auto_notification = find_auto_notifications(id=send_notification_data['notificationId'])[0]
@@ -678,7 +679,7 @@ def send_auto_notification(send_notification_data):
         notification=notification,
     )
     return {'message': 'La notificación fue enviada con éxito!'}, 200
-
+"""
 
 '''
 ####   SECCION AYUDA     ####
