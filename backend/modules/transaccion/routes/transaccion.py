@@ -259,7 +259,7 @@ def download_template_transaction(headers, querystr):
                                     bucket_name=os.getenv('S3_BUCKET_NAME'),
                                     prefix='transacciones/descargas/' + str(oae_id),
                                     file_name='transacciones.xlsx')
-        logger.debug(f'Valor de la url: {url}')
+        logger.debug('URL prefirmada de transacciones generada para OAE %s', oae_id)
         return url, 200
     else:
         return {'message': ['No existen datos para la institución']}, 200
