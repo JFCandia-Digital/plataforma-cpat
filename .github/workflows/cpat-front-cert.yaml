@@ -54,8 +54,6 @@ jobs:
         files: '["./app_code/frontend/.env"]'
       env:
         ENV: cert
-        CLAVEUNICA_CLIENT_ID: ""
-        LOGIN_URI: ""
         LOGOUT_URI: "${{ env.LOGOUT_URI }}"
         API_CLAVE_UNICA: https://accounts.claveunica.gob.cl
         API_BASE: "${{ env.SITE_URL }}"

@@ -17,14 +17,8 @@ export default defineNuxtConfig({
         public: {
             /* local || (DEV || TEST || PROD) */
             ENV: process.env.ENV || 'dev',
-            /* LOCAL */
-            CLAVEUNICA_CLIENT_ID_DEV: process.env.CLAVEUNICA_CLIENT_ID_DEV || '',
-            LOGIN_URI_DEV: process.env.LOGIN_URI_DEV || '',
-            LOGOUT_URI_DEV: process.env.LOGOUT_URI_DEV || '',
-            /* DEV || TEST || PROD */
+            // El login lo inicia el API (API_OAUTH/oauth); el front solo arma el logout de ClaveÚnica.
             LOGOUT_URI: process.env.LOGOUT_URI || '',
-            CLAVEUNICA_CLIENT_ID: process.env.CLAVEUNICA_CLIENT_ID || '',
-            LOGIN_URI: process.env.LOGIN_URI || '',
             API_CLAVE_UNICA: process.env.API_CLAVE_UNICA || '',
             API_AUTH: process.env.API_AUTH || apiBase,
             API_OAUTH: process.env.API_OAUTH || apiBase,

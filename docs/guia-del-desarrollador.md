@@ -335,7 +335,7 @@ frontend/
 | Reportes | **`/reportes`** | El axios usa `/reports`. En el cluster, `/reports` lo atiende el API, no el front |
 | Nómina | `/records` | Módulo de caracterización |
 
-`LOGIN_URI`, `CLAVEUNICA_CLIENT_ID` y `API_CLAVE_UNICA` en el front no inician sesión. El client de ClaveÚnica vive en el API (`CLAVE_UNICA_*`).
+El front no inicia sesión en ClaveÚnica: el login va a `API_OAUTH/oauth` y el client vive en el API (`CLAVE_UNICA_*`). En el front solo quedan `API_CLAVE_UNICA` y `LOGOUT_URI`, para el logout.
 
 La pantalla `/auth/access-denied` **cierra la sesión**. Un 403 de negocio (por ejemplo fechas de periodo que se solapan, o “no eres administrador”) tiene que mostrarse en la misma pantalla, no mandar a access-denied.
 

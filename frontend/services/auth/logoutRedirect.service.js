@@ -8,7 +8,7 @@ export const logoutRedirectService = () => {
     const env = useRuntimeConfig()
     revokeSession(env)
     const url = env.public.API_CLAVE_UNICA + '/api/v1/accounts/app/logout'
-    const redirect = env.public.ENV != 'local' ? env.public.LOGOUT_URI : env.public.LOGOUT_URI_DEV
+    const redirect = env.public.LOGOUT_URI
     window.location.href = process.client && url + `?redirect=${encodeURIComponent(redirect)}`
 }
 
