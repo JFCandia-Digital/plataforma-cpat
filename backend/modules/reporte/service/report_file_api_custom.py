@@ -48,8 +48,6 @@ class ReportFileContentCustom(MethodView):
         period = query_params.get('period', None)
         month = query_params.get('month', None)
 
-        logger.info(f'Year: {year}')
-
         data_provider_filters = {'year': year, 'institutions': filter_by or '', 'id': oae, 'perfil': profile, 'oae': oae,
                                  'period': period, 'month': month}
         j_timeout = report_job_timeout(report.acronym, report.id)

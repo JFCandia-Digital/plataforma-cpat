@@ -82,6 +82,33 @@ def get_available_periods_brecha() -> List[int]:
     with db as con:
         result = con.execute(query).fetchall() or []
         return [row for row in result]
+
+
+def get_available_historic_dates() -> List[str]:
+    month_info = get_available_month()
+    month_map  = {m['mes_id']: m['mes'] for m in month_info}
+
+    query = """
+        SELECT anio AS "YEAR", mes AS "MONTH"
+        FROM historico.historicos_procedimientos
+        WHERE anio IS NOT NULL AND mes IS NOT NULL
+        GROUP BY anio, mes
+        ORDER BY anio DESC, mes ASC
+    """
+    with db as con:
+        result = con.execute(query).fetchall() or []
+        formatted_dates = []
+        for row in result:
+            year = row['YEAR']
+            month_name = month_map.get(row['MONTH'])
+            if year and month_name:
+                formatted_dates.append({
+                    "year": year,
+                    "month": row['MONTH'],
+                    "label": month_name
+                })
+        return formatted_dates
+    
     
 def get_alternative_labels(ids: List[int]) -> List[str]:
     """

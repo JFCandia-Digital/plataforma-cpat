@@ -87,15 +87,27 @@ const formatFilter = (input) => {
                 procesedfilter.push(aux)
             }
             break;
+        case 'Fecha':
+            for (let i = 0; i < input[1].options.length; i++) {
+                let item = input[1].options[i]
+                procesedfilter.push({
+                    value: { year: item.year, month: item.month },
+                    title: item.label && item.year ? `${item.label} ${item.year}` : (item.fecha || item)
+                })
+            }
+            break;
         default:
+            console.log('pase al default')
             for (let i = 0; i < input[1].options.length; i++) {
                 let aux = { value: input[1].options[i], title: input[1].options[i] }
                 procesedfilter.push(aux)
             }
             break;
+
     }
     return procesedfilter
 }
+
 
 const saveDatacsv = (id, format) => {
     const filters = selectedType.value[`${id}`]
@@ -117,12 +129,22 @@ const saveDatacsv = (id, format) => {
             aux['format'] = format
         }
 
+        //if (Object.keys(filters || {})?.length == 2) {
+        //    aux = {
+        //        filters: isNaN(filters[0]) ? filters[0] : filters[1],
+        //        year: isNaN(filters[0]) ? filters[1] : filters[0],
+        //    }
+        //    aux['format'] = format
+        //}
         if (Object.keys(filters || {})?.length == 2) {
+            const names = Object.keys(reports.value?.find((r) => r.id === id)?.filtros || {})
+            const pick = (name) => filters[names.indexOf(name)]
             aux = {
-                filters: isNaN(filters[0]) ? filters[0] : filters[1],
-                year: isNaN(filters[0]) ? filters[1] : filters[0],
+                filters: pick('Seleccione tipo de reporte') || (isNaN(filters[0]) ? filters[0] : filters[1]),
+                year: pick('Fecha')?.year ?? (isNaN(filters[0]) ? filters[1] : filters[0]),
+                ...(pick('Fecha')?.month && { month: pick('Fecha').month }),
+                format
             }
-            aux['format'] = format
         }
 
         if (Object.keys(filters || {})?.length == 3) {
