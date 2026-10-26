@@ -9,7 +9,8 @@ from webargs.flaskparser import use_args, parser
 from backend.shared.auditoria_service.collector import AuditContext
 from marshmallow import fields, ValidationError
 
-from backend.modules.contenido.utils.docs import create_document, delete_document, find_documents, update_document, cert_s3_parts
+from backend.modules.contenido.utils.docs import create_document, delete_document, find_documents, update_document, cert_s3_parts, \
+    tipo_archivo_permitido, ubicacion_permitida, TIPOS_ARCHIVO_PERMITIDOS
 from backend.modules.administracion.utils.list_cache import table_get, bust_tables
 from backend.modules.contenido.functions.s3_actions import generate_presigned_url, get_s3_object
 from backend.modules.contenido.functions.send_notification import simple_notification_connector
@@ -59,6 +60,7 @@ logger = logging.getLogger(__name__)
 audit = AuditContext(queue_name=os.getenv('QUEUE_NAME_AUDIT','auditoria'))
 
 MSG_SUCCESFUL_DELETE = "Registro eliminado exitosamente"
+MSG_TIPO_NO_PERMITIDO = "Tipo de archivo no permitido. Use pdf, png o jpg."
 
 @app.errorhandler(Duplicated)
 def handle_duplicated(e):
@@ -204,10 +206,20 @@ def get_upload_signed_url():
     """
     logger.info('Generando pre-signed URL para subida a S3')
     # obtener de los params
+    doc_id = request.args.get('id') or ''
+    document_type = request.args.get('document_type') or ''
+    if not tipo_archivo_permitido(document_type):
+        return {'message': MSG_TIPO_NO_PERMITIDO}, 400
     try:
-        doc_id = request.args.get('id')
-        document_type = request.args.get('document_type')
-        
+        uuid.UUID(doc_id)
+    except ValueError:
+        return {'message': 'El id de documento no es válido'}, 400
+    # La key debe ser la del registro ya creado: sin esto se podía firmar cualquier documentos/<id>.<tipo>
+    rows = find_documents(**{'id': doc_id})
+    if not rows or rows[0].get('doc_type') != 1 \
+            or str(rows[0].get('document_type') or '').lower() != document_type.lower():
+        return {'message': 'Documento no encontrado'}, 404
+    try:
         # Generar presigned url
         key = doc_id + "." + document_type  # document key for saving the file in S3
         signed_url = generate_presigned_url(
@@ -268,17 +280,22 @@ def servir_archivo_documento(id_doc):
     bucket, prefix, file_name = cert_s3_parts(doc.get("document_location") or "")
     if not bucket or not file_name:
         return {"message": "Ubicación de archivo incompleta"}, 404
+    if not ubicacion_permitida(prefix, file_name):
+        logger.warning(f"archivo id={id_doc} fuera del prefijo de documentos: {prefix}/{file_name}")
+        return {"message": "Archivo no encontrado"}, 404
     try:
-        payload, content_type = get_s3_object(bucket, prefix, file_name)
+        payload, _ = get_s3_object(bucket, prefix, file_name)
     except PresignedUrlException:
         logger.exception(f"S3 get_object id={id_doc} bucket={bucket} key={prefix}/{file_name}")
         return {"message": "Archivo no disponible en el almacén"}, 404
     ext = str(doc.get("document_type") or "bin").lstrip(".")
     filename = f"{doc.get('title') or doc.get('doc_title') or id_doc}.{ext}"
-    as_attachment = str(request.args.get("download") or "") in ("1", "true", "True")
+    # El ContentType guardado en S3 lo eligió quien subió el archivo: no se usa
+    mimetype = TIPOS_ARCHIVO_PERMITIDOS.get(ext.lower())
+    as_attachment = mimetype is None or str(request.args.get("download") or "") in ("1", "true", "True")
     return send_file(
         BytesIO(payload),
-        mimetype=content_type or "application/octet-stream",
+        mimetype=mimetype or "application/octet-stream",
         as_attachment=as_attachment,
         download_name=filename,
         max_age=60,
@@ -335,8 +352,10 @@ def crear_registro_documento(data):
     Servicio crear un registro de documento en la BD. El registro
     apunta a la ubicacion fisica del archivo
     """
+    if data.get('doc_type') == 1 and not tipo_archivo_permitido(data.get('document_type')):
+        return {'message': MSG_TIPO_NO_PERMITIDO}, 400
     user = request.headers.get('rut')
-    data.update({ 'creado_por': user, 'modificado_por' : user}) 
+    data.update({ 'creado_por': user, 'modificado_por' : user})
     logger.info("Ingresando al servicio de creacion de documento")
     logger.debug(data)
     try:
@@ -364,6 +383,8 @@ def actualizar_documento(data):
     Servicio para descargar una plantilla de transaccion de una institucion
     """
     logger.debug(f'Actualizando documento {data}')
+    if data.get('doc_type') == 1 and data.get('document_type') and not tipo_archivo_permitido(data['document_type']):
+        return {'message': MSG_TIPO_NO_PERMITIDO}, 400
     user = request.headers.get('rut')
     data.update({ 'modificado_por': user})
     logger.info(f"Data: {data}")

@@ -77,7 +77,9 @@ def get_s3_object(bucket_name: str, prefix: str, file_name: str):
         pref = f"{prefix}/{stem}" if prefix and stem else stem
         if code in {"NoSuchKey", "404", "NotFound"} and pref:
             listed = s3.list_objects_v2(Bucket=bucket_name, Prefix=pref, MaxKeys=8)
-            hits = [c.get("Key") for c in (listed.get("Contents") or []) if c.get("Key")]
+            # Solo el mismo uuid con otra extensión: no otro documento cuyo id empiece igual ni subcarpetas
+            hits = [k for k in (c.get("Key") for c in (listed.get("Contents") or []))
+                    if k and k.startswith(f"{pref}.") and "/" not in k[len(pref):]]
             if hits:
                 key = hits[0]
                 logger.info(f"get_object fallback key={key} (pedido {file_name})")

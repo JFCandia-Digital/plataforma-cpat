@@ -33,6 +33,28 @@ ID_NOT_FOUNG_MSG = "Id no encontrado"
 S3_BUCKET_PREFIX = os.getenv('S3_BUCKET_PREFIX', 'documentos')
 S3_BUCKET_NAME = os.getenv('S3_BUCKET_NAME')
 
+# Tipos que acepta Gestión > Contenidos (accept=".pdf,.jpg,.png"). El mimetype lo fija el API, no S3.
+TIPOS_ARCHIVO_PERMITIDOS = {
+    'pdf': 'application/pdf',
+    'png': 'image/png',
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+}
+
+
+def tipo_archivo_permitido(document_type) -> bool:
+    return str(document_type or '').lower() in TIPOS_ARCHIVO_PERMITIDOS
+
+
+def ubicacion_documento(doc_id, document_type) -> str:
+    """La ubicación la arma siempre el API: el bucket es compartido con respaldos, reportes y transacciones."""
+    return f"s3://{S3_BUCKET_NAME}/{S3_BUCKET_PREFIX}/{doc_id}.{document_type}"
+
+
+def ubicacion_permitida(prefix: str, file_name: str) -> bool:
+    """Solo keys directas bajo el prefijo de documentos (sin subcarpetas)."""
+    return prefix == S3_BUCKET_PREFIX and bool(file_name) and '/' not in file_name
+
 
 def cert_s3_parts(document_location: str):
     """Bucket/prefix/key para presign. En cert el Helm fija S3_BUCKET_NAME; la DB puede seguir con URI de prod/devel."""
@@ -59,6 +81,9 @@ def attach_file_urls(document: dict) -> None:
             document["document_location"] = f"s3://{env_bucket}/{prefix}/{file_name}"
             bucket_name = env_bucket
     except Exception:
+        bucket_name, prefix, file_name = "", "", ""
+    if file_name and not ubicacion_permitida(prefix, file_name):
+        logger.warning(f'document_location fuera de {S3_BUCKET_PREFIX}/, no se firma: {loc}')
         bucket_name, prefix, file_name = "", "", ""
     doc_id = document.get(DOC_KEY_NAME) or document.get("id")
     if doc_id:
@@ -166,11 +191,10 @@ def update_document(document):
         document.update({'fecha_actualizacion': fecha_actualizacion})
         document.update({'doc_title': nuevo_nombre.lower()})
 
-        loc = document.get("document_location") or ""
-        if S3_BUCKET_NAME and loc.startswith("s3://") and f"s3://{S3_BUCKET_NAME}/" not in loc:
-            _, prefix, fname = cert_s3_parts(loc)
-            if fname:
-                document["document_location"] = f"s3://{S3_BUCKET_NAME}/{prefix}/{fname}"
+        # document_location del cliente se descarta: es la misma key que firma upload_file_url
+        document.pop("document_location", None)
+        if document.get("doc_type") == 1 and document.get("document_type"):
+            document["document_location"] = ubicacion_documento(document[DOC_KEY_NAME], document["document_type"])
 
         if documento_actual['doc_type'] == 1:
             logger.info('documento_actual[doc_type] == 1')
@@ -189,7 +213,7 @@ def update_document(document):
                         del document["doc_type"]
                         del document["document_size_mb"]
                         del document["document_type"]
-                        del document["document_location"]
+                        document.pop("document_location", None)
                         del document["url_resource"]
             else:
                 logger.info('ELSE')
@@ -233,8 +257,9 @@ def create_document(document):
     document.update({'fecha_creacion': dt})
     document.update({'fecha_actualizacion': dt})
 
+    document.pop('document_location', None)
     if document['doc_type'] == 1:
-        document.update({'document_location': f"s3://{S3_BUCKET_NAME}/{S3_BUCKET_PREFIX}/{document[DOC_KEY_NAME]}.{document['document_type']}"})
+        document.update({'document_location': ubicacion_documento(document[DOC_KEY_NAME], document['document_type'])})
         nuevo_nombre = document['doc_title']
         nuevo_nombre = nuevo_nombre.replace('.', '-')
         nuevo_nombre = re.sub(r'[^\w\s-]', '', nuevo_nombre)
