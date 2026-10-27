@@ -144,7 +144,7 @@ def refresh():
     return jsonify(
         access_token=create_access_token(identity=current_user_id, fresh=False, additional_claims=sid),
         refresh_token=create_refresh_token(identity=current_user_id, additional_claims=sid,
-                                           expires_delta=datetime.timedelta(seconds=restante)),
+                                           expires_delta=datetime.timedelta(seconds=token["exp"] - time.time())),
     ), 200
 
 
