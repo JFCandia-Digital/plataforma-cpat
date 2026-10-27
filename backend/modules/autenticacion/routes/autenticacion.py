@@ -27,7 +27,8 @@ REFRESH_GRACIA = 30
 class UserOAuth(MethodView):
     def get(self):
         state = oauth2_claveunica.generate_state()
-        cache.set(state, True, STATE_TTL)
+        # Con prefijo: el callback borra la clave que llega en state, y no debe poder alcanzar otras (sesion_revocada:, etc.)
+        cache.set(f"oauth_state:{state}", True, STATE_TTL)
 
         # La cookie se crea en el host de esta request; si ClaveÚnica vuelve a otro host, no viaja al callback
         redirect_uri = os.getenv('CLAVE_UNICA_REDIRECT_URI', '')
@@ -52,7 +53,7 @@ class UserOAuthCallback(MethodView):
 
         # El state debe venir del mismo navegador (cookie) y ser de un solo uso (se borra de Redis)
         cookie = request.cookies.get(STATE_COOKIE)
-        if not state or state != cookie or not cache.delete(state):
+        if not state or state != cookie or not cache.delete(f"oauth_state:{state}"):
             if not state:
                 motivo = "ClaveÚnica no devolvió state"
             elif cookie is None:

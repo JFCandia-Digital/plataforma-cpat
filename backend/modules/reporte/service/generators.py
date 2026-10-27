@@ -16,11 +16,30 @@ from backend.modules.reporte.utils.queries import (get_dti_institutions, get_ins
                                get_mes_anio_brecha_instituciones)
 import uuid
 from weasyprint import HTML
+from weasyprint.urls import URLFetcher
+from markupsafe import escape, Markup
+from urllib.parse import urlparse, unquote
 
 TMP_DIR = BaseConfig.TMP_DIR
 TPT_DIR = BaseConfig.REPORTS_TEMPLATE_DIR
 
 logger = logging.getLogger(__name__)
+
+
+class _ReporteURLFetcher(URLFetcher):
+    """WeasyPrint incrusta <link/a rel=attachment href=file://...> y resuelve <img src> como file:// bajo base_url.
+    Solo se permiten archivos dentro de la carpeta de plantillas (los logos cpat.png/sgd.png); allowed_protocols
+    bloquea http/https/data, de modo que un dato inyectado no pueda leer archivos del contenedor ni hacer SSRF."""
+
+    def __init__(self):
+        super().__init__(allowed_protocols={"file"})
+
+    def fetch(self, url, headers=None):
+        destino = os.path.realpath(unquote(urlparse(url).path))
+        permitido = os.path.realpath(TPT_DIR)
+        if destino != permitido and not destino.startswith(permitido + os.sep):
+            raise ValueError(f"Recurso fuera de la carpeta de plantillas bloqueado: {url}")
+        return super().fetch(url, headers)
 
 
 class IReportGenerator(ABC):
@@ -322,7 +341,8 @@ class PDFCustom(IReportGenerator):
             url_base_img = f"{TPT_DIR}/"
             template = PDFCustom.get_pdf_template()
             html_content = PDFCustom.update_template(template, data)
-            HTML(string=html_content, base_url=url_base_img).write_pdf(target=pdf)
+            HTML(string=html_content, base_url=url_base_img,
+                 url_fetcher=_ReporteURLFetcher()).write_pdf(target=pdf)
 
     @staticmethod
     def get_pdf_template():
@@ -513,50 +533,51 @@ class PDFCustom(IReportGenerator):
     def update_template(template, data):
 
         if not data is None:
-            template = template.replace("{{td1}}", data.get("gen_oae", ""))
-            template = template.replace("{{td2}}", data.get("gen_ctd",""))
-            template = template.replace("{{td3}}", data.get("gen_fecha_cierre",""))
-            template = template.replace("{{td4}}", data.get("gen_total_registros_fe_con_oae",""))
-            template = template.replace("{{td5}}", data.get("gen_total_registros_fe_sin_oae",""))
+            # str(escape(...)): el nombre del CTD y la OAE son texto editable; se escapan para que no inyecten HTML
+            template = template.replace("{{td1}}", str(escape(data.get("gen_oae", ""))))
+            template = template.replace("{{td2}}", str(escape(data.get("gen_ctd",""))))
+            template = template.replace("{{td3}}", str(escape(data.get("gen_fecha_cierre",""))))
+            template = template.replace("{{td4}}", str(escape(data.get("gen_total_registros_fe_con_oae",""))))
+            template = template.replace("{{td5}}", str(escape(data.get("gen_total_registros_fe_sin_oae",""))))
 
             template = template.replace("{{tr1}}", PDFCustom.formatea_fila_rpt(data.get("fe_auth_cu_ct_estandar",""),
                                                                      data.get("fe_auth_cu_ct_cumple",""),
                                                                      data.get("fe_auth_cu_ct_total",""),
                                                                      data.get("fe_auth_cu_ct_brecha_porcentaje",""),
-                                                                     data.get("auth_cu_ct_des_calculo","")))
+                                                                     Markup(data.get("auth_cu_ct_des_calculo",""))))
 
             template = template.replace("{{tr2}}", PDFCustom.formatea_fila_rpt(data.get("fe_interop_estandar",""),
                                                                     data.get("fe_interop_cumple",""),
                                                                     data.get("fe_interop_total",""),
                                                                     data.get("fe_interop_brecha_porcentaje",""),
-                                                                    data.get("interop_des_calculo","")))
+                                                                    Markup(data.get("interop_des_calculo",""))))
 
             template = template.replace("{{tr3}}", PDFCustom.formatea_fila_rpt(data.get("fe_notif_electr_estandar",""),
                                                                     data.get("fe_notif_electr_cumple",""),
                                                                     data.get("fe_notif_electr_total",""),
                                                                     data.get("fe_notif_electr_brecha_porcentaje",""),
-                                                                    data.get("notif_electr_des_calculo","")))
+                                                                    Markup(data.get("notif_electr_des_calculo",""))))
             """
             template = template.replace("{{tr4}}",
                                         PDFCustom.formatea_fila_rpt(data.get("fe_plataf_electr_ini_sol_estandar",""),
                                                                     data.get("fe_plataf_electr_ini_sol_cumple",""),
                                                                     data.get("fe_plataf_electr_ini_sol_total",""),
                                                                     data.get("fe_plataf_electr_ini_sol_brecha_porcentaje",""),
-                                                                    data.get("plataf_electr_ini_sol_des_calculo","")))
+                                                                    Markup(data.get("plataf_electr_ini_sol_des_calculo",""))))
             """
             template = template.replace("{{tr4}}",
                                         PDFCustom.formatea_fila_rpt(data.get("fe_exp_electr_accs_int_estandar",""),
                                                     data.get("fe_exp_electr_accs_int_cumple",""),
                                                     data.get("fe_exp_electr_accs_int_total",""),
                                                     data.get("fe_exp_electr_accs_int_brecha_porcentaje",""),
-                                                    data.get("exp_electr_accs_int_des_calculo","")))
+                                                    Markup(data.get("exp_electr_accs_int_des_calculo",""))))
 
             template = template.replace("{{tr5}}", PDFCustom.formatea_fila_rpt(
                 data.get("fe_env_electr_coms_oae_estandar",""),
                 data.get("fe_env_electr_coms_oae_cumple",""),
                 data.get("fe_env_electr_coms_oae_total",""),
                 data.get("fe_env_electr_coms_oae_brecha_porcentaje",""),
-                data.get("env_electr_coms_oae_des_calculo","")))
+                Markup(data.get("env_electr_coms_oae_des_calculo",""))))
         else:
             template = template.replace("{{td1}}", "")
             template = template.replace("{{td2}}", "")
@@ -573,8 +594,10 @@ class PDFCustom(IReportGenerator):
 
 
     def formatea_fila_rpt(*args):
+        # escape() neutraliza cualquier HTML del dato; los valores ya envueltos en Markup (des_calculo,
+        # formato <b>/<p>/<br> del catálogo) pasan intactos.
         template = "<tr>"
         for arg in args:
-            template += f"<td>{arg}</td>"
+            template += f"<td>{escape(arg)}</td>"
         template += "</tr>"
         return template
