@@ -9,10 +9,9 @@ import { useSessionStore } from '~~/stores/session.store'
  */
 export const getRecordAnswerService = (record_code, oae_id, rut) => {
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
-    const url = env.public.API_CARAC + '/caracterizacion/formulario/respuesta/'
+    const url = API_BASE + '/caracterizacion/formulario/respuesta/'
     const config = {
         headers: {
             'Content-Type': 'application/json',

@@ -8,14 +8,13 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const deleteScheduledTasksService = (id) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.profile.oae_id
     const profile_id= sessionStore.profile?.profile?.profile_id       
     const rut = sessionStore.user.rut
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_USUARIOS + '/tareas-programadas/tareas/'+id
+    let url = API_BASE + '/tareas-programadas/tareas/'+id
     
     const config = {
         headers: {

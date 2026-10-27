@@ -9,9 +9,8 @@ import { loadAbort } from '~~/utils/loadAbort.utility'
  */
 export const getCtdStatusService = (oae_id, rut , profile_id, id) => {
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_CARAC + '/superset/'+ id + '/status'
+    const url = API_BASE + '/superset/'+ id + '/status'
     const config = {
         headers: {
             'Content-Type': 'application/json',
@@ -29,9 +28,8 @@ export const getCtdStatusService = (oae_id, rut , profile_id, id) => {
 
 export const getEtapasStatusService = (oae_id, rut , profile_id, id) => {
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_CARAC + '/caracterizacion/notificador-etapa/'+ id + '/status'
+    const url = API_BASE + '/caracterizacion/notificador-etapa/'+ id + '/status'
     const config = {
         headers: {
             'Content-Type': 'application/json',

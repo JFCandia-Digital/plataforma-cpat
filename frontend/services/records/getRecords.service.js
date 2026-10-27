@@ -10,7 +10,6 @@ import { useSessionStore } from '~~/stores/session.store'
 export const getRecordsService = (oae_id, rut) => {
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const configParams =
@@ -22,7 +21,7 @@ export const getRecordsService = (oae_id, rut) => {
             : { path: `/${oae_id}`, header: oae_id }
 
 
-    let url = env.public.API_CARAC + '/caracterizacion'
+    let url = API_BASE + '/caracterizacion'
     const config = {
         headers: {
             'Content-Type': 'application/json',

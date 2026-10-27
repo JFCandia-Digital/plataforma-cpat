@@ -8,7 +8,6 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getResourceUploadService = (id , format = 'pdf') => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.profile.oae_id
@@ -16,7 +15,7 @@ export const getResourceUploadService = (id , format = 'pdf') => {
     const profile_id= sessionStore.profile?.profile?.profile_id   
         
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_CONTENIDOS + '/contenidos/upload_file_url?id='+ id +'&document_type=' + format
+    let url = API_BASE + '/contenidos/upload_file_url?id='+ id +'&document_type=' + format
     
     const config = {
         headers: {

@@ -9,14 +9,13 @@ import { useSessionStore } from '~~/stores/session.store'
  */
 export const getMailService = () => {
     const sessionStore = useSessionStore()
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const id_institution = sessionStore.profile.oae_id
     const rut = sessionStore.user.rut
     const profile_id= sessionStore.profile?.profile?.profile_id   
         
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_CONTENIDOS + '/ayuda/mesa_ayuda'
+    let url = API_BASE + '/ayuda/mesa_ayuda'
     
     const config = {
         headers: {

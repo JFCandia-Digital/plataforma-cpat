@@ -1,6 +1,6 @@
 # CPAT front
 
-La aplicación web (Nuxt 3). No habla con ClaveÚnica: llama a `{API_OAUTH}/oauth` y el API hace el resto. La rama de trabajo es `cert`.
+La aplicación web (Nuxt 3). No habla con ClaveÚnica: llama a `/oauth` (mismo host; en local, vía el proxy de `yarn dev`) y el API hace el resto. La rama de trabajo es `cert`.
 
 Primero el API, con la guía `cpat-ms-backend-api/docs/guia-del-desarrollador.md`:
 

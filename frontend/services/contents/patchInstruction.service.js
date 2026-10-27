@@ -6,9 +6,8 @@ import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
  * Edición de enunciado. Body = HelpDoc (title, content, id).
  */
 export const patchInstructionService = (body) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_CONTENIDOS + '/contenidos/ayuda'
+    const url = API_BASE + '/contenidos/ayuda'
     const payload = {
         ...body,
         title: body.title ?? body.titulo,

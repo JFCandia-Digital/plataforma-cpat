@@ -7,7 +7,6 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getCronStatusService = (id) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
@@ -16,7 +15,7 @@ export const getCronStatusService = (id) => {
     const path=  '/reports/jobs/'
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_REPORTES + path
+    let url = API_BASE + path
 
     const config = {
         headers: {

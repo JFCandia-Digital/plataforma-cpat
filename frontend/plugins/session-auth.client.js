@@ -71,7 +71,6 @@ export default defineNuxtPlugin(() => {
             try {
                 if (!refreshWait) {
                     refreshWait = (async () => {
-                        const env = useRuntimeConfig()
                         let refresh = ''
                         try {
                             refresh = JSON.parse(sessionStorage.getItem('session') || '{}').refresh_token || ''
@@ -79,7 +78,7 @@ export default defineNuxtPlugin(() => {
                             refresh = ''
                         }
                         if (!refresh) throw err
-                        const base = (env.public.API_OAUTH || env.public.API_AUTH || env.public.API_BASE || '').replace(/\/$/, '')
+                        const base = API_BASE
                         const { data } = await axios.post(
                             `${base}/refresh`,
                             {},

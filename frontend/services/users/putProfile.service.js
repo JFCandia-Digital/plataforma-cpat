@@ -6,9 +6,8 @@ import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
  * Permisos de un perfil. Body = lista de ValidateModProfiles.
  */
 export const putProfileService = (profile_id, data) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_USUARIOS + '/perfiles/' + profile_id
+    const url = API_BASE + '/perfiles/' + profile_id
     const body = data.map((obj) => ({
         agregar: obj.create,
         borrar: obj.soft_delete,

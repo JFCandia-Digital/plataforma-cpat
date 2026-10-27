@@ -3,9 +3,8 @@ import { loadAbort } from '~~/utils/loadAbort.utility'
 import { sessionAuthHeaders, currentPeriodQuery } from '~~/utils/sessionAuthHeaders'
 
 export const getPeriodsDetailService = (oae_id, rut, period_id) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_USUARIOS + '/periodos/' + period_id + currentPeriodQuery()
+    const url = API_BASE + '/periodos/' + period_id + currentPeriodQuery()
     return {
         call: axios.get(url, {
             headers: sessionAuthHeaders({ rut, oae: oae_id }),

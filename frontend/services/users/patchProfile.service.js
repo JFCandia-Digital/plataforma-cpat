@@ -6,9 +6,8 @@ import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
  * Cambio de perfil del usuario. Body = ValidateModUserProfile.
  */
 export const patchProfileService = (profile_id, a_profile_id, user_id, oae_id) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_USUARIOS + '/usuarios/' + user_id
+    const url = API_BASE + '/usuarios/' + user_id
     const headers = sessionAuthHeaders({ json: true })
     const body = {
         oae_id: Number(oae_id ?? headers.oae),

@@ -17,9 +17,8 @@ function perfilDesdeUsuario(data) {
 }
 
 export const putUsersService = (data, newrut) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_USUARIOS + '/usuarios/' + newrut + currentPeriodQuery()
+    const url = API_BASE + '/usuarios/' + newrut + currentPeriodQuery()
     const body = {
         nombres: data.nombres,
         apellidos: data.apellidos,

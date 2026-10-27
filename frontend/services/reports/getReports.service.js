@@ -7,7 +7,6 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getReportsService = (hasDocument = 'true', oae_id=0, isAdmin=false) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
@@ -15,7 +14,7 @@ export const getReportsService = (hasDocument = 'true', oae_id=0, isAdmin=false)
     const path= getFullPath(hasDocument, oae_id, isAdmin)
     
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_REPORTES + path
+    let url = API_BASE + path
 
     const config = {
         headers: {

@@ -7,9 +7,8 @@ import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
  * @returns objeto con nombre y rut */
 
 export const getUserInfoService = (rut) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = `${env.public.API_USUARIOS}/usuarios/${rut}`
+    const url = `${API_BASE}/usuarios/${rut}`
     const config = {
         headers: sessionAuthHeaders(),
     }
@@ -23,9 +22,8 @@ export const getUserInfoService = (rut) => {
  * POST /auth/exchange: canjea el código de un solo uso que deja /callback/claveunica en la URL.
  * @returns { access_token, refresh_token, rut } */
 export const exchangeCodeService = (code) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const base = (env.public.API_OAUTH || env.public.API_AUTH || env.public.API_BASE || '').replace(/\/$/, '')
+    const base = API_BASE
     return {
         call: axios.post(`${base}/auth/exchange`, { code }),
         controller,
@@ -37,9 +35,8 @@ export const exchangeCodeService = (code) => {
  * Si no hay refresh_token en sesión, no llama (el access de cert dura 4 h).
  */
 export const refreshTokenService = (token) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const base = (env.public.API_OAUTH || env.public.API_AUTH || env.public.API_BASE || '').replace(/\/$/, '')
+    const base = API_BASE
     const url = `${base}/refresh`
     const config = {
         headers: {

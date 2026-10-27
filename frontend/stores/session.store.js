@@ -220,10 +220,9 @@ export const useSessionStore = defineStore('session', {
             }
 
             const failed = (error) => {
-                const env = useRuntimeConfig()
 
                 this.removeSession()
-                window.location.href = env.public.LOGOUT_WEB
+                window.location.href = '/'
             }
 
             useAsync(fetch, success, failed, () => { })

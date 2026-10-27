@@ -4,12 +4,11 @@ import { useSessionStore } from '~~/stores/session.store'
 
 
 export const getNotificationsByIdService = (id) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
 
     const { currentUser, currentProfile, token, profile } = sessionStore;
-    const url = `${env.public.API_CONTENIDOS}/contenidos/notificaciones/${id}`
+    const url = `${API_BASE}/contenidos/notificaciones/${id}`
 
     const config = {
         headers: {

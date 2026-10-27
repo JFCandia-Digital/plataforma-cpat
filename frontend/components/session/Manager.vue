@@ -20,12 +20,11 @@ const route = useRoute()
 const session = ref(null)
 // El code es de un solo uso: evita un segundo canje si watcher corre de nuevo mientras el primero está en curso
 let exchanging = false
-const env = useRuntimeConfig()
 
 useInactivityWatcher(() => {
     if (!sessionStore.logged) return
     sessionStore.removeSession()
-    window.location.href = env.public.LOGOUT_WEB
+    window.location.href = '/'
 })
 
 /** START SESION MANAGER */

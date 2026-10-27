@@ -10,11 +10,10 @@ import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
  */
 export const getUsersService = () => {
     const controller = loadAbort()
-    const env = useRuntimeConfig()
     const sessionStore = useSessionStore()
     const period = sessionStore.period?.periodo_id
     const qs = period != null && period !== '' ? '?current_cpat_period=' + period : ''
-    const url = env.public.API_USUARIOS + '/usuarios' + qs
+    const url = API_BASE + '/usuarios' + qs
     const config = {
         headers: sessionAuthHeaders(),
     }

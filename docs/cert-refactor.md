@@ -56,7 +56,7 @@ Esa ruta la atiende el **API** (Ingress order 20). El API redirige al SPA:
 
 `https://cpat.cert.digital.gob.cl/auth/callback?token=…&rut=…`
 
-`BASE_URL` en Helm termina en `/`. El front entra con `GET {API_OAUTH}/oauth`.
+`BASE_URL` en Helm termina en `/`. El front entra con `GET /oauth` (mismo host).
 
 ```mermaid
 sequenceDiagram

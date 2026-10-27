@@ -8,9 +8,8 @@ import { getInstitutionsTransactionsService } from '~~/services/transactions'
 import { useSessionStore } from '~/stores/session.store'
 
 const sessionStore = useSessionStore()
-const env = useRuntimeConfig()
 const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data:datatitle, pending, error, refresh:refreshtitle } = await useFetch( env.public.API_CONTENIDOS + '/contenidos/ayuda/'+12, {
+const { data:datatitle, pending, error, refresh:refreshtitle } = await useFetch( API_BASE + '/contenidos/ayuda/'+12, {
     headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + token,

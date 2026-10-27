@@ -5,7 +5,6 @@
  *
  */
 export const loginRedirectService = () => {
-    const env = useRuntimeConfig()
-    const base = (env.public.API_OAUTH || env.public.API_AUTH || env.public.API_BASE || '').replace(/\/$/, '')
+    const base = API_BASE
     window.location.href = `${base}/oauth`
 }

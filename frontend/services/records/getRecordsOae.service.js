@@ -13,7 +13,6 @@ import { useSessionStore } from '~~/stores/session.store'
 export const FILTRO_PA_PROFILE_IDS = [1, 6, 7]
 
 export const getRecordsOAE = () => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const profile_id = Number(sessionStore.profile?.profile?.profile_id)
@@ -23,7 +22,7 @@ export const getRecordsOAE = () => {
     const id_institution = sessionStore.profile.oae_id
     const rut = sessionStore.user.rut
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_CARAC + '/caracterizacion/filtro-pa'
+    let url = API_BASE + '/caracterizacion/filtro-pa'
 
     const config = {
         headers: {

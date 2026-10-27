@@ -322,7 +322,7 @@ sequenceDiagram
 
 ### 4.7 Reporte asíncrono (RQ)
 
-El menú del SPA es `/reportes`. El axios pega a `API_REPORTES + /reports`.
+El menú del SPA es `/reportes`. El axios pega a `/reports` (mismo host).
 
 El worker corre en paralelo. Primero el pedido; después lo que escribe el worker.
 
@@ -529,7 +529,7 @@ Orden de entrada: [guia-del-desarrollador.md](guia-del-desarrollador.md).
 | ¿Por qué Swagger en blanco? | `backend/swagger_policy.py` |
 | ¿Qué libs quedaron? | `CHANGELOG.md` + `tests/test_libs_alignment.py` |
 | ¿Qué paths pisa el ALB? | `backend/helm/values-cpat-api-cert.yaml` |
-| ¿El front pega bien? | `cpat-front`: `API_OAUTH` + `/oauth`, menú `/reportes` |
+| ¿El front pega bien? | `cpat-front`: `/oauth` (mismo host), menú `/reportes` |
 
 ---
 
@@ -542,7 +542,7 @@ Cada ficha: actor, disparo, éxito, fallos que **el código ya tiene**. No son d
 | | |
 |---|---|
 | Actor | Visitante |
-| Disparo | SPA `GET {API_OAUTH}/oauth` |
+| Disparo | SPA `GET /oauth` |
 | Éxito | 302 a `{BASE_URL}auth/callback?token=&rut=` · usuario activo en `cpat.usuarios` |
 | Fallos | state vencido → 400 · RUT ausente/inactivo → `/auth/error` · canje CU falla → 500 |
 | No está | `POST /auth/login` · `refresh_token` en el redirect |

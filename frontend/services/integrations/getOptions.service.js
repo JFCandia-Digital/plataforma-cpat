@@ -11,9 +11,8 @@ export const getOptionsService = (oae_id, rut, path) => {
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     const sessionStore = useSessionStore()
     const profile_id= sessionStore.profile?.profile?.profile_id
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_CARAC + path
+    const url = API_BASE + path
     const config = {
         headers: {
             'Content-Type': 'application/json',

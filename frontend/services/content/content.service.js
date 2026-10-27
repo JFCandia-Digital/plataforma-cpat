@@ -2,9 +2,8 @@
 import { useSessionStore } from '~/stores/session.store'
 
 export const getContent = async (id) => {
-    const env = useRuntimeConfig()
     const sessionStore = useSessionStore()
-    const url = env.public.API_CONTENIDOS;
+    const url = API_BASE;
 
     const headers = {
         'Content-Type': 'application/json',

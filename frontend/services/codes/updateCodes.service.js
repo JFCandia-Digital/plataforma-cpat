@@ -9,9 +9,8 @@ import { loadAbort } from '~~/utils/loadAbort.utility'
  */
 export const updateCodesService = (oae_id, rut, profile_id) => {
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_CARAC + '/actualizacion-codigos'
+    const url = API_BASE + '/actualizacion-codigos'
     const config = {
         headers: {
             'Content-Type': 'application/json',

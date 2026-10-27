@@ -17,9 +17,8 @@ function asHelpDoc(body) {
  * Alta de enunciado. Body = HelpDoc (title, content).
  */
 export const postInstructionsService = (body) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_CONTENIDOS + '/contenidos/ayuda'
+    const url = API_BASE + '/contenidos/ayuda'
     return {
         call: axios.post(url, asHelpDoc(body), {
             headers: sessionAuthHeaders({ json: true }),

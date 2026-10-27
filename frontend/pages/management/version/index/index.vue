@@ -10,9 +10,8 @@ import { useRouter } from '#imports'
 const router = useRouter()
 
 const sessionStore = useSessionStore()
-const env = useRuntimeConfig()
 const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data, pending, error, refresh } = await useFetch( env.public.API_CONTENIDOS + '/contenidos/ayuda/'+9, {
+const { data, pending, error, refresh } = await useFetch( API_BASE + '/contenidos/ayuda/'+9, {
     headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + token,

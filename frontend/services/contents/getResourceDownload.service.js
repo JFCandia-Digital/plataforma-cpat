@@ -8,7 +8,6 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getResourceDownloadService = (id, filename,type) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.profile.oae_id
@@ -16,7 +15,7 @@ export const getResourceDownloadService = (id, filename,type) => {
     const profile_id= sessionStore.profile?.profile?.profile_id       
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_CONTENIDOS + '/contenidos/download_file_url?id='+ id +'&document_type='+ type+ '&doc_title='+filename
+    let url = API_BASE + '/contenidos/download_file_url?id='+ id +'&document_type='+ type+ '&doc_title='+filename
     
     const config = {
         headers: {

@@ -14,17 +14,17 @@ function traceUrl(endpoint) {
 }
 
 export default defineNuxtPlugin(() => {
-    const config = useRuntimeConfig()
-    if (String(config.public.OTEL_SDK_DISABLED) === 'true') return
-    const url = traceUrl(config.public.OTEL_EXPORTER_OTLP_ENDPOINT)
+    // Constantes de vite.define (nuxt.config.ts)
+    if (!__OTEL_ENABLED__) return
+    const url = traceUrl(__OTEL_ENDPOINT__)
     if (!url) return
 
     let provider
     try {
         provider = new WebTracerProvider({
             resource: new Resource({
-                'service.name': String(config.public.OTEL_SERVICE_NAME || 'cpat-front'),
-                'deployment.environment': String(config.public.ENV || 'cert'),
+                'service.name': __OTEL_SERVICE_NAME__,
+                'deployment.environment': __CPAT_ENV__,
                 'service.namespace': 'cpat',
             }),
         })

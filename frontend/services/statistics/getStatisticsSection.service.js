@@ -10,7 +10,6 @@ export const getStatisticsService = (oae_id) => {
 
     // console.log("Llegue aca ", oae_id)
 
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
@@ -18,7 +17,7 @@ export const getStatisticsService = (oae_id) => {
     const path = `/reports/statistics/general/` + oae_id
     
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_REPORTES + path
+    let url = API_BASE + path
     const config = {
         headers: {
             'Content-Type': 'application/json',

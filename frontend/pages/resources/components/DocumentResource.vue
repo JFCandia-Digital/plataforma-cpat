@@ -41,8 +41,7 @@ const filterResources = (type) => {
 }
 
 const previewUrl = (item) => {
-    const env = useRuntimeConfig()
-    const base = env.public.API_CONTENIDOS || ''
+    const base = API_BASE
     if (item.url_preview) {
         return item.url_preview.startsWith('http') ? item.url_preview : `${base}${item.url_preview}`
     }

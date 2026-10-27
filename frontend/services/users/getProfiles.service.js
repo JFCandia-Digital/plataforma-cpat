@@ -8,9 +8,8 @@ import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
  *
  */
 export const getProfilesService = () => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_USUARIOS + '/perfiles'
+    const url = API_BASE + '/perfiles'
     const config = {
         headers: sessionAuthHeaders(),
     }

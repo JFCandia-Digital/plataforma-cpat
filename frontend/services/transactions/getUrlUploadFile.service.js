@@ -9,13 +9,12 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getUrlUploadFileService = (name) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.transactionfilter
     const profile = sessionStore.profile.oae_id
     const rut = sessionStore.user.rut
-    const url =env.public.API_TRANSAC +'/transacciones/uploadurl'
+    const url =API_BASE +'/transacciones/uploadurl'
     const param = '&oae_id='+id_institution
     const profile_id= sessionStore.profile?.profile?.profile_id       
 
@@ -52,7 +51,6 @@ export const uploadFileService = (url, file) => {
 }
 
 export const getUploadFileStatusService = (transaction_uuid) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const profile = sessionStore.profile.oae_id
@@ -60,7 +58,7 @@ export const getUploadFileStatusService = (transaction_uuid) => {
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     const id_institution = sessionStore.transactionfilter
     const rut = sessionStore.user.rut
-    const url = env.public.API_TRANSAC +'/transacciones/validacion'
+    const url = API_BASE +'/transacciones/validacion'
     const profile_id= sessionStore.profile?.profile?.profile_id 
     const param = '&oae_id='+id_institution
     const config = {
