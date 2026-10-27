@@ -68,11 +68,13 @@ export default defineNuxtConfig({
             include: [
                 '@newrelic/browser-agent',
                 '@iconify/vue',
+                '@opentelemetry/core',
                 '@opentelemetry/exporter-trace-otlp-http',
                 '@opentelemetry/instrumentation',
                 '@opentelemetry/instrumentation-document-load',
                 '@opentelemetry/resources',
                 '@opentelemetry/sdk-trace-base',
+                '@opentelemetry/semantic-conventions',
                 '@tato30/vue-pdf',
                 '@vueup/vue-quill',
                 'axios',
