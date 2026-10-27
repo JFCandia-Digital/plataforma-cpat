@@ -25,7 +25,6 @@ const updateText = () => {
         return
     }
     props.event(props.name, '')
-    errorMsg.value = ''
 }
 
 watch(

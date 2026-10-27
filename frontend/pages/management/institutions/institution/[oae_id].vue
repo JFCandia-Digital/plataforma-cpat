@@ -52,8 +52,16 @@ const setFormData = (name, value) => {
 }
 
 const saveInstitution = () => {
+    const descripcion = String(oaeData.value.descripcion || '').trim()
+    if (!descripcion) {
+        alertsStore.setAlert({
+            type: 'failed',
+            text: 'El nombre de la institución es obligatorio.',
+        })
+        return
+    }
     const body = {
-        descripcion: oaeData.value.descripcion,
+        descripcion,
         indicador_transformacion_digital: is_part.value === 'true',
     }
     const fetch = async () => await callToFetch(putInstitutionsService(oae_id, body))

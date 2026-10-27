@@ -171,7 +171,7 @@ const changeTypeRecord = () => {
 
 const setResponse = (err) => {
     let msj = 'Ha ocurrido un error al crear el registro'
-    switch (err.response.status) {
+    switch (err?.response?.status) {
         case 422: 
             let response = err.response.data.message 
             let arr = response.split('Entity: ')
@@ -188,11 +188,12 @@ const setResponse = (err) => {
                 for(var k in json){
                     resp = tipo[k]
                 }
-                msj = resp
+                msj = resp || msj
             }
             break;
         default:
-            msj = err.response.data.message
+            // Si el API no manda `message` (p. ej. 403 de caracterización o 500 en texto plano), se usa el mensaje genérico.
+            msj = err?.response?.data?.message || msj
             break;
     }
     return msj

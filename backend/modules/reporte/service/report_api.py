@@ -8,7 +8,7 @@ from backend.modules.reporte.models import Indicator, Report, ReportProfile
 from backend.modules.reporte.schemas.report_schema import ReportDetailSchema, ReportDocumentSchema
 from backend.modules.reporte.schemas.extra import ReportAPIQueryParameters, UserScopeHeaders
 from backend.modules.reporte.utils.helpers import period_transactions_enabled
-from backend.modules.reporte.utils.queries import get_available_periods_brecha,is_dti_institution,get_institutions_by_profile,get_status_institution,get_available_month,get_available_years
+from backend.modules.reporte.utils.queries import get_available_periods_brecha,is_dti_institution,get_institutions_by_profile,get_status_institution,get_available_month,get_available_years,get_available_historic_dates
 from backend.shared.db_connector.connector import DbConnector, Cache
 from flask.views import MethodView
 from backend.modules.reporte.config import db
@@ -90,24 +90,29 @@ class ReportList(MethodView):
         :param documents: List of document reports.
         :return: List of document reports with filters.
         """
-        for document in filter(lambda item: isinstance(item.filters, dict), documents):
-            if 'Año' in document.filters:
-                document.filters['Año']['options'] = get_available_years(report_name=document.name)
+        try:
+            for document in filter(lambda item: isinstance(item.filters, dict), documents):
+                if 'Año' in document.filters:
+                    document.filters['Año']['options'] = get_available_years(report_name=document.name)
 
-            if 'Mes' in document.filters:
-                document.filters['Mes']['options'] = get_available_month()
+                if 'Mes' in document.filters:
+                    document.filters['Mes']['options'] = get_available_month()
 
-            if 'Periodo' in document.filters:
-                document.filters['Periodo']['options'] = get_available_periods_brecha()
+                if 'Periodo' in document.filters:
+                    document.filters['Periodo']['options'] = get_available_periods_brecha()
 
-            # Dynamically assign the mandatory filters per report
-            setattr(
-                document,
-                'required',
-                [filter_name for filter_name, filter_data in document.filters.items() if filter_data.get('required')]
-            )
+                if 'Fecha' in document.filters:
+                        document.filters['Fecha']['options'] = get_available_historic_dates()
 
-        return documents
+                setattr(
+                    document,
+                    'required',
+                    [filter_name for filter_name, filter_data in document.filters.items() if filter_data.get('required')]
+                )
+
+            return documents
+        except Exception as e:
+            logger.error(e)
     
     @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.REPORTS, ModuleEnum.HOME))
     @use_args(ReportAPIQueryParameters(), location='query')
