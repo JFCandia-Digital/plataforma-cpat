@@ -36,6 +36,12 @@ export default defineNuxtConfig({
     },
     ssr: false,
     spaLoadingTemplate: 'spa-loading-template.html',
+    app: {
+        head: {
+            htmlAttrs: { lang: 'es-CL' },
+            title: 'Catálogo de Procedimientos administrativos y tramitaciones',
+        },
+    },
 
     css: ['@/assets/main.scss'],
     build: {
