@@ -39,6 +39,16 @@ onBeforeMount(async () => {
 
 onMounted(() => {
     getReports()
+    // Si se refrescó la página con un reporte en proceso, se retoma la consulta de estado.
+    const processing = sessionStore.reportsprocessing
+    if (processing?.cron_id) {
+        if (!processing.started_at) sessionStore.setReportsProcessing({ ...processing, started_at: Date.now() })
+        getStatus()
+    }
+})
+
+onBeforeUnmount(() => {
+    clearTimeout(pollTimer)
 })
 
 if (!usePolicie('view_reports') || blockedByMissingTeam(sessionStore.period))
@@ -108,8 +118,20 @@ const formatFilter = (input) => {
     return procesedfilter
 }
 
+// Reportes con intento de exportación: desde ahí se muestran los "Campo obligatorio".
+const showErrors = ref({})
 
 const saveDatacsv = (id, format) => {
+    // Filtros obligatorios según `required` de cada reporte (cpat.reportes.filtros).
+    const report = reports.value?.find((r) => r.id === id)
+    const hasMissing = Object.entries(report?.filtros || {}).some(
+        (entry, index) => Validate(entry, selectedType.value[`${id}`]?.[index]).length > 0
+    )
+    if (hasMissing) {
+        showErrors.value[id] = true
+        return
+    }
+
     const filters = selectedType.value[`${id}`]
     let aux = {}
 
@@ -164,7 +186,7 @@ const saveDatacsv = (id, format) => {
     aux['format'] = format
     const fetch = async () => await callToFetch(getReportsUrlService(id, aux))
     const success = (data) => {
-        sessionStore.setReportsProcessing({ id: id, cron_id: data.job_id })
+        sessionStore.setReportsProcessing({ id: id, cron_id: data.job_id, started_at: Date.now() })
 
         // window.open(data.link, '_blank')
         getStatus()
@@ -176,7 +198,8 @@ const saveDatacsv = (id, format) => {
 }
 
 const Validate = (e, i) => {
-    if (e[1].required && i === null) {
+    // == null: saveDatacsv borra las posiciones vacías y quedan como undefined.
+    if (e[1]?.required && i == null) {
         return ['Campo obligatorio']
     } else return []
 }
@@ -186,7 +209,12 @@ const openUrl = () => {
     sessionStore.setReportsResult([])
 }
 
+// Tiempo máximo esperando un reporte antes de cortar la consulta y avisar.
+const MAX_WAIT_MS = 10 * 60 * 1000
+let pollTimer = null
+
 const getStatus = () => {
+    clearTimeout(pollTimer)
     const fetch = async () => await callToFetch(getCronStatusService(sessionStore.reportsprocessing.cron_id))
     const success = (data) => {
         if (data.status == 'finished') {
@@ -197,7 +225,7 @@ const getStatus = () => {
             })
             sessionStore.setReportsProcessing([])
             return
-        } else if (data.status == 'failed' || data.status == 'error') {
+        } else if (['failed', 'error', 'stopped', 'canceled'].includes(data.status)) {
             sessionStore.setReportsResult({ id: sessionStore.reportsprocessing.id, url: data.result })
             alertsStore.setAlert({
                 type: 'failed',
@@ -207,7 +235,17 @@ const getStatus = () => {
             sessionStore.setReportsResult([])
             return
         } else {
-            setTimeout(() => {
+            const startedAt = sessionStore.reportsprocessing?.started_at || Date.now()
+            if (Date.now() - startedAt > MAX_WAIT_MS) {
+                alertsStore.setAlert({
+                    type: 'failed',
+                    text: 'Error al procesar el reporte',
+                })
+                sessionStore.setReportsProcessing([])
+                sessionStore.setReportsResult([])
+                return
+            }
+            pollTimer = setTimeout(() => {
                 getStatus()
             }, 3000)
         }
@@ -284,6 +322,7 @@ const validateButton = (item, selectedType) => {
                                         variant="outlined"
                                         :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
                                         v-model="selectedType[item.id][index2]"
+                                        :error-messages="showErrors[item.id] ? Validate(item2, selectedType[item.id][index2]) : []"
                                         :clearable="false"
                                         :items="formatFilter(item2)"
                                         item-title="title"
