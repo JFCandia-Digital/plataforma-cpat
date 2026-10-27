@@ -23,7 +23,7 @@ def create_cron_job(date, period_id):
     
     redis_url = f"redis://{host}:{port}"
     conn = redis.from_url(redis_url)
-    queue = Queue(name=os.getenv('QUEUE_NAME', 'administracion_process'), connection=conn)
+    queue = Queue('administracion_process', connection=conn)
     logging.info("Creando un job")
     TIME_ZONE = os.getenv('TIME_ZONE', 'Chile/Continental')
     santiagoTz = pytz.timezone(TIME_ZONE)

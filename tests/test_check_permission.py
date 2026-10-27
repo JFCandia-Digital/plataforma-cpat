@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from flask import Flask
 
-from backend.http_errors import http_for_uncaught
+from backend.shared.error_handler.http_errors import http_for_uncaught
 from backend.shared.check_permission import CheckPermission, check_permission
 from backend.shared.constantes import ModuleEnum, PermissionEnum
 
@@ -156,6 +156,67 @@ class CheckPermissionTest(unittest.TestCase):
             check_permission(PermissionEnum.READ_ALL, ('management', 'managment'))
         with self.assertRaises(ValueError):
             check_permission(PermissionEnum.READ_ALL, 'gestion')
+
+
+
+class SelfParamTest(unittest.TestCase):
+    """self_param compara el rut de la ruta con la identidad del JWT, no con el header."""
+
+    def setUp(self):
+        from flask_jwt_extended import JWTManager, create_access_token, jwt_required
+
+        app = Flask(__name__)
+        app.config['JWT_SECRET_KEY'] = 'clave-de-prueba-de-al-menos-32-bytes'
+        JWTManager(app)
+        CheckPermission(app)
+
+        @app.errorhandler(Exception)
+        def handle(e):
+            return http_for_uncaught(e) or (str(e), 500)
+
+        @app.route('/personas/<rut>')
+        @jwt_required(optional=True)
+        @check_permission(PermissionEnum.READ_ALL, ModuleEnum.TEAM, self_param='rut')
+        def persona(rut):
+            return {'rut': rut}, 200
+
+        self.app = app
+        with app.app_context():
+            self.token = create_access_token(identity='11111111')
+
+    def get(self, rut, headers, record=None):
+        db, cursor = db_returning(record)
+        with patch('backend.shared.check_permission.check_permission.DbConnector', db):
+            response = self.app.test_client().get(f'/personas/{rut}', headers=headers)
+        return response, cursor
+
+    def auth(self, **extra):
+        return {'Authorization': f'Bearer {self.token}', **extra}
+
+    def test_consulta_propia_sin_perfil_ni_oae(self):
+        response, cursor = self.get('11111111', self.auth(Rut='11111111'))
+        self.assertEqual(response.status_code, 200)
+        cursor.execute.assert_not_called()
+
+    def test_otro_rut_sin_headers(self):
+        response, cursor = self.get('22222222', self.auth(Rut='11111111'))
+        self.assertEqual(response.status_code, 403)
+        cursor.execute.assert_not_called()
+
+    def test_otro_rut_con_permiso(self):
+        headers = self.auth(**{**HEADERS, 'Current-path': '/team'})
+        response, cursor = self.get('22222222', headers, {'has_access': True})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(cursor.execute.call_args.args[1]['url_path'], 'team')
+
+    def test_header_rut_no_basta_si_el_jwt_es_de_otro(self):
+        response, cursor = self.get('22222222', self.auth(Rut='22222222'))
+        self.assertEqual(response.status_code, 403)
+        cursor.execute.assert_not_called()
+
+    def test_sin_jwt_no_se_omite_el_chequeo(self):
+        response, _ = self.get('11111111', {'Rut': '11111111'})
+        self.assertEqual(response.status_code, 403)
 
 
 if __name__ == '__main__':

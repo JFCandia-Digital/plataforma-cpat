@@ -382,12 +382,12 @@ def _set_running(on: bool, focus: str | None = None) -> bool:
         return True
 # GET/POST que no se firman: mutan, encolan, o piden un id que el panel no tiene.
 NON_OPERATE_IDS = {
-    "adm-notificacion",
     "tx-uploadurl",
     "tx-validacion",
     "aud-detalle",
     "car-integracion-post",
     "car-superset-post",
+    "car-actualizacion-codigos-post",
     "adm-proceso",
     "tx-delete",
 }

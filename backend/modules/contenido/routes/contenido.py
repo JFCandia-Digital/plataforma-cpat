@@ -87,7 +87,7 @@ def handle_internal_error(e):
 
 @app.errorhandler(Exception)
 def handle_others_errors(e):
-    from backend.http_errors import http_for_uncaught
+    from backend.shared.error_handler.http_errors import http_for_uncaught
     mapped = http_for_uncaught(e)
     if mapped:
         return mapped
@@ -702,40 +702,6 @@ def get_all_faq():
     
     response = get_faq(**params)
     return { 'items' : response }, 200
-
-'''
-@app.route('/ayuda/preguntas_frecuentes', methods=['POST', 'OPTIONS'])
-@app.route('/ayuda/preguntas_frecuentes/<int:id>', methods=['GET', 'PATCH', 'DELETE'])
-def crud_preguntas_frecuentes(id=None):
-    """
-    Servicio CRUD de preguntas frecuentes
-    """
-    logger.info("Proceso de crud de preguntas frecuentes según método http")
-
-    if request.method in ['POST', 'PATCH']:
-        #silent=True para que no arroje error si no hay body
-        body_request = request.get_json(silent=True) or None
-        if body_request is None:
-            return {"status": "Error", "message": "No se encontró el cuerpo de la petición", "data": None}, 422
-        else:
-            try:
-                #validamos esquema
-                args = FaqSchema().load(body_request)
-                if request.method == 'POST':
-                    response = insertar_faq(**body_request)
-                    return (response, 409) if response["data"] is None else response, 201
-                elif request.method == 'PATCH':
-                    response = actualizar_faq(id, **body_request)
-                    return (response, 409) if response["data"] is None else response, 200
-            except ValidationError as err:
-                return {"status": "Error", "message": err.messages, "data": None}, 400
-    elif request.method == 'DELETE':
-        response = eliminar_faq(id)
-        return (response, 409) if response["data"] is None else response, 200
-    elif request.method == 'GET':
-        response = obtener_faq(id)
-        return (response, 409) if response["data"] is None else response, 200
-'''
 
 @app.route('/ayuda/manuales', methods=['GET'])
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.HELP)
