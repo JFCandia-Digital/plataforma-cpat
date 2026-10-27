@@ -93,7 +93,7 @@ def get_available_historic_dates() -> List[str]:
         FROM historico.historicos_procedimientos
         WHERE anio IS NOT NULL AND mes IS NOT NULL
         GROUP BY anio, mes
-        ORDER BY anio DESC, mes ASC
+        ORDER BY anio DESC, mes DESC
     """
     with db as con:
         result = con.execute(query).fetchall() or []
