@@ -9,14 +9,13 @@ import { useSessionStore } from '~~/stores/session.store'
  */
 export const postSchedulinHistoricalTasks = (body) => {
     const controller = loadAbort()
-    const env = useRuntimeConfig()
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.profile.oae_id
     const rut = sessionStore.user.rut
     const profile_id= sessionStore.profile?.profile?.profile_id       
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_USUARIOS + '/tareas-programadas/tareas/historico'
+    let url = API_BASE + '/tareas-programadas/tareas/historico'
     const config = {
         headers: {
             'Content-Type': 'application/json',
@@ -38,14 +37,13 @@ export const postSchedulinHistoricalTasks = (body) => {
  */
 export const postSchedulingNightlyTask = (body) => {
     const controller = loadAbort()
-    const env = useRuntimeConfig()
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.profile.oae_id
     const rut = sessionStore.user.rut
     const profile_id= sessionStore.profile?.profile?.profile_id       
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_USUARIOS + '/tareas-programadas/tareas/nocturna'
+    let url = API_BASE + '/tareas-programadas/tareas/nocturna'
     const config = {
         headers: {
             'Content-Type': 'application/json',

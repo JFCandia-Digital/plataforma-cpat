@@ -8,9 +8,8 @@ import { loadAbort } from '~~/utils/loadAbort.utility'
  */
 export const createBackupService = (oae_id, rut, profile_id) => {
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_CARAC + '/caracterizacion/create-backup'
+    const url = API_BASE + '/caracterizacion/create-backup'
     const config = {
         headers: {
             'Content-Type': 'application/json',

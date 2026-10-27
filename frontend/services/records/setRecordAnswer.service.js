@@ -11,12 +11,11 @@ import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
  *
  */
 export const setRecordAnswerService = (ca_id, answers, percent, oae_id, rut) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const recordStore = useRecordStore()
 
-    const url = env.public.API_CARAC + '/caracterizacion/formulario/respuesta/'
+    const url = API_BASE + '/caracterizacion/formulario/respuesta/'
     const config = {
         headers: sessionAuthHeaders({ json: true, rut, oae: oae_id }),
     }

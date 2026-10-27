@@ -8,7 +8,6 @@ import { useSessionStore } from '~~/stores/session.store'
  */
 export const getStatisticsService = (oae_id=0) => {
 
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
@@ -16,7 +15,7 @@ export const getStatisticsService = (oae_id=0) => {
     const path = (oae_id != null)? `/reports/statistics/` + oae_id : `/reports/statistics`
     
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_REPORTES + path
+    let url = API_BASE + path
     const config = {
         headers: {
             'Content-Type': 'application/json',

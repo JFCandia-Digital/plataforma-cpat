@@ -10,10 +10,9 @@ import { useSessionStore } from '~/stores/session.store'
 import moment from '~/utils/customMoment'
 import { TransitionsSlideX } from '#components'
 const sessionStore = useSessionStore()
-const env = useRuntimeConfig()
 const compliance = ref({})
 const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data, pending, error, refresh } = await useFetch(env.public.API_CONTENIDOS + '/contenidos/ayuda/' + 1, {
+const { data, pending, error, refresh } = await useFetch(API_BASE + '/contenidos/ayuda/' + 1, {
     headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer ' + token,

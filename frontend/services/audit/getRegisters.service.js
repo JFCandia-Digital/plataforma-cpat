@@ -8,7 +8,6 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getRegistersService = (params = {}) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
@@ -30,7 +29,7 @@ export const getRegistersService = (params = {}) => {
         queries = '?' + queries
    
     
-    let url = env.public.API_AUDITORIA + '/auditoria/registros' + queries
+    let url = API_BASE + '/auditoria/registros' + queries
     
     const config = {
         headers: {

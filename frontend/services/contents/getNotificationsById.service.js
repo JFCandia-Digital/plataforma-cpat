@@ -8,7 +8,6 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getNotificationsByIdService = (id) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
@@ -16,7 +15,7 @@ export const getNotificationsByIdService = (id) => {
     const profile_id= sessionStore.profile?.profile?.profile_id       
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_CONTENIDOS + '/contenidos/notificaciones_automaticas/?id='+id
+    let url = API_BASE + '/contenidos/notificaciones_automaticas/?id='+id
     
     const config = {
         headers: {

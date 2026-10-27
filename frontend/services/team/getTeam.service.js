@@ -11,8 +11,7 @@ export const getTeamService = (oae_id, rut) => {
     if (hasNotAccess(currentProfile?.name, '/grupos') || usableOaeId(oae_id) == null) {
         return { call: Promise.resolve({ data: { Items: [] } }), controller }
     }
-    const env = useRuntimeConfig()
-    const url = env.public.API_USUARIOS + '/grupos'
+    const url = API_BASE + '/grupos'
     return {
         call: axios.get(url, {
             headers: sessionAuthHeaders({ rut, oae: oae_id }),

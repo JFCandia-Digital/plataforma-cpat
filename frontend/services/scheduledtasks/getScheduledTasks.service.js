@@ -10,7 +10,6 @@ import { useSessionStore } from '~~/stores/session.store'
  */
 
 export const getScheduledTasksService = () => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.profile.oae_id
@@ -18,7 +17,7 @@ export const getScheduledTasksService = () => {
     const profile_id= sessionStore.profile?.profile?.profile_id       
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_USUARIOS + '/tareas-programadas/tareas'
+    let url = API_BASE + '/tareas-programadas/tareas'
 
     const config = {
         headers: {
@@ -38,7 +37,6 @@ export const getScheduledTasksService = () => {
 }
 
 export const getCheckHistoricalScheduledTaskService = () => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.profile.oae_id
@@ -46,7 +44,7 @@ export const getCheckHistoricalScheduledTaskService = () => {
     const profile_id= sessionStore.profile?.profile?.profile_id       
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_USUARIOS + '/tareas-programadas/tareas/historico/estado'
+    let url = API_BASE + '/tareas-programadas/tareas/historico/estado'
 
     const config = {
         headers: {
@@ -66,7 +64,6 @@ export const getCheckHistoricalScheduledTaskService = () => {
 }
 
 export const getCheckNightlyScheduledTaskService = () => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.profile.oae_id
@@ -74,7 +71,7 @@ export const getCheckNightlyScheduledTaskService = () => {
     const profile_id= sessionStore.profile?.profile?.profile_id       
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_USUARIOS + '/tareas-programadas/tareas/nocturna/estado'
+    let url = API_BASE + '/tareas-programadas/tareas/nocturna/estado'
 
     const config = {
         headers: {

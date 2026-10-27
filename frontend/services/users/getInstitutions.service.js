@@ -8,9 +8,8 @@ import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
  *
  */
 export const getInstitutionsService = () => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_USUARIOS + '/instituciones'
+    const url = API_BASE + '/instituciones'
     const config = {
         headers: sessionAuthHeaders(),
     }
@@ -21,9 +20,8 @@ export const getInstitutionsService = () => {
 }
 
 export const getNoInstitutionsService = () => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_USUARIOS + '/instituciones?ministerio=no'
+    const url = API_BASE + '/instituciones?ministerio=no'
     const config = {
         headers: sessionAuthHeaders(),
     }

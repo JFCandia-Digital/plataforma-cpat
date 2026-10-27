@@ -8,8 +8,7 @@ export const getComplianceStatus = (oae_id, rut, other_oae_id = null) => {
     if (request_oae_id == null) {
         return { call: Promise.resolve({ data: undefined, skipped: true }), controller, skipped: true }
     }
-    const env = useRuntimeConfig()
-    const url = env.public.API_USUARIOS + '/estado-cumplimiento?oae_id=' + request_oae_id + '&modulo=caracterizacion'
+    const url = API_BASE + '/estado-cumplimiento?oae_id=' + request_oae_id + '&modulo=caracterizacion'
     return {
         call: axios.get(url, {
             headers: sessionAuthHeaders({ rut, oae: request_oae_id }),

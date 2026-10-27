@@ -8,7 +8,6 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getInstructionsByIdService = (id) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
@@ -16,7 +15,7 @@ export const getInstructionsByIdService = (id) => {
     const profile_id= sessionStore.profile?.profile?.profile_id       
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_CONTENIDOS + '/contenidos/ayuda/'+id
+    let url = API_BASE + '/contenidos/ayuda/'+id
     
     const config = {
         headers: {

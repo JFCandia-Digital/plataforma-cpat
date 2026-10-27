@@ -8,7 +8,6 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getSeccionService = () => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
@@ -17,7 +16,7 @@ export const getSeccionService = () => {
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     
     
-    let url = env.public.API_AUDITORIA + '/auditoria/filtros/seccion' 
+    let url = API_BASE + '/auditoria/filtros/seccion' 
     
     const config = {
         headers: {

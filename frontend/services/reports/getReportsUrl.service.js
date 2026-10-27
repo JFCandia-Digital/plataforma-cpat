@@ -7,7 +7,6 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getReportsUrlService = (id, params = {}) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
@@ -22,7 +21,7 @@ export const getReportsUrlService = (id, params = {}) => {
    
         queries = '?' + queries
    
-    let url = env.public.API_REPORTES + '/reports/' + id + '/content' + queries
+    let url = API_BASE + '/reports/' + id + '/content' + queries
 
     const config = {
         headers: {

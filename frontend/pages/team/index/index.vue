@@ -13,11 +13,10 @@ import { getTeamAdapter } from '~/adapters/team/getTeam.adapter'
 
 const sessionStore = useSessionStore()
 const router = useRouter()
-const env = useRuntimeConfig()
 const tab = ref(null)
 
 const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data:datatitle, pending, error, refresh } = await useFetch( env.public.API_CONTENIDOS + '/contenidos/ayuda/'+19, {
+const { data:datatitle, pending, error, refresh } = await useFetch( API_BASE + '/contenidos/ayuda/'+19, {
     headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + token,

@@ -8,7 +8,6 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const postUploadTransactionService = (filename  ,oae) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
@@ -16,7 +15,7 @@ export const postUploadTransactionService = (filename  ,oae) => {
     const profile_id= sessionStore.profile?.profile?.profile_id
     
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_USUARIOS + '/carga-masiva/caracterizacion'
+    let url = API_BASE + '/carga-masiva/caracterizacion'
     
     const config = {
         headers: {

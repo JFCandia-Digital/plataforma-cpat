@@ -16,8 +16,6 @@ env:
   ALB_INGRESS_GROUP_NAME: cpat-cert
   FRONT_INGRESS_HOST: cpat.cert.digital.gob.cl
   FRONT_INGRESS_ACM_CERT: b1a91657-bf73-42ba-8ff0-a6118be92463
-  SITE_URL: https://cpat.cert.digital.gob.cl
-  LOGOUT_URI: https://cpat.cert.digital.gob.cl/auth/logout
   ROUTE53_HOSTED_ZONE_ID: Z0467349VVJED7RC7TXF
 
 on:
@@ -54,20 +52,6 @@ jobs:
         files: '["./app_code/frontend/.env"]'
       env:
         ENV: cert
-        CLAVEUNICA_CLIENT_ID: ""
-        LOGIN_URI: ""
-        LOGOUT_URI: "${{ env.LOGOUT_URI }}"
-        API_CLAVE_UNICA: https://accounts.claveunica.gob.cl
-        API_BASE: "${{ env.SITE_URL }}"
-        API_AUTH: "${{ env.SITE_URL }}"
-        API_CARAC: "${{ env.SITE_URL }}"
-        API_USUARIOS: "${{ env.SITE_URL }}"
-        API_TRANSAC: "${{ env.SITE_URL }}"
-        API_CONTENIDOS: "${{ env.SITE_URL }}"
-        API_REPORTES: "${{ env.SITE_URL }}"
-        API_AUDITORIA: "${{ env.SITE_URL }}"
-        URL_WEB: "${{ env.SITE_URL }}"
-        LOGOUT_WEB: "${{ env.SITE_URL }}"
 
     - name: build and push to ecr
       working-directory: app_code

@@ -4,11 +4,10 @@ import { useSessionStore } from '~~/stores/session.store'
 
 export const getResourcesService = () => {
     const sessionStore = useSessionStore()
-    const env = useRuntimeConfig()
     const controller = loadAbort()
 
     const { currentUser, currentProfile, token, profile } = sessionStore;
-    const url = `${env.public.API_CONTENIDOS}/contenidos/documentos`
+    const url = `${API_BASE}/contenidos/documentos`
 
     const config = {
         headers: {

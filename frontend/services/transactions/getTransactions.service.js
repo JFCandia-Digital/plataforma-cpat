@@ -4,7 +4,6 @@ import { useSessionStore } from '~~/stores/session.store'
 
 export const getTransactionsService = () => {
     
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.transactionfilter
@@ -14,7 +13,7 @@ export const getTransactionsService = () => {
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     const rut = sessionStore.user.rut
-    const url = env.public.API_TRANSAC +'/transacciones/datos'
+    const url = API_BASE +'/transacciones/datos'
     const param = '?oae_id='+id_institution
     const config = {
         headers: {

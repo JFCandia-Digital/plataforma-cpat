@@ -6,9 +6,8 @@ import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
  * Alta de notificación. Body = NotificationSchema.
  */
 export const postNotificationsService = (body) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_CONTENIDOS + '/contenidos/notificaciones'
+    const url = API_BASE + '/contenidos/notificaciones'
     const payload = {
         ...body,
         is_active: body?.is_active === true || body?.is_active === 'true',

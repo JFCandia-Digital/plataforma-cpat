@@ -12,9 +12,8 @@ export const patchPeriodsOaesDetailService = (oae_id, rut, period_id, data) => {
         { id: 6, name: 'Habilitado por la DGD' },
         { id: 7, name: 'Cerrado por la DGD' },
     ]
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_USUARIOS + '/periodos/' + period_id + '/oaes' + currentPeriodQuery()
+    const url = API_BASE + '/periodos/' + period_id + '/oaes' + currentPeriodQuery()
     const newData = {
         estado: states.find((obj) => obj.name == data.estado)?.id,
         habilitado: data.habilitado,

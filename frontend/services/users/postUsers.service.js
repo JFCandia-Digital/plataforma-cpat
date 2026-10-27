@@ -24,9 +24,8 @@ function asCreateUserBody(data) {
  * Alta de usuario. Body = ValidateCreateUsers.
  */
 export const postUsersService = (data) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
-    const url = env.public.API_USUARIOS + '/usuarios/' + currentPeriodQuery()
+    const url = API_BASE + '/usuarios/' + currentPeriodQuery()
     return {
         call: axios.post(url, asCreateUserBody(data), {
             headers: sessionAuthHeaders({ json: true }),

@@ -8,7 +8,6 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getUploadTemplateService = () => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
@@ -16,7 +15,7 @@ export const getUploadTemplateService = () => {
     const profile_id= sessionStore.profile?.profile?.profile_id
     
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_USUARIOS + '/carga-masiva/plantillas/usuarios'
+    let url = API_BASE + '/carga-masiva/plantillas/usuarios'
     
     const config = {
         headers: {

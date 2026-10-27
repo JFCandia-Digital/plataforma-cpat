@@ -8,14 +8,13 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getDetailByIdService = (id) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
     const id_institution = sessionStore.profile.oae_id
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    let url = env.public.API_AUDITORIA + '/auditoria/registros/detalle?registro_id='+id
+    let url = API_BASE + '/auditoria/registros/detalle?registro_id='+id
     
     const config = {
         headers: {

@@ -9,9 +9,8 @@ const tab = ref(null)
 
 import { useSessionStore } from '~/stores/session.store'
 const sessionStore = useSessionStore()
-const env = useRuntimeConfig()
 const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data, pending, error, refresh } = await useFetch(env.public.API_CONTENIDOS + '/contenidos/ayuda/' + 3, {
+const { data, pending, error, refresh } = await useFetch(API_BASE + '/contenidos/ayuda/' + 3, {
     headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer ' + token,

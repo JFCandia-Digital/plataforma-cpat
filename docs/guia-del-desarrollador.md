@@ -122,7 +122,7 @@ En Windows, en lugar de `cp`: `copy .env.example .env`.
 
 ### 1.5 Entrar
 
-El login de negocio es **`GET /oauth`**. La web llama a `{API_OAUTH}/oauth` (entra por `/auth/forward`) y el API habla con ClaveÚnica. ClaveÚnica vuelve a `CLAVE_UNICA_REDIRECT_URI`, que es del **API**:
+El login de negocio es **`GET /oauth`**. La web llama a `/oauth` (entra por `/auth/forward`) y el API habla con ClaveÚnica. ClaveÚnica vuelve a `CLAVE_UNICA_REDIRECT_URI`, que es del **API**:
 
 `http://127.0.0.1:8000/callback/claveunica`
 
@@ -325,7 +325,7 @@ frontend/
   stores/                # Pinia; la sesión está en session.store.js
   components/
   composables/usePolicie.js   # Quién ve cada ítem del menú y quién arma equipo
-  .env                   # API_BASE y API_OAUTH = http://127.0.0.1:8000
+  .env                   # API_DEV_PROXY = http://localhost:8000 (solo lo usa yarn dev)
 ```
 
 | Lo que ves | Dirección en el navegador | A qué pega el API |
@@ -335,7 +335,7 @@ frontend/
 | Reportes | **`/reportes`** | El axios usa `/reports`. En el cluster, `/reports` lo atiende el API, no el front |
 | Nómina | `/records` | Módulo de caracterización |
 
-`LOGIN_URI`, `CLAVEUNICA_CLIENT_ID` y `API_CLAVE_UNICA` en el front no inician sesión. El client de ClaveÚnica vive en el API (`CLAVE_UNICA_*`).
+El front no inicia sesión en ClaveÚnica: el login va a `API_OAUTH/oauth` y el client vive en el API (`CLAVE_UNICA_*`). El front no tiene URLs en `runtimeConfig.public`: llama al API con rutas relativas (`utils/apiBase.js`), porque en cert comparten host, y en `yarn dev` el `devProxy` de `nuxt.config.ts` las reenvía a `API_DEV_PROXY`. El logout va a `/auth/logout-claveunica`: en cert lo redirige nginx (`docker/frontend/nginx.conf`) y en local una `routeRules` de `$development`.
 
 La pantalla `/auth/access-denied` **cierra la sesión**. Un 403 de negocio (por ejemplo fechas de periodo que se solapan, o “no eres administrador”) tiene que mostrarse en la misma pantalla, no mandar a access-denied.
 

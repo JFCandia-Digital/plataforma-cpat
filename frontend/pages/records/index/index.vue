@@ -9,7 +9,6 @@ import { getRecordsOAE } from '~/services/records/getRecordsOae.service'
 // import { getHeader } from '~/services/contents/getHeader.service'
 
 const sessionStore = useSessionStore()
-const env = useRuntimeConfig()
 const oaes_list = ref([])
 // const Header = ref([])
 const oae_id = ref(sessionStore.profile?.oae_id)
@@ -27,7 +26,7 @@ const {
     pending,
     error,
     refresh,
-} = await useFetch(env.public.API_CONTENIDOS + '/contenidos/ayuda/' + 11, {
+} = await useFetch(API_BASE + '/contenidos/ayuda/' + 11, {
     headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer ' + token,

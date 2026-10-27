@@ -9,10 +9,9 @@ import { useSessionStore } from '~~/stores/session.store'
  */
 export const setStatusRecords = (pa_id, oae_id, rut) => {
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
-    const url = env.public.API_CARAC + '/caracterizacion/change_pa_status'
+    const url = API_BASE + '/caracterizacion/change_pa_status'
   
     const config = {
         headers: {

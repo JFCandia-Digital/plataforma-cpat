@@ -9,10 +9,9 @@ import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
  *
  */
 export const getUserbyIdService = (id) => {
-    const env = useRuntimeConfig()
     const controller = loadAbort()
     const sessionStore = useSessionStore()
-    const url = env.public.API_USUARIOS + '/usuarios/' + id
+    const url = API_BASE + '/usuarios/' + id
     const period = sessionStore.period?.periodo_id
     const qs = period != null && period !== '' ? '?current_cpat_period=' + period : ''
     const config = {
