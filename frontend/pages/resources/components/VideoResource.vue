@@ -11,34 +11,53 @@ const props = defineProps({
     resource: { type: Array },
 })
 
+// Minúsculas, sin tildes y sin etiquetas HTML, para comparar texto plano.
+const normalizeText = (value) =>
+    String(value || '')
+        .replace(/<[^>]*>/g, ' ')
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .toLowerCase()
+
+// Busca el término en el título y en la descripción del video.
 const filterResources = () => {
-    try {
-        if (filterText.value) {
-            const search = new RegExp(filterText.value, 'i')
-            handleFilterItems.value = props.resource.filter((item) => search.test(item.title || ''))
-        } else {
-            handleFilterItems.value = [...props.resource]
-        }
-    } catch (e) {
-        // console.error('Error en la expresión regular:', e)
-        handleFilterItems.value = [...props.resource]
+    const list = props.resource || []
+    const term = normalizeText(filterText.value).trim()
+    if (!term) {
+        handleFilterItems.value = [...list]
+        return
     }
+    handleFilterItems.value = list.filter((item) =>
+        [item.title, item.doc_title, item.doc_description].some((field) => normalizeText(field).includes(term))
+    )
 }
 
-const initializeThumbnails = async () => {
-    props.resource.forEach((item) => {
+const initializeThumbnails = () => {
+    ;(props.resource || []).forEach((item) => {
         if (item.url_resource && !thumbnails.value[item.id]) {
-            const getUrlId = new URL(item.url_resource)
-            thumbnails.value[item.id] = `https://www.youtube.com/embed/${getUrlId.searchParams.get('v')}`
+            try {
+                const getUrlId = new URL(item.url_resource)
+                thumbnails.value[item.id] = `https://www.youtube.com/embed/${getUrlId.searchParams.get('v')}`
+            } catch (e) {
+                // URL inválida: el video queda sin miniatura
+            }
         }
     })
-    // console.log(thumbnails)
 }
 
 onMounted(() => {
     filterResources()
     initializeThumbnails()
 })
+
+// Los videos llegan después de montar el componente; se refresca la lista al recibirlos.
+watch(
+    () => props.resource,
+    () => {
+        filterResources()
+        initializeThumbnails()
+    }
+)
 </script>
 
 <template>
