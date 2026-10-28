@@ -47,6 +47,7 @@ class DBGroupsManager(BaseDBMaganer):
                     self.queries.users_inst_prof.oae_id==kwargs['headers']['oae'], 
                     self.queries.users_inst_prof.perfil_id==kwargs['perfil_id']]
         ))
+        self.user_data = self.get_user_data(cursor=cursor, queries=self.queries, rut=kwargs['rut'])
         self._check_user_still_exists(cursor=cursor, rut=kwargs['rut'])
         cursor.execute(self.queries.select_query(
             table=self.queries.groups,

@@ -536,6 +536,13 @@ def delete_group_member(headers):
         return build_response(errors, 400)
     endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
     response, status_code = endpoints.delete(rut=request.args['rut'], perfil_id=request.args['perfil_id'], headers=headers)
+    if status_code == 204:
+        send_data_to_notificator(
+            status_code=200,
+            notification_id=2,
+            subject_parameters={},
+            correo=endpoints.db_manager.user_data.get('correo')
+        )
     return build_response(response, status_code)
 
 
