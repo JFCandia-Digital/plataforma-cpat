@@ -3,9 +3,7 @@
 #   docker compose --profile local-postgres \
 #     -f docker-compose.yml -f docker-compose.postgres.yml up --build -d
 #
-# El script `scripts/dev_up.py --postgres local` ya levanta Redis + este
-# Postgres y deja el .env para el API en el host (127.0.0.1:5433).
-# Este archivo es solo si el API también corre en Docker.
+# Este archivo es para cuando el API también corre en Docker.
 
 services:
   cpat-api:

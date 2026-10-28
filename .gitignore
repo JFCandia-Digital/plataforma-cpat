@@ -4,7 +4,7 @@ docs/devel-es-la-ley.md
 /CLAUDE.md
 .github/copilot-instructions.md
 
-# Secretos de laptop: Compose y scripts/dev_up.py leen `.env`.
+# Secretos de laptop. Compose lee `.env`.
 # Compártelo con el equipo a mano, nunca por git.
 .env
 **/.env
@@ -12,7 +12,6 @@ scripts/env.local
 .not.env.for.delete
 scripts/.env
 scripts/s3-session.env
-!scripts/env.local.example
 .env.example.bak
 .env.cert.local
 .env.*.local

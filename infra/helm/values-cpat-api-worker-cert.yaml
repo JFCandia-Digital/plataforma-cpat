@@ -122,6 +122,10 @@ vars:
     S3_REPORTS_BUCKET: bucket-cpat-cert
     URL_GESTOR_CODIGO: https://codificador.digital.gob.cl
     KEY_GESTOR_CODIGO: ""
+    EMAIL_API_URL: "#{EMAIL_API_URL}#"
+    EMAIL_FROM_ADDRESS: "#{EMAIL_FROM_ADDRESS}#"
+    EMAIL_API_KEY: "#{EMAIL_API_KEY}#"
+    DEFAULT_NOTIFICATION_EMAIL: "#{DEFAULT_NOTIFICATION_EMAIL}#"
     RNT_LOGIN_URL: https://test.digital.gob.cl
     RNT_URL: https://test.digital.gob.cl
     RNT_LOGIN: ""

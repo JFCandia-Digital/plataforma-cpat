@@ -1,58 +1,24 @@
 # =============================================================================
-# CPAT API · Compose de desarrollo (notebook)
+# CPAT API · Compose de desarrollo
 # =============================================================================
 #
-# Camino de todos los días: API en tu máquina + Redis de este compose +
-# Postgres de cert (el del .env). Guía: docs/guia-del-desarrollador.md
-#
-#   python3 scripts/dev_up.py --stack host-env-db
-#   # API:     http://127.0.0.1:8000
-#   # Swagger: http://127.0.0.1:8000/docs
-#   # Redis:   127.0.0.1:6380
-#
-# El archivo `.env` NO va a git. Pégalo en scripts/env.local o copia
-# .env.example y completa DB_* / JWT (canal privado, no el repositorio).
-#
-# API dentro de Docker (no usa la VPN de tu máquina):
+# Lee `.env` de la raíz. Este archivo no lo reescribe. El `.env` no va a git.
 #
 #   docker compose up --build -d
-#
-# Workers de cola (mismo .env, misma base y mismo S3):
-#
 #   docker compose --profile workers up --build -d
-#
-# Postgres propio (base vacía, schema cpat). Puerto del host 5433 para no
-# pisar un Postgres que ya tengas en 5432:
-#
 #   docker compose --profile local-postgres up -d
-#   # o: python3 scripts/dev_up.py --postgres local
-#
-# API en Docker + este Postgres (reescribe DB_* del .env adentro del contenedor):
-#
 #   docker compose --profile local-postgres -f docker-compose.yml -f docker-compose.postgres.yml up --build -d
-#
-# Cortar:
-#
+#   docker compose up -d cpat-redis
 #   docker compose down
 #
-# Windows, Linux, macOS Intel y macOS Apple Silicon: misma receta. Redis 7-alpine
-# es multi-arch; NO pongas `platform: linux/amd64` (en Apple Silicon se pone
-# lento o se cae).
-#
-# VPN: la base remota está en 10.x. Si el contenedor no le llega, usa el API
-# en tu máquina (`python3 scripts/dev_up.py`) y deja solo Redis acá:
-#
-#   docker compose up -d cpat-redis
-#
-# S3: AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY en el `.env` (fuera de git).
-# Esas llaves alcanzan para quien no entra a la consola. Cert usa el rol del pod.
+# Redis 7-alpine es multi-arch. No pongas `platform: linux/amd64`.
 # =============================================================================
 
 name: "cpat-api"
 
-# Redis adentro del compose (hostname cpat-redis). El .env del host suele
-# traer 127.0.0.1:6380 para scripts/dev_up.py; adentro del contenedor eso
-# NO funciona. Estas tres claves pisan al env_file.
+# Redis adentro del compose (hostname cpat-redis). Si el .env del host trae
+# 127.0.0.1:6380, adentro del contenedor eso no funciona. Estas tres claves
+# pisan al env_file.
 x-redis-en-compose: &redis-en-compose
   REDIS_HOST: cpat-redis
   REDIS_PORT: "6379"
@@ -93,7 +59,7 @@ services:
     image: cpat-api:local
     build:
       context: .
-      dockerfile: docker/backend/Dockerfile
+      dockerfile: backend/Dockerfile
     container_name: cpat-api
     restart: unless-stopped
     ports:
@@ -135,7 +101,7 @@ services:
     image: cpat-api:local
     build:
       context: .
-      dockerfile: docker/backend/Dockerfile
+      dockerfile: backend/Dockerfile
     command: python -m backend.worker
     env_file:
       - .env
@@ -155,7 +121,7 @@ services:
     image: cpat-api:local
     build:
       context: .
-      dockerfile: docker/backend/Dockerfile
+      dockerfile: backend/Dockerfile
     command: python -m backend.worker
     env_file:
       - .env
@@ -175,7 +141,7 @@ services:
     image: cpat-api:local
     build:
       context: .
-      dockerfile: docker/backend/Dockerfile
+      dockerfile: backend/Dockerfile
     command: python -m backend.worker
     env_file:
       - .env
@@ -195,7 +161,7 @@ services:
     image: cpat-api:local
     build:
       context: .
-      dockerfile: docker/backend/Dockerfile
+      dockerfile: backend/Dockerfile
     command: python -m backend.worker
     env_file:
       - .env

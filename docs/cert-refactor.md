@@ -2,7 +2,7 @@
 
 Cómo está armado el ambiente cert de este repositorio. Corre en el clúster `eks-cpat-cert-2026`, namespace `cpat-cert`.
 
-Para entrar al código: [guia-del-desarrollador.md](guia-del-desarrollador.md). Atlas del producto (casos de uso y secuencias): [mapa-del-sistema.md](mapa-del-sistema.md).
+Atlas del producto (casos de uso y secuencias): [mapa-del-sistema.md](mapa-del-sistema.md).
 
 | | |
 |---|---|
@@ -41,7 +41,7 @@ Un paquete Flask: `backend`. El negocio está en `modules/`. El login es `module
 
 `WORKER_MODULE` solo admite `administracion`, `auditoria`, `caracterizacion`, `reporte`. Si la variable existe vacía, el proceso sale: `getenv` no aplica el default.
 
-En el notebook: API en tu máquina + Redis de compose, contra la base y el S3 de cert. Guía: [guia-del-desarrollador.md](guia-del-desarrollador.md).  
+En el notebook el compose lee el `.env` de cada persona.  
 `POST /auth/local` responde solo si `ENVIRONMENT` es `local`, `dev` o `devel`. En el cluster es 404.
 
 ---
@@ -86,13 +86,12 @@ Mismo `group.name` (`cpat-cert`). Gana el `group.order` más bajo si dos Prefix 
 
 | | order | paths |
 |---|---|---|
-| Smoke | 15 | `/_smoke` (informe visual del contrato) |
-| API | 20 | `/health`, `/ready`, `/docs`, `/openapi.json`, `/oauth`, `/callback/claveunica`, `/refresh`, `/auth/local`, negocio (`/usuarios`, `/transacciones`, `/auditoria`, `/grupos`, `/carga-masiva`, `/tareas-programadas`, `/integracion`, `/superset`, `/proceso`, `/estado-cumplimiento`, …) |
+| API | 20 | `/health`, `/ready`, `/oauth`, `/callback/claveunica`, `/refresh`, `/auth/local`, negocio (`/usuarios`, `/transacciones`, `/auditoria`, `/grupos`, `/carga-masiva`, `/tareas-programadas`, `/integracion`, `/superset`, `/proceso`, `/estado-cumplimiento`, …) |
 | Front | 100 | `/` (incluye `/auth/callback`) |
 
 No publicar `/auth/callback` en el Ingress del API: esa vuelta es el SPA. `/callback/claveunica` sí va en el API.
 
-IRSA: ServiceAccount `cpat-api` → rol `cpat-cert-api-s3` sobre `bucket-cpat-cert`. Workers y `cpat-smoke` reusan esa SA.
+IRSA: ServiceAccount `cpat-api` → rol `cpat-cert-api-s3` sobre `bucket-cpat-cert`. Los workers reusan esa SA.
 
 El front no puede ir en order 10 con `/`: tapa `/health` y el callback.
 
@@ -104,7 +103,7 @@ El workflow hace UPSERT del A-record al hostname del Ingress. Un apply de `7_rou
 
 ## Deploy
 
-Push a `cert` que toque `backend/` (incluye `backend/shared/` y `backend/helm/`), `docker/backend/`, `pyproject.toml` o este YAML; o `workflow_dispatch`. Un push solo de docs, scripts o `docker-compose.yml` no corre el job. Runner `ctw-cpat-cert`. Chart: `common-helm-chart` (repo `infra-ctw-github-actions`). Este repo solo aporta values.
+Push a `cert` que toque `backend/` (incluye `backend/shared/`), `infra/helm/` del API, `docker/backend/`, `pyproject.toml` o este YAML; o `workflow_dispatch`. Un push solo de docs, scripts o `docker-compose.yml` no corre el job. Runner `ctw-cpat-cert`. Chart: `common-helm-chart` (repo `infra-ctw-github-actions`). Este repo solo aporta values.
 
 ```mermaid
 flowchart TB
@@ -114,9 +113,6 @@ flowchart TB
   D --> E[API]
   E --> F[DNS al ALB]
   F --> G[Cuatro workers]
-  G --> H[cpat-smoke]
-  H --> I[contrato in-cluster]
-  I --> J[contrato ALB]
 ```
 
 El job copia el chart de workers **antes** de aplanar el de la API (`install-chart`). Redis y workers se instalan desde esa copia `worker-chart`. Después del flatten esa carpeta ya no sirve para workers (mezcla sondas HTTP de gunicorn con `exec` de RQ; Helm lo rechaza).
@@ -131,7 +127,7 @@ Van escritos en el YAML: callback, URLs de ClaveÚnica, Redis `redis:6379`, buck
 
 Secret del repo (no Variable): `CTW_INFRA_GITHUB_ACTIONS_TOKEN`, para clonar el chart.
 
-Redis: release `redis` en el mismo namespace, `backend/helm/values-cpat-redis-cert.yaml`. Borrarlo tira cache y colas; el próximo job puede recrear el proceso, no los jobs perdidos.
+Redis: release `redis` en el mismo namespace, `infra/helm/values-cpat-redis-cert.yaml`. Borrarlo tira cache y colas; el próximo job puede recrear el proceso, no los jobs perdidos.
 
 ---
 
@@ -156,44 +152,9 @@ Borrar el pod no arregla un ConfigMap mal: el Deployment crea otro igual. Si Hel
 
 ---
 
-## Contrato (`cpat-smoke`)
-
-Guía para leer el panel (pestañas, marcas, JSON editable, 400 de schema vs campo ausente): **[docs/smoke.md](smoke.md)**.
-
-Informe: https://cpat.cert.digital.gob.cl/_smoke
-
-Release persistente `cpat-smoke` (misma imagen, `python -m backend.smoke --idle`). El workflow hace `kubectl exec` in-cluster y `--public-only` contra el ALB.
-
-| Pestaña | Qué prueba | Bueno |
-|---|---|---|
-| Guía | 8 pasos con sesión de prueba | 200 |
-| Sesión | Firma del JWT + whoami | 200 de ficha |
-| Puerta | Candado y listados | GET 200 · escritura sin Bearer = 401 |
-| Negocio | Mismas URLs que el SPA | GET 200 · POST 400 de negocio (no de campo ausente) |
-| Infra | Redis, RQ, S3 | PONG / 4 workers / prefijos |
-| Ambiente | Mapa vs devel/prod | Lectura |
-
-El whoami del RUT de prueba trae `oae_id` real (no usar `1` a ciegas). El JWT vive en el campo del navegador, no en la URL ni en el HTML.
-
-En POST/PUT/PATCH el panel deja **editar el JSON** de la fila. Si el API nombra un campo faltante, aparece en `null`; Probar manda `{"json_body": …}`. RNT / Superset / PATCH proceso **no** envían JWT.
-
-- `/_smoke?guia=1` — solo la guía
-- `/_smoke?sesion=1` — `GET /usuarios/44444444` con el JWT de prueba
-- `POST /_smoke/probe/<id>.json` — un flujo (body opcional `{json_body}`)
-- `/_smoke/json` — última corrida (no `/_smoke.json`: el front lo pinta 404)
-
-Respaldo kubectl (el valor no va a git ni a tickets):
-
-```
-kubectl -n cpat-cert exec deploy/cpat-smoke -- \
-  /opt/pysetup/.venv/bin/python -c "from backend.smoke import mint_access_token; print(mint_access_token('44444444'))"
-```
-
 Login real del SPA: ClaveÚnica vía `GET /oauth`. `POST /auth/local` es 404 en cert.
 
-Re-correr CLI: `kubectl -n cpat-cert exec deploy/cpat-smoke -- /opt/pysetup/.venv/bin/python -m backend.smoke`
-
-S3: prefijos `cargas/ documentos/ errores/ plantillas/ reports/ transacciones/ versiones/` más canario `_smoke/` (se borra).
+S3: prefijos `cargas/ documentos/ errores/ plantillas/ reports/ transacciones/ versiones/`.
 
 ---
 
@@ -202,8 +163,8 @@ S3: prefijos `cargas/ documentos/ errores/ plantillas/ reports/ transacciones/ v
 | | |
 |---|---|
 | Workflow | `.github/workflows/cpat-api-cert.yaml` |
-| Values API / worker / Redis / smoke | `backend/helm/values-cpat-api-cert.yaml`, `values-cpat-api-worker-cert.yaml`, `values-cpat-redis-cert.yaml`, `values-cpat-smoke-cert.yaml` |
-| App, auth, worker, contrato | `backend/app.py`, `modules/autenticacion/`, `auth_local.py`, `worker.py`, `smoke.py` · guía [docs/smoke.md](smoke.md) |
-| Imagen | `docker/backend/Dockerfile`, `docker-compose.yml` |
+| Values API / worker / Redis / front | `infra/helm/values-cpat-api-cert.yaml`, `values-cpat-api-worker-cert.yaml`, `values-cpat-redis-cert.yaml`, `values-cpat-front-cert.yaml` |
+| App, auth, worker | `backend/app.py`, `modules/autenticacion/`, `auth_local.py`, `worker.py` |
+| Imagen | `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml` |
 
 `.env` no se commitea. Un cambio solo en `docs/` no dispara el pipeline.

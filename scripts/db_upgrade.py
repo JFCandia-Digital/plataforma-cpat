@@ -2,8 +2,8 @@
 """Aplica las migraciones de backend/modules/migracion (alembic upgrade head).
 
 Usa DB_HOST, DB_PORT, DB_USER, DB_PASS y DB_DATABASE.
-No imprime la clave. No corre al arrancar el proceso del API:
-lo llama scripts/dev_up.py en el notebook y el workflow de cert antes del deploy.
+No imprime la clave. No corre al arrancar el proceso del API.
+El workflow de cert aplica las migraciones por su cuenta, con las mismas variables.
 """
 
 from __future__ import annotations

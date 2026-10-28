@@ -24,6 +24,7 @@ on:
       - cert
     paths:
       - "frontend/**"
+      - "infra/helm/values-cpat-front-cert.yaml"
       - "docker/frontend/**"
       - ".github/workflows/cpat-front-cert.yaml"
   workflow_dispatch:
@@ -59,7 +60,7 @@ jobs:
         set -euo pipefail
         cp docker/frontend/nginx.conf frontend/nginx.conf
         aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
-        docker build -f docker/frontend/Dockerfile \
+        docker build -f frontend/Dockerfile \
           -t "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${REPOSITORY}:latest" \
           -t "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${REPOSITORY}:${SHORT_SHA}" \
           frontend
@@ -72,7 +73,7 @@ jobs:
     - name: select values file
       run: |
         mkdir -p ./app_code/helm
-        cp ./app_code/frontend/helm/values-cpat-front-cert.yaml ./app_code/helm/values.yaml
+        cp ./app_code/infra/helm/values-cpat-front-cert.yaml ./app_code/helm/values.yaml
         test -f ./app_code/helm/values.yaml
 
     - uses: cschleiden/replace-tokens@v1

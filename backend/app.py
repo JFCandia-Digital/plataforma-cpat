@@ -16,7 +16,7 @@ from backend.shared.db_connector.connector import DbConnector
 from backend.shared.jwt_connector.connector import jwtConfigs, verificar_token_en_before_request
 
 from backend.auth_local import bp as auth_local_bp
-from backend.swagger_policy import install_swagger_aliases, openapi_app_config, talisman_csp
+from backend.swagger_policy import docs_habilitados, install_swagger_aliases, openapi_app_config, talisman_csp
 from backend.modules.administracion.routes.administracion import blp as administracion_blp
 from backend.modules.auditoria.routes.auditoria import app as auditoria_blp
 from backend.modules.autenticacion.config.cache import cache
@@ -114,16 +114,18 @@ def create_app():
         # Probes
         "health",
         "ready",
-        # Swagger
-        "api-docs.openapi_swagger_ui",
-        "api-docs.openapi_json",
-        "swagger_legacy_docs-spec",
-        "swagger_legacy_docs-spec_docs",
         "static",
         # Notificador: se protege con X-API-Key
         "Caracterizacion.handle_api_notificador",
         "Caracterizacion.obtener_notificaciones_pa_id",
     }
+    if docs_habilitados():
+        endpoints_publicos.update({
+            "api-docs.openapi_swagger_ui",
+            "api-docs.openapi_json",
+            "swagger_legacy_docs-spec",
+            "swagger_legacy_docs-spec_docs",
+        })
 
     @app.before_request
     def exigir_jwt():

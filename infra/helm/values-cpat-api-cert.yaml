@@ -116,12 +116,6 @@ ingress:
       pathType: Prefix
     - path: /ready
       pathType: Prefix
-    - path: /docs
-      pathType: Prefix
-    - path: /docs-spec
-      pathType: Prefix
-    - path: /openapi.json
-      pathType: Prefix
     - path: /oauth
       pathType: Prefix
     - path: /callback/claveunica
@@ -228,10 +222,10 @@ vars:
     KEY_GESTOR_CODIGO: ""
     JOB_GESTOR_CODIGO_TIMEOUT: "30"
     JOB_TIME_OUT: "30"
-    EMAIL_API_URL: ""
-    EMAIL_FROM_ADDRESS: ""
-    EMAIL_API_KEY: ""
-    DEFAULT_NOTIFICATION_EMAIL: ""
+    EMAIL_API_URL: "#{EMAIL_API_URL}#"
+    EMAIL_FROM_ADDRESS: "#{EMAIL_FROM_ADDRESS}#"
+    EMAIL_API_KEY: "#{EMAIL_API_KEY}#"
+    DEFAULT_NOTIFICATION_EMAIL: "#{DEFAULT_NOTIFICATION_EMAIL}#"
     RNT_LOGIN_URL: https://test.digital.gob.cl
     RNT_URL: https://test.digital.gob.cl
     RNT_TIMEOUT: "30"

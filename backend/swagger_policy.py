@@ -5,7 +5,7 @@ solo `'self'`, el HTML carga en blanco y la consola dice que
 `cdn.jsdelivr.net` está bloqueado.
 
 No desactivar Talisman ni relajar CSP “a ojo” en app.py. Esta política es la
-fuente; tests y smoke la leen.
+fuente; los tests la leen.
 """
 
 from __future__ import annotations
@@ -21,8 +21,8 @@ LEGACY_SWAGGER_PATHS = ("/docs-spec", "/docs-spec/docs")
 
 
 def docs_habilitados() -> bool:
-    """Swagger expone el mapa completo de la API: solo fuera de producción (mismo criterio que /auth/local)."""
-    return os.getenv("ENVIRONMENT", "").lower() in ("local", "dev", "devel", "cert")
+    """Swagger expone el mapa completo de la API. Cert y producción no lo publican."""
+    return os.getenv("ENVIRONMENT", "").lower() in ("local", "dev", "devel")
 
 
 def openapi_app_config() -> dict[str, str]:

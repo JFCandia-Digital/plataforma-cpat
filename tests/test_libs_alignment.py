@@ -70,7 +70,7 @@ class LibsAlignmentTest(unittest.TestCase):
         self.assertNotIn("backend/shared", text.split("#")[0])
         self.assertNotIn("develop = true", text)
         self.assertNotIn("smorest-crud =", text)
-        dockerfile = (ROOT / "docker" / "backend" / "Dockerfile").read_text(encoding="utf-8")
+        dockerfile = (ROOT / "backend" / "Dockerfile").read_text(encoding="utf-8")
         self.assertNotIn("backend/libs", dockerfile)
 
     def test_imports_use_backend_shared(self):

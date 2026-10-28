@@ -13,6 +13,9 @@ on:
     # Para forzar un run: Actions → cpat-api-cert → Run workflow.
     paths:
       - "backend/**"
+      - "infra/helm/values-cpat-api-cert.yaml"
+      - "infra/helm/values-cpat-api-worker-cert.yaml"
+      - "infra/helm/values-cpat-redis-cert.yaml"
       - "docker/backend/**"
       - "pyproject.toml"
       - ".github/workflows/cpat-api-cert.yaml"
@@ -74,6 +77,10 @@ jobs:
             ;;
         esac
         require URL_GESTOR_CODIGO "${{ vars.URL_GESTOR_CODIGO }}"
+        require EMAIL_API_URL "${{ vars.EMAIL_API_URL }}"
+        require EMAIL_FROM_ADDRESS "${{ vars.EMAIL_FROM_ADDRESS }}"
+        require EMAIL_API_KEY "${{ vars.EMAIL_API_KEY }}"
+        require DEFAULT_NOTIFICATION_EMAIL "${{ vars.DEFAULT_NOTIFICATION_EMAIL }}"
         if [ "${missing}" -ne 0 ]; then
           echo "Completa las Variables en Settings → Environments → cert." >&2
           exit 1
@@ -88,7 +95,7 @@ jobs:
       run: |
         set -euo pipefail
         aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
-        docker build -f docker/backend/Dockerfile \
+        docker build -f backend/Dockerfile \
           -t "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${REPOSITORY}:latest" \
           -t "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${REPOSITORY}:${SHORT_SHA}" \
           .
@@ -99,11 +106,11 @@ jobs:
 
     - name: select values file
       run: |
-        cp ./app_code/backend/helm/values-cpat-api-cert.yaml ./app_code/backend/helm/values.yaml
+        cp ./app_code/infra/helm/values-cpat-api-cert.yaml ./app_code/infra/helm/values.yaml
 
     - uses: cschleiden/replace-tokens@v1
       with:
-        files: '["./app_code/backend/helm/values.yaml", "./app_code/backend/helm/values-cpat-api-worker-cert.yaml", "./app_code/backend/helm/values-cpat-smoke-cert.yaml"]'
+        files: '["./app_code/infra/helm/values.yaml", "./app_code/infra/helm/values-cpat-api-worker-cert.yaml"]'
       env:
         AWS_ACCOUNT_ID: "${{ vars.AWS_ACCOUNT_ID }}"
         AWS_REGION: "${{ vars.AWS_REGION }}"
@@ -123,30 +130,28 @@ jobs:
         CLAVE_UNICA_CLIENT_SECRET: "${{ vars.CLAVE_UNICA_CLIENT_SECRET }}"
         ENV: "${{ vars.ENV }}"
         URL_GESTOR_CODIGO: "${{ vars.URL_GESTOR_CODIGO }}"
+        EMAIL_API_URL: "${{ vars.EMAIL_API_URL }}"
+        EMAIL_FROM_ADDRESS: "${{ vars.EMAIL_FROM_ADDRESS }}"
+        EMAIL_API_KEY: "${{ vars.EMAIL_API_KEY }}"
+        DEFAULT_NOTIFICATION_EMAIL: "${{ vars.DEFAULT_NOTIFICATION_EMAIL }}"
 
     - name: reject leftover interpolation tokens
       run: |
         set -euo pipefail
-        leftover_api="$(grep -oE '#\{[A-Z0-9_]+\}#' ./app_code/backend/helm/values.yaml || true)"
+        leftover_api="$(grep -oE '#\{[A-Z0-9_]+\}#' ./app_code/infra/helm/values.yaml || true)"
         if [ -n "${leftover_api}" ]; then
           echo "Tokens sin reemplazar en helm/values.yaml:" >&2
           echo "${leftover_api}" >&2
           exit 1
         fi
-        leftover_worker="$(grep -oE '#\{[A-Z0-9_]+\}#' ./app_code/backend/helm/values-cpat-api-worker-cert.yaml || true)"
+        leftover_worker="$(grep -oE '#\{[A-Z0-9_]+\}#' ./app_code/infra/helm/values-cpat-api-worker-cert.yaml || true)"
         if [ -n "${leftover_worker}" ]; then
           echo "Tokens sin reemplazar en helm/values-cpat-api-worker-cert.yaml:" >&2
           echo "${leftover_worker}" >&2
           exit 1
         fi
-        leftover_smoke="$(grep -oE '#\{[A-Z0-9_]+\}#' ./app_code/backend/helm/values-cpat-smoke-cert.yaml || true)"
-        if [ -n "${leftover_smoke}" ]; then
-          echo "Tokens sin reemplazar en helm/values-cpat-smoke-cert.yaml:" >&2
-          echo "${leftover_smoke}" >&2
-          exit 1
-        fi
         for ph in __WORKER_NAME__ __WORKER_MODULE__ __QUEUE_NAME__; do
-          if ! grep -q "${ph}" ./app_code/backend/helm/values-cpat-api-worker-cert.yaml; then
+          if ! grep -q "${ph}" ./app_code/infra/helm/values-cpat-api-worker-cert.yaml; then
             echo "Falta placeholder ${ph} (replace-tokens no debe tocarlo)" >&2
             exit 1
           fi
@@ -197,15 +202,15 @@ jobs:
         fi
         helm upgrade --install --timeout=3m --wait \
           --namespace="${{ env.NAMESPACE }}" --create-namespace \
-          --values=./app_code/backend/helm/values-cpat-redis-cert.yaml \
+          --values=./app_code/infra/helm/values-cpat-redis-cert.yaml \
           redis ./helm_chart/common-helm-chart
 
     - name: stage values for install-chart
       run: |
         # La acción compartida lee ../app_code/helm/values.yaml.
-        # El archivo de verdad está en backend/helm.
+        # El archivo de verdad está en infra/helm.
         mkdir -p ./app_code/helm
-        cp ./app_code/backend/helm/values.yaml ./app_code/helm/values.yaml
+        cp ./app_code/infra/helm/values.yaml ./app_code/helm/values.yaml
         test -f ./app_code/helm/values.yaml
 
     - name: install chart
@@ -296,7 +301,7 @@ jobs:
             -e "s/__WORKER_NAME__/${NAME}/g" \
             -e "s/__WORKER_MODULE__/${MODULE}/g" \
             -e "s/__QUEUE_NAME__/${QUEUE}/g" \
-            ./app_code/backend/helm/values-cpat-api-worker-cert.yaml > ./helm_chart/values-worker.yaml
+            ./app_code/infra/helm/values-cpat-api-worker-cert.yaml > ./helm_chart/values-worker.yaml
           module="$(awk '/^[[:space:]]*WORKER_MODULE:/{print $2; exit}' ./helm_chart/values-worker.yaml)"
           queue="$(awk '/^[[:space:]]*QUEUE_NAME:/{print $2; exit}' ./helm_chart/values-worker.yaml)"
           fname="$(awk '/^[[:space:]]*fullnameOverride:/{print $2; exit}' ./helm_chart/values-worker.yaml)"
@@ -304,6 +309,15 @@ jobs:
             || [[ "${module}" == *__* ]] || [[ "${queue}" == *__* ]] || [[ "${fname}" == *__* ]]; then
             echo "WORKER_MODULE/QUEUE/nombre vacío o placeholder sin sustituir (${NAME}: module=${module} queue=${queue} name=${fname})" >&2
             exit 1
+          fi
+          # El values es compartido. El correo lo manda el worker reporte.
+          if [ "${NAME}" != reporte ]; then
+            sed -i \
+              -e '/^    EMAIL_API_URL:/d' \
+              -e '/^    EMAIL_FROM_ADDRESS:/d' \
+              -e '/^    EMAIL_API_KEY:/d' \
+              -e '/^    DEFAULT_NOTIFICATION_EMAIL:/d' \
+              ./helm_chart/values-worker.yaml
           fi
           extra=()
           if [ "${NAME}" = reporte ]; then
@@ -323,60 +337,8 @@ jobs:
             "cpat-api-worker-${NAME}" ./helm_chart/worker-chart
         done
 
-    - name: install smoke
+    - name: remove smoke
       run: |
         set -euo pipefail
         aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
-        helm upgrade --install --timeout=5m --wait \
-          --namespace=${{ env.NAMESPACE }} \
-          --set image.tag=${SHORT_SHA} \
-          --set image.repository=${IMAGE_REPOSITORY} \
-          --values=./app_code/backend/helm/values-cpat-smoke-cert.yaml \
-          cpat-smoke ./helm_chart/worker-chart
-
-    - name: run in-cluster contract
-      run: |
-        set -euo pipefail
-        aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
-        kubectl -n ${{ env.NAMESPACE }} rollout status deploy/cpat-api --timeout=180s
-        kubectl -n ${{ env.NAMESPACE }} rollout status deploy/cpat-smoke --timeout=120s
-        # El primer request de un worker recién forkeado puede no volver.
-        # La guía reintenta ese timeout; si el pod todavía no está en el Service, se repite el proceso.
-        ok=0
-        for i in $(seq 1 3); do
-          if kubectl -n ${{ env.NAMESPACE }} exec deploy/cpat-smoke -- \
-            /opt/pysetup/.venv/bin/python -m backend.smoke --guia; then
-            ok=1
-            break
-          fi
-          echo "in-cluster contract attempt ${i}/3 failed, 15s"
-          sleep 15
-        done
-        [ "${ok}" = 1 ]
-
-    - name: run full in-cluster contract (report)
-      continue-on-error: true
-      run: |
-        set -euo pipefail
-        aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
-        kubectl -n ${{ env.NAMESPACE }} exec deploy/cpat-smoke -- \
-          /opt/pysetup/.venv/bin/python -m backend.smoke
-
-    - name: run public ALB contract
-      run: |
-        set -euo pipefail
-        aws eks update-kubeconfig --name ${{ vars.CLUSTER_NAME }} --region ${{ vars.AWS_REGION }}
-        kubectl -n ${{ env.NAMESPACE }} rollout status deploy/cpat-smoke --timeout=120s
-        # Mismo venv que --guia. El runner no tiene las deps ni el PYTHONPATH del paquete.
-        # SMOKE_PUBLIC_BASE ya viene en values-cpat-smoke-cert.yaml (pega al ALB).
-        ok=0
-        for i in $(seq 1 8); do
-          if kubectl -n ${{ env.NAMESPACE }} exec deploy/cpat-smoke -- \
-            /opt/pysetup/.venv/bin/python -m backend.smoke --public-only; then
-            ok=1
-            break
-          fi
-          echo "ALB contract attempt ${i}/8 failed, 20s"
-          sleep 20
-        done
-        [ "${ok}" = 1 ]
+        helm uninstall cpat-smoke --namespace=${{ env.NAMESPACE }} --wait --timeout 2m 2>/dev/null || true

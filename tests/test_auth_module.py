@@ -43,33 +43,16 @@ class AuthModuleAlignmentTest(unittest.TestCase):
         self.assertIn('OPENAPI_SWAGGER_UI_PATH = "/docs"', policy)
 
     def test_helm_publishes_oauth_callback_not_auth_login(self):
-        text = (ROOT / "helm" / "values-cpat-api-cert.yaml").read_text()
+        text = (ROOT / "infra" / "helm" / "values-cpat-api-cert.yaml").read_text()
         self.assertIn("/oauth", text)
         self.assertIn("/callback/claveunica", text)
         self.assertIn("/refresh", text)
-        self.assertIn("/docs", text)
-        self.assertIn("/docs-spec", text)
-        self.assertIn("/openapi.json", text)
+        self.assertNotIn("/docs", text)
+        self.assertNotIn("/docs-spec", text)
+        self.assertNotIn("/openapi.json", text)
         self.assertNotIn("/auth/login", text)
         self.assertNotIn("/auth/verify", text)
         self.assertIn("BASE_URL: https://cpat.cert.digital.gob.cl/", text)
-
-    def test_smoke_catalog_dropped_parallel_auth(self):
-        from backend.smoke_catalog import probe_by_id
-
-        self.assertIsNone(probe_by_id("auth-login-vacio"))
-        self.assertIsNone(probe_by_id("auth-refresh-vacio"))
-        self.assertIsNone(probe_by_id("auth-verify-sin-headers"))
-        docs = probe_by_id("salud-docs")
-        self.assertEqual(docs.path, "/docs")
-        alias = probe_by_id("salud-docs-alias")
-        self.assertEqual(alias.path, "/docs-spec/docs")
-        oauth = probe_by_id("auth-oauth")
-        self.assertEqual(oauth.path, "/oauth")
-        refresh = probe_by_id("ses-refresh")
-        self.assertEqual(refresh.path, "/refresh")
-        spa = probe_by_id("spa-callback")
-        self.assertEqual(spa.path, "/auth/callback")
 
 
 class EnvExampleTest(unittest.TestCase):

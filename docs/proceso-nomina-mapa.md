@@ -16,7 +16,7 @@ Orden obligatorio:
 2. Inventario de funcionalidad (sección 7). Una fila = un contrato a probar en cert.
 3. Defectos (sección 8) solo se corrigen con evidencia de 1–2 (SQL + `/estado-periodo` + un PUT de formulario). No “arreglar” políticas de perfil ni invertir `hasNotAccess`.
 
-No cachear `GET /estado-periodo`. No dump de prod. No secretos en git/chat. No encolar RNT/Superset desde smoke (`NON_OPERATE_IDS`).
+No cachear `GET /estado-periodo`. No dump de prod. No secretos en git/chat.
 
 ---
 
@@ -301,7 +301,7 @@ Leyenda de “candado”: si el módulo lee `/estado-periodo` o `period.habilita
 | G14 | Auditoría listado | `/management/audit` | `GET /auditoria/registros` | no | Worker `auditoria`. |
 | G15 | Auditoría detalle / secciones | `.../detail`, `.../sections` | `/auditoria/registros/detalle`, `/auditoria/filtros/seccion` | no | |
 | G16 | Actualización CTD | `/management/loadctd` | status + update CTD | no | No es el candado de preguntas. |
-| G17 | Carga RNT | `/management/loadrnt` | `/integracion/tramites` + status | no | Worker caracterizacion. No desde smoke. |
+| G17 | Carga RNT | `/management/loadrnt` | `/integracion/tramites` + status | no | Worker caracterizacion. |
 | G18 | Versionado | `/management/version` | backups caracterización | no | Prefijo S3 `versiones/`. |
 | G19 | Carga masiva | `/management/upload` | `/carga-masiva/usuarios`, `/carga-masiva/caracterizacion`, plantillas, URLs S3 | no | Prefijos `cargas/usuarios`, `cargas/caracterizacion`. |
 | G20 | Tareas programadas | `/management/scheduledtasks` | GET/DELETE `/tareas-programadas/tareas`, POST histórico | **cierre** | Confirmar job de id 12. Sin scheduler el periodo no cierra solo. |
@@ -358,7 +358,7 @@ Leyenda de “candado”: si el módulo lee `/estado-periodo` o `period.habilita
 | ClaveÚnica | autenticacion | login | ninguna |
 | Codificador | worker administracion | `fecha_fin` | escribe códigos en PA; **cierra** el periodo |
 | RNT | worker caracterizacion | carga RNT | no habilita campos |
-| Superset | `POST /superset` | estadísticas | no encolar desde smoke |
+| Superset | `POST /superset` | estadísticas | ninguna |
 | S3 `bucket-cpat-cert` | IRSA `cpat-api` | documentos, trx, reports, versiones | región del bucket, no `AWS_REGION` |
 
 ### 7.7 Redis
@@ -418,4 +418,4 @@ No tocar en este mapa: Pug, `hasNotAccess`, `view_reports` vs `view_records`, S3
 | Front candado input | `cpat-front/pages/records/form/components/FormQuestion.vue`, `components/Inputs/Text.vue` |
 | Front percent / avisos | `stores/record.store.js`, `SectionsList.vue`, `setRecordAnswer.service.js` |
 | Front periodo sesión | `components/layout/HeaderUser.vue`, `services/periods/getPeriodsStatus.service.js` |
-| Helm URLs | `backend/helm/values-cpat-api-cert.yaml` |
+| Helm URLs | `infra/helm/values-cpat-api-cert.yaml` |

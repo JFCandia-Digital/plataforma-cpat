@@ -61,21 +61,5 @@ class RespuestaRowsTest(unittest.TestCase):
         self.assertEqual(tipo_procedimiento_from_row(('PT',)), 'PT')
 
 
-class SmokeBodyBindTest(unittest.TestCase):
-    def test_formats_oae_and_list_bodies(self):
-        from backend.smoke import _format_json_body, _has_operate_body
-
-        body = _format_json_body({'oae_id': '{oae}', 'nombre': 'x'}, {'oae': '578', 'rut': '', 'perfil': '', 'jwt': ''})
-        self.assertEqual(body['oae_id'], '578')
-        self.assertTrue(_has_operate_body(body))
-        self.assertFalse(_has_operate_body({}))
-        self.assertTrue(_has_operate_body([{'id_pregunta': 1}]))
-        nested = _format_json_body(
-            [{'metadata': {'oae': '{oae}'}}],
-            {'oae': '10', 'rut': '', 'perfil': '', 'jwt': ''},
-        )
-        self.assertEqual(nested[0]['metadata']['oae'], '10')
-
-
 if __name__ == '__main__':
     unittest.main()

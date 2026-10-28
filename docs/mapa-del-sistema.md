@@ -13,13 +13,13 @@
 11. [Estados](#11-estados)
 12. [Sesión en el SPA](#12-sesión-en-el-spa)
 
-Este documento es el atlas del producto en el repositorio `cpat-ms-backend-api`, rama `cert`: actores, casos de uso, secuencias y estados. Si recién llegas, empieza por la [guía del desarrollador](guia-del-desarrollador.md).
+Este documento es el atlas del producto en el repositorio `cpat-ms-backend-api`, rama `cert`: actores, casos de uso, secuencias y estados.
 
 **Producto:** CPAT (caracterización de procedimientos administrativos del Estado). El funcionario entra con ClaveÚnica, elige su institución —en el código, OAE: organismo de la administración del Estado— y un perfil, y desde ahí trabaja periodos, fichas, cargas, documentos y reportes.
 
 **Este proceso:** un Flask (`backend/app.py`) en el host `cpat.cert.digital.gob.cl`, sin proxy Envoy. El mismo negocio, cuando se trabajaba como microservicios, vivía en carpetas `projects/`.
 
-Las rutas están en `backend/modules/*/routes/*.py`. El balanceador las publica según `backend/helm/values-cpat-api-cert.yaml` (el API tiene prioridad 20).
+Las rutas están en `backend/modules/*/routes/*.py`. El balanceador las publica según `infra/helm/values-cpat-api-cert.yaml` (el API tiene prioridad 20).
 
 ---
 
@@ -33,7 +33,6 @@ flowchart TB
   CU[ClaveUnica] --> ALB
   ALB --> SPA[Front  orden 100]
   ALB --> API[API :8000  orden 20]
-  ALB --> SM[Smoke /_smoke  orden 15]
 ```
 
 ```mermaid
@@ -58,7 +57,7 @@ flowchart TB
 |---|---|---|
 | `cpat-api` | Un proceso, todos los blueprints | Seis Flask detrás de Envoy |
 | `cpat-front` | Otro repo. Ruta de menú reportes: `/reportes` | No vive en `/reports` (eso es el API) |
-| Ingress API order 20 | `/callback/claveunica`, negocio, `/docs` | No publica `/auth/callback` (eso es el SPA) |
+| Ingress API order 20 | `/callback/claveunica`, negocio | No publica `/auth/callback` (eso es el SPA) ni Swagger |
 | Ingress front order 100 | `/` y `/auth/callback` | No debe ir en order 10 con `/` (tapa `/health`) |
 | RDS / S3 | Cuenta cert | Aurora devel ni buckets devel |
 | Redis | Cache de listados + colas RQ | No cachear `/estado-periodo` |
@@ -80,7 +79,6 @@ Los perfiles viven en `cpat.perfiles` / políticas (`check_permission`). No inve
 | CTD (perfil 2) | Equipo de caracterización | Arma el equipo; `teamCount` cuenta perfiles 3/4/8 |
 | Editor (perfil 4) | Cargas y fichas | Transacciones; no pide `/transacciones/filtro` |
 | Operador laptop | `ENVIRONMENT=local\|dev\|devel` | Mismo API, RDS/S3 remotes, Redis compose |
-| Pipeline / smoke | `cpat-smoke` | Contrato en `/_smoke`, no es negocio |
 
 ---
 
@@ -363,9 +361,9 @@ sequenceDiagram
 
 Timeout CT 3600 s. Worker reporte va a 4Gi. Filtro de municipalidades: el SQL espera `Municipios` / `Municipalidad`.
 
-### 4.8 Swagger en cert (Talisman + CDN)
+### 4.8 Swagger
 
-Camino que funciona. Si ves JSON 404, la imagen es vieja (`OPENAPI /docs-spec`). Si ves el HTML del front, el Ingress mandó `/docs` al Nuxt. Bookmark viejo: `GET /docs-spec/docs` → 302 `/docs`.
+Cert no publica `/docs`, `/openapi.json` ni `/docs-spec`. El Ingress del API no los enruta. El proceso solo registra la UI si `ENVIRONMENT` es `local`, `dev` o `devel`.
 
 ```mermaid
 sequenceDiagram
@@ -392,8 +390,7 @@ sequenceDiagram
 flowchart TB
   R[Request a cpat.cert.digital.gob.cl]
   R --> P{path}
-  P -->|/_smoke| S[cpat-smoke orden 15]
-  P -->|/oauth /callback /docs /usuarios /reports| A[cpat-api orden 20]
+  P -->|/oauth /callback /usuarios /reports| A[cpat-api orden 20]
   P -->|/auth/callback y el resto| F[cpat-front orden 100]
 ```
 
@@ -429,7 +426,7 @@ Cluster:
 
 ```mermaid
 flowchart TB
-  start[Quiero el API] --> helm[Push cert con backend/helm]
+  start[Quiero el API] --> helm[Push cert con infra/helm]
 ```
 
 Laptop:
@@ -438,12 +435,9 @@ Laptop:
 flowchart TB
   start[Quiero el API] --> vpn{VPN 10.77.40.0/24 + SSO ctw_cpat_cert?}
   vpn -->|no| stop[Parar: los datos son RDS/S3 cert]
-  vpn -->|si| env[Copiar .env.example a .env]
-  env --> reach{El contenedor llega al RDS?}
-  reach -->|si| dc[docker compose up --build -d]
-  reach -->|no| host[compose cpat-redis + scripts/dev_up.py]
+  vpn -->|si| env[El .env lo mantiene cada persona]
+  env --> dc[docker compose up --build -d]
   dc --> docs[http://127.0.0.1:8000/docs]
-  host --> docs
 ```
 
 ### 5.4 Deploy (mismo orden que cert-refactor)
@@ -456,7 +450,6 @@ flowchart TB
   D --> E[API]
   E --> F[DNS A al ALB]
   F --> G[4 workers]
-  G --> H[cpat-smoke]
 ```
 
 `FORCE_HTTPS=false` dentro del pod: el ALB termina TLS. Si Talisman fuerza HTTPS al `/health`, el pod no queda Ready.
@@ -519,8 +512,6 @@ Variables de bucket (`S3_BUCKET_NAME`, `S3_UPLOAD_BUCKET`, `S3_REPORTS_BUCKET`) 
 
 ## 8. Cómo leer el código mañana
 
-Orden de entrada: [guia-del-desarrollador.md](guia-del-desarrollador.md).
-
 | Pregunta | Dónde |
 |---|---|
 | ¿Dónde está el login? | `backend/modules/autenticacion/routes/autenticacion.py` |
@@ -528,7 +519,7 @@ Orden de entrada: [guia-del-desarrollador.md](guia-del-desarrollador.md).
 | ¿Por qué hay pool en el conector? | `backend/shared/db_connector/connector.py` |
 | ¿Por qué Swagger en blanco? | `backend/swagger_policy.py` |
 | ¿Qué libs quedaron? | `CHANGELOG.md` + `tests/test_libs_alignment.py` |
-| ¿Qué paths pisa el ALB? | `backend/helm/values-cpat-api-cert.yaml` |
+| ¿Qué paths pisa el ALB? | `infra/helm/values-cpat-api-cert.yaml` |
 | ¿El front pega bien? | `cpat-front`: `/oauth` (mismo host), menú `/reportes` |
 
 ---
@@ -830,4 +821,4 @@ El editor (4) no llama `GET /transacciones/filtro`. `GET /caracterizacion/filtro
 
 ---
 
-Fin del mapa. Para levantar el notebook: [guia-del-desarrollador.md](guia-del-desarrollador.md).
+Fin del mapa.
