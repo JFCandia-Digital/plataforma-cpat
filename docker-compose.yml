@@ -76,7 +76,7 @@ services:
     volumes: &cpat-backend-mount
       # backend/ incluye backend/shared (conectores, periodos, …); se importan como backend.shared.<paquete>.
       - ./backend:/opt/cpat/backend
-      - ./docker/backend/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+      - ./backend/docker-entrypoint.sh:/docker-entrypoint.sh:ro
     command: gunicorn --config /gunicorn_conf.py --reload backend.wsgi:application
     depends_on:
       cpat-redis:
@@ -194,7 +194,7 @@ services:
       POSTGRES_DB: cpat
     volumes:
       - cpat_pgdata:/var/lib/postgresql/data
-      - ./docker/backend/postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cpat -d cpat"]
       interval: 5s

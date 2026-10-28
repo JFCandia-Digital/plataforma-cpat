@@ -12,7 +12,7 @@ Change log de todos los cambios relacionados al Front end de CPAT
 
 - Logout: antes de ir a ClaveÚnica se llama a `POST /logout` para revocar la sesión en el API (`fetch` con `keepalive`).
 
-- CSP en nginx (`docker/frontend/nginx.conf`): nonce por request para los scripts inline de Nuxt, sin `'unsafe-inline'` en `script-src`. Permite Iconify, URLs prefirmadas de S3, YouTube, Google Fonts y el worker de pdf.js.
+- CSP en nginx (`frontend/nginx.conf`): nonce por request para los scripts inline de Nuxt, sin `'unsafe-inline'` en `script-src`. Permite Iconify, URLs prefirmadas de S3, YouTube, Google Fonts y el worker de pdf.js.
 
 ## version [4.0.14]-[2026-10-15]
 

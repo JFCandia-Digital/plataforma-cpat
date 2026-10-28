@@ -1,5 +1,4 @@
-# Contexto de build: frontend/. El workflow copia docker/frontend/nginx.conf
-# a frontend/nginx.conf antes de construir, porque COPY no sale del contexto.
+# Contexto de build: frontend/. nginx.conf vive en esta misma carpeta.
 # Nuxt 4.6 + Vuetify 3.3: Node 20.19+ (mínimo que exige Nuxt 4).
 FROM node:20.19-alpine AS builder
 

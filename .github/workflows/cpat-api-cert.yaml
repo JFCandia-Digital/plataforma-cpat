@@ -8,7 +8,7 @@ on:
   push:
     branches:
       - cert
-    # Imagen, Helm o migraciones (backend/modules/migracion). docs/, scripts/,
+    # Imagen, Helm o migraciones (backend/modules/migracion).
     # docker-compose.yml y el README no redespliegan el cluster.
     # Para forzar un run: Actions → cpat-api-cert → Run workflow.
     paths:
@@ -16,7 +16,6 @@ on:
       - "infra/helm/values-cpat-api-cert.yaml"
       - "infra/helm/values-cpat-api-worker-cert.yaml"
       - "infra/helm/values-cpat-redis-cert.yaml"
-      - "docker/backend/**"
       - "pyproject.toml"
       - ".github/workflows/cpat-api-cert.yaml"
   workflow_dispatch:

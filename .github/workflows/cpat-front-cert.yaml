@@ -25,7 +25,6 @@ on:
     paths:
       - "frontend/**"
       - "infra/helm/values-cpat-front-cert.yaml"
-      - "docker/frontend/**"
       - ".github/workflows/cpat-front-cert.yaml"
   workflow_dispatch:
 
@@ -58,7 +57,6 @@ jobs:
       working-directory: app_code
       run: |
         set -euo pipefail
-        cp docker/frontend/nginx.conf frontend/nginx.conf
         aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
         docker build -f frontend/Dockerfile \
           -t "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${REPOSITORY}:latest" \

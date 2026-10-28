@@ -17,7 +17,7 @@ const apiPrefixes = [
     '/ayuda', '/reports', '/transacciones', '/auditoria', '/grupos', '/carga-masiva', '/tareas-programadas',
     '/integracion', '/superset', '/actualizacion-codigos', '/proceso', '/estado-cumplimiento',
 ]
-// Logout de ClaveÚnica: en cert lo responde nginx (docker/frontend/nginx.conf); en local, la regla de $development.
+// Logout de ClaveÚnica: en cert lo responde nginx (frontend/nginx.conf); en local, la regla de $development.
 const claveUnicaLogout = 'https://accounts.claveunica.gob.cl/api/v1/accounts/app/logout'
 const localLogout = `${claveUnicaLogout}?redirect=${encodeURIComponent('http://localhost:3000/auth/logout')}`
 

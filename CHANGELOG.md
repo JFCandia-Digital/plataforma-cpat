@@ -1,6 +1,6 @@
 # Changelog · rama `cert`
 
-Empaque y arranque local. Mapa del producto: [docs/mapa-del-sistema.md](docs/mapa-del-sistema.md).
+Empaque y arranque local.
 
 ## 2026-10-06
 
@@ -47,11 +47,7 @@ La base se configura con `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` y `DB_DATABA
 
 ### Cuándo corre el workflow de cert
 
-`cpat-api-cert` no corre en todo push a `cert`. Dispara si cambia `backend/` (incluye `backend/modules/migracion`), `infra/helm/` del API, `docker/backend/` o `pyproject.toml`. Docs, scripts y `docker-compose.yml` no redespliegan. Se puede lanzar a mano (Run workflow).
-
-### Diagramas del mapa
-
-Mismos casos, secuencias y estados en `docs/mapa-del-sistema.md` y `docs/cert-refactor.md`: un paso por dibujo, de arriba hacia abajo, sin flechas cruzadas. Las secuencias van numeradas.
+`cpat-api-cert` no corre en todo push a `cert`. Dispara si cambia `backend/` (incluye `backend/modules/migracion`), `infra/helm/` del API o `pyproject.toml`. `docker-compose.yml` no redespliega. Se puede lanzar a mano (Run workflow).
 
 ## 2026-09-19
 
@@ -84,9 +80,3 @@ Validar: `python3 -m unittest tests.test_libs_alignment`.
 
 El código de cada módulo está en `backend/modules/`. Un host, puerto **8000**. No se publican 8001–8007 ni alias `cpat-administracion`: hay que apuntar el front a este API. Postgres Docker, cuando se usa, escucha en el host en **5433** y sale vacía.
 
-### Mapa del sistema
-
-[docs/mapa-del-sistema.md](docs/mapa-del-sistema.md): actores, casos de uso, secuencias
-(login, JWT+pool, periodos, transacciones, documentos, reportes, Swagger, formulario PA,
-carga masiva, RNT, auditoría) y flujos (Ingress, sesión SPA, estados de job/periodo).
-No cambia comportamiento.
