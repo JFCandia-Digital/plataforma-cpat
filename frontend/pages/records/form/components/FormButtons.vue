@@ -37,12 +37,32 @@ const onExitDialog = (name, value) => {
     exitDialog.value = true
 }
 
-const onExit = () => {
-    saveAnswers(
-        { answers: recordStore.answers, percent: recordStore.getPercentAnswered },
-        () => router.push('/records')
-    )
+// El backend rechaza el guardado si falta el Nombre (pregunta 2).
+const hasRecordName = () => {
+    const answer = recordStore.answers.find((obj) => obj?.id_pregunta === 2)
+    return String(answer?.metadata?.texto_libre ?? '').trim() !== ''
+}
+
+const warnMissingName = () => {
+    alertsStore.setAlert({
+        type: 'failed',
+        text: 'El nombre del registro es obligatorio. Complétalo en la sección Identificación antes de guardar.',
+    })
+    recordStore.setCurrentSection('identificacion')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+const goToRecords = () => {
     recordStore.removeRecord()
+    sessionStore.setRoute('/records')
+    router.push('/records')
+}
+
+const onExit = () => {
+    exitDialog.value = false
+    if (!hasRecordName()) return warnMissingName()
+    // Solo se limpia el registro y se sale cuando el guardado fue exitoso.
+    saveAnswers({ answers: recordStore.answers, percent: recordStore.getPercentAnswered }, goToRecords)
 }
 
 const onDiscard = () => {
@@ -69,14 +89,9 @@ const onFinishDialog = (name, value) => {
 }
 
 const onFinish = () => {
-        saveAnswers(
-        { answers: recordStore.answers, percent: recordStore.getPercentAnswered }
-      
-    )
-    finishDialog.value=false;
-    router.push('/records');
-    recordStore.removeRecord()
-
+    finishDialog.value = false
+    if (!hasRecordName()) return warnMissingName()
+    saveAnswers({ answers: recordStore.answers, percent: recordStore.getPercentAnswered }, goToRecords)
 }
 const [loadingSave, callToFetchSave] = useFetchAndLoad()
 const saveAnswers = ({ answers, percent }, fn_1 = null, fn_2 = null) => {
@@ -96,7 +111,7 @@ const saveAnswers = ({ answers, percent }, fn_1 = null, fn_2 = null) => {
     }
     const failed = (err) => {
         // console.log("Error: ", err)
-        let msj = ([409,422].includes(err.response.status)) ? err.response.data.message : 'Ha ocurrido un error al guardar las preguntas'
+        let msj = ([409,422].includes(err?.response?.status)) ? err.response.data.message : 'Ha ocurrido un error al guardar las preguntas'
         alertsStore.setAlert({
             type: 'failed',
             text: msj,

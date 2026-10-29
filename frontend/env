@@ -1,0 +1,14 @@
+# Notebook → API local (base y S3 remotos). No subas el `.env` a git.
+# Guía: ../cpat-ms-backend-api/docs/guia-del-desarrollador.md
+
+ENV=local
+
+# El front llama al API con rutas relativas; `yarn dev` las reenvía aquí (nuxt.config.ts → devProxy).
+API_DEV_PROXY=http://localhost:8000
+
+# Trazas del navegador. En el notebook quedan apagadas.
+OTEL_SDK_DISABLED=true
+OTEL_EXPORTER_OTLP_ENDPOINT=
+OTEL_SERVICE_NAME=cpat-front
+
+REFRESH_INTERVAL_SECONDS=30

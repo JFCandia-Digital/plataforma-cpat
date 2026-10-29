@@ -22,22 +22,25 @@ const props = defineProps({
     resource: { type: Array },
 })
 
-const filterResources = (type) => {
-    if (type) {
-        handleFilterItems.value = props.resource.filter((item) => item.document_type === type)
+// Minúsculas, sin tildes y sin etiquetas HTML, para comparar texto plano.
+const normalizeText = (value) =>
+    String(value || '')
+        .replace(/<[^>]*>/g, ' ')
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .toLowerCase()
+
+// Se llama desde @update:modelValue, que entrega el texto escrito; se lee filterText en vez del argumento.
+const filterResources = () => {
+    const list = props.resource || []
+    const term = normalizeText(filterText.value).trim()
+    if (!term) {
+        handleFilterItems.value = [...list]
         return
     }
-
-    try {
-        if (filterText.value) {
-            const search = new RegExp(filterText.value, 'i')
-            handleFilterItems.value = props.resource.filter((item) => search.test(item.title || ''))
-        } else {
-            handleFilterItems.value = [...props.resource]
-        }
-    } catch (e) {
-        handleFilterItems.value = [...props.resource]
-    }
+    handleFilterItems.value = list.filter((item) =>
+        [item.title, item.doc_title, item.doc_description].some((field) => normalizeText(field).includes(term))
+    )
 }
 
 const previewUrl = (item) => {
@@ -122,10 +125,9 @@ watch(
     () => props.resource,
     (newResource) => {
         const list = newResource || []
+        filterResources()
         if (list.length > 0) {
             initializePreviews()
-            filterResources()
-
             filteredSelection.value = [...new Set(list.map((element) => element.document_type))]
         }
     },

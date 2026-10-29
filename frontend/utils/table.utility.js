@@ -52,44 +52,30 @@ export const getSelectOptionsInto = (data, column) => {
     return response
 }
 
+// Pasa cualquier valor a texto en minúsculas; null y undefined quedan como texto vacío.
+const toSearchText = (value) => (value == null ? '' : String(value).toLowerCase())
+
 export const onFilterTable = (data, { textFilter, selectFilters = null }, into = null) => {
     let handleData = [...data]
 
-    if (textFilter) {
-        if (textFilter.includes(' ')) {
-            for (let t in textFilter.split(' ')) {
-                if (textFilter.split(' ')[t].includes(':')) {
-                    handleData = (!t ? data : handleData).filter((obj) =>
-                        obj[textFilter.split(' ')[t].split(':')[0]]
-                            .toLowerCase()
-                            .includes(textFilter.split(' ')[t].split(':')[1].toLowerCase())
-                    )
-                } else {
-
-                    handleData = (!t ? data : handleData).filter((obj) =>
-                        Object.keys(obj).some((field) =>
-                            obj[field].toString().toLowerCase().includes(textFilter.split(' ')[t].toLowerCase())
-                        )
-                    )
-                }
-            }
+    // Cada palabra del buscador debe aparecer en algún campo de la fila.
+    // "campo:valor" busca el valor solo en ese campo.
+    const words = String(textFilter ?? '').split(' ').filter(Boolean)
+    for (const word of words) {
+        if (word.includes(':')) {
+            const [field, ...rest] = word.split(':')
+            const value = toSearchText(rest.join(':'))
+            handleData = handleData.filter((obj) => toSearchText(obj[field]).includes(value))
         } else {
-            if (textFilter.includes(':')) {
-                handleData = data.filter((obj) =>
-                    obj[textFilter.split(':')[0]].toLowerCase().includes(textFilter.split(':')[1].toLowerCase())
-                )
-            } else {
-                handleData = data.filter((obj) =>
-                    Object.keys(obj).some(
-                        (field) => obj[field] && obj[field].toString().toLowerCase().includes(textFilter.toLowerCase())
-                    )
-                )
-            }
+            const term = toSearchText(word)
+            handleData = handleData.filter((obj) =>
+                Object.keys(obj).some((field) => toSearchText(obj[field]).includes(term))
+            )
         }
     }
 
     if (!into) {
-        for (let { column, value } of selectFilters) {
+        for (let { column, value } of selectFilters || []) {
             handleData = [...handleData].filter((obj) => obj[column] == value)
         }
     } else {
