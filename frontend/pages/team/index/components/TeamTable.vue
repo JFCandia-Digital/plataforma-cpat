@@ -73,14 +73,11 @@ const headers = [
     { title: 'perfil_id', sortable: true, key: 'perfil_id' },
 ]
 
-const filterTable = (column, value) => {
-    const index = selectFilters.value.findIndex((obj) => obj.column == column)
-    if (value == '') {
-        index != -1 && selectFilters.value.splice(index, 1)
-    } else {
-        index == -1 ? selectFilters.value.push({ column, value }) : (selectFilters.value[index].value = value)
-    }
+// Se llama desde el buscador; vuelve a la primera página para que se vean los resultados.
+const filterTable = () => {
     handleItems.value = onFilterTable(items.value, { textFilter: textFilter.value, selectFilters: selectFilters.value })
+    numPage.value = 1
+    refresh.value++
 }
 
 const addUserTeam = () => {
