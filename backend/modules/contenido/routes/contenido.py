@@ -521,17 +521,19 @@ def get_notification_by_id(template_id):
 
 @app.route('/contenidos/notificaciones', methods=['POST'])
 @check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
+@audit.web_audit(seccion='administracion/notificacion', audit_after=True)
 @use_args(NotificationSchema(), location="json")
-@audit.web_audit(seccion='/contenidos/notificaciones')
 def save_notification_data(notificacion):
     """
     Guarda los datos de una notificación.
     """
-    logger.info('save_notification_data')
     notificacion.update({"id": str(uuid.uuid4())})
-    id_notificacion, envio_correo = create_notification(notificacion)
-
-    return {"message": f"Registro creado exitosamente", "id": id_notificacion, "envio_correo": envio_correo}, 201
+    id_notificacion = create_notification(notificacion)
+    g.data = notificacion
+    if notificacion['status']==200:
+        return {"message": f"Registro creado exitosamente", "id": id_notificacion, "envio_correo": notificacion['status']}, 201
+    else:
+        return {"message": f"Error interno del servidor"}, 500
 
 
 @app.route('/contenidos/notificaciones', methods=['PUT'])
@@ -578,8 +580,8 @@ def delete_notification_data(id_notification):
 
 @app.route('/contenidos/enviar_notificacion', methods=['POST'])
 @check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
-@use_args(SendNotificationSchema(), location="json")
 @audit.web_audit(seccion='/contenidos/enviar_notificacion')
+@use_args(SendNotificationSchema(), location="json")
 def send_notification_proxy(notification_data):
     """
     Envia una notificación simple a uno o varios usuarios.
