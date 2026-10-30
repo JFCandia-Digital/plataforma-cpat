@@ -548,7 +548,7 @@ def delete_group_member(headers):
     endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
     response, status_code = endpoints.delete(rut=request.args['rut'], perfil_id=request.args['perfil_id'], headers=headers)
     if status_code == 204:
-         status, response = send_data_to_notificator(
+        status, response = send_data_to_notificator(
             status_code=200,
             notification_id=2,
             subject_parameters={},
@@ -577,6 +577,9 @@ def update_group(headers):
     endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
     response, status_code = endpoints.patch(body=body, headers=headers)
     return build_response(response, status_code)
+
+
+
 
 
 @logger_decorator
