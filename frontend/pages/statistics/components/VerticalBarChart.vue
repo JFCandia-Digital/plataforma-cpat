@@ -3,7 +3,7 @@
         <canvas ref="canvasRef" />
     </div>
 </template>
-  
+
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { Chart, BarController, BarElement, CategoryScale, LinearScale, Tooltip, Legend } from 'chart.js'

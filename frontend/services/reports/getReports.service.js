@@ -12,7 +12,7 @@ export const getReportsService = (hasDocument = 'true', oae_id=0, isAdmin=false)
     const rut = sessionStore.user.rut
     const profile_id = sessionStore.profile?.profile?.profile_id
     const path= getFullPath(hasDocument, oae_id, isAdmin)
-    
+
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + path
 

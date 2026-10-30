@@ -3,6 +3,7 @@ from backend.modules.reporte.config.extensions import ma
 from backend.modules.reporte.models.indicator import Indicator
 from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
 
+
 class IndicatorDetailScheme(Schema):
     """
     Schema to represent the detail of an indicator.

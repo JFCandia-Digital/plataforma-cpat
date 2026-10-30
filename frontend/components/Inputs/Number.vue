@@ -13,7 +13,7 @@ const props = defineProps({
     disabled: { type: Boolean, default: true },
     hint: { type: String },
     outerLabel: { type: Boolean, default: false },
-    
+
 })
 
 const text = ref(props.value)
@@ -71,7 +71,7 @@ const format = () => {
     <template v-if="outerLabel">
         <p class="label-question mb-2" :style="'var(--darkText)'">{{ label }}</p>
         <p class="label-description mb-2" :style="'var(--darkText)'">{{ hint }}</p>
-        
+
         <v-text-field
         v-bind:aria-label="props.label"
         class="text"

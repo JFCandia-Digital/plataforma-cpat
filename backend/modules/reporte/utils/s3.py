@@ -136,9 +136,7 @@ def generate_presigned_url(client_method: str, method_parameters: Dict[str, str]
     s3_client = create_s3_client(bucket)
     try:
         url = s3_client.generate_presigned_url(
-            ClientMethod=client_method,
-            Params=method_parameters,
-            ExpiresIn=expires_in
+            ClientMethod=client_method, Params=method_parameters, ExpiresIn=expires_in
         )
     except (ClientError, NoCredentialsError):
         logger.exception("Couldn't get a presigned URL for client method '%s'", client_method)

@@ -16,7 +16,7 @@ export const getUrlUploadFileService = (name) => {
     const rut = sessionStore.user.rut
     const url =API_BASE +'/transacciones/uploadurl'
     const param = '&oae_id='+id_institution
-    const profile_id= sessionStore.profile?.profile?.profile_id       
+    const profile_id= sessionStore.profile?.profile?.profile_id
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     const config = {
@@ -24,7 +24,7 @@ export const getUrlUploadFileService = (name) => {
             'Content-Type': 'application/json',
             'oae': `${profile}`,
             'rut': `${rut}`,
-            'perfil':`${profile_id}` ,          
+            'perfil':`${profile_id}` ,
             'Authorization': 'Bearer ' + token,
         },
     }
@@ -59,7 +59,7 @@ export const getUploadFileStatusService = (transaction_uuid) => {
     const id_institution = sessionStore.transactionfilter
     const rut = sessionStore.user.rut
     const url = API_BASE +'/transacciones/validacion'
-    const profile_id= sessionStore.profile?.profile?.profile_id 
+    const profile_id= sessionStore.profile?.profile?.profile_id
     const param = '&oae_id='+id_institution
     const config = {
         headers: {

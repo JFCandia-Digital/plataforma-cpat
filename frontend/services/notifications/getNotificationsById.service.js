@@ -4,7 +4,7 @@ import { useSessionStore } from '~~/stores/session.store'
 /**
  *
  * Solicitud de datos de notificaciones
- * 
+ *
  *
  */
 export const getNotificationsByIdService = (id) => {
@@ -12,10 +12,10 @@ export const getNotificationsByIdService = (id) => {
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
     const id_institution = sessionStore.profile.oae_id
-    const profile_id= sessionStore.profile?.profile?.profile_id       
+    const profile_id= sessionStore.profile?.profile?.profile_id
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/contenidos/notificaciones/'+id
-    
+
     const config = {
         headers: {
             'Content-Type': 'application/json',

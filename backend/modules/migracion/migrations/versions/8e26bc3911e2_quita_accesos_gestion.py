@@ -9,13 +9,14 @@ Revises: 93820c5708d0
 Create Date: 2026-10-20 12:00:00.000000
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '8e26bc3911e2'
-down_revision = '93820c5708d0'
+revision = "8e26bc3911e2"
+down_revision = "93820c5708d0"
 branch_labels = None
 depends_on = None
 

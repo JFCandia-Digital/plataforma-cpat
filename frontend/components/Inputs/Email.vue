@@ -48,8 +48,8 @@ const validate = () => {
     <v-text-field class="text" :value="text" :error="!isValid" :style="props.style"
         label="Correo" variant="outlined" maxLength="50" v-model="text"
         :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
-        @update:modelValue="updateText" 
-        :clearable="props.clereable" 
+        @update:modelValue="updateText"
+        :clearable="props.clereable"
         clear-icon="mdi:mdi-close"
         :error-messages="errorMsg"></v-text-field>
 </template>

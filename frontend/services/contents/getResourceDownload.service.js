@@ -4,7 +4,7 @@ import { useSessionStore } from '~~/stores/session.store'
 /**
  *
  * Solicitud de datos de notificaciones
- * 
+ *
  *
  */
 export const getResourceDownloadService = (id, filename,type) => {
@@ -12,11 +12,11 @@ export const getResourceDownloadService = (id, filename,type) => {
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.profile.oae_id
     const rut = sessionStore.user.rut
-    const profile_id= sessionStore.profile?.profile?.profile_id       
+    const profile_id= sessionStore.profile?.profile?.profile_id
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/contenidos/download_file_url?id='+ id +'&document_type='+ type+ '&doc_title='+filename
-    
+
     const config = {
         headers: {
             'Content-Type': 'application/json',

@@ -10,10 +10,17 @@ import pandas as pd
 from abc import ABC, abstractmethod
 from backend.modules.reporte.config.common import BaseConfig
 from backend.modules.reporte.service.data_providers import DTIDataProvider, IDataProvider
-from backend.modules.reporte.utils.helpers import (build_report_filepath, clean_temporary, get_current_year,
-                                                   ruta_archivo_zip)
-from backend.modules.reporte.utils.queries import (get_dti_institutions, get_institutions_indicador_vigente,
-                               get_mes_anio_brecha_instituciones)
+from backend.modules.reporte.utils.helpers import (
+    build_report_filepath,
+    clean_temporary,
+    get_current_year,
+    ruta_archivo_zip,
+)
+from backend.modules.reporte.utils.queries import (
+    get_dti_institutions,
+    get_institutions_indicador_vigente,
+    get_mes_anio_brecha_instituciones,
+)
 import uuid
 from weasyprint import HTML
 from weasyprint.urls import URLFetcher
@@ -68,7 +75,7 @@ class CSVReportGenerator(IReportGenerator):
 
     #     df = pd.DataFrame.from_dict(provider_data, orient='index')
     #     logger.info(f'Preparing DataFrame: {df}')
-        
+
     #     df.to_csv(f'{TMP_DIR}/{output_file}', index=False)
 
     def generate_report(self, output_file: str, data_provider: IDataProvider):
@@ -78,11 +85,13 @@ class CSVReportGenerator(IReportGenerator):
             df = pd.DataFrame.from_dict(data_from_provider)
         elif isinstance(data_from_provider, dict):
             # If data_provider is a dictionary of dictionaries
-            df = pd.DataFrame.from_dict(data_from_provider, orient='index')
+            df = pd.DataFrame.from_dict(data_from_provider, orient="index")
         else:
-            raise ValueError(f'Invalid data provider type: must be a list or a dictionary. Found: {type(data_provider)}.')
+            raise ValueError(
+                f"Invalid data provider type: must be a list or a dictionary. Found: {type(data_provider)}."
+            )
 
-        df.to_csv(f'{TMP_DIR}/{output_file}', index=False)
+        df.to_csv(f"{TMP_DIR}/{output_file}", index=False)
 
 
 class XLSXReportGenerator(IReportGenerator):
@@ -108,18 +117,21 @@ class XLSXReportGenerator(IReportGenerator):
             df = pd.DataFrame.from_dict(data_from_provider)
         elif isinstance(data_from_provider, dict):
             # If data_provider is a dictionary of dictionaries
-            df = pd.DataFrame.from_dict(data_from_provider, orient='index')
+            df = pd.DataFrame.from_dict(data_from_provider, orient="index")
         else:
-            raise ValueError(f'Invalid data provider type: must be a list or a dictionary. Found: {type(data_provider)}.')
-        
-        df.to_excel(f'{TMP_DIR}/{output_file}', index=False)
+            raise ValueError(
+                f"Invalid data provider type: must be a list or a dictionary. Found: {type(data_provider)}."
+            )
+
+        df.to_excel(f"{TMP_DIR}/{output_file}", index=False)
 
 
 class DTIReportGenerator(IReportGenerator):
     """
     Concrete class for DTI Report.
     """
-    template = f'{BaseConfig.REPORTS_TEMPLATE_DIR}/dti.xlsx'
+
+    template = f"{BaseConfig.REPORTS_TEMPLATE_DIR}/dti.xlsx"
 
     def generate_report(self, output_file: str, data_provider: DTIDataProvider):
         """
@@ -142,18 +154,19 @@ class DTIReportGenerator(IReportGenerator):
             workbook.remove(nomina_sheet)
 
         # Save the workbook with the first sheet
-        file_path = f'{TMP_DIR}/{output_file}'
+        file_path = f"{TMP_DIR}/{output_file}"
         workbook.save(file_path)
         workbook.close()
 
         # Payroll data
         payroll_data = records[1]
         # Convert payroll_data to DataFrame
-        df = pd.DataFrame.from_dict(payroll_data, orient='index')
+        df = pd.DataFrame.from_dict(payroll_data, orient="index")
 
         # Append the DataFrame to a new sheet in the saved Excel file
-        with pd.ExcelWriter(file_path, engine='openpyxl', mode='a') as writer:
+        with pd.ExcelWriter(file_path, engine="openpyxl", mode="a") as writer:
             df.to_excel(writer, sheet_name=sheets[1], index=False)
+
 
 class ZIPReportGenerator(IReportGenerator):
     """
@@ -162,28 +175,29 @@ class ZIPReportGenerator(IReportGenerator):
 
     def generate_report(self, output_file: str, data_provider: DTIDataProvider):
         internal_generator = DTIReportGenerator()
-        with zipfile.ZipFile(f'{TMP_DIR}/{output_file}', 'x') as archive:
+        with zipfile.ZipFile(f"{TMP_DIR}/{output_file}", "x") as archive:
             for institution in get_dti_institutions():
                 # logger.info(f'Generating report for institution ID: {institution.get("ID")}')
-                dti_filename = build_report_filepath(filename=institution.get('NAME', "No encontrado"), fmt='xlsx')
-                data_provider.filters = {'oae': institution.get('ID', 717)}
+                dti_filename = build_report_filepath(filename=institution.get("NAME", "No encontrado"), fmt="xlsx")
+                data_provider.filters = {"oae": institution.get("ID", 717)}
                 internal_generator.generate_report(output_file=dti_filename, data_provider=data_provider)
-                archive.write(f'{TMP_DIR}/{dti_filename}', arcname=dti_filename)
+                archive.write(f"{TMP_DIR}/{dti_filename}", arcname=dti_filename)
                 clean_temporary(dti_filename)
+
 
 """
 GENERADORES CUSTOM PARA LOS REPORTES
 """
 
-class XLSXCustom(IReportGenerator):
 
+class XLSXCustom(IReportGenerator):
     def generate_report(self, output_file: str, data_provider: IDataProvider):
         writer = getattr(data_provider, "write_report_file", None)
         if callable(writer):
-            writer(f'{TMP_DIR}/{output_file}', 'xlsx')
+            writer(f"{TMP_DIR}/{output_file}", "xlsx")
             return
         data = data_provider.get_data()
-        with pd.ExcelWriter(f'{TMP_DIR}/{output_file}', engine='xlsxwriter') as writer:
+        with pd.ExcelWriter(f"{TMP_DIR}/{output_file}", engine="xlsxwriter") as writer:
             for item in data:
                 df = pd.DataFrame(item["data"])
 
@@ -220,8 +234,8 @@ class XLSXCustom(IReportGenerator):
                         cell_format["align"] = columna.get("text_align")
                     if columna.get("text_valign", None):
                         cell_format["valign"] = columna.get("text_valign")
-                    #align = columna.get("text_align", None)
-                    #valign = columna.get("text_valign", None)
+                    # align = columna.get("text_align", None)
+                    # valign = columna.get("text_valign", None)
                     cell_format = writer.book.add_format(cell_format) if cell_format is not None else None
                     worksheet.set_column(id_columna, id_columna, width=width_columna, cell_format=cell_format)
 
@@ -235,13 +249,13 @@ class XLSXCustom(IReportGenerator):
                     else:
                         texto = df.columns[celda["id_nombre_celda"]]
                     estilo_celda = writer.book.add_format(celda["estilo"])
-                    #worksheet.merge_range(celda["celda"], df.columns[celda["id_nombre_celda"]], estilo_celda)
+                    # worksheet.merge_range(celda["celda"], df.columns[celda["id_nombre_celda"]], estilo_celda)
                     worksheet.merge_range(celda["celda"], texto, estilo_celda)
 
                 for fondo in item.get("estilo_por_rango_celdas", []):
                     rango_celdas = fondo["rango"]
                     estilos = writer.book.add_format(fondo["estilo"])
-                    worksheet.conditional_format(rango_celdas, {'type': 'no_errors', 'format': estilos})
+                    worksheet.conditional_format(rango_celdas, {"type": "no_errors", "format": estilos})
 
                 for fila in item.get("estilo_fila", []):
                     estilo_fila = writer.book.add_format(fila["estilo"])
@@ -253,12 +267,14 @@ class XLSXCustom(IReportGenerator):
             protegido = data[0].get("protegido", False)
 
         if protegido:
-            #bloque para quitar bordes y aplicar proteccion al excel
-            workbook = openpyxl.load_workbook(f'{TMP_DIR}/{output_file}')
-            no_bordes = Border(left=Side(border_style=None),
-                               right=Side(border_style=None),
-                               top=Side(border_style=None),
-                               bottom=Side(border_style=None))
+            # bloque para quitar bordes y aplicar proteccion al excel
+            workbook = openpyxl.load_workbook(f"{TMP_DIR}/{output_file}")
+            no_bordes = Border(
+                left=Side(border_style=None),
+                right=Side(border_style=None),
+                top=Side(border_style=None),
+                bottom=Side(border_style=None),
+            )
 
             for nombre_hoja in workbook.sheetnames:
                 worksheet = workbook[nombre_hoja]
@@ -266,16 +282,16 @@ class XLSXCustom(IReportGenerator):
                     celda.border = no_bordes
                 if data[0].get("protegido", False):
                     worksheet.protection.sheet = True
-                    #worksheet.protection.set_password('ITD2024')
-                    worksheet.protection.set_password('STD2025')
-            workbook.save(f'{TMP_DIR}/{output_file}')
+                    # worksheet.protection.set_password('ITD2024')
+                    worksheet.protection.set_password("STD2025")
+            workbook.save(f"{TMP_DIR}/{output_file}")
 
 
 class CSVCustom(IReportGenerator):
     def generate_report(self, output_file: str, data_provider: IDataProvider):
         writer = getattr(data_provider, "write_report_file", None)
         if callable(writer):
-            writer(f'{TMP_DIR}/{output_file}', 'csv')
+            writer(f"{TMP_DIR}/{output_file}", "csv")
             return
         data = data_provider.get_data()
         dfs = []
@@ -296,43 +312,41 @@ class CSVCustom(IReportGenerator):
             dfs.append(df)
 
         df_combinado = pd.concat(dfs, axis=0)
-        df_combinado.to_csv(f'{TMP_DIR}/{output_file}', index=False, encoding='utf-8')
+        df_combinado.to_csv(f"{TMP_DIR}/{output_file}", index=False, encoding="utf-8")
 
 
 class ZIPCustom(IReportGenerator):
-
     def generate_report(self, output_file: str, data_provider: IDataProvider):
-        '''para generacion de consolidado de archivos en formato zip'''
+        """para generacion de consolidado de archivos en formato zip"""
 
-        with zipfile.ZipFile(f'{TMP_DIR}/{output_file}', 'x') as archive:
+        with zipfile.ZipFile(f"{TMP_DIR}/{output_file}", "x") as archive:
             indice = 0
             for institution in get_institutions_indicador_vigente():
                 indice += 1
-                fmt = 'xlsx'
+                fmt = "xlsx"
                 uuid_str = str(uuid.uuid4())
 
                 if data_provider.provider == "CBDataProviderCustom":
-                    codigo_seguimiento = (institution.get('CODIGO') or f"XX-XXX-XXXXX{indice}").replace('-', '')
+                    codigo_seguimiento = (institution.get("CODIGO") or f"XX-XXX-XXXXX{indice}").replace("-", "")
                     fecha = get_mes_anio_brecha_instituciones(data_provider.periodo, data_provider.institucion)
-                    data_provider.institucion = institution.get('ID')
+                    data_provider.institucion = institution.get("ID")
                     nombre_archivo = f"{codigo_seguimiento}_DIAGNOSTICO_CPAT_{fecha}_{uuid_str[0:8]}"
-                    fmt = 'pdf'
+                    fmt = "pdf"
                     generador_archivo = PDFCustom()
                 elif data_provider.provider == "CAPFDataProviderCustom":
-                    codigo_seguimiento = (institution.get('CODIGO') or f"XXXXX{indice}").replace('-', '')
+                    codigo_seguimiento = (institution.get("CODIGO") or f"XXXXX{indice}").replace("-", "")
                     data_provider.perfil = "0"
-                    data_provider.id = institution.get('ID')
+                    data_provider.id = institution.get("ID")
                     nombre_archivo = f"{codigo_seguimiento}_CONSOLIDADO_CPAT_{uuid_str[0:8]}"
                     generador_archivo = XLSXCustom()
 
                 ruta_filename = ruta_archivo_zip(nombre_archivo, fmt=fmt)
                 generador_archivo.generate_report(output_file=ruta_filename, data_provider=data_provider)
-                archive.write(f'{TMP_DIR}/{ruta_filename}', arcname=ruta_filename)
+                archive.write(f"{TMP_DIR}/{ruta_filename}", arcname=ruta_filename)
                 clean_temporary(ruta_filename)
 
 
 class PDFCustom(IReportGenerator):
-
     def generate_report(self, output_file: str, data_provider: IDataProvider):
         dataprovider = data_provider.get_data()
         with open(f"{TMP_DIR}/{output_file}", "wb") as pdf:
@@ -341,8 +355,7 @@ class PDFCustom(IReportGenerator):
             url_base_img = f"{TPT_DIR}/"
             template = PDFCustom.get_pdf_template()
             html_content = PDFCustom.update_template(template, data)
-            HTML(string=html_content, base_url=url_base_img,
-                 url_fetcher=_ReporteURLFetcher()).write_pdf(target=pdf)
+            HTML(string=html_content, base_url=url_base_img, url_fetcher=_ReporteURLFetcher()).write_pdf(target=pdf)
 
     @staticmethod
     def get_pdf_template():
@@ -357,23 +370,23 @@ class PDFCustom(IReportGenerator):
                         font-family: sans-serif;
                         margin: 5px;
                     }
-                    
+
                     /* CONFIGURACIÓN DE PÁGINA */
                     @page {
                         size: A4;
                     }
-                    
+
                     /* Tu configuración horizontal con márgenes de hoja reducidos */
                     @page horizontal_section {
-                        size: A4 landscape; 
+                        size: A4 landscape;
                         margin-top: 1.0cm;  /* Reducido al mínimo para ganar espacio en el cuerpo */
                         margin-bottom: 1.0cm;
                         margin-left: 1.0cm;
                         margin-right: 1.0cm;
                     }
-                    
-                    /* EL NUEVO DIV CABECERA: 
-                       Al estar en el cuerpo del HTML, WeasyPrint lo pinta primero de forma nativa 
+
+                    /* EL NUEVO DIV CABECERA:
+                       Al estar en el cuerpo del HTML, WeasyPrint lo pinta primero de forma nativa
                     */
                     .cabecera-bloque {
                         display: flex !important;
@@ -383,48 +396,48 @@ class PDFCustom(IReportGenerator):
                         width: 100% !important;
                         margin-bottom: 20px !important;    /* Despega la cabecera de la tabla */
                     }
-                    
+
                     /* Estilo para el logo izquierdo (Gobierno) */
                     .cabecera-bloque .logo-izq {
                         height: 40px !important;
                         width: auto !important;
                     }
-                    
+
                     /* Estilo para el logo derecho (Tu nueva imagen) */
                     .cabecera-bloque .logo-der {
                         height: 40px !important; /* Puedes ajustar el alto que quieras para este logo */
                         width: auto !important;
                     }
-                    
+
                     /* Clase contenedora horizontal: apila todo de arriba hacia abajo */
                     .pagina-horizontal {
                         page: horizontal_section;
-                        break-before: page; 
-                        display: block !important; 
-                        width: 100%;          
+                        break-before: page;
+                        display: block !important;
+                        width: 100%;
                     }
-                
+
                     /* Estilos generales para ambas tablas al 100% de ancho */
                     table {
                         border-collapse: collapse;
-                        margin-bottom: 25px; 
+                        margin-bottom: 25px;
                         width: 100% !important;
                     }
-                    
+
                     th, td {
                         border: 1px solid #000;
                         padding: 8px 12px;
-                        text-align: left; 
+                        text-align: left;
                         vertical-align: middle;
                     }
-                    
+
                     /* Tu clase existente configurada como bloque al 100% */
                     .tabla-izquierda {
                         width: 100% !important;
                         margin-bottom: 25px !important;
                         display: transparent; /* Permite que la tabla interna maneje el flujo */
                     }
-                    
+
                     /* Forzamos a la tabla a comportarse como una tabla de bloque al 100% del ancho de la hoja */
                     .tabla-izquierda table {
                         display: table !important;
@@ -432,29 +445,29 @@ class PDFCustom(IReportGenerator):
                         max-width: 100% !important;
                         table-layout: auto; /* Cambiamos a auto para que WeasyPrint estire las celdas de margen a margen */
                     }
-                    
+
                     /* Estilos específicos para la segunda tabla con fondo azul claro */
                     .tabla-azul {
-                        background-color: #e6f2ff; 
+                        background-color: #e6f2ff;
                         width: 100% !important;
                     }
-                
+
                     .tabla-azul th {
-                        background-color: #b3d7ff; 
+                        background-color: #b3d7ff;
                     }
-                
+
                     .fila-expandida {
                         background-color: #f0f0f0;
                         font-weight: bold;
                     }
-                
+
                     th {
-                        font-size: 10px; 
+                        font-size: 10px;
                     }
                     td {
-                        font-size: 9px; 
+                        font-size: 9px;
                     }
-                    
+
                     .clear {
                         display: block;
                         clear: both;
@@ -462,7 +475,7 @@ class PDFCustom(IReportGenerator):
                 </style>
             </head>
             <body>
-            
+
             <div class="pagina-horizontal">
                 <div class="cabecera-bloque">
                     <img class="logo-izq" src="cpat.png" alt="">
@@ -493,8 +506,8 @@ class PDFCustom(IReportGenerator):
                             <td>{{td4}}</td>
                         </tr>
                         <tr>
-                            <td>Total de procedimientos administrativos de función específica con tipo de usuario 
-                            persona natural y jurídica (se excluyen los procedimientos administrativos dirigidos 
+                            <td>Total de procedimientos administrativos de función específica con tipo de usuario
+                            persona natural y jurídica (se excluyen los procedimientos administrativos dirigidos
                             exclusivamente a órganos de la administración del Estado)</td>
                             <td>{{td5}}</td>
                         </tr>
@@ -535,28 +548,43 @@ class PDFCustom(IReportGenerator):
         if not data is None:
             # str(escape(...)): el nombre del CTD y la OAE son texto editable; se escapan para que no inyecten HTML
             template = template.replace("{{td1}}", str(escape(data.get("gen_oae", ""))))
-            template = template.replace("{{td2}}", str(escape(data.get("gen_ctd",""))))
-            template = template.replace("{{td3}}", str(escape(data.get("gen_fecha_cierre",""))))
-            template = template.replace("{{td4}}", str(escape(data.get("gen_total_registros_fe_con_oae",""))))
-            template = template.replace("{{td5}}", str(escape(data.get("gen_total_registros_fe_sin_oae",""))))
+            template = template.replace("{{td2}}", str(escape(data.get("gen_ctd", ""))))
+            template = template.replace("{{td3}}", str(escape(data.get("gen_fecha_cierre", ""))))
+            template = template.replace("{{td4}}", str(escape(data.get("gen_total_registros_fe_con_oae", ""))))
+            template = template.replace("{{td5}}", str(escape(data.get("gen_total_registros_fe_sin_oae", ""))))
 
-            template = template.replace("{{tr1}}", PDFCustom.formatea_fila_rpt(data.get("fe_auth_cu_ct_estandar",""),
-                                                                     data.get("fe_auth_cu_ct_cumple",""),
-                                                                     data.get("fe_auth_cu_ct_total",""),
-                                                                     data.get("fe_auth_cu_ct_brecha_porcentaje",""),
-                                                                     Markup(data.get("auth_cu_ct_des_calculo",""))))
+            template = template.replace(
+                "{{tr1}}",
+                PDFCustom.formatea_fila_rpt(
+                    data.get("fe_auth_cu_ct_estandar", ""),
+                    data.get("fe_auth_cu_ct_cumple", ""),
+                    data.get("fe_auth_cu_ct_total", ""),
+                    data.get("fe_auth_cu_ct_brecha_porcentaje", ""),
+                    Markup(data.get("auth_cu_ct_des_calculo", "")),
+                ),
+            )
 
-            template = template.replace("{{tr2}}", PDFCustom.formatea_fila_rpt(data.get("fe_interop_estandar",""),
-                                                                    data.get("fe_interop_cumple",""),
-                                                                    data.get("fe_interop_total",""),
-                                                                    data.get("fe_interop_brecha_porcentaje",""),
-                                                                    Markup(data.get("interop_des_calculo",""))))
+            template = template.replace(
+                "{{tr2}}",
+                PDFCustom.formatea_fila_rpt(
+                    data.get("fe_interop_estandar", ""),
+                    data.get("fe_interop_cumple", ""),
+                    data.get("fe_interop_total", ""),
+                    data.get("fe_interop_brecha_porcentaje", ""),
+                    Markup(data.get("interop_des_calculo", "")),
+                ),
+            )
 
-            template = template.replace("{{tr3}}", PDFCustom.formatea_fila_rpt(data.get("fe_notif_electr_estandar",""),
-                                                                    data.get("fe_notif_electr_cumple",""),
-                                                                    data.get("fe_notif_electr_total",""),
-                                                                    data.get("fe_notif_electr_brecha_porcentaje",""),
-                                                                    Markup(data.get("notif_electr_des_calculo",""))))
+            template = template.replace(
+                "{{tr3}}",
+                PDFCustom.formatea_fila_rpt(
+                    data.get("fe_notif_electr_estandar", ""),
+                    data.get("fe_notif_electr_cumple", ""),
+                    data.get("fe_notif_electr_total", ""),
+                    data.get("fe_notif_electr_brecha_porcentaje", ""),
+                    Markup(data.get("notif_electr_des_calculo", "")),
+                ),
+            )
             """
             template = template.replace("{{tr4}}",
                                         PDFCustom.formatea_fila_rpt(data.get("fe_plataf_electr_ini_sol_estandar",""),
@@ -565,19 +593,27 @@ class PDFCustom(IReportGenerator):
                                                                     data.get("fe_plataf_electr_ini_sol_brecha_porcentaje",""),
                                                                     Markup(data.get("plataf_electr_ini_sol_des_calculo",""))))
             """
-            template = template.replace("{{tr4}}",
-                                        PDFCustom.formatea_fila_rpt(data.get("fe_exp_electr_accs_int_estandar",""),
-                                                    data.get("fe_exp_electr_accs_int_cumple",""),
-                                                    data.get("fe_exp_electr_accs_int_total",""),
-                                                    data.get("fe_exp_electr_accs_int_brecha_porcentaje",""),
-                                                    Markup(data.get("exp_electr_accs_int_des_calculo",""))))
+            template = template.replace(
+                "{{tr4}}",
+                PDFCustom.formatea_fila_rpt(
+                    data.get("fe_exp_electr_accs_int_estandar", ""),
+                    data.get("fe_exp_electr_accs_int_cumple", ""),
+                    data.get("fe_exp_electr_accs_int_total", ""),
+                    data.get("fe_exp_electr_accs_int_brecha_porcentaje", ""),
+                    Markup(data.get("exp_electr_accs_int_des_calculo", "")),
+                ),
+            )
 
-            template = template.replace("{{tr5}}", PDFCustom.formatea_fila_rpt(
-                data.get("fe_env_electr_coms_oae_estandar",""),
-                data.get("fe_env_electr_coms_oae_cumple",""),
-                data.get("fe_env_electr_coms_oae_total",""),
-                data.get("fe_env_electr_coms_oae_brecha_porcentaje",""),
-                Markup(data.get("env_electr_coms_oae_des_calculo",""))))
+            template = template.replace(
+                "{{tr5}}",
+                PDFCustom.formatea_fila_rpt(
+                    data.get("fe_env_electr_coms_oae_estandar", ""),
+                    data.get("fe_env_electr_coms_oae_cumple", ""),
+                    data.get("fe_env_electr_coms_oae_total", ""),
+                    data.get("fe_env_electr_coms_oae_brecha_porcentaje", ""),
+                    Markup(data.get("env_electr_coms_oae_des_calculo", "")),
+                ),
+            )
         else:
             template = template.replace("{{td1}}", "")
             template = template.replace("{{td2}}", "")
@@ -591,7 +627,6 @@ class PDFCustom(IReportGenerator):
             template = template.replace("{{tr5}}", "<tr><td></td><td></td><td></td><td></td><td></td></tr>")
             template = template.replace("{{tr6}}", "<tr><td></td><td></td><td></td><td></td><td></td></tr>")
         return template
-
 
     def formatea_fila_rpt(*args):
         # escape() neutraliza cualquier HTML del dato; los valores ya envueltos en Markup (des_calculo,

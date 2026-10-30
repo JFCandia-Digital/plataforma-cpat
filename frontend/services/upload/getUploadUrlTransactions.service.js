@@ -4,7 +4,7 @@ import { useSessionStore } from '~~/stores/session.store'
 /**
  *
  * Solicitud de datos de notificaciones
- * 
+ *
  *
  */
 export const getUploadUrlTransactionsService = (filename) => {
@@ -13,10 +13,10 @@ export const getUploadUrlTransactionsService = (filename) => {
     const rut = sessionStore.user.rut
     const id_institution = sessionStore.profile.oae_id
     const profile_id= sessionStore.profile?.profile?.profile_id
-    
+
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/carga-masiva/carga-archivo/caracterizacion/?archivo='+filename
-    
+
     const config = {
         headers: {
             'Content-Type': 'application/json',

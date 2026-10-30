@@ -5,13 +5,14 @@ Revises: ccf96d894080
 Create Date: 2024-02-21 17:59:05.012791
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '2316865e1329'
-down_revision = 'ccf96d894080'
+revision = "2316865e1329"
+down_revision = "ccf96d894080"
 branch_labels = None
 depends_on = None
 

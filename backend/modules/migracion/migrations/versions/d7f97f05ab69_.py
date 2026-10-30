@@ -5,13 +5,14 @@ Revises: 2d089b777a82
 Create Date: 2026-07-23 17:42:40.574751
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = 'd7f97f05ab69'
-down_revision = '2d089b777a82'
+revision = "d7f97f05ab69"
+down_revision = "2d089b777a82"
 branch_labels = None
 depends_on = None
 

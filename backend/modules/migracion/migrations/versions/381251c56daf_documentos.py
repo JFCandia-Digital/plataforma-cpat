@@ -5,6 +5,7 @@ Revises: de678db5c1d0
 Create Date: 2023-06-13 10:38:30.048556
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 from sqlalchemy import delete, Table
@@ -13,8 +14,8 @@ from sqlalchemy import MetaData
 
 
 # revision identifiers, used by Alembic.
-revision = '381251c56daf'
-down_revision = 'de678db5c1d0'
+revision = "381251c56daf"
+down_revision = "de678db5c1d0"
 branch_labels = None
 depends_on = None
 

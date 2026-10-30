@@ -50,7 +50,7 @@ const pageCount = computed(() => {
 })
 
 const getData = () => {
-   
+
 
     const fetch = async () => await callToFetch(getUploadsService())
     const success = (data) => {
@@ -72,7 +72,7 @@ const createUpload = () => {
 
 const headers = [
     { title: 'Archivo', align: 'start', sortable: true, key: 'archivo' },
-  
+
     { title: 'Usuario', sortable: true, key: 'usuario' },
     { title: 'Fecha', sortable: true, key: 'fecha' },
 ]

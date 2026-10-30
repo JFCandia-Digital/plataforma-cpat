@@ -25,7 +25,9 @@ def s3_client():
     )
 
 
-def generate_presigned_url(action:str, bucket_name:str, prefix:str, file_name:str, file_alias:str = None, expires_in:int = 3600):
+def generate_presigned_url(
+    action: str, bucket_name: str, prefix: str, file_name: str, file_alias: str = None, expires_in: int = 3600
+):
     """
     Función que genera una presigned url para descarga y carga de archivos
     Args:
@@ -36,7 +38,7 @@ def generate_presigned_url(action:str, bucket_name:str, prefix:str, file_name:st
     Returns:
         url (str): Url generada
     """
-    logger.info(f'Entering {generate_presigned_url.__name__} function.')
+    logger.info(f"Entering {generate_presigned_url.__name__} function.")
     logger.info(f'Param "action" value: {action}')
     logger.info(f'Param "bucket_name" value: {bucket_name}')
     logger.info(f'Param "prefix" value: {prefix}')
@@ -44,23 +46,15 @@ def generate_presigned_url(action:str, bucket_name:str, prefix:str, file_name:st
     logger.info(f'Param "expires_in" value: {expires_in}')
     s3 = s3_client()
     try:
-
-        params = {
-            'Bucket': bucket_name,
-            'Key': f'{prefix}/{file_name}'
-        }
+        params = {"Bucket": bucket_name, "Key": f"{prefix}/{file_name}"}
 
         if file_alias:
             safe = quote(str(file_alias).replace("\r", "").replace("\n", ""), safe=".")
-            params['ResponseContentDisposition'] = f"attachment; filename*=UTF-8''{safe}"
+            params["ResponseContentDisposition"] = f"attachment; filename*=UTF-8''{safe}"
 
-        url = s3.generate_presigned_url(
-                ClientMethod=action,
-                Params=params,
-                ExpiresIn = expires_in
-            )
+        url = s3.generate_presigned_url(ClientMethod=action, Params=params, ExpiresIn=expires_in)
     except ClientError as e:
-        logger.info(f"No se pudo obtener la url prefirmada. Bucket:{os.getenv('S3_BUCKET_NAME')}, 'Key':{file_name}" )
+        logger.info(f"No se pudo obtener la url prefirmada. Bucket:{os.getenv('S3_BUCKET_NAME')}, 'Key':{file_name}")
         raise PresignedUrlException(e)
     return url
 
@@ -78,8 +72,11 @@ def get_s3_object(bucket_name: str, prefix: str, file_name: str):
         if code in {"NoSuchKey", "404", "NotFound"} and pref:
             listed = s3.list_objects_v2(Bucket=bucket_name, Prefix=pref, MaxKeys=8)
             # Solo el mismo uuid con otra extensión: no otro documento cuyo id empiece igual ni subcarpetas
-            hits = [k for k in (c.get("Key") for c in (listed.get("Contents") or []))
-                    if k and k.startswith(f"{pref}.") and "/" not in k[len(pref):]]
+            hits = [
+                k
+                for k in (c.get("Key") for c in (listed.get("Contents") or []))
+                if k and k.startswith(f"{pref}.") and "/" not in k[len(pref) :]
+            ]
             if hits:
                 key = hits[0]
                 logger.info(f"get_object fallback key={key} (pedido {file_name})")

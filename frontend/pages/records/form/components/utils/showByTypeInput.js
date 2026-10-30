@@ -20,7 +20,7 @@ export const showByTypeInput = {
 
     'decimal': ({ tipo_respuesta_render, tipo_validacion }) => {
         return tipo_respuesta_render == 'decimal'  && tipo_validacion == 'text'
-    }, 
+    },
     'number': ({ tipo_respuesta_render }) => {
         return tipo_respuesta_render == 'number'
     },

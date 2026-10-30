@@ -39,7 +39,7 @@ const enabledSaveData = ref(false)
 const validateForm = () => {
 
     const { titulo, pagina} = formData.value
-   
+
     if (titulo == null || titulo == '') return (enabledSaveData.value = false)
     if (pagina == null || pagina == '') return (enabledSaveData.value = false)
     if (body.value == null || body.value == '' || body.value == '\n') return (enabledSaveData.value = false)
@@ -66,13 +66,13 @@ const createResource = () => {
     }
     const fetch = async () => await callToFetchCreateUser(postInstructionsService(body_))
     const success = (res) => {
-        
+
         router.push('/management/contents')
         alertsStore.setAlert({
             type: 'success',
             text: 'Instrucción creada exitosamente',
         })
-     
+
     }
     const failed = (err) => {
         const raw = err?.response?.data
@@ -153,9 +153,9 @@ const clearFileInput = () => {
                                             :value="formData?.pagina"
                                         ></InputsNumber>
                                     </v-col>
-                                 
+
                                 </v-row>
-                              
+
 
                                 <v-row style="margin-bottom: 24px;">
                                     <v-col>

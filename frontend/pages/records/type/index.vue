@@ -54,7 +54,7 @@ onBeforeMount(() => {
 onMounted(() => {
     if (!recordStore.info.new_record) {
         if (!recordStore.info.code || recordStore.info.code == '--') {
-   
+
         }
     }
 
@@ -172,8 +172,8 @@ const changeTypeRecord = () => {
 const setResponse = (err) => {
     let msj = 'Ha ocurrido un error al crear el registro'
     switch (err?.response?.status) {
-        case 422: 
-            let response = err.response.data.message 
+        case 422:
+            let response = err.response.data.message
             let arr = response.split('Entity: ')
             let str = arr[1]
             const charMap = {"'": '"'};
@@ -264,7 +264,7 @@ const saveAnswers = (ca_id) => {
             text: 'El registro se ha creado exitosamente',
         })
         window.setTimeout(() => { isDisabled.value = false }, 30000);
-        router.push('/records/form/' + ca_id)        
+        router.push('/records/form/' + ca_id)
         sessionStore.setRoute('/records')
     }
     const failed = (err) => {
@@ -327,7 +327,7 @@ const cancel = () => {
                                 :fetched-value="nameOae"
                                 :value="nameOae"
                                 :disabled="false"
-                            
+
                             >
                             </InputsText>
 

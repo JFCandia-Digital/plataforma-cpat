@@ -1,8 +1,8 @@
 export const getAnswer = (answers, question, alternatives) => {
-   
-   
+
+
     const answer = answers.find((obj) => obj?.id_pregunta == question?.id_pregunta && obj?.indice == question?.indice)
-   
+
     if (!!answer) {
         const metadata =
             (!!answer.metadata && answer.metadata.id_alternativas_escogidas[0] != undefined) ||
@@ -10,7 +10,7 @@ export const getAnswer = (answers, question, alternatives) => {
                 ? formatGetAnswer[question.tipo_respuesta_render](answer, question, alternatives)
                 : null
 
-            
+
         return metadata
     }
     return question.tipo_respuesta_render == 'multiple-options' ? [] : null

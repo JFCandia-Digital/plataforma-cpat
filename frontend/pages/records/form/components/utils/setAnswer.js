@@ -1,22 +1,22 @@
 export const setAnswer = (value, question, answers, rut, alternatives, fecha_creacion) => {
 
     let metadata
-  
+
 
     if (value != '' && value != null && value != [] && value != undefined) {
-      
+
         metadata = formatSetAnswer[question.tipo_respuesta_render](value, question, alternatives)
-     
+
     } else if (value == '' && question.id == 2) {
-   
+
         metadata = answers.find((obj) => obj.id_pregunta == 2).metadata
-      
+
     } else {
-    
+
         metadata = { id_alternativas_escogidas: [], texto_libre: '' }
-    
+
     }
-   
+
     if (answers.map((item) => item.id_pregunta).includes(question?.id_pregunta)) {
         const old_fecha_creacion = answers.filter((item) => item.id_pregunta == question?.id_pregunta)
         const answer = {

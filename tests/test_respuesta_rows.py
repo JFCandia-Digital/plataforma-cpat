@@ -3,7 +3,7 @@ import sys
 import unittest
 from datetime import datetime
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
@@ -17,49 +17,49 @@ from backend.modules.caracterizacion.utils.respuesta_rows import (
 class RespuestaRowsTest(unittest.TestCase):
     def test_dict_row_keeps_json_metadata(self):
         row = {
-            'id_procedimiento': 2092,
-            'id_pregunta': 2,
-            'id_alternativa': None,
-            'metadata': '{"texto_libre": "x", "id_alternativas_escogidas": []}',
-            'rut_creador': 1,
-            'fecha_creacion': datetime(2020, 9, 12, 17, 15),
-            'fecha_actualizacion': None,
-            'indice': 0,
+            "id_procedimiento": 2092,
+            "id_pregunta": 2,
+            "id_alternativa": None,
+            "metadata": '{"texto_libre": "x", "id_alternativas_escogidas": []}',
+            "rut_creador": 1,
+            "fecha_creacion": datetime(2020, 9, 12, 17, 15),
+            "fecha_actualizacion": None,
+            "indice": 0,
         }
         mapped = map_respuesta_row(row)
-        self.assertEqual(mapped['id_pregunta'], 2)
-        self.assertEqual(mapped['codigo_procedimiento'], 2092)
-        self.assertEqual(mapped['metadata']['texto_libre'], 'x')
-        self.assertTrue(isinstance(mapped['fecha_creacion'], str))
+        self.assertEqual(mapped["id_pregunta"], 2)
+        self.assertEqual(mapped["codigo_procedimiento"], 2092)
+        self.assertEqual(mapped["metadata"]["texto_libre"], "x")
+        self.assertTrue(isinstance(mapped["fecha_creacion"], str))
 
     def test_zip_of_dict_keys_is_not_used(self):
         """El bug: zip(legacy_keys, RealDictRow) dejaba metadata='metadata'."""
         row = {
-            'id_procedimiento': 1,
-            'id_pregunta': 3,
-            'id_alternativa': 8,
-            'metadata': '{"texto_libre": "ok"}',
-            'rut_creador': 9,
-            'fecha_creacion': None,
-            'fecha_actualizacion': None,
-            'indice': 1,
+            "id_procedimiento": 1,
+            "id_pregunta": 3,
+            "id_alternativa": 8,
+            "metadata": '{"texto_libre": "ok"}',
+            "rut_creador": 9,
+            "fecha_creacion": None,
+            "fecha_actualizacion": None,
+            "indice": 1,
         }
         mapped = map_respuesta_row(row)
-        self.assertNotEqual(mapped['metadata'], 'metadata')
-        self.assertEqual(mapped['metadata']['texto_libre'], 'ok')
+        self.assertNotEqual(mapped["metadata"], "metadata")
+        self.assertEqual(mapped["metadata"]["texto_libre"], "ok")
         self.assertEqual(pregunta_id_from_row(row), 3)
 
     def test_tuple_row_positional(self):
         row = (77, 4, None, '{"texto_libre": "t"}', 1, None, None, 0)
         mapped = map_respuesta_row(row)
-        self.assertEqual(mapped['id_procedimiento'], 77)
-        self.assertEqual(mapped['id_pregunta'], 4)
+        self.assertEqual(mapped["id_procedimiento"], 77)
+        self.assertEqual(mapped["id_pregunta"], 4)
         self.assertEqual(pregunta_id_from_row(row), 4)
 
     def test_tipo_from_dict(self):
-        self.assertEqual(tipo_procedimiento_from_row({'tipo_procedimiento': 'PT'}), 'PT')
-        self.assertEqual(tipo_procedimiento_from_row(('PT',)), 'PT')
+        self.assertEqual(tipo_procedimiento_from_row({"tipo_procedimiento": "PT"}), "PT")
+        self.assertEqual(tipo_procedimiento_from_row(("PT",)), "PT")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

@@ -4,7 +4,7 @@ import { useSessionStore } from '~~/stores/session.store'
 /**
  *
  * Solicitud de datos de notificaciones
- * 
+ *
  *
  */
 export const deleteInstructionService = (id) => {
@@ -15,7 +15,7 @@ export const deleteInstructionService = (id) => {
     const profile_id= sessionStore.profile?.profile?.profile_id
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/contenidos/ayuda/'+id
-    
+
     const config = {
         headers: {
             'Content-Type': 'application/json',

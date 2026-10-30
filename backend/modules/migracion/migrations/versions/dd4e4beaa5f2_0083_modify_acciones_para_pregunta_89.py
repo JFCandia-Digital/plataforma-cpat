@@ -5,19 +5,20 @@ Revises: 7dec829ef0ba
 Create Date: 2023-09-26 15:50:55.772787
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = 'dd4e4beaa5f2'
-down_revision = '7dec829ef0ba'
+revision = "dd4e4beaa5f2"
+down_revision = "7dec829ef0ba"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
-    op.alter_column('preguntas', 'acciones', type_=sa.String(155), schema='cpat')
+    op.alter_column("preguntas", "acciones", type_=sa.String(155), schema="cpat")
 
     # Update question 89 'acciones'
     op.execute("""

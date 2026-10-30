@@ -69,15 +69,15 @@ const headers = [
 
 const filterTable = (column, value) => {
     const index = selectFilters.value.findIndex((obj) => obj.column == column)
-   
+
     if (value == '') {
         index != -1 && selectFilters.value.splice(index, 1)
     } else {
         index == -1 ? selectFilters.value.push({ column, value }) : (selectFilters.value[index].value = value)
     }
-   
+
     handleItems.value = onFilterTableInstitution(items.value, { textFilter: textFilter.value, selectFilters: selectFilters.value })
- 
+
 }
 
 
@@ -222,14 +222,14 @@ const checkNightlyTask = () => {
                 <template v-slot:item.fecha_creacion="{ item }">
                     <div>
                       {{moment.utc(item.columns.fecha_creacion).format('DD-MM-YYYY HH:mm')}}
-                     
+
                     </div>
                 </template>
 
                 <template v-slot:item.fecha_evento="{ item }">
                     <div>
                       {{moment.utc(item.columns.fecha_evento).format('DD-MM-YYYY HH:mm')}}
-                     
+
                     </div>
                 </template>
 

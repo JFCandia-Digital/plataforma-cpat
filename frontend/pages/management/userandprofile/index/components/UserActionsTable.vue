@@ -76,7 +76,7 @@ const deleteUserData = (data) => {
                         </v-card-text>
                         <v-divider></v-divider>
                         <v-card-text class="mt-8 w-100 text-center py-1" style="font-size: 16px;">
-                            ¿Estas seguro que deseas eliminar al usuario<br> 
+                            ¿Estas seguro que deseas eliminar al usuario<br>
                             <p style="font-weight: 500;">{{ props.item?.full_name }}?</p>
                         </v-card-text>
                         <v-card-text :style="'font-size: 14px'" class="w-100 text-center py-1">

@@ -12,7 +12,7 @@ export const postSchedulinHistoricalTasks = (body) => {
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.profile.oae_id
     const rut = sessionStore.user.rut
-    const profile_id= sessionStore.profile?.profile?.profile_id       
+    const profile_id= sessionStore.profile?.profile?.profile_id
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/tareas-programadas/tareas/historico'
@@ -25,7 +25,7 @@ export const postSchedulinHistoricalTasks = (body) => {
             'perfil':`${profile_id}` ,
         },
     }
-    
+
     return {
         call: axios.post(url, {}, config),
         controller,
@@ -40,7 +40,7 @@ export const postSchedulingNightlyTask = (body) => {
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.profile.oae_id
     const rut = sessionStore.user.rut
-    const profile_id= sessionStore.profile?.profile?.profile_id       
+    const profile_id= sessionStore.profile?.profile?.profile_id
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/tareas-programadas/tareas/nocturna'
@@ -53,7 +53,7 @@ export const postSchedulingNightlyTask = (body) => {
             'perfil':`${profile_id}` ,
         },
     }
-    
+
     return {
         call: axios.post(url, {}, config),
         controller,

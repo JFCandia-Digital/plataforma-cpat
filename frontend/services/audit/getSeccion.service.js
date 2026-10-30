@@ -4,7 +4,7 @@ import { useSessionStore } from '~~/stores/session.store'
 /**
  *
  * Solicitud de datos de notificaciones
- * 
+ *
  *
  */
 export const getSeccionService = () => {
@@ -14,10 +14,10 @@ export const getSeccionService = () => {
     const id_institution = sessionStore.profile.oae_id
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    
-    
-    let url = API_BASE + '/auditoria/filtros/seccion' 
-    
+
+
+    let url = API_BASE + '/auditoria/filtros/seccion'
+
     const config = {
         headers: {
             'Content-Type': 'application/json',

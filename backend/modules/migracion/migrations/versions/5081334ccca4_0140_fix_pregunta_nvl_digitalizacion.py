@@ -5,13 +5,14 @@ Revises: aa1e5b15cef9
 Create Date: 2023-12-26 20:48:14.068811
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '5081334ccca4'
-down_revision = 'aa1e5b15cef9'
+revision = "5081334ccca4"
+down_revision = "aa1e5b15cef9"
 branch_labels = None
 depends_on = None
 

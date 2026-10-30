@@ -1,8 +1,9 @@
-'''
+"""
 check_permission.decorators
 ------------------------
 decorators that can be used on Flask endpoints
-'''
+"""
+
 import logging
 from functools import wraps
 from flask import current_app, request
@@ -21,7 +22,7 @@ def _jwt_identity():
 
 
 def check_permission(permission, modules, default_module=None, fallback_module=None, self_param=None):
-    '''
+    """
     Exige `permission` en el módulo del front que hace la llamada.
 
     modules: un ModuleEnum o un iterable de ellos (se aceptan sus valores str).
@@ -29,7 +30,7 @@ def check_permission(permission, modules, default_module=None, fallback_module=N
     self_param: nombre del argumento de la ruta que contiene un rut. Si coincide
         con la identidad del JWT, es una consulta propia y no se valida el
         permiso. El decorador debe ir debajo de @jwt_required().
-    '''
+    """
     # ModuleEnum(...) falla al decorar si un módulo no existe.
     modules = [modules] if isinstance(modules, str) else modules
     modules = frozenset(ModuleEnum(m).value for m in modules)
@@ -43,15 +44,19 @@ def check_permission(permission, modules, default_module=None, fallback_module=N
     def decorator(func):
         @wraps(func)
         def func_wrapper(*args, **kwargs):
-            permission_ext = getattr(current_app, 'check_permission', None)
+            permission_ext = getattr(current_app, "check_permission", None)
             if permission_ext is None:
                 raise RuntimeError("CheckPermission no está registrado en la app (init_app)")
             if self_param:
                 identity = _jwt_identity()
-                if identity and str(kwargs.get(self_param, '')).strip() == str(identity).strip():
-                    logger.info(f"check_permission {request.method} {request.path}: consulta propia, se omite la validación")
+                if identity and str(kwargs.get(self_param, "")).strip() == str(identity).strip():
+                    logger.info(
+                        f"check_permission {request.method} {request.path}: consulta propia, se omite la validación"
+                    )
                     return func(*args, **kwargs)
             permission_ext.check(permission, modules, default_module, fallback_module)
             return func(*args, **kwargs)
+
         return func_wrapper
+
     return decorator

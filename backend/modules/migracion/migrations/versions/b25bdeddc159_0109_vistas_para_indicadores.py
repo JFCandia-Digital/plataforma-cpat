@@ -5,20 +5,21 @@ Revises: 13e890a986cd
 Create Date: 2023-10-25 18:11:27.572864
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = 'b25bdeddc159'
-down_revision = '13e890a986cd'
+revision = "b25bdeddc159"
+down_revision = "13e890a986cd"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
-    
-      op.execute(
+
+    op.execute(
         """
           create or replace view cpat.tramites_totales as
             select p.id_institucion , p.id  from cpat.proc_tramites_digitales p 
@@ -30,6 +31,7 @@ def upgrade() -> None:
             and (pa.tipo_procedimiento = 'TR' and pa.estado in ('Pendiente', 'Completado'))
         """
     )
+
 
 def downgrade() -> None:
     op.execute("drop view cpat.tramites_totales")

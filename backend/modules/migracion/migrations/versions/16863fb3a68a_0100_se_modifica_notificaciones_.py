@@ -5,13 +5,14 @@ Revises: 412f4d8dbb3a
 Create Date: 2023-10-13 15:48:25.387878
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '16863fb3a68a'
-down_revision = '412f4d8dbb3a'
+revision = "16863fb3a68a"
+down_revision = "412f4d8dbb3a"
 branch_labels = None
 depends_on = None
 
@@ -30,8 +31,6 @@ def upgrade() -> None:
                WHERE id = 1
 	
                """)
-
-
 
 
 def downgrade() -> None:

@@ -40,17 +40,17 @@ const refreshInstitutions = () => {
         })
         /*
         const url = window.URL.createObjectURL(new Blob([data]))
-    
+
         // 3. Truco del link invisible para forzar la descarga
         const link = document.createElement('a');
         link.href = url;
-        
+
         // Ponemos el nombre del archivo
         link.setAttribute('download', 'Instituciones.xlsx')
-        
+
         document.body.appendChild(link)
         link.click(); // Simulamos el click
-        
+
         // 4. Limpieza: eliminamos el link y la URL temporal
         link.remove();
         window.URL.revokeObjectURL(url)*/
@@ -97,15 +97,15 @@ const headers = [
 
 const filterTable = (column, value) => {
     const index = selectFilters.value.findIndex((obj) => obj.column == column)
-   
+
     if (value == '') {
         index != -1 && selectFilters.value.splice(index, 1)
     } else {
         index == -1 ? selectFilters.value.push({ column, value }) : (selectFilters.value[index].value = value)
     }
-   
+
     handleItems.value = onFilterTableInstitution(items.value, { textFilter: textFilter.value, selectFilters: selectFilters.value })
- 
+
 }
 </script>
 

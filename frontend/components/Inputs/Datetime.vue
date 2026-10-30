@@ -19,7 +19,7 @@ const isValid = ref(true)
 const errorMsg = ref('')
 
 const updateText = () => {
-   
+
 
     if (text.value) {
         validate()

@@ -30,7 +30,7 @@ const deleteUserData = () => {
     const fetch = async () => await callToFetchDeleteUser(
             deleteUsersService(sessionStore.profile.oae_id, sessionStore.user.rut, user_id.value, props.item)
         )
-       
+
     const success = (res) => {
         deleteUserDialog.value = false
         props.reloadTable()
@@ -46,7 +46,7 @@ const deleteUserData = () => {
         })
         throw 'No se ha podido eliminar el registro:: ' + err
     }
-    
+
     useAsync(fetch, success, failed, () => {})
 }
 </script>

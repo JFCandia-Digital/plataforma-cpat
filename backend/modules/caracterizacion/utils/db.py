@@ -8,8 +8,10 @@ logger = logging.getLogger(__name__)
 
 from psycopg2 import OperationalError, ProgrammingError
 
+
 class DBConnectorException(Exception):
     pass
+
 
 """
 class DbConnector(object):
@@ -48,7 +50,7 @@ class DbConnector(object):
         logger.debug(f'Parametros de conexion: {self.__dict__}')
 
     def __enter__(self):
-        
+
         try:
             if self._connection is None:
 
@@ -87,10 +89,11 @@ class DbConnector(object):
             logger.exception('Error al cerrar la conexion de base de datos')
 """
 
-def execute_query(query ,many=False):
+
+def execute_query(query, many=False):
     if query is None or type(query) is str:
-        raise DBConnectorException(f'La debe ser un objeto Pypika, no un {type(query)}')
-    
+        raise DBConnectorException(f"La debe ser un objeto Pypika, no un {type(query)}")
+
     with DbConnector(return_cursor=False) as conn:
         with conn.cursor() as cursor:
             error = False
@@ -99,10 +102,10 @@ def execute_query(query ,many=False):
                 cursor.execute(query.get_sql())
                 return cursor.fetchall() if many else cursor.fetchone()
             except ProgrammingError:
-                logger.exception('Error en exceute_query')
-                raise DBConnectorException(f'Consulta SQL no es valida: {query.get_sql()}')
+                logger.exception("Error en exceute_query")
+                raise DBConnectorException(f"Consulta SQL no es valida: {query.get_sql()}")
             except Exception:
-                logger.exception(f'execute_query: {query.get_sql()}')
+                logger.exception(f"execute_query: {query.get_sql()}")
             finally:
                 if error:
                     conn.rollback()
@@ -111,11 +114,12 @@ def execute_query(query ,many=False):
 class CacheDecoratorException(Exception):
     pass
 
-def cache(cache : Cache, key , data_type = str ,  invalidate=False):
+
+def cache(cache: Cache, key, data_type=str, invalidate=False):
     def decorator(func):
-        def wrapper(*args,**kwargs):
+        def wrapper(*args, **kwargs):
             logger.debug(args)
-            if len(kwargs.items())==0:
+            if len(kwargs.items()) == 0:
                 raise CacheDecoratorException(f"""El parametro "key" ({key}) debe ser especificado en la funcion como Keyword \
                                               argument, positional arguments no son validos {func}""")
             cache_result = None
@@ -123,7 +127,7 @@ def cache(cache : Cache, key , data_type = str ,  invalidate=False):
             logger.debug(kwargs[key])
             if key in kwargs:
                 if invalidate:
-                    logger.debug('Invalidando key')
+                    logger.debug("Invalidando key")
                     cache.remove(kwargs[key])
                 elif data_type == str:
                     cache_result = cache.get(kwargs[key])
@@ -132,24 +136,27 @@ def cache(cache : Cache, key , data_type = str ,  invalidate=False):
                 elif data_type == list:
                     cache_result = cache.get_list(kwargs[key])
                 else:
-                    raise CacheDecoratorException(f'Tipo de dato invalido: {data_type}. Solo se permite: str, dict o list ')
-                
+                    raise CacheDecoratorException(
+                        f"Tipo de dato invalido: {data_type}. Solo se permite: str, dict o list "
+                    )
+
             if cache_result is not None:
-                logger.debug('Cache hit')
+                logger.debug("Cache hit")
                 return cache_result
-            r = func(*args,**kwargs)
+            r = func(*args, **kwargs)
             if invalidate:
                 return r
-            
+
             if type(r) != data_type:
-                raise CacheDecoratorException(f'Tipo de dato invalido: {type(r)}, se ha especificado {data_type} ')
+                raise CacheDecoratorException(f"Tipo de dato invalido: {type(r)}, se ha especificado {data_type} ")
             if data_type == str:
-                cache.set(kwargs[key],r)
+                cache.set(kwargs[key], r)
             elif data_type == dict:
-                cache.set_dict(kwargs[key],r)
+                cache.set_dict(kwargs[key], r)
             elif data_type == list:
-                cache.set_list(kwargs[key],r)
+                cache.set_list(kwargs[key], r)
             return r
 
         return wrapper
+
     return decorator

@@ -38,19 +38,19 @@ onBeforeMount(() => {
     setTimeout(() => {
 
         getOaes()
-        
+
     }, 500)
 })
 
 const enabledSaveData = ref(false)
 const validateForm = () => {
-   
+
     if (state.file == null || selected_oae.value === null) {
         return (enabledSaveData.value = false)
     }else {
         enabledSaveData.value = true
     }
-    
+
 }
 
 const saveData = () => {
@@ -112,7 +112,7 @@ const createResource = () => {
             type: 'failed',
             text: 'Error al cargar procedimientos',
         })
-        
+
         throw 'ERROR: No se han podido realizar la carga masiva:: ' + err
     }
     useAsync(fetch, success, failed, () => {})
@@ -305,7 +305,7 @@ const clearFileInput = () => {
                                            :loading="true"
                                            clearable
                                         ></v-autocomplete>
-      
+
                                     </v-col>
                                 </v-row>
                                 <v-row>
@@ -432,7 +432,7 @@ const clearFileInput = () => {
                             >
                         </div>
                         <div class="flex mt-5 flex-wrap justify-center w-full items-center" v-show="true">
-                            
+
                                 <div
                                 class="flex flex-column"
                                 style="
@@ -455,7 +455,7 @@ const clearFileInput = () => {
                                     planilla de transacciones.
                                 </TextsTextSection>
                             </div>
-                           
+
                         </div>
                     </div>
                     <div class="inline-flex justify-between">

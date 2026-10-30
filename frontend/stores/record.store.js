@@ -450,7 +450,7 @@ const sortArray = (array) => {
 
         return newData;
     } else {
-        //Return anterior anterior 
+        //Return anterior anterior
         return firstQuestions.concat(array.slice(index))
     }
 }
@@ -674,7 +674,7 @@ const completeRegulatoryQuestions = (answers) => {
         if ((/^12(\d{0,2})$/.test(answers[a].id_pregunta.toString())) && (answers[a].indice != 1)) {
             Array12.push(answers[a]);
             ArrayKeys.push(a);
-            maxIndex = (answers[a].indice > maxIndex) ? answers[a].indice : maxIndex; 
+            maxIndex = (answers[a].indice > maxIndex) ? answers[a].indice : maxIndex;
             KeysIndice.push(answers[a].indice);
         }
         if ((/^13(\d{0,2})$/.test(answers[a].id_pregunta.toString())) && (answers[a].indice != 1)) {
@@ -686,7 +686,7 @@ const completeRegulatoryQuestions = (answers) => {
         if ((/^65(\d{0,2})$/.test(answers[a].id_pregunta.toString())) && (answers[a].indice != 1)) {
             Array65.push(answers[a]);
             ArrayKeys.push(a);
-            maxIndex = (answers[a].indice > maxIndex) ? answers[a].indice : maxIndex; 
+            maxIndex = (answers[a].indice > maxIndex) ? answers[a].indice : maxIndex;
             KeysIndice.push(answers[a].indice);
         }
     }
@@ -718,7 +718,7 @@ const completeRegulatoryQuestions = (answers) => {
                 texto_libre: objecto12[0].metadata.texto_libre
             }
         }
-        
+
         if(UniquesIndice.includes(index)){
             ArrayAll.push({
                 id_pregunta: (objecto12.length > 0) ? objecto12[0].id_pregunta : parseInt(`12${index}`),

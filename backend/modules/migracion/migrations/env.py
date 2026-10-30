@@ -10,11 +10,11 @@ from alembic import context
 from sqlalchemy import text
 
 
-host = os.getenv('DB_HOST')
-database = os.getenv('DB_DATABASE')
-username = os.getenv('DB_USER')
-password =  os.getenv('DB_PASS')
-port = os.getenv('DB_PORT',5432)
+host = os.getenv("DB_HOST")
+database = os.getenv("DB_DATABASE")
+username = os.getenv("DB_USER")
+password = os.getenv("DB_PASS")
+port = os.getenv("DB_PORT", 5432)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -30,14 +30,15 @@ if config.config_file_name is not None:
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 from sqlalchemy import MetaData
-from sqlalchemy.orm import declarative_base 
-Base = declarative_base(metadata=MetaData(schema='cpat'))
+from sqlalchemy.orm import declarative_base
+
+Base = declarative_base(metadata=MetaData(schema="cpat"))
 
 target_metadata = None
 
-TARGET_SCHEMA=os.getenv("TARGET_SCHEMA",'cpat')
+TARGET_SCHEMA = os.getenv("TARGET_SCHEMA", "cpat")
 
-config.set_main_option('sqlalchemy.url',f"postgresql+psycopg2://{username}:{password}@{host}:{port}/{database}")
+config.set_main_option("sqlalchemy.url", f"postgresql+psycopg2://{username}:{password}@{host}:{port}/{database}")
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -83,13 +84,13 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-
         context.configure(
-            connection=connection, target_metadata=target_metadata,
+            connection=connection,
+            target_metadata=target_metadata,
             include_schemas=True,
-            version_table_schema=TARGET_SCHEMA
+            version_table_schema=TARGET_SCHEMA,
         )
-        
+
         with context.begin_transaction():
             # CREATE SCHEMA exige privilegio sobre la base aunque el esquema
             # ya exista. El usuario de la app no lo tiene; sí puede usarlo.

@@ -91,7 +91,7 @@ const isNewCTD = () => {
         class="bg-bgPrimary px-0 py-6 tablet"
     >
         <v-list :key="refresh" class="bg-bgPrimary px-2" density="compact" nav>
-            <template v-for="(item, index) of menuItems" :key="index">      
+            <template v-for="(item, index) of menuItems" :key="index">
                 <v-list-item
                     v-if="
                         sessionStore.route == '/auth/profile'

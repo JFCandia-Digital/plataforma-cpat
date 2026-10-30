@@ -55,7 +55,7 @@ const getDataPeriod = () => {
     const success = (res) => {
         const formatData = getPeriodsDetailAdapter(res)
         period_start_date.value = moment.utc(formatData.start_date).format('YYYY-MM-DD HH:mm')
-        period_end_date.value = moment.utc(formatData.end_date).format('YYYY-MM-DD HH:mm') 
+        period_end_date.value = moment.utc(formatData.end_date).format('YYYY-MM-DD HH:mm')
         periodData.value = formatData;
 
         const [startDate, startTime] =moment.utc(periodData.value.start_date).format('YYYY-MM-DD HH:mm').split(' ');
@@ -70,7 +70,7 @@ const getDataPeriod = () => {
         formData.value.nivel_notificacion = periodData.value.nivel
         formData.value.hora_inicio = startTime
         formData.value.hora_fin = endTime
-       
+
     }
     const failed = (err) => {
         throw 'ERROR: No se ha podido obtener información del periodo:: ' + err
@@ -144,7 +144,7 @@ const putPeriods = () => {
         })
         return;
     }
-    
+
     const formValue = {
         ...formData.value,
         fecha_inicio: `${formData.value.fecha_inicio}T${formData.value.hora_inicio.substring(0, 5)}`,
@@ -186,7 +186,7 @@ const validateForm = () => {
     if (fecha_inicio > fecha_fin) validForm.value = false
     if (!formData.value?.perfil_cierre) validForm.value = false
     if (!Number.isInteger(formData.value.nivel_notificacion)) validForm.value = false
-    
+
 }
 </script>
 

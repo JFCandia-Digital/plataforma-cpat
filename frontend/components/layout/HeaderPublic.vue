@@ -34,9 +34,9 @@ onMounted(() => {
 <style lang="scss">
 img.chrome {
     width: 75%;
-} 
+}
 
 img.safari {
     width: 60%;
-} 
+}
 </style>

@@ -22,7 +22,9 @@ BEFORE_URL_PATH = "2316865e1329"
 
 
 def main() -> int:
-    missing = [name for name in ("DB_HOST", "DB_USER", "DB_PASS", "DB_DATABASE") if not (os.environ.get(name) or "").strip()]
+    missing = [
+        name for name in ("DB_HOST", "DB_USER", "DB_PASS", "DB_DATABASE") if not (os.environ.get(name) or "").strip()
+    ]
     if missing:
         print("Faltan variables para migrar: " + ", ".join(missing), file=sys.stderr)
         return 1
@@ -36,15 +38,13 @@ def main() -> int:
     current = _current_versions()
     if current == [BEFORE_URL_PATH] and _url_path_exists():
         print(
-            "url_path ya está en cpat.modulos. "
-            f"Se marca {URL_PATH_REVISION} sin repetir esas revisiones.",
+            f"url_path ya está en cpat.modulos. Se marca {URL_PATH_REVISION} sin repetir esas revisiones.",
             flush=True,
         )
         command.stamp(cfg, URL_PATH_REVISION)
     elif (not current or any(version not in _known(cfg) for version in current)) and _product_tables_exist():
         print(
-            "La versión guardada no está en esta cadena. "
-            f"Se marca {BEFORE_URL_PATH} y se sigue.",
+            f"La versión guardada no está en esta cadena. Se marca {BEFORE_URL_PATH} y se sigue.",
             flush=True,
         )
         if current:

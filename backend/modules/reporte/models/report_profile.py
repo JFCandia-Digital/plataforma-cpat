@@ -12,14 +12,14 @@ class ReportProfile(AuditModel):
     """
 
     # Table configuration
-    __tablename__ = 'reportes_perfiles'
-    __table_args__ = {'schema': 'cpat'}
+    __tablename__ = "reportes_perfiles"
+    __table_args__ = {"schema": "cpat"}
 
     # Fields
-    id = db.Column('id', db.Integer, primary_key=True, autoincrement=True)
-    id_report = db.Column('id_reporte', db.Integer)
-    id_profile = db.Column('id_perfil', db.Integer)
-    active = db.Column('activo', db.Boolean, default=True)
-   
+    id = db.Column("id", db.Integer, primary_key=True, autoincrement=True)
+    id_report = db.Column("id_reporte", db.Integer)
+    id_profile = db.Column("id_perfil", db.Integer)
+    active = db.Column("activo", db.Boolean, default=True)
+
     # def __str__(self):
     #     return self.name

@@ -84,7 +84,7 @@ const templatePath = [
         action: 'Ir a registro',
     },
 ]
-   
+
     itemsDashboard.value = props.is_ctd ? cardsCTD.value :  sessionStore.period?.transacciones ?  cardsEditor : [cardsEditor.shift()]
 
 const goToPath = (route) => {

@@ -66,18 +66,18 @@ watch([() => props.initialDate, ()=> props.start], ([newInitialTimeDate, newInit
 </script>
 
 <template>
-    <v-text-field :disabled="!props.enabled" 
+    <v-text-field :disabled="!props.enabled"
     class="text"
-    :value="props.enabled ? text : ((text = ''), (isValid = true), (errorMsg = ''))" 
-    :type="props.type" 
+    :value="props.enabled ? text : ((text = ''), (isValid = true), (errorMsg = ''))"
+    :type="props.type"
     :style="props.style"
-    :error="!isValid" 
-    :label="props.label" 
+    :error="!isValid"
+    :label="props.label"
     variant="outlined"
-    :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'" 
+    :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
     v-model="text"
-    @update:modelValue="updateText" 
-    :clearable="props.clereable" 
+    @update:modelValue="updateText"
+    :clearable="props.clereable"
     clear-icon="mdi:mdi-close"
     :error-messages="errorMsg"></v-text-field>
 </template>

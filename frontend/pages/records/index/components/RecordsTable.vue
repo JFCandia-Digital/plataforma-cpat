@@ -52,7 +52,7 @@ const getPeriodData = () => {
     const fetch = async () =>
         await callToFetchPeriodData(getPeriodsStatusService(sessionStore.profile.oae_id, sessionStore.user.rut))
     const success = (res) => {
-        if (getPeriodStateAdapter(res)?.habilitado) {           
+        if (getPeriodStateAdapter(res)?.habilitado) {
             sessionStore.setPeriodActive({ ...sessionStore.period, ...getPeriodStateAdapter(res) })
         } else {
             sessionStore.setPeriodActive({...sessionStore.period,  habilitado: false, periodo_abierto:false })

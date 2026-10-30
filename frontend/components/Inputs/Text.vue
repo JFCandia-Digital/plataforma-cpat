@@ -52,7 +52,7 @@ watch(
             @update:modelValue="updateText"
             :clearable="props.clereable"
             clear-icon="mdi:mdi-close"
-            @focus="$emit('focus')"  
+            @focus="$emit('focus')"
             @blur="$emit('blur')"
         ></v-text-field>
     </template>
@@ -69,7 +69,7 @@ watch(
             @update:modelValue="updateText"
             :clearable="props.clereable"
             clear-icon="mdi:mdi-close"
-            @focus="$emit('focus')"  
+            @focus="$emit('focus')"
             @blur="$emit('blur')"
         >
         </v-text-field>

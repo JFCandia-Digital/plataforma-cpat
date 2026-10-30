@@ -3,7 +3,7 @@ import sys
 import unittest
 from unittest import mock
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
@@ -11,7 +11,7 @@ from backend.shared.archivo_transacciones import eliminar_archivo_transacciones,
 
 
 class FakeCursor:
-    def __init__(self, perfil=True, borrar=True, archivo='abc-123'):
+    def __init__(self, perfil=True, borrar=True, archivo="abc-123"):
         self.perfil, self.borrar, self.archivo = perfil, borrar, archivo
         self.ejecutadas = []
 
@@ -21,16 +21,16 @@ class FakeCursor:
     def fetchall(self):
         sql = self.ejecutadas[-1]
         if '"usuarios_instituciones_perfiles"' in sql:
-            return [{'perfil_id': 2}] if self.perfil else []
+            return [{"perfil_id": 2}] if self.perfil else []
         if '"accesos"' in sql:
-            return [] if self.borrar is None else [{'borrar': self.borrar}]
+            return [] if self.borrar is None else [{"borrar": self.borrar}]
         if '"archivo_transacciones"' in sql:
-            return [{'nombre_archivo': self.archivo}] if self.archivo else []
+            return [{"nombre_archivo": self.archivo}] if self.archivo else []
         return []
 
     @property
     def deletes(self):
-        return [s for s in self.ejecutadas if s.startswith('DELETE')]
+        return [s for s in self.ejecutadas if s.startswith("DELETE")]
 
 
 class EliminarTest(unittest.TestCase):
@@ -40,23 +40,22 @@ class EliminarTest(unittest.TestCase):
 
     def test_ok(self):
         c = FakeCursor()
-        with mock.patch.dict(os.environ, {'S3_BUCKET_NAME': 'bucket'}):
+        with mock.patch.dict(os.environ, {"S3_BUCKET_NAME": "bucket"}):
             resp, code = self.run_(c)
-        self.assertEqual((resp, code), ({'message': ['"Se ha eliminado el registro"']}, 200))
+        self.assertEqual((resp, code), ({"message": ['"Se ha eliminado el registro"']}, 200))
         self.assertEqual(c.deletes, ['DELETE FROM "cpat"."archivo_transacciones" WHERE "oae"=5'])
-        self.s3.delete_object.assert_called_once_with(
-            Bucket='bucket', Key='transacciones/cargas/5/abc-123.xlsx')
+        self.s3.delete_object.assert_called_once_with(Bucket="bucket", Key="transacciones/cargas/5/abc-123.xlsx")
 
     def test_perfil_no_coincide(self):
         resp, code = self.run_(FakeCursor(perfil=False))
         self.assertEqual(code, 403)
-        self.assertIn('perfil', resp['message'])
+        self.assertIn("perfil", resp["message"])
 
     def test_admin_no_valida_perfil(self):
         c = FakeCursor(perfil=False)
         _, code = self.run_(c, perfil=1, oae_id=9)
         self.assertEqual(code, 200)
-        self.assertFalse(any('usuarios_instituciones_perfiles' in s for s in c.ejecutadas))
+        self.assertFalse(any("usuarios_instituciones_perfiles" in s for s in c.ejecutadas))
         self.assertIn('"oae"=9', c.deletes[0])
 
     def test_sin_permiso_borrar(self):
@@ -89,7 +88,7 @@ class EliminarTest(unittest.TestCase):
     def test_error_s3_igual_responde_200(self):
         c = FakeCursor()
         s3 = mock.Mock()
-        s3.delete_object.side_effect = RuntimeError('s3 caido')
+        s3.delete_object.side_effect = RuntimeError("s3 caido")
         _, code = eliminar_archivo_transacciones(c, 11, 5, 2, 5, s3=s3)
         self.assertEqual(code, 200)
         self.assertEqual(len(c.deletes), 1)
@@ -100,5 +99,5 @@ class EliminarTest(unittest.TestCase):
         s3.delete_object.assert_not_called()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

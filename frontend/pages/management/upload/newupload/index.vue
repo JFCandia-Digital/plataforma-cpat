@@ -54,7 +54,7 @@ const createResource = () => {
     const fetch = async () => await callToFetchPost(postUploadUserService(nombre_archivo.value))
     const success = (res) => {
         loadingfetch.value=false
-        
+
         //router.push('/management/upload')
         showModalSucces.value=true
         alertsStore.setAlert({
@@ -65,13 +65,13 @@ const createResource = () => {
     const failed = (err) => {
         loadingfetch.value=false
         errorMessage.value = err.response.data
-       
+
 
         if (!!errorMessage.value.errores){
-           
+
         showModal.value = true
        }else{
-      
+
         showModal2.value = true
        }
         alertsStore.setAlert({
@@ -264,7 +264,7 @@ const clearFileInput = () => {
                                             text-align: center;
                                             color:#000000 !important;
                                         "
-                                    
+
                                         >Arrastra archivo para subirlo o haz clic para seleccionarlo</div
                                     >
 
@@ -361,7 +361,7 @@ const clearFileInput = () => {
                         <div class="flex mt-5 flex-wrap justify-center w-full items-center" v-show="true">
                             <div style="width: 90%; display: flex; flex-wrap: wrap">
                                 <div
-                             
+
                                     style="width: 50%; display: flex; justify-content: flex-start"
                                     v-for="(item, index) of Object.entries(errorMessage.errores)"
                                     :key="index"
@@ -371,7 +371,7 @@ const clearFileInput = () => {
                                         <TextsTextSection style="font-size: 12px; font-weight: 700">{{ item }}</TextsTextSection>
                                     </div>
                                 </div>
-                             
+
                             </div>
                         </div>
                     </div>

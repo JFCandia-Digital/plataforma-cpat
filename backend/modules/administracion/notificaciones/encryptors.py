@@ -35,10 +35,10 @@ class Base64NotificationEncryptor(NotificationEncryptor):
         :return: Encrypted notification.
         """
         try:
-            subject = base64.b64encode(notification.subject.encode('utf-8')).decode('utf-8')
-            body = base64.b64encode(notification.body.encode('utf-8')).decode('utf-8')
+            subject = base64.b64encode(notification.subject.encode("utf-8")).decode("utf-8")
+            body = base64.b64encode(notification.body.encode("utf-8")).decode("utf-8")
         except Exception:
-            logger.exception('Ocurrió un error al encriptar la notifiación.')
+            logger.exception("Ocurrió un error al encriptar la notifiación.")
             raise EncryptNotificationError
         else:
             return Notification(subject=subject, body=body)

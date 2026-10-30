@@ -53,6 +53,23 @@ psycopg = "3.1.10"
 pytest = "^9.0.0"
 debugpy = "^1.8.8"
 pip-audit = "^2.10.1"
+pre-commit = "^4.7.0"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+# pre-commit pasa los archivos uno a uno: sin esto ignoraría los exclude.
+force-exclude = true
+
+[tool.ruff.lint]
+# Solo errores reales: nombres indefinidos, imports con *, sintaxis.
+select = ["F", "E9"]
+# Limpieza pendiente, se revisa a mano y no en el hook:
+# F401 imports sin usar (algunos registran modelos o reexportan), F541 f-strings sin variables,
+# F811 redefiniciones (varios @errorhandler duplicados registran igual), F841 variables sin usar.
+ignore = ["F401", "F541", "F811", "F841"]
+# Migraciones: historia ya aplicada, no se corrigen.
+exclude = ["backend/modules/migracion/migrations/**"]
 
 [build-system]
 requires = ["poetry-core"]

@@ -16,10 +16,10 @@ onMounted(() => {
 const [loadingData, callToFetchData] = useFetchAndLoad()
 
 const getData = (id) =>{
-   
+
   const fetch = async () => await callToFetchData(getDetailByIdService(id))
   const success = (res) => {
-    
+
      formData.value= res[0];
   }
 
@@ -48,7 +48,7 @@ const getData = (id) =>{
 <template>
       <v-container fluid class="pa-0">
         <UtilsUtilityBar :items="['Inicio', 'Auditoría', 'Detalles']" />
-        
+
         <CardsSection>
             <TransitionsSlideX>
                 <v-row justify="space-between" v-if="!!formData">

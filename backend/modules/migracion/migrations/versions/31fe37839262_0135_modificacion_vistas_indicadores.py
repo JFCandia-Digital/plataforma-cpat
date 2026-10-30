@@ -5,19 +5,20 @@ Revises: 37f903ca508a
 Create Date: 2023-12-19 13:30:39.330613
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '31fe37839262'
-down_revision = '37f903ca508a'
+revision = "31fe37839262"
+down_revision = "37f903ca508a"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
-    
+
     op.execute(
         """
         create or replace view cpat.indicador_proc_adm_digitales  as
@@ -165,7 +166,7 @@ def upgrade() -> None:
 
         """
     )
-    
+
     op.execute(
         """
         create or replace view cpat.proc_tramites_digitales as
@@ -327,6 +328,7 @@ def upgrade() -> None:
         """
     )
 
+
 def downgrade() -> None:
-    op.execute('cpat.indicador_proc_adm_digitales')
-    op.execute('cpat.proc_tramites_digitales')
+    op.execute("cpat.indicador_proc_adm_digitales")
+    op.execute("cpat.proc_tramites_digitales")

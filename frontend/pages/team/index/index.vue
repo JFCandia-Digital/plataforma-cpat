@@ -44,7 +44,7 @@ const getTeamCount = () => {
         const formatData = getTeamAdapter(data.Items)
         const count = formatData.filter((obj) => obj.perfil_id===3 ||  obj.perfil_id===4||  obj.perfil_id===8).length
         sessionStore.setPeriodActive({ ...sessionStore.period, teamCount: count })
-      
+
         sessionStore.setTeamOae({ ...sessionStore.team, teamOae: formatData })
     }
     const failed = (err) => {
@@ -93,7 +93,7 @@ const getPeriodData = () => {
         <CardsSection>
             <TransitionsSlideX>
                 <v-row justify="space-between">
-                    <v-col sm="12"> 
+                    <v-col sm="12">
                         <TextsTitleSection  v-show="datatitle">{{datatitle.items[0]?.title}}</TextsTitleSection>
                         <TextsTextSection class="mt-5" v-show="datatitle">
                             <div v-html="safeRichText(datatitle.items[0]?.content)"></div>

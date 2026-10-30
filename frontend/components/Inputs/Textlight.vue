@@ -10,7 +10,7 @@ const props = defineProps({
     hideDetails: { type: Boolean, default: false },
     style: { type: String, default: 'width: 100%' },
     value: { type: String },
-    
+
 })
 
 const text = ref(props.value)

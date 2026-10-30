@@ -37,7 +37,7 @@ https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/60e33f7
 
 ## version [4.0.13]-[2026-06-10]
 
-### Change 
+### Change
 
 - Migración nuxt de v3.7.0 a v4.6.0
 https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/b959a94fe8283a5b3f79e84884f1ef223396a896
@@ -45,7 +45,7 @@ https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/b959a94fe8283a5b3f7
 
 ## version [4.0.12]-[2026-06-10]
 
-### Change 
+### Change
 
 - Incidencia en preguntas de sección interoperabilidad
 https://github.com/digital-gob-cl/cpat-front/commit/12661c89c0aba64117a8b2f3af1df3deff71d9cd
@@ -61,7 +61,7 @@ https://app.asana.com/1/633779818442782/project/1207000543427439/task/1213229067
 - Nueva pregunta de expediente electrónico en formulario de caracterización
 https://app.asana.com/1/633779818442782/project/1207000543427439/task/1213682817086361
 
-### Change 
+### Change
 
 - Modificaciones en pregunta de notificaciones en formulario decaracterización
 https://app.asana.com/1/633779818442782/project/1207000543427439/task/1213271963466512
@@ -75,7 +75,7 @@ https://app.asana.com/1/633779818442782/project/1207000543427439/task/1213682817
 
 ## version [4.0.10]-[2025-11-20]
 
-### Change 
+### Change
 
 - Mejoras en pantalla de acceso
 https://github.com/digital-gob-cl/cpat-front/commit/8bed2b7b9bbc522db449e258ce0b829f5b5de21d
@@ -93,7 +93,7 @@ https://github.com/digital-gob-cl/cpat-front/commit/540c47f33f6062a97c2e7fbf08c8
 - Se agregar opción en select de periodos para periodo de cumplimiento de fase de preparación
 https://github.com/digital-gob-cl/cpat-front/commit/8cd583bf326f7328916e064d9c46b9ce02f66b78
 
-### Change 
+### Change
 
 - Se actualiza limpieza de saltos de linea en los input textarea
 https://github.com/digital-gob-cl/cpat-front/commit/f3093ac4beede28a31e368dd9dabd4e3c3cd3f41
@@ -108,7 +108,7 @@ https://github.com/digital-gob-cl/cpat-front/commit/0e9b55760d7962aa24ab54eef726
 - Se agrega mantenedor para reporte de diagnóstico
 https://github.com/digital-gob-cl/cpat-front/commit/45b530352424663a3858275ab6e43abf6676e3eb
 
-### Change 
+### Change
 
 - Cambios para mostrar reporte de brechas solo a instituciones del indicador que hayan cerrado su proceso
 https://github.com/digital-gob-cl/cpat-front/commit/5b22f1a160a0ad52da11c4c6b42aedbfb7df2c44
@@ -121,7 +121,7 @@ https://github.com/digital-gob-cl/cpat-front/commit/45b530352424663a3858275ab6e4
 
 ## version [4.0.7]-[2025-04-28]
 
-### Change 
+### Change
 
 - Se agrega validacion para no ver usuarios con rut de otras instituciones
 https://github.com/digital-gob-cl/cpat-front/commit/43725fb36a0e6a5de4bac1995ece122bc364b0a9
@@ -135,7 +135,7 @@ https://github.com/digital-gob-cl/cpat-front/commit/36ee8291803019894214f6dddee7
 
 ## version [4.0.6]-[2025-03-10]
 
-### Change 
+### Change
 
 - Cambio en componente para preguntas de tipo numericas
 https://github.com/digital-gob-cl/cpat-front/commit/77850b0c4c76579b9333a17dda3e16e4ea1f7bc7
@@ -155,7 +155,7 @@ https://github.com/digital-gob-cl/cpat-front/commit/a04fe15c6cc20afeba6f5ce38e08
 - Corrección de error en footer
 https://github.com/digital-gob-cl/cpat-front/commit/e0d22afda2d539db10710f7e046b6f6ee7ad987d
 
-- Corrección en descarga de documentos en sección de recursos informativos 
+- Corrección en descarga de documentos en sección de recursos informativos
 https://github.com/digital-gob-cl/cpat-front/commit/35cc92062cf12db7bee6eb4356f1abcf29ef13bd
 
 - Fix en deshabilitación de formulario cuando cierra el periodo
@@ -181,7 +181,7 @@ https://github.com/digital-gob-cl/cpat-front/commit/64d9c8f6f34bc7a38064b727193e
 
 ## version [4.0.5]-[2024-12-10]
 
-### Change 
+### Change
 
 - Fix en pregunta de Marco Normativo
 https://github.com/digital-gob-cl/cpat-front/commit/ad5093e677de1508f3716bd68d3b37d2d6f12dc9
@@ -189,7 +189,7 @@ https://github.com/digital-gob-cl/cpat-front/commit/ad5093e677de1508f3716bd68d3b
 
 ## version [4.0.4]-[2024-11-27]
 
-### Change 
+### Change
 
 - Cambio de tiempo para el refresh token de CU
 https://github.com/digital-gob-cl/cpat-front/commit/8cb1a7f648cf098e1ee627a6fb58c99338837e47
@@ -200,7 +200,7 @@ https://github.com/digital-gob-cl/cpat-front/commit/af24f87b110267f69ed7deeeb977
 - Fix en conteo de equipo de CTD
 https://github.com/digital-gob-cl/cpat-front/commit/e74e36e7c7f921a269d49b5a7e46a1a398b589da
 
-- Fix en pregunta clonable de marco normativo 
+- Fix en pregunta clonable de marco normativo
 https://github.com/digital-gob-cl/cpat-front/commit/3410a5ed48e09dca472e6ca759a0f57132300d5f
 
 - Refactor en función para contar equipo de trabajo del CTD
@@ -212,9 +212,9 @@ https://github.com/digital-gob-cl/cpat-front/commit/2ba25d06ccd2327af14571d4bdb0
 
 ## version [4.0.3]-[2024-09-03]
 
-### Change 
+### Change
 
-- Fix en menú de usuarios 
+- Fix en menú de usuarios
 https://github.com/digital-gob-cl/cpat-front/commit/2615062b5707147a58aa42d158dab00e7dd25d91
 
 - Fix en pregunta de autenticación
@@ -261,32 +261,32 @@ https://github.com/digital-gob-cl/cpat-front/commit/93512fc5fff059630ce4e5ca036e
 
 ### Change
 
-- Agregar información adicional para el calculo de las estadisticas  
-https://github.com/digital-gob-cl/cpat-front/commit/f35a2a17fbeef7a5d45d5e56b641b2794ac722e0  
+- Agregar información adicional para el calculo de las estadisticas
+https://github.com/digital-gob-cl/cpat-front/commit/f35a2a17fbeef7a5d45d5e56b641b2794ac722e0
 
-- Modificar palabra en módulo del menú principal de la aplicación  
-https://github.com/digital-gob-cl/cpat-front/commit/a0694acaf5d22c86a4689b0a9abeb6d0d3f44b92  
+- Modificar palabra en módulo del menú principal de la aplicación
+https://github.com/digital-gob-cl/cpat-front/commit/a0694acaf5d22c86a4689b0a9abeb6d0d3f44b92
 
-- Cambio en paginación de Procedimientos  
-https://github.com/digital-gob-cl/cpat-front/commit/1ad9730d2614d77ef77941e0db642dfe12580fe4  
+- Cambio en paginación de Procedimientos
+https://github.com/digital-gob-cl/cpat-front/commit/1ad9730d2614d77ef77941e0db642dfe12580fe4
 
-- Cambio de color de exito para procedimientos completados  
-https://github.com/digital-gob-cl/cpat-front/commit/d4a6950237b6cd652acdec754c6dee5adfe16194  
+- Cambio de color de exito para procedimientos completados
+https://github.com/digital-gob-cl/cpat-front/commit/d4a6950237b6cd652acdec754c6dee5adfe16194
 
-- Agregar distintivo a PA con estándar Ley TD  
+- Agregar distintivo a PA con estándar Ley TD
 https://github.com/digital-gob-cl/cpat-front/commit/07887923cbd15257cda885551119d8e57084bd00
 
 - Modificaciones al componente de checkbox para nuevas reglas de autenticación digital
-https://github.com/digital-gob-cl/cpat-front/commit/2d825c473031734b4e45c45c96c776d87fd412e6  
+https://github.com/digital-gob-cl/cpat-front/commit/2d825c473031734b4e45c45c96c776d87fd412e6
 
-- Ocultar reporte de transacciones  
-https://github.com/digital-gob-cl/cpat-front/commit/4c3c07d961e7c55979eb7521076b176c77f59552  
+- Ocultar reporte de transacciones
+https://github.com/digital-gob-cl/cpat-front/commit/4c3c07d961e7c55979eb7521076b176c77f59552
 
-- Cambiar texto en estado de avance cuando la autoridad o ctd cierra un periodo, pero este aún sigue vigente  
-https://github.com/digital-gob-cl/cpat-front/commit/2f24542d06b328f0b88f1b88d02c4dd1ac7be4a9  
+- Cambiar texto en estado de avance cuando la autoridad o ctd cierra un periodo, pero este aún sigue vigente
+https://github.com/digital-gob-cl/cpat-front/commit/2f24542d06b328f0b88f1b88d02c4dd1ac7be4a9
 
-- Correcciones en estadisticas del home  
-https://github.com/digital-gob-cl/cpat-front/commit/096fbbcdd93775273ccc4969ca180cd8c17e3194  
+- Correcciones en estadisticas del home
+https://github.com/digital-gob-cl/cpat-front/commit/096fbbcdd93775273ccc4969ca180cd8c17e3194
 
-- Cambiar icono de CPAT  
-https://github.com/digital-gob-cl/cpat-front/commit/f8b87d5d885473fd426803424fcf772913239f4a  
+- Cambiar icono de CPAT
+https://github.com/digital-gob-cl/cpat-front/commit/f8b87d5d885473fd426803424fcf772913239f4a

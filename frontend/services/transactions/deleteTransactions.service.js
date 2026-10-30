@@ -7,7 +7,7 @@ export const deleteTransactionsService = (nombre) => {
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.transactionfilter
     const profile = sessionStore.profile.oae_id
-    const profile_id= sessionStore.profile?.profile?.profile_id       
+    const profile_id= sessionStore.profile?.profile?.profile_id
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     const rut = sessionStore.user.rut
@@ -19,7 +19,7 @@ export const deleteTransactionsService = (nombre) => {
             'oae': `${profile}`,
             'rut': `${rut}`,
             'perfil':`${profile_id}` ,
-           
+
             'Authorization': 'Bearer ' + token,
         },
     }

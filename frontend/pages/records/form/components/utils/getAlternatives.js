@@ -7,10 +7,10 @@ export const getAlternatives = (alternatives, { id_pregunta, indice }) => {
       const filteredAlternatives = alternatives.filter((obj) => obj.id_pregunta == id_pregunta && obj.show == true)
       return removeAlternativesDuplicates(filteredAlternatives)
   }
-    
+
   const removeAlternativesDuplicates = (alternatives) => {
       const filteredAlternatives = new Set();
-    
+
       const filtered = alternatives.filter((alternative) => {
         const item = JSON.stringify(alternative);
         if (!filteredAlternatives.has(item)) {
@@ -19,7 +19,6 @@ export const getAlternatives = (alternatives, { id_pregunta, indice }) => {
         }
         return false;
       });
-    
+
       return filtered;
     };
-    

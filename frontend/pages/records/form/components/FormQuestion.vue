@@ -23,8 +23,8 @@ const enableWatch = ref(true);
 const ShowQuestions = ref(true);
 const questionLength = ref(0);
 
-const props = defineProps({ 
-    question: { type: Object }, 
+const props = defineProps({
+    question: { type: Object },
     codeInstitutions: {type: String},
     nivel_digitalizacion: { type: Number }
 })
@@ -128,7 +128,7 @@ const getOptionsFromIntegration = (path) => {
             }
             recordStore.setIntegrationAlternatives(newAlternatives)
         } else {
-            
+
             if (recordStore.alternatives.findIndex((element) => element.id_pregunta === props.question?.id_pregunta) > -1) {
                 recordStore.removeAlternativesByIdQuestion(props.question?.id_pregunta)
             }
@@ -189,7 +189,7 @@ const renderTextButton = () => {
 
     const maxIndex = recordStore.activeQuestions.filter(q=>q.id_pregunta.toString().startsWith(props.question.id_pregunta)).map(p=>p.indice);
     const indice= props.question.indice=== Math.max(...maxIndex) ? 'clonable' : ''
- 
+
     const isFirsElement = recordStore.activeQuestions.find(
         (obj) => obj.grupo_id == props.question.grupo_id && obj.indice == props.question.indice
     )
@@ -253,11 +253,11 @@ if (!!isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta &
 
 if (!!isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && !!isFirsElement.grupo_id) {
     return 'padding-top: 15px; border-left: 1px solid #ccc;border-right: 1px solid #ccc;border-top: 1px solid #ccc; border-top-left-radius: 10px; border-top-right-radius: 10px;'
-     
+
 }
 if (lastPosition != -1 && recordStore.activeQuestions[lastPosition].id_pregunta == props.question.id_pregunta) {
     return 'margin-bottom: 10px; border-left: 1px solid #ccc;border-right: 1px solid #ccc; border-bottom: 1px solid #ccc; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;'
-        
+
 }
 if (!!isFirsElement && !!isFirsElement.grupo_id) {
     return 'border-left: 1px solid #ccc;border-right: 1px solid #ccc;'
@@ -271,7 +271,7 @@ const addQuestion = () => {
         Math.max(...recordStore.questions.filter((obj) => obj.grupo_id == props.question.grupo_id).map((obj) => obj.indice)) +
         1 || 2
     const questioBase = recordStore.questions.find((obj) => obj.id_pregunta == props.question.grupo_id && obj.indice == 1)
-     
+
     if (questioBase.id_pregunta_padre === 11){
         recordStore.addQuestionDuplicate(12, questioBase.id_pregunta_padre, true, indice)
         recordStore.addQuestionDuplicate(13, questioBase.id_pregunta_padre, true, indice)
@@ -284,8 +284,8 @@ const addQuestion = () => {
         }else{
             recordStore.addQuestionDuplicate(questioBase.id_pregunta, questioBase.id_pregunta_padre, true, indice)
         }
-        
-     }  
+
+     }
 }
 
 const deleteQuestion = async () => {
@@ -364,7 +364,7 @@ const handleBlur = () => {
                         :event="eventAnswer" :value="getAnswer(recordStore.answers, props.question, recordStore.alternatives)"
                         :disabled="props.question.habilitada" :outer-label="true" :hint="props.question.tooltip_descripcion">
                     </InputsNumber >
-                </template> 
+                </template>
                 <template v-if="showByTypeInput['decimal'](props.question)">
                     <InputsDecimal :name="props.question.id_pregunta.toString()" :label="getLabel(props.question)"
                         :event="eventAnswer" :value="getAnswer(recordStore.answers, props.question, recordStore.alternatives)"

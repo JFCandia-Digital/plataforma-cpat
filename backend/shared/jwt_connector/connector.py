@@ -5,6 +5,7 @@ import jwt as pyjwt
 
 logger = logging.getLogger(__name__)
 
+
 def jwtConfigs(jwt):
     @jwt.expired_token_loader
     def expired_token_callback(jwt_header, jwt_payload):
@@ -32,20 +33,24 @@ def jwtConfigs(jwt):
     @jwt.needs_fresh_token_loader
     def token_not_fresh_callback(jwt_header, jwt_payload):
         return (
-            jsonify({
-                "description": "The token is not fresh.",
-                "error": "fresh_token_required",
-            }),
+            jsonify(
+                {
+                    "description": "The token is not fresh.",
+                    "error": "fresh_token_required",
+                }
+            ),
             401,
         )
 
     @jwt.unauthorized_loader
-    def missing_token_callback(error='Request does not contain an access token.'):
+    def missing_token_callback(error="Request does not contain an access token."):
         return (
-            jsonify({
-                "description": error,
-                "error": "unauthorized",
-            }),
+            jsonify(
+                {
+                    "description": error,
+                    "error": "unauthorized",
+                }
+            ),
             401,
         )
 

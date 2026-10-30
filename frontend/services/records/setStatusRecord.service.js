@@ -12,7 +12,7 @@ export const setStatusRecords = (pa_id, oae_id, rut) => {
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const url = API_BASE + '/caracterizacion/change_pa_status'
-  
+
     const config = {
         headers: {
             'Content-Type': 'application/json',

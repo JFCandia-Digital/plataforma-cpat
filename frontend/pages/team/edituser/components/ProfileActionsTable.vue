@@ -21,7 +21,7 @@ const deleteUser = () => {
 
 const [loadingDeleteUser, callToFetchDeleteUser] = useFetchAndLoad()
 const deleteUserData = () => {
-  
+
     const fetch = async () =>
         await callToFetchDeleteUser(
             deleteUsersService(sessionStore.profile.oae_id, sessionStore.user.rut, user_id.value, props.item)

@@ -54,10 +54,10 @@ watch(() => props.value, (newValue) => {
                 :disabled="!props.disabled"
                 :no-data-text="props.noDataText"
         ></v-autocomplete>
-    
+
     </template>
 
-    <template v-else>   
+    <template v-else>
             <v-autocomplete
             class="select"
             hide-selected
@@ -77,8 +77,8 @@ watch(() => props.value, (newValue) => {
             :no-data-text="props.noDataText"
         ></v-autocomplete>
     </template>
-    
- 
+
+
 </template>
 
 <style lang="scss">

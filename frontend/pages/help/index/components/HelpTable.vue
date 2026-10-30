@@ -16,7 +16,7 @@
 
   <div class="mt-5 mx-0 px-0" v-if="loadingCreateUser">
             <v-skeleton-loader type="article"></v-skeleton-loader>
-                                  
+
     </div>
 </template>
 
@@ -41,7 +41,7 @@ const downloadFile = (id) => {
         if (res.url) {
           window.open(res.url, '_blank')
         }
-      
+
     }
     const failed = (err) => {
         throw 'ERROR: No se han podido crear el recurso:: ' + err
@@ -52,7 +52,7 @@ const downloadFile = (id) => {
 const getData = () => {
     const fetch = async () => await callToFetchCreateUser(getManualesService())
     const success = (res) => {
-   
+
        data.value=res.items
     }
     const failed = (err) => {

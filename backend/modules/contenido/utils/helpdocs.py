@@ -1,5 +1,5 @@
-import os,json
-import logging,yaml, logging.config
+import os, json
+import logging, yaml, logging.config
 from backend.shared.db_connector.connector import DbConnector, Cache
 from pypika import Schema
 from pypika import PostgreSQLQuery as Query
@@ -10,25 +10,18 @@ from backend.modules.contenido.models.errors import Duplicated, IdNotFound
 
 logger = logging.getLogger(__name__)
 
-FIELDS_FOR_GET_HELP_DOCS = ['id',
-                            'module',
-                            'section',
-                            'title',
-                            'is_active',
-                            'content',
-                            'last_update',
-                            'updated_by']
+FIELDS_FOR_GET_HELP_DOCS = ["id", "module", "section", "title", "is_active", "content", "last_update", "updated_by"]
 
-HELP_DOC_KEY_NAME = os.getenv('HELP_DOC_KEY_NAME','id')
+HELP_DOC_KEY_NAME = os.getenv("HELP_DOC_KEY_NAME", "id")
 
 
-TIME_ZONE = os.getenv('TIME_ZONE','America/Santiago')
-santiagoTz = pytz.timezone(TIME_ZONE) 
+TIME_ZONE = os.getenv("TIME_ZONE", "America/Santiago")
+santiagoTz = pytz.timezone(TIME_ZONE)
 
-cpat = Schema('cpat')
+cpat = Schema("cpat")
 docs = cpat.doc_ayuda
 
-cache = Cache(os.getenv('REDIS_HOST'),os.getenv('REDIS_PORT'),ttl=180,bd=10)
+cache = Cache(os.getenv("REDIS_HOST"), os.getenv("REDIS_PORT"), ttl=180, bd=10)
 
 
 def get_help_document(**fields) -> list:
@@ -53,7 +46,6 @@ def get_help_document(**fields) -> list:
     #     logger.info(f"Cache hit")
     #     return all_objects
 
-
     # if HELP_DOC_KEY_NAME in fields:
     #     cached = cache.get_dict(f"help_doc_{fields[HELP_DOC_KEY_NAME]}")
     #     if isinstance(cached, dict) and cached.get("title") is not None:
@@ -62,12 +54,12 @@ def get_help_document(**fields) -> list:
     query = Query.from_(docs).select(*FIELDS_FOR_GET_HELP_DOCS)
 
     if HELP_DOC_KEY_NAME in fields:
-        query = query.where(docs.id==fields[HELP_DOC_KEY_NAME])
+        query = query.where(docs.id == fields[HELP_DOC_KEY_NAME])
 
     with DbConnector() as cursor:
         cursor.execute(query.get_sql())
         response = cursor.fetchall()
-        for help_doc in response: # save to cache
+        for help_doc in response:  # save to cache
             cache.set_dict(f"help_doc_{help_doc[HELP_DOC_KEY_NAME]}", help_doc)
 
     return response
@@ -80,24 +72,23 @@ def upsert_help_doc(sec_info, document, update=False):
 
     logger.info("Insertando documento de Ayuda")
 
-    query = create_update(sec_info,document) if update \
-            else create_insert(document, sec_info)
-    
-    logger.info('Ejecutando query de consulta a BD')
+    query = create_update(sec_info, document) if update else create_insert(document, sec_info)
+
+    logger.info("Ejecutando query de consulta a BD")
     logger.debug(query.get_sql())
 
     try:
         with DbConnector() as cursor:
             cursor.execute(query.get_sql())
-            retval = cursor.fetchone() 
+            retval = cursor.fetchone()
             if retval is not None:
                 id_doc = retval[HELP_DOC_KEY_NAME]
                 for key in cache.r.scan_iter("help_doc_*"):
                     cache.remove(key)
                 return id_doc
-            return None 
+            return None
     except UniqueViolation as e:
-        logger.error(f'Error del tipo UniqueViolation: {str(e)}')
+        logger.error(f"Error del tipo UniqueViolation: {str(e)}")
         raise Duplicated(e)
 
 
@@ -109,47 +100,45 @@ def delete_help_doc(id_doc):
     query = Query.from_(docs).delete().where(docs.id == id_doc)
     logger.debug(query.get_sql())
 
-    cache.remove(f'help_doc_{id_doc}')
+    cache.remove(f"help_doc_{id_doc}")
 
     try:
         with DbConnector() as cursor:
             cursor.execute(query.get_sql())
             if cursor.rowcount <= 0:
-                raise IdNotFound(f'Documento de Ayuda con id {id_doc} no encontrado')
+                raise IdNotFound(f"Documento de Ayuda con id {id_doc} no encontrado")
     except IdNotFound:
-        logger.exception('Id no encontrado')
-        raise IdNotFound('Id no encontrado')
+        logger.exception("Id no encontrado")
+        raise IdNotFound("Id no encontrado")
 
 
 def create_insert(document, sec_info=None):
-    
+
     dt = datetime.now(santiagoTz)
     sec_info = sec_info or {}
-    updated_by = document.get('updated_by')
+    updated_by = document.get("updated_by")
     if updated_by is None:
-        rut = sec_info.get('rut')
-        updated_by = int(rut) if rut not in (None, '') else None
-    
-    query = Query.into(docs).columns(
-        docs.module,
-        docs.section,
-        docs.title,
-        docs.is_active,
-        docs.content,
-        docs.last_update,
-        docs.updated_by).insert(
-            document.get('module') or 'ayuda',
-            document.get('section') or '',
-            document['title'],
-            document.get('is_active', True),
-            document['content'],
+        rut = sec_info.get("rut")
+        updated_by = int(rut) if rut not in (None, "") else None
+
+    query = (
+        Query.into(docs)
+        .columns(docs.module, docs.section, docs.title, docs.is_active, docs.content, docs.last_update, docs.updated_by)
+        .insert(
+            document.get("module") or "ayuda",
+            document.get("section") or "",
+            document["title"],
+            document.get("is_active", True),
+            document["content"],
             dt,
-            updated_by
-        ).returning('id')
+            updated_by,
+        )
+        .returning("id")
+    )
     return query
 
 
-def create_update(auth_info,document):
+def create_update(auth_info, document):
     """
     Function to update all fields based on the id and the page number
     """
@@ -160,9 +149,9 @@ def create_update(auth_info,document):
     for key, value in document.items():
         if key not in [HELP_DOC_KEY_NAME]:
             logger.debug(f"{key} -> {value}")
-            update_doc = update_doc.set(key,value)
+            update_doc = update_doc.set(key, value)
 
-    update_doc.set(docs.modificado_por, auth_info['rut'])
+    update_doc.set(docs.modificado_por, auth_info["rut"])
     update_doc.set(docs.fecha_actualizacion, dt)
 
     update_doc = update_doc.where(docs.id == document[HELP_DOC_KEY_NAME])

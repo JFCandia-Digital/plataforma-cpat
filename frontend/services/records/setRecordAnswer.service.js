@@ -23,18 +23,18 @@ export const setRecordAnswerService = (ca_id, answers, percent, oae_id, rut) => 
     const data = answers.map((obj) => {
         return { ...obj, is_complete: percent == '100.0' }
     })
-   
-    const newData = data.map((obj) => { 
-       
+
+    const newData = data.map((obj) => {
+
       /*  if (!obj.hasOwnProperty('fecha_creacion')) {
-          
+
            if(obj.id_pregunta === 2 && data.length === 1){
-         
+
             obj.fecha_creacion = customMoment(recordStore.info.created_at).utcOffset('-0300').format('YYYY-MM-DD HH:mm:ss')
            }else {
             obj.fecha_creacion = customMoment(recordStore.info.created_at).format('YYYY-MM-DD HH:mm:ss')
            }
-           
+
         }*/
 
         if (obj.indice != 1) {
@@ -49,10 +49,10 @@ export const setRecordAnswerService = (ca_id, answers, percent, oae_id, rut) => 
             }
         } else {
             const newObj = { ...obj }
-          
+
             delete newObj.metadata.outer
             if ( newObj.id_pregunta === 2){
-               
+
                 //delete newObj.fecha_creacion
             }
             /* Caso borde cuando se crea por primera vez un registro y no se cuenta con las respuestas, para obtener el id de las alternativas  */
@@ -66,7 +66,7 @@ export const setRecordAnswerService = (ca_id, answers, percent, oae_id, rut) => 
                     metadata: create_metadata,
                 }
             } else {
-                let onlyShow = newObj            
+                let onlyShow = newObj
                 onlyShow.metadata.id_alternativas_escogidas=alternativeIsVisible(onlyShow.metadata.id_alternativas_escogidas)
                 return onlyShow
             }
@@ -101,10 +101,10 @@ const getMetadata = (metadata) => {
 const filterNumericValues = (array) => array.filter((value) => typeof value === 'number' && !isNaN(value))
 
 const alternativeIsVisible = (id_alternativa_selected) => {
-  
+
     const recordStore = useRecordStore()
     //Buscamos el objeto alternativa escogido
-   
+
     let items = id_alternativa_selected.map(alt=>(recordStore.alternatives.find((item) => item.id_alternativa == alt)));
     //Validamos hasta ultimo momento que este visible
 

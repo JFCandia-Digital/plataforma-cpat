@@ -8,7 +8,7 @@ export const getRecordAnswerAdapter = (inputData) => {
             metadata: inputData[i].metadata,
             indice: inputData[i].indice,
             rut_creador: inputData[i].rut_creador,
-            fecha_creacion: customMoment.utc(inputData[i].fecha_creacion).format('YYYY-MM-DD HH:mm:ss') 
+            fecha_creacion: customMoment.utc(inputData[i].fecha_creacion).format('YYYY-MM-DD HH:mm:ss')
         }
         outputData.push(answer)
     }

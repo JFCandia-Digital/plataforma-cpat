@@ -59,7 +59,7 @@ watch(() => props.value, (newValue) => {
 
 
     </template>
-    <template v-else> 
+    <template v-else>
         <v-select
             class="select"
             :class="props.labelBold ? ' label-bold' : ''"

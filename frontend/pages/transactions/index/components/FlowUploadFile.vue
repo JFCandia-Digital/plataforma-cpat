@@ -19,7 +19,7 @@ const errorMessage = ref(null)
 const [loading, callToFetch] = useFetchAndLoad()
 
 onMounted(() => {
-  
+
 })
 
 const setShowFinalStep = (value) => {
@@ -45,7 +45,7 @@ const openValidateModal = (item) => {
     item.response.data && (showModal.value = true)
 
     errorMessage.value = item.response.data}
-  
+
 
     /* stateStore.setModal({
         show: true,
@@ -122,10 +122,10 @@ const closeModal = () => {
                     en la plataforma.
                 </TextsTextSection>
                 <div v-show="true">
-                    <area-upload-file 
-                        :uploadFileSuccess="setShowFinalStep" 
-                        :validateFile="openValidateModal" 
-                        :showDeleteFile="DeleteFile" 
+                    <area-upload-file
+                        :uploadFileSuccess="setShowFinalStep"
+                        :validateFile="openValidateModal"
+                        :showDeleteFile="DeleteFile"
                     />
                     <TextsTextSection style="color: red !important ; width:100%; display:flex; justify-content: center;" v-if="errorMessage ==='Error: no se encuentra el archivo indicado'">
                         {{errorMessage}}

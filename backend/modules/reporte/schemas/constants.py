@@ -1,2 +1,1 @@
-REQUIRED_FIELD_ERROR_MESSAGE = 'Este campo es obligatorio'
-
+REQUIRED_FIELD_ERROR_MESSAGE = "Este campo es obligatorio"

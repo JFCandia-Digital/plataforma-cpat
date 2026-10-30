@@ -4,7 +4,7 @@ import { useSessionStore } from '~~/stores/session.store'
 /**
  *
  * Solicitud de datos de notificaciones
- * 
+ *
  *
  */
 export const deleteNotificationService = (id) => {
@@ -15,7 +15,7 @@ export const deleteNotificationService = (id) => {
     const rut = sessionStore.user.rut
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/contenidos/notificaciones_automaticas/'+id
-    
+
     const config = {
         headers: {
             'Content-Type': 'application/json',

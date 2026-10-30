@@ -2,15 +2,30 @@ import os
 import datetime
 from flask import redirect, request, Flask, Response, jsonify, g, make_response, send_file
 from flask_smorest import Blueprint, abort
-#from flask_jwt_extended import create_access_token, create_refresh_token
+
+# from flask_jwt_extended import create_access_token, create_refresh_token
 import json
 import logging
 from datetime import datetime
 from backend.modules.administracion.exceptions.custom_exceptions import S3ObjectNotFound, S3ActionsException
-from backend.modules.administracion.endpoints import bulk_load_endpoints, groups_endpoints, institutions_endpoints, periods_endpoints, \
-    profiles_endpoints, users_endpoints, process_periods_institutions_endpoint
-from backend.modules.administracion.models import db_manager_bulk_load, db_manager_groups, db_manager_institutions, db_manager_periods, \
-    db_manager_profiles, db_manager_users, db_manager_process
+from backend.modules.administracion.endpoints import (
+    bulk_load_endpoints,
+    groups_endpoints,
+    institutions_endpoints,
+    periods_endpoints,
+    profiles_endpoints,
+    users_endpoints,
+    process_periods_institutions_endpoint,
+)
+from backend.modules.administracion.models import (
+    db_manager_bulk_load,
+    db_manager_groups,
+    db_manager_institutions,
+    db_manager_periods,
+    db_manager_profiles,
+    db_manager_users,
+    db_manager_process,
+)
 from backend.modules.administracion.utils.logger import logger_decorator
 from backend.modules.administracion.utils.s3_actions import get_s3_url
 from backend.modules.administracion.validations import (
@@ -21,8 +36,8 @@ from backend.modules.administracion.validations import (
     validate_periods,
     validate_profiles,
     validate_users,
-    audit_period
-    )
+    audit_period,
+)
 from waitress import serve
 from webargs.flaskparser import use_args, parser
 from werkzeug.exceptions import UnprocessableEntity
@@ -30,10 +45,16 @@ from werkzeug.datastructures import MultiDict
 from backend.shared.auditoria_service.collector import AuditContext
 from backend.shared.periodos import obtener_estado_periodo
 from backend.modules.caracterizacion.bussines.formulario import verificar_registros
-from backend.modules.administracion.utils.correo_template import *
-from backend.modules.administracion.utils.create_cron_job import agregar_tarea_programada_notificaciones, eliminar_tarea_programada_notificaciones, \
-    create_cron_job, obtener_estado_tarea_programada_historico, ejecucion_primera_vez_historico, \
-    mostrar_tareas_programadas, eliminar_tarea_programada_por_id as borrar_tarea_programada_por_id
+from backend.modules.administracion.utils.correo_template import agregar_firma_correos
+from backend.modules.administracion.utils.create_cron_job import (
+    agregar_tarea_programada_notificaciones,
+    eliminar_tarea_programada_notificaciones,
+    create_cron_job,
+    obtener_estado_tarea_programada_historico,
+    ejecucion_primera_vez_historico,
+    mostrar_tareas_programadas,
+    eliminar_tarea_programada_por_id as borrar_tarea_programada_por_id,
+)
 from backend.modules.administracion.scripts.code_generator import gestion_tarea_programada_historico
 from backend.modules.caracterizacion.bussines.tarea_nocturna import programar_tarea_nocturna, existe_tarea_nocturna
 from backend.modules.administracion.notificaciones.notificacion import find_auto_notifications
@@ -46,29 +67,30 @@ from backend.shared.check_permission import check_permission
 from backend.shared.constantes import PermissionEnum, ModuleEnum
 
 logger = logging.getLogger(__name__)
-audit = AuditContext(queue_name=os.getenv('QUEUE_NAME_AUDIT', 'auditoria'))
+audit = AuditContext(queue_name=os.getenv("QUEUE_NAME_AUDIT", "auditoria"))
 
 blp = Blueprint("Administracion", __name__, description="Operaciones de reporte")
-application_json = 'application/json'
+application_json = "application/json"
 
 # Hashmap for names of months in english into spanish
 MONTHS_MAP = {
-    'January': 'enero',
-    'February': 'febrero',
-    'March': 'marzo',
-    'April': 'abril',
-    'May': 'mayo',
-    'June': 'junio',
-    'July': 'julio',
-    'August': 'agosto',
-    'September': 'septiembre',
-    'October': 'octubre',
-    'November': 'noviembre',
-    'December': 'diciembre'
+    "January": "enero",
+    "February": "febrero",
+    "March": "marzo",
+    "April": "abril",
+    "May": "mayo",
+    "June": "junio",
+    "July": "julio",
+    "August": "agosto",
+    "September": "septiembre",
+    "October": "octubre",
+    "November": "noviembre",
+    "December": "diciembre",
 }
 
+
 def build_response(response: dict, status_code: int):
-    '''
+    """
     Builds a response object with the given response and status code.
 
     Args:
@@ -80,7 +102,7 @@ def build_response(response: dict, status_code: int):
 
     Examples:
         >>> build_response({'message': 'Hello, World!'}, 200)
-    '''
+    """
     # logging.info(f'RESPONSE BUILD: {response}')
 
     # Convert sets to lists for JSON serialization
@@ -108,7 +130,7 @@ def convert_sets_to_lists(obj):
 @blp.errorhandler(UnprocessableEntity)
 @logger_decorator
 def handle_exception(e):
-    error = str(e.description).replace('\'', '"')
+    error = str(e.description).replace("'", '"')
     response = json.loads(error)
     Response.content_type = application_json
     return response, 422
@@ -117,13 +139,13 @@ def handle_exception(e):
 @blp.errorhandler(S3ObjectNotFound)
 @logger_decorator
 def handle_s3_object_not_found(e):
-    return build_response({'archivo': [str(e)]}, 404)
+    return build_response({"archivo": [str(e)]}, 404)
 
 
 @blp.errorhandler(S3ActionsException)
 @logger_decorator
 def handle_s3_action_error(e):
-    return build_response({'s3': [str(e)]}, 500)
+    return build_response({"s3": [str(e)]}, 500)
 
 
 @parser.error_handler
@@ -146,53 +168,54 @@ def handle_request_parsing_error(err, req, schema, *, error_status_code, error_h
 
 ###################
 
+
 @blp.before_request
-@use_args(audit_period.AuditPeriod(), location='query')
+@use_args(audit_period.AuditPeriod(), location="query")
 def before_request_function(args):
-    '''
+    """
     Used for saving the Period ID and user and period IDs from the endpoints
     in the Audit module.
 
     Gets the current period ID from the query string. Finally,
     it sets the Period ID in the app context for the Audit module.
-    '''
+    """
     # validacion del token para que no genere error cuando expira
     error_response = verificar_token_en_before_request()
     if error_response:
         # evitamos el error 500
         return error_response
-    logging.debug('Obteniendo datos para auditoria...')
-    logging.debug(f'request.path: {request.path}')
-    current_cpat_period_id = request.args.get('current_cpat_period', 0)
-    current_cpat_period_id = None if current_cpat_period_id in [0, 'undefined'] else current_cpat_period_id
-    logging.debug(f'current_cpat_period_id: {current_cpat_period_id}')
+    logging.debug("Obteniendo datos para auditoria...")
+    logging.debug(f"request.path: {request.path}")
+    current_cpat_period_id = request.args.get("current_cpat_period", 0)
+    current_cpat_period_id = None if current_cpat_period_id in [0, "undefined"] else current_cpat_period_id
+    logging.debug(f"current_cpat_period_id: {current_cpat_period_id}")
     g.data = {"current_cpat_period": current_cpat_period_id}
     # Convert request.args to a mutable MultiDict before attempting to modify it.
     mutable_args = MultiDict(request.args)
 
     # Remove 'current_cpat_period' from query string, since it's used only for auditing purposes.
-    mutable_args.pop('current_cpat_period', None)
+    mutable_args.pop("current_cpat_period", None)
 
     # Update the request.args with the modified MultiDict.
     request.args = mutable_args
 
     # Extract user_id from the URL parameter for '/usuarios/<user_id>' endpoint.
-    if request.path.startswith('/usuarios') and request.method in ['PUT', 'PATCH', 'DELETE']:
-        user_id = request.view_args.get('user_id')
+    if request.path.startswith("/usuarios") and request.method in ["PUT", "PATCH", "DELETE"]:
+        user_id = request.view_args.get("user_id")
         if user_id:
             g.data["id_record"] = user_id
 
     # Extract rut from body for '/usuarios' endpoint.
-    elif request.path == '/usuarios' and request.method == 'POST':
+    elif request.path == "/usuarios" and request.method == "POST":
         logging.debug("Procesando request de POST a '/usuarios'")
-        g.data["id_record"] = request.json.get('rut')
+        g.data["id_record"] = request.json.get("rut")
 
     # Extract period_id from the URL parameter for '/periodos/<period_id>'.
-    period_id = request.view_args.get('period_id')
+    period_id = request.view_args.get("period_id")
     if period_id:
         g.data["id_record"] = period_id
 
-    logging.debug(f'g.data: {g.data}')
+    logging.debug(f"g.data: {g.data}")
 
 
 #######################
@@ -208,13 +231,14 @@ def health():
     return "Aplicacion funcionando."
 
 
-@blp.route('/instituciones', defaults={'oae_id': None}, methods=['GET'])
-@blp.route('/instituciones/<oae_id>', methods=['GET'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/instituciones", defaults={"oae_id": None}, methods=["GET"])
+@blp.route("/instituciones/<oae_id>", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @logger_decorator
 @jwt_required()
-@check_permission(PermissionEnum.READ_ALL,
-                  (ModuleEnum.MANAGEMENT, ModuleEnum.HOME, ModuleEnum.RECORDS, ModuleEnum.TEAM))
+@check_permission(
+    PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.HOME, ModuleEnum.RECORDS, ModuleEnum.TEAM)
+)
 def get_institutions(headers, oae_id):
     """
     Obtiene todas las instituciones o una por su id
@@ -227,8 +251,8 @@ def get_institutions(headers, oae_id):
     return build_response(response, status_code)
 
 
-@blp.route('/instituciones', methods=['POST'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/instituciones", methods=["POST"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @logger_decorator
 @jwt_required()
 @check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
@@ -241,8 +265,8 @@ def create_institution(headers):
     return build_response(response, status_code)
 
 
-@blp.route('/instituciones/<oae_id>', methods=['PUT'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/instituciones/<oae_id>", methods=["PUT"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @logger_decorator
 @jwt_required()
 @check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
@@ -259,9 +283,9 @@ def update_institution(headers, oae_id):
     return build_response(response, status_code)
 
 
-@blp.route('/perfiles', defaults={'perfil_id': None}, methods=['GET'])
-@blp.route('/perfiles/<perfil_id>', methods=['GET'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/perfiles", defaults={"perfil_id": None}, methods=["GET"])
+@blp.route("/perfiles/<perfil_id>", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM))
 @logger_decorator
@@ -274,8 +298,8 @@ def get_profiles(headers, perfil_id):
     return build_response(response, status_code)
 
 
-@blp.route('/perfiles/<perfil_id>', methods=['PUT'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/perfiles/<perfil_id>", methods=["PUT"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
@@ -284,7 +308,7 @@ def update_profile(headers, perfil_id):
     Actualiza los permisos de un perfil por módulo
     """
     body = get_body_from_request(request)
-    errors = {'body': ['El body debe ser una lista.']} if not isinstance(body, list) else {}
+    errors = {"body": ["El body debe ser una lista."]} if not isinstance(body, list) else {}
     if not errors:
         errors = {body.index(module): validate_profiles.ValidateModProfiles().validate(module) for module in body}
     if [value for value in errors.values() if value]:
@@ -309,55 +333,50 @@ def connect_to_content_services(json_notification):
 
 @logger_decorator
 def send_data_to_notificator(notification_id: int, subject_parameters: dict, status_code: int = None, **kwargs) -> None:
-    '''
+    """
     Segun la accion, se deben enviar los datos necesarios.
-    '''
+    """
     json_notification = {}
     if notification_id == 1:
         if status_code == 200:
             json_notification = {
-                'notificationId': notification_id,
-                'bodyParameters': {
-                    'nombre': kwargs['nombre'],
-                    'perfil': kwargs['perfil_name']
-                },
-                'subjectParameters': subject_parameters,
-                'recipients': [kwargs['correo']]
+                "notificationId": notification_id,
+                "bodyParameters": {"nombre": kwargs["nombre"], "perfil": kwargs["perfil_name"]},
+                "subjectParameters": subject_parameters,
+                "recipients": [kwargs["correo"]],
             }
     elif notification_id == 2:
         if status_code == 200:
             json_notification = {
-                'notificationId': notification_id,
-                'bodyParameters': {},
-                'subjectParameters': subject_parameters,
-                'recipients': [kwargs['correo']]
+                "notificationId": notification_id,
+                "bodyParameters": {},
+                "subjectParameters": subject_parameters,
+                "recipients": [kwargs["correo"]],
             }
     elif notification_id == 3:
         json_notification = {
-            'notificationId': notification_id,
-            'bodyParameters': {},
-            'subjectParameters': {
-                'mes': subject_parameters
-            },
-            'recipients': [mail['correo'] for mail in kwargs['mails']]
+            "notificationId": notification_id,
+            "bodyParameters": {},
+            "subjectParameters": {"mes": subject_parameters},
+            "recipients": [mail["correo"] for mail in kwargs["mails"]],
         }
     elif notification_id in [4, 5, 6, 7, 8, 9]:
         json_notification = {
-            'notificationId': notification_id,
-            'bodyParameters': {},
-            'subjectParameters': subject_parameters,
-            'recipients': [mail['correo'] for mail in kwargs['mails']]
+            "notificationId": notification_id,
+            "bodyParameters": {},
+            "subjectParameters": subject_parameters,
+            "recipients": [mail["correo"] for mail in kwargs["mails"]],
         }
 
-    #connect_to_content_services(json_notification)
+    # connect_to_content_services(json_notification)
     return connect_to_content_services(json_notification)
 
 
-@blp.route('/usuarios', methods=['GET'])
-@use_args(security_validations.UserSecurityValidations(), location='headers')
+@blp.route("/usuarios", methods=["GET"])
+@use_args(security_validations.UserSecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
-@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
+@audit.web_audit(seccion="administracion/usuarios", method_to_filter=["GET"])
 @logger_decorator
 def get_users(headers):
     """
@@ -372,12 +391,12 @@ def get_users(headers):
     return build_response(response, status_code)
 
 
-@blp.route('/usuarios/<user_id>', methods=['GET'])
-@use_args(security_validations.UserSecurityValidations(), location='headers')
+@blp.route("/usuarios/<user_id>", methods=["GET"])
+@use_args(security_validations.UserSecurityValidations(), location="headers")
 @jwt_required()
 # El login y Manager.vue piden los datos del propio usuario sin perfil ni oae.
-@check_permission(PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM), self_param='user_id')
-@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
+@check_permission(PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM), self_param="user_id")
+@audit.web_audit(seccion="administracion/usuarios", method_to_filter=["GET"])
 @logger_decorator
 def get_user(headers, user_id):
     """
@@ -392,20 +411,20 @@ def get_user(headers, user_id):
     return build_response(response, status_code)
 
 
-@blp.route('/usuarios', methods=['POST'])
-@use_args(security_validations.UserSecurityValidations(), location='headers')
+@blp.route("/usuarios", methods=["POST"])
+@use_args(security_validations.UserSecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.CREATE, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM))
-@audit.web_audit(seccion='administracion/notificacion/automatica', method_to_filter=['GET'],  audit_after=True)
+@audit.web_audit(seccion="administracion/notificacion/automatica", method_to_filter=["GET"], audit_after=True)
 @logger_decorator
 def create_user(headers):
     """
     Crea un usuario y le notifica por correo
     """
     logging.info("ALL /usuarios/<user_id>")
-    logging.info('usuario creado')
+    logging.info("usuario creado")
     body = get_body_from_request(request)
-    headers['oae'] = request.headers.get('oae')
+    headers["oae"] = request.headers.get("oae")
     endpoints = users_endpoints.UsersEndpoints(db_manager_users.DBUsersManager)
     errors = validate_users.ValidateCreateUsers().validate(body)
     if errors:
@@ -416,22 +435,19 @@ def create_user(headers):
             status_code=status_code,
             notification_id=1,
             subject_parameters={},
-            correo=endpoints.db_manager.user_data.get('correo'),
-            nombre=endpoints.db_manager.user_data.get('nombres'),
-            perfil_name=endpoints.db_manager.user_data.get('perfil_name', {}).get('nombre')
+            correo=endpoints.db_manager.user_data.get("correo"),
+            nombre=endpoints.db_manager.user_data.get("nombres"),
+            perfil_name=endpoints.db_manager.user_data.get("perfil_name", {}).get("nombre"),
         )
-        g.data = {
-            'status': status,
-            'notification_msg': response if status!=200 else ''
-        }
+        g.data = {"status": status, "notification_msg": response if status != 200 else ""}
     return build_response(response, status_code)
 
 
-@blp.route('/usuarios/<user_id>', methods=['PUT'])
-@use_args(security_validations.UserSecurityValidations(), location='headers')
+@blp.route("/usuarios/<user_id>", methods=["PUT"])
+@use_args(security_validations.UserSecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.UPDATE, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM))
-@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
+@audit.web_audit(seccion="administracion/usuarios", method_to_filter=["GET"])
 @logger_decorator
 def update_user(headers, user_id):
     """
@@ -447,11 +463,11 @@ def update_user(headers, user_id):
     return build_response(response, status_code)
 
 
-@blp.route('/usuarios/<user_id>', methods=['PATCH'])
-@use_args(security_validations.UserSecurityValidations(), location='headers')
+@blp.route("/usuarios/<user_id>", methods=["PATCH"])
+@use_args(security_validations.UserSecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.UPDATE, ModuleEnum.TEAM)
-@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
+@audit.web_audit(seccion="administracion/usuarios", method_to_filter=["GET"])
 @logger_decorator
 def update_user_profile(headers, user_id):
     """
@@ -459,7 +475,7 @@ def update_user_profile(headers, user_id):
     """
     logging.info("ALL /usuarios/<user_id>")
     body = get_body_from_request(request)
-    headers['oae'] = request.headers.get('oae')
+    headers["oae"] = request.headers.get("oae")
     endpoints = users_endpoints.UsersEndpoints(db_manager_users.DBUsersManager)
     errors = validate_users.ValidateModUserProfile().validate(body)
     if errors:
@@ -468,11 +484,11 @@ def update_user_profile(headers, user_id):
     return build_response(response, status_code)
 
 
-@blp.route('/usuarios/<user_id>', methods=['DELETE'])
-@use_args(security_validations.UserSecurityValidations(), location='headers')
+@blp.route("/usuarios/<user_id>", methods=["DELETE"])
+@use_args(security_validations.UserSecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.DELETE, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM))
-@audit.web_audit(seccion='administracion/notificacion/automatica', method_to_filter=['GET'], audit_after=True)
+@audit.web_audit(seccion="administracion/notificacion/automatica", method_to_filter=["GET"], audit_after=True)
 @logger_decorator
 def delete_user(headers, user_id):
     """
@@ -484,26 +500,21 @@ def delete_user(headers, user_id):
     if errors:
         return build_response(errors, 400)
     response, status_code = endpoints.delete(
-        rut=user_id,
-        oae_id=request.args['oae_id'],
-        profile_id=request.args['perfil_id']
+        rut=user_id, oae_id=request.args["oae_id"], profile_id=request.args["perfil_id"]
     )
     if status_code == 200:
         status, response = send_data_to_notificator(
             status_code=status_code,
             notification_id=2,
             subject_parameters={},
-            correo=endpoints.db_manager.user_data.get('correo')
+            correo=endpoints.db_manager.user_data.get("correo"),
         )
-        g.data = {
-            'status': status,
-            'notification_msg': response if status!=200 else ''
-        }
+        g.data = {"status": status, "notification_msg": response if status != 200 else ""}
     return build_response(response, status_code)
 
 
-@blp.route('/usuarios/instituciones', methods=['POST'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/usuarios/instituciones", methods=["POST"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @logger_decorator
@@ -517,8 +528,8 @@ def postUsersInstitutions(headers):
     return build_response(response, status_code)
 
 
-@blp.route('/grupos', methods=['GET'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/grupos", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 # Lo llama la cabecera (HeaderUser) desde cualquier pantalla, incluso las que no son módulo.
 @check_permission(PermissionEnum.READ_ALL, tuple(ModuleEnum), fallback_module=ModuleEnum.HOME)
@@ -532,11 +543,11 @@ def get_groups(headers):
     return build_response(response, status_code)
 
 
-@blp.route('/grupos', methods=['DELETE'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/grupos", methods=["DELETE"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.DELETE, ModuleEnum.TEAM)
-@audit.web_audit(seccion='administracion/notificacion/automatica', method_to_filter=['GET'], audit_after=True)
+@audit.web_audit(seccion="administracion/notificacion/automatica", method_to_filter=["GET"], audit_after=True)
 @logger_decorator
 def delete_group_member(headers):
     """
@@ -546,23 +557,22 @@ def delete_group_member(headers):
     if errors:
         return build_response(errors, 400)
     endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
-    response, status_code = endpoints.delete(rut=request.args['rut'], perfil_id=request.args['perfil_id'], headers=headers)
+    response, status_code = endpoints.delete(
+        rut=request.args["rut"], perfil_id=request.args["perfil_id"], headers=headers
+    )
     if status_code == 204:
         status, response = send_data_to_notificator(
             status_code=200,
             notification_id=2,
             subject_parameters={},
-            correo=endpoints.db_manager.user_data.get('correo')
+            correo=endpoints.db_manager.user_data.get("correo"),
         )
-        g.data = {
-            'status': status,
-            'notification_msg': response if status!=200 else ''
-        }
+        g.data = {"status": status, "notification_msg": response if status != 200 else ""}
     return build_response(response, status_code)
 
 
-@blp.route('/grupos', methods=['PATCH'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/grupos", methods=["PATCH"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.UPDATE, ModuleEnum.TEAM)
 @logger_decorator
@@ -579,13 +589,10 @@ def update_group(headers):
     return build_response(response, status_code)
 
 
-
-
-
 @logger_decorator
 def verify_registries_complete_service(headers):
     try:
-        all_registries_complete = verificar_registros(int(headers.get('oae')))
+        all_registries_complete = verificar_registros(int(headers.get("oae")))
     except Exception:
         # Service fail
         logger.exception(f"Error al verificar registros de caracterizacion: {Exception}")
@@ -598,7 +605,7 @@ def verify_registries_complete_service(headers):
 
 def get_body_from_request(request):
     body_ = None
-    if request.headers.get('Content-Type') == application_json:
+    if request.headers.get("Content-Type") == application_json:
         body_ = request.json
     return body_
 
@@ -612,68 +619,62 @@ def notification_handler(body, endpoints):
     fecha = now.strftime("%d-%m-%Y %H:%M:%S")
     logging.info(f"obteniendo data para armar llamadas - {fecha}")
     logging.info(f"estado: {body['estado']}")
-    if body['estado'] == 5 or body['estado'] == 2:  # Enviado por el CTD
-        if body['estado'] == 2:
+    if body["estado"] == 5 or body["estado"] == 2:  # Enviado por el CTD
+        if body["estado"] == 2:
             send_data_to_notificator(
-                notification_id=9 if body['estado'] == 5 else 4,
+                notification_id=9 if body["estado"] == 5 else 4,
                 subject_parameters={},
-                mails=endpoints.db_manager.autoridad_inst_mails
+                mails=endpoints.db_manager.autoridad_inst_mails,
             )
         # 2nd
         send_data_to_notificator(
-            notification_id=9 if body['estado'] == 5 else 5,
-            subject_parameters={},
-            mails=endpoints.db_manager.ctd_mails
+            notification_id=9 if body["estado"] == 5 else 5, subject_parameters={}, mails=endpoints.db_manager.ctd_mails
         )
         # 3rd
         send_data_to_notificator(
-            notification_id=9 if body['estado'] == 5 else 6,
+            notification_id=9 if body["estado"] == 5 else 6,
             subject_parameters={},
-            mails=endpoints.db_manager.editors_mails
+            mails=endpoints.db_manager.editors_mails,
         )
-    elif body['estado'] == 3:  # Rechazado por la autoridad
-        send_data_to_notificator(
-            notification_id=7,
-            subject_parameters={},
-            mails=endpoints.db_manager.ctd_mails
-        )
-    elif body['estado'] == 4:  # Aprobado por la autoridad
+    elif body["estado"] == 3:  # Rechazado por la autoridad
+        send_data_to_notificator(notification_id=7, subject_parameters={}, mails=endpoints.db_manager.ctd_mails)
+    elif body["estado"] == 4:  # Aprobado por la autoridad
         # 1st
         send_data_to_notificator(
             notification_id=8,
             subject_parameters={
-                'institucion': endpoints.db_manager.oae_name,
-                'mes': endpoints.db_manager.oae_current_period_month_name,
+                "institucion": endpoints.db_manager.oae_name,
+                "mes": endpoints.db_manager.oae_current_period_month_name,
             },
-            mails=endpoints.db_manager.autoridad_inst_mails
+            mails=endpoints.db_manager.autoridad_inst_mails,
         )
         # 2nd
         send_data_to_notificator(
             notification_id=8,
             subject_parameters={
-                'institucion': endpoints.db_manager.oae_name,
-                'mes': endpoints.db_manager.oae_current_period_month_name,
+                "institucion": endpoints.db_manager.oae_name,
+                "mes": endpoints.db_manager.oae_current_period_month_name,
             },
-            mails=endpoints.db_manager.ctd_mails
+            mails=endpoints.db_manager.ctd_mails,
         )
         # 3rd
         send_data_to_notificator(
             notification_id=8,
             subject_parameters={
-                'institucion': endpoints.db_manager.oae_name,
-                'mes': endpoints.db_manager.oae_current_period_month_name,
+                "institucion": endpoints.db_manager.oae_name,
+                "mes": endpoints.db_manager.oae_current_period_month_name,
             },
-            mails=endpoints.db_manager.editors_mails
+            mails=endpoints.db_manager.editors_mails,
         )
 
 
-@blp.route('/periodos', defaults={'period_id': None}, methods=['GET'])
-@blp.route('/periodos/<period_id>', methods=['GET'])
-@blp.route('/periodos/<period_id>/oaes', methods=['GET'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/periodos", defaults={"period_id": None}, methods=["GET"])
+@blp.route("/periodos/<period_id>", methods=["GET"])
+@blp.route("/periodos/<period_id>/oaes", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.HOME))
-@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
+@audit.web_audit(seccion="administracion/periodos", method_to_filter=["GET"])
 @logger_decorator
 def get_periods(headers, period_id):
     """
@@ -684,11 +685,11 @@ def get_periods(headers, period_id):
     return build_response(response, status_code)
 
 
-@blp.route('/periodos', methods=['POST'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/periodos", methods=["POST"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
-@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
+@audit.web_audit(seccion="administracion/periodos", method_to_filter=["GET"])
 @logger_decorator
 def create_period(headers):
     """
@@ -703,28 +704,29 @@ def create_period(headers):
 
     if status_code == 200:
         logging.info(f"Fecha fin del FRONT: {response['fecha_fin']}")
-        job_id_cierre = create_cron_job(response['fecha_fin'], response['id'])
-        fecha_obj = datetime.strptime(body['fecha_inicio'], "%Y-%m-%dT%H:%M")
+        job_id_cierre = create_cron_job(response["fecha_fin"], response["id"])
+        fecha_obj = datetime.strptime(body["fecha_inicio"], "%Y-%m-%dT%H:%M")
         month_name = fecha_obj.strftime("%B")
         nombre_mes = MONTHS_MAP[month_name]
-        job_id = agregar_tarea_programada_notificaciones(3, fecha_obj, nombre_mes, response['nivel_notificacion'])
+        job_id = agregar_tarea_programada_notificaciones(3, fecha_obj, nombre_mes, response["nivel_notificacion"])
 
         if job_id is not None and job_id_cierre is not None:
-            logging.info(f'### tarea_id_apertura: {job_id} - tarea_id_cierre: {job_id_cierre} ###')
+            logging.info(f"### tarea_id_apertura: {job_id} - tarea_id_cierre: {job_id_cierre} ###")
             periodo = db_manager_periods.DBPeriodsManager()
-            data, status = periodo.actualiza_periodo_job_id(periodo=response['id'], job_id=job_id,
-                                                            job_id_cierre=job_id_cierre)
+            data, status = periodo.actualiza_periodo_job_id(
+                periodo=response["id"], job_id=job_id, job_id_cierre=job_id_cierre
+            )
         else:
-            logging.info(f'### ocurrio un error al programar tareas ###')
+            logging.info(f"### ocurrio un error al programar tareas ###")
 
     return build_response(response, status_code)
 
 
-@blp.route('/periodos/<period_id>', methods=['PUT'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/periodos/<period_id>", methods=["PUT"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
-@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
+@audit.web_audit(seccion="administracion/periodos", method_to_filter=["GET"])
 @logger_decorator
 def update_period(headers, period_id):
     """
@@ -737,51 +739,59 @@ def update_period(headers, period_id):
         return build_response(errors, 400)
 
     periodo = db_manager_periods.DBPeriodsManager()
-    flag_validacion, flag_envio, mensaje = periodo.valida_modificacion_periodo(period_id, body['fecha_inicio'])
+    flag_validacion, flag_envio, mensaje = periodo.valida_modificacion_periodo(period_id, body["fecha_inicio"])
 
     if flag_validacion:
         response, status_code = endpoints.put(period_id=period_id, body=body, headers=headers)
         if status_code == 200:
-            tarea_eliminada_cierre = eliminar_tarea_programada_notificaciones(response['tarea_id_cierre']) if \
-                response['tarea_id_cierre'] is not None else True
+            tarea_eliminada_cierre = (
+                eliminar_tarea_programada_notificaciones(response["tarea_id_cierre"])
+                if response["tarea_id_cierre"] is not None
+                else True
+            )
 
             job_id_cierre = None
             job_id = None
 
             if tarea_eliminada_cierre:
-                job_id_cierre = create_cron_job(response['fecha_fin'], response['id'])
+                job_id_cierre = create_cron_job(response["fecha_fin"], response["id"])
 
             if flag_envio:
-                logging.info(f'Se debe enviar notificación')
-                tarea_eliminada_apertura = eliminar_tarea_programada_notificaciones(response['tarea_id_apertura']) \
-                    if response['tarea_id_apertura'] is not None else True
+                logging.info(f"Se debe enviar notificación")
+                tarea_eliminada_apertura = (
+                    eliminar_tarea_programada_notificaciones(response["tarea_id_apertura"])
+                    if response["tarea_id_apertura"] is not None
+                    else True
+                )
 
                 if tarea_eliminada_apertura:
-                    fecha_inicio = response['fecha_inicio']
+                    fecha_inicio = response["fecha_inicio"]
                     month_name = fecha_inicio.strftime("%B")
                     nombre_mes = MONTHS_MAP[month_name]
-                    job_id = agregar_tarea_programada_notificaciones(3, fecha_inicio, nombre_mes,
-                                                                     response['nivel_notificacion'])
+                    job_id = agregar_tarea_programada_notificaciones(
+                        3, fecha_inicio, nombre_mes, response["nivel_notificacion"]
+                    )
                     if job_id is None:
-                        logging.info(f'Ocurrio error al eliminar job de envio')
+                        logging.info(f"Ocurrio error al eliminar job de envio")
             else:
-                job_id = response['tarea_id_apertura']
+                job_id = response["tarea_id_apertura"]
 
-            logging.info(f'### job_id_apertura: {job_id} - job_id_cierre: {job_id_cierre}')
-            data, status = periodo.actualiza_periodo_job_id(periodo=response['id'], job_id=job_id,
-                                                            job_id_cierre=job_id_cierre)
+            logging.info(f"### job_id_apertura: {job_id} - job_id_cierre: {job_id_cierre}")
+            data, status = periodo.actualiza_periodo_job_id(
+                periodo=response["id"], job_id=job_id, job_id_cierre=job_id_cierre
+            )
     else:
         status_code = 400
-        response = {'message': mensaje}
+        response = {"message": mensaje}
 
     return build_response(response, status_code)
 
 
-@blp.route('/periodos/<period_id>', methods=['DELETE'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/periodos/<period_id>", methods=["DELETE"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
-@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
+@audit.web_audit(seccion="administracion/periodos", method_to_filter=["GET"])
 @logger_decorator
 def delete_period(headers, period_id):
     """
@@ -793,21 +803,20 @@ def delete_period(headers, period_id):
     response, status_code = endpoints.delete(period_id=period_id)
 
     if status_code == 204:
+        if data_periodo["tarea_id_cierre"] is not None:
+            tarea_eliminada_cierre = eliminar_tarea_programada_notificaciones(data_periodo["tarea_id_cierre"])
 
-        if data_periodo['tarea_id_cierre'] is not None:
-            tarea_eliminada_cierre = eliminar_tarea_programada_notificaciones(data_periodo['tarea_id_cierre'])
-
-        if data_periodo['tarea_id_apertura'] is not None:
-            tarea_eliminada_apertura = eliminar_tarea_programada_notificaciones(data_periodo['tarea_id_apertura'])
+        if data_periodo["tarea_id_apertura"] is not None:
+            tarea_eliminada_apertura = eliminar_tarea_programada_notificaciones(data_periodo["tarea_id_apertura"])
 
     return build_response(response, status_code)
 
 
-@blp.route('/periodos/<period_id>/oaes', methods=['PATCH'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/periodos/<period_id>/oaes", methods=["PATCH"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.VALIDATE_SEND, (ModuleEnum.HOME, ModuleEnum.MANAGEMENT))
-@audit.web_audit(seccion='administracion/periodos', method_to_filter=['GET'])
+@audit.web_audit(seccion="administracion/periodos", method_to_filter=["GET"])
 @logger_decorator
 def update_period_oaes(headers, period_id):
     """
@@ -825,7 +834,8 @@ def update_period_oaes(headers, period_id):
 
     return build_response(response, status_code)
 
-@blp.route('/estado-periodo', methods=['GET'])
+
+@blp.route("/estado-periodo", methods=["GET"])
 @jwt_required()
 # Lo llama la cabecera (HeaderUser) desde cualquier pantalla, incluso las que no son módulo.
 @check_permission(PermissionEnum.READ_ALL, tuple(ModuleEnum), fallback_module=ModuleEnum.HOME)
@@ -838,15 +848,15 @@ def period_status():
     if errors:
         return build_response(errors, 400)
     response, status_code = obtener_estado_periodo(
-        oae_id=int(request.args['oae_id']),
-        modulo=request.args['modulo'],
-        rut=request.headers.get('rut'),
-        headers=request.headers
+        oae_id=int(request.args["oae_id"]),
+        modulo=request.args["modulo"],
+        rut=request.headers.get("rut"),
+        headers=request.headers,
     )
     return build_response(response, status_code)
 
 
-@blp.route('/estado-cumplimiento', methods=['GET'])
+@blp.route("/estado-cumplimiento", methods=["GET"])
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.HOME)
 @logger_decorator
@@ -858,18 +868,15 @@ def compliance_status():
     if errors:
         return build_response(errors, 400)
     endpoints = periods_endpoints.PeriodStatusEndpoints(db_manager_periods.ComplianceStatus)
-    if request.method == 'GET':
+    if request.method == "GET":
         response, status_code = endpoints.get(
-            params=request.args,
-            rut=request.headers.get('rut'),
-            headers=request.headers
-
+            params=request.args, rut=request.headers.get("rut"), headers=request.headers
         )
     return build_response(response, status_code)
 
 
-@blp.route('/carga-masiva', methods=['GET'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/carga-masiva", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 # @logger_decorator
@@ -882,8 +889,8 @@ def get_bulk_loads(headers):
     return build_response(response, status_code)
 
 
-@blp.route('/carga-masiva/usuarios', methods=['POST'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/carga-masiva/usuarios", methods=["POST"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 # @logger_decorator
@@ -896,7 +903,7 @@ def bulk_load_users(headers):
     if errors:
         return build_response(errors, 400)
     try:
-        response, status_code = endpoints.post(body=request.json, rut=headers['rut'], oae=headers['oae'])
+        response, status_code = endpoints.post(body=request.json, rut=headers["rut"], oae=headers["oae"])
     except S3ObjectNotFound as e:
         return handle_s3_object_not_found(e)
     except S3ActionsException as e:
@@ -904,8 +911,8 @@ def bulk_load_users(headers):
     return build_response(response, status_code)
 
 
-@blp.route('/carga-masiva/carga-archivo/usuarios', methods=['GET'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/carga-masiva/carga-archivo/usuarios", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
@@ -915,36 +922,36 @@ def load_file_users(headers):
         return build_response(errors, 400)
     try:
         response, status_code = get_s3_url(
-            action='put_object',
-            bucket_name=os.getenv('S3_UPLOAD_BUCKET'),
-            prefix='cargas/usuarios',
-            file_name=request.args['archivo']
+            action="put_object",
+            bucket_name=os.getenv("S3_UPLOAD_BUCKET"),
+            prefix="cargas/usuarios",
+            file_name=request.args["archivo"],
         )
     except S3ActionsException as e:
         return handle_s3_action_error(e)
     return build_response(response, status_code)
 
 
-@blp.route('/carga-masiva/plantillas/usuarios', methods=['GET'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/carga-masiva/plantillas/usuarios", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def get_user_template(headers):
     try:
         response, status_code = get_s3_url(
-            action='get_object',
-            bucket_name=os.getenv('S3_UPLOAD_BUCKET'),
-            prefix='plantillas',
-            file_name='usuarios.xlsx'
+            action="get_object",
+            bucket_name=os.getenv("S3_UPLOAD_BUCKET"),
+            prefix="plantillas",
+            file_name="usuarios.xlsx",
         )
     except S3ActionsException as e:
         return handle_s3_action_error(e)
     return build_response(response, status_code)
 
 
-@blp.route('/carga-masiva/caracterizacion', methods=['POST'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/carga-masiva/caracterizacion", methods=["POST"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
@@ -962,8 +969,8 @@ def bulk_load_pa(headers):
     return build_response(response, status_code)
 
 
-@blp.route('/carga-masiva/carga-archivo/caracterizacion', methods=['GET'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/carga-masiva/carga-archivo/caracterizacion", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
@@ -973,28 +980,28 @@ def load_file_pa(headers):
         return build_response(errors, 400)
     try:
         response, status_code = get_s3_url(
-            action='put_object',
-            bucket_name=os.getenv('S3_UPLOAD_BUCKET'),
-            prefix='cargas/caracterizacion',
-            file_name=request.args['archivo']
+            action="put_object",
+            bucket_name=os.getenv("S3_UPLOAD_BUCKET"),
+            prefix="cargas/caracterizacion",
+            file_name=request.args["archivo"],
         )
     except S3ActionsException as e:
         return handle_s3_action_error(e)
     return build_response(response, status_code)
 
 
-@blp.route('/carga-masiva/plantillas/caracterizacion', methods=['GET'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/carga-masiva/plantillas/caracterizacion", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def get_pa_template(headers):
     try:
         response, status_code = get_s3_url(
-            action='get_object',
-            bucket_name=os.getenv('S3_UPLOAD_BUCKET'),
-            prefix='plantillas',
-            file_name='procedimientos_administrativos.xlsx'
+            action="get_object",
+            bucket_name=os.getenv("S3_UPLOAD_BUCKET"),
+            prefix="plantillas",
+            file_name="procedimientos_administrativos.xlsx",
         )
     except S3ActionsException as e:
         return handle_s3_action_error(e)
@@ -1006,25 +1013,25 @@ def send_auto_notification(send_notification_data):
     try:
         logging.info("Enviando notificacion automatica")
         logging.info(f"Buscanto template por id: {send_notification_data['notificationId']}")
-        desired_auto_notification = find_auto_notifications(id=send_notification_data['notificationId'])[0]
-        if desired_auto_notification['is_active'] is False:
-            return {'message': 'La notificación no está activa'}, 400
-        html_body = agregar_firma_correos(desired_auto_notification['body'])
+        desired_auto_notification = find_auto_notifications(id=send_notification_data["notificationId"])[0]
+        if desired_auto_notification["is_active"] is False:
+            return {"message": "La notificación no está activa"}, 400
+        html_body = agregar_firma_correos(desired_auto_notification["body"])
 
-        enviroment = os.getenv('ENV')
-        if not enviroment == 'prod':
-            desired_auto_notification['subject'] += ' - DEVEL'
+        enviroment = os.getenv("ENV")
+        if not enviroment == "prod":
+            desired_auto_notification["subject"] += " - DEVEL"
 
         notification = Notification(
-            subject=str(desired_auto_notification['subject']).format(**send_notification_data['subjectParameters']),
-            body=str(html_body).format(**send_notification_data['bodyParameters']),
+            subject=str(desired_auto_notification["subject"]).format(**send_notification_data["subjectParameters"]),
+            body=str(html_body).format(**send_notification_data["bodyParameters"]),
         )
-        to = [os.getenv('DEFAULT_NOTIFICATION_EMAIL')]
-        recipients = send_notification_data['recipients']
-        if send_notification_data['notificationId'] in [1, 2]:
+        to = [os.getenv("DEFAULT_NOTIFICATION_EMAIL")]
+        recipients = send_notification_data["recipients"]
+        if send_notification_data["notificationId"] in [1, 2]:
             # Se solicita enviar como 'to' a los receptores de las notificaciones
             # con id 1 y 2
-            to = send_notification_data['recipients']
+            to = send_notification_data["recipients"]
             recipients = []
         # Notification service
         notification_service = DGDEmailNotificationService(notification_encryptor=Base64NotificationEncryptor())
@@ -1033,18 +1040,18 @@ def send_auto_notification(send_notification_data):
             recipients=recipients,
             notification=notification,
         )
-        return {'message': 'La notificación fue enviada con éxito!'}, 200
+        return {"message": "La notificación fue enviada con éxito!"}, 200
     except Exception as e:
         return str(e), 500
 
 
-@blp.route('/proceso/periodos/<period_id>/oaes/<oae_id>', methods=['PATCH'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/proceso/periodos/<period_id>/oaes/<oae_id>", methods=["PATCH"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def process(headers, period_id, oae_id):
-    if headers['perfil'] != 1:
+    if headers["perfil"] != 1:
         return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
 
     if not period_id or not oae_id:
@@ -1055,36 +1062,36 @@ def process(headers, period_id, oae_id):
     return build_response(response, status_code)
 
 
-@blp.route('/tareas-programadas/tareas/historico', methods=['POST'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/tareas-programadas/tareas/historico", methods=["POST"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def crea_task_historico(headers):
-    if headers['perfil'] != 1:
+    if headers["perfil"] != 1:
         return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
 
     job_id = ejecucion_primera_vez_historico()
-    mensaje = f'Tarea ejecutada correctamente - id: {job_id}' if job_id else 'Tarea con errores'
+    mensaje = f"Tarea ejecutada correctamente - id: {job_id}" if job_id else "Tarea con errores"
     return {"message": mensaje}, 200
 
 
-@blp.route('/tareas-programadas/tareas/nocturna', methods=['POST'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/tareas-programadas/tareas/nocturna", methods=["POST"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def crea_task_nocturna(headers):
-    if headers['perfil'] != 1:
+    if headers["perfil"] != 1:
         return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
 
     job_id = programar_tarea_nocturna()
-    mensaje = f'Tarea nocturna programada correctamente - id: {job_id}' if job_id else 'Tarea con errores'
+    mensaje = f"Tarea nocturna programada correctamente - id: {job_id}" if job_id else "Tarea con errores"
     return {"message": mensaje}, 200
 
 
-@blp.route('/tareas-programadas/tareas/nocturna/estado', methods=['GET'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/tareas-programadas/tareas/nocturna/estado", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @logger_decorator
@@ -1096,8 +1103,8 @@ def verificar_existencia_tarea_nocturna(headers):
         return jsonify({"existe_tarea": False}), 500
 
 
-@blp.route('/tareas-programadas/tareas', methods=['GET'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/tareas-programadas/tareas", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @logger_decorator
@@ -1106,22 +1113,22 @@ def obtener_detalle_tareas_programadas(headers):
     return jsonify(tareas), 200
 
 
-@blp.route('/tareas-programadas/tareas/<id_tarea>', methods=['DELETE'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/tareas-programadas/tareas/<id_tarea>", methods=["DELETE"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
 @logger_decorator
 def eliminar_tarea_programada_por_id(headers, id_tarea=None):
     if id_tarea:
         tareas = borrar_tarea_programada_por_id(id_tarea)
-        status = tareas.pop('status')
+        status = tareas.pop("status")
         return jsonify(tareas), status
     else:
         return jsonify({"message": "Falta id para eliminar tarea", "id": None}), 422
 
 
-@blp.route('/tareas-programadas/tareas/historico/estado', methods=['GET'])
-@use_args(security_validations.SecurityValidations(), location='headers')
+@blp.route("/tareas-programadas/tareas/historico/estado", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 @logger_decorator

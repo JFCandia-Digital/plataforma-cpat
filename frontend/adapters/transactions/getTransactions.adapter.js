@@ -4,7 +4,7 @@ export const getTransactionsAdapter = (input) => {
     let datasets = input.datasets
 
     if (!datasets.length) return []
-  
+
     let output = {
         labels: labels,
         datasets: [
@@ -75,7 +75,7 @@ for (let i of gdigital) {
   let position = calendario.filter(item => item.id == i.mes)
   for (var k in labels) {
     if(position[0].text == labels[k]){
-      out_value["Canal digital"][k] += i.cantidad 
+      out_value["Canal digital"][k] += i.cantidad
     }
   }
 }
@@ -84,7 +84,7 @@ for (let i of gpresencial) {
   let position = calendario.filter(item => item.id == i.mes)
   for (var k in labels) {
     if(position[0].text == labels[k]){
-      out_value["Canal presencial"][k] += i.cantidad 
+      out_value["Canal presencial"][k] += i.cantidad
     }
   }
 }
@@ -93,7 +93,7 @@ for (let i of gtelefonico) {
   let position = calendario.filter(item => item.id == i.mes)
   for (var k in labels) {
     if(position[0].text == labels[k]){
-      out_value["Canal telefónico"][k] += i.cantidad 
+      out_value["Canal telefónico"][k] += i.cantidad
     }
   }
 }
@@ -102,7 +102,7 @@ for (let i of gtelefonico) {
 //   let position = calendario.filter(item => item.id == i.mes)
 //   for (var k in labels) {
 //     if(position[0].text == labels[k]){
-//       out_value["Módulos de autoatención"][k] += i.cantidad 
+//       out_value["Módulos de autoatención"][k] += i.cantidad
 //     }
 //   }
 // }

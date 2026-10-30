@@ -191,7 +191,7 @@ watch(
                             clearable
                         ></v-autocomplete>
 
-                   
+
                         <TextsTitleSection>
                             <StatsGeneralVue :loading="loadingData" :stats="stats.general" />
                         </TextsTitleSection>

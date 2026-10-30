@@ -5,22 +5,25 @@ Revises: 5684656b1f7b
 Create Date: 2023-12-26 16:48:13.057056
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = 'f5d33af0f9f5'
-down_revision = '5684656b1f7b'
+revision = "f5d33af0f9f5"
+down_revision = "5684656b1f7b"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
-    
+
     op.execute("ALTER TABLE cpat.respuestas DROP CONSTRAINT respuestas_unq;")
-    op.execute("ALTER TABLE cpat.respuestas ADD CONSTRAINT respuestas_unq UNIQUE (id_procedimiento,id_pregunta,indice, index_alternativa);")
-    
+    op.execute(
+        "ALTER TABLE cpat.respuestas ADD CONSTRAINT respuestas_unq UNIQUE (id_procedimiento,id_pregunta,indice, index_alternativa);"
+    )
+
     # Este script es para actualizar los index_alternativa de la tabla respuestas, para las ya existentes
     op.execute("update cpat.respuestas set index_alternativa = 1 WHERE id_pregunta = 1 and id_alternativa = 261;")
     op.execute("update cpat.respuestas set index_alternativa = 1 WHERE id_pregunta = 2 and id_alternativa = 262;")
@@ -228,6 +231,9 @@ def upgrade() -> None:
     op.execute("update cpat.respuestas set index_alternativa = 1 WHERE id_pregunta = 105 and id_alternativa = 256;")
     op.execute("update cpat.respuestas set index_alternativa = 2 WHERE id_pregunta = 105 and id_alternativa = 257;")
 
+
 def downgrade() -> None:
-   op.execute("ALTER TABLE cpat.respuestas DROP CONSTRAINT respuestas_unq;")
-   op.execute("ALTER TABLE cpat.respuestas ADD CONSTRAINT respuestas_unq UNIQUE (id_procedimiento,id_pregunta,id_alternativa,indice,index_alternativa);")
+    op.execute("ALTER TABLE cpat.respuestas DROP CONSTRAINT respuestas_unq;")
+    op.execute(
+        "ALTER TABLE cpat.respuestas ADD CONSTRAINT respuestas_unq UNIQUE (id_procedimiento,id_pregunta,id_alternativa,indice,index_alternativa);"
+    )

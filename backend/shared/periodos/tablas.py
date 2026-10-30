@@ -1,6 +1,6 @@
 from pypika import Schema
 
-cpat = Schema('cpat')
+cpat = Schema("cpat")
 
 instituciones = cpat.instituciones
 usuarios_instituciones_perfiles = cpat.usuarios_instituciones_perfiles

@@ -28,7 +28,7 @@ const [loading, callToFetch] = useFetchAndLoad()
 
 onBeforeMount(()=> {
     if (!usePolicie('view_transactions')|| blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
-    sessionStore.setTransactionFilter(sessionStore.profile.oae_id) 
+    sessionStore.setTransactionFilter(sessionStore.profile.oae_id)
 })
 
 onMounted(() => {
@@ -42,7 +42,7 @@ onMounted(() => {
 
 const refreshOae = () => {
     sessionStore.setTransactionFilter(data.value[0]?.id);
-    refresh.value = refresh.value+1;    
+    refresh.value = refresh.value+1;
 }
 
 const getData = () => {
@@ -56,7 +56,7 @@ const getData = () => {
         if (res_filtered.length !== 0) {
             data_selected.value = data.value[0];
             refreshOae()
-        } 
+        }
     }
     const failed = (err) => {
         throw 'Error al obtener los datos de transacciones:: ' + err
@@ -73,7 +73,7 @@ const getData = () => {
                 <v-row justify="space-between">
                     <v-col sm="12">
                         <TextsTitleSection v-show="datatitle?.items?.[0]?.title">{{datatitle?.items?.[0]?.title}} </TextsTitleSection>
-                        <TextsTextSection v-show="datatitle?.items?.[0]" style="margin: 8px 0px !important;"> 
+                        <TextsTextSection v-show="datatitle?.items?.[0]" style="margin: 8px 0px !important;">
                             <!-- {{datatitle.items[0].content}} -->
                             <div v-html="safeRichText(datatitle?.items?.[0]?.content)"></div>
                         </TextsTextSection>
@@ -97,7 +97,7 @@ const getData = () => {
                         ></v-autocomplete>
                     </v-col>
                     <v-col sm="12">
-                        <flow-upload-file :key="refresh" /> 
+                        <flow-upload-file :key="refresh" />
                     </v-col>
                 </v-row>
             </TransitionsSlideX>

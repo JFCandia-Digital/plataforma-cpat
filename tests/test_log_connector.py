@@ -4,7 +4,7 @@ import sys
 import unittest
 from datetime import datetime, timezone
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
@@ -15,7 +15,7 @@ except ImportError:
     pytz = None
 
 
-@unittest.skipUnless(pytz, 'pytz/pyyaml viven en el venv Poetry del API, no en el python del host')
+@unittest.skipUnless(pytz, "pytz/pyyaml viven en el venv Poetry del API, no en el python del host")
 class LogConnectorTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -31,23 +31,21 @@ class LogConnectorTest(unittest.TestCase):
 
         rec = Rec()
         rec.created = created
-        out = logging.Formatter().formatTime(rec, '%Y-%m-%d %H:%M')
-        expected = datetime.fromtimestamp(
-            created, pytz.timezone('America/Santiago')
-        ).strftime('%Y-%m-%d %H:%M')
+        out = logging.Formatter().formatTime(rec, "%Y-%m-%d %H:%M")
+        expected = datetime.fromtimestamp(created, pytz.timezone("America/Santiago")).strftime("%Y-%m-%d %H:%M")
         self.assertEqual(out, expected)
 
     def test_yaml_is_next_to_the_module(self):
-        yaml_path = os.path.join(os.path.dirname(self.lc.__file__), 'log_config.yaml')
+        yaml_path = os.path.join(os.path.dirname(self.lc.__file__), "log_config.yaml")
         self.assertTrue(os.path.isfile(yaml_path))
 
 
 class LogConnectorFilesTest(unittest.TestCase):
     def test_library_landed_on_cert(self):
-        base = os.path.join(ROOT, 'backend', 'shared', 'log_connector')
-        self.assertTrue(os.path.isfile(os.path.join(base, 'log_connector.py')))
-        self.assertTrue(os.path.isfile(os.path.join(base, 'log_config.yaml')))
+        base = os.path.join(ROOT, "backend", "shared", "log_connector")
+        self.assertTrue(os.path.isfile(os.path.join(base, "log_connector.py")))
+        self.assertTrue(os.path.isfile(os.path.join(base, "log_config.yaml")))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

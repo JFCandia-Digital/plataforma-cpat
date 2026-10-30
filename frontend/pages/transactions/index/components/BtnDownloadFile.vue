@@ -13,7 +13,7 @@ const [loading, callToFetch] = useFetchAndLoad()
 const onDownloadFile = () => {
     const fetch = async () => await callToFetch(getUrlDownloadFileService())
     const success = (res) => {
-     
+
         // const data = getProcessesDetailAdapter(res)
          if (res.message) {
             errorMessage.value = res.message[0]
