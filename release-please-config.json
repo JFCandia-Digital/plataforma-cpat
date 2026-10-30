@@ -1,0 +1,39 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "python",
+  "include-component-in-tag": false,
+  "packages": {
+    ".": {
+      "package-name": "cpat-api",
+      "changelog-path": "CHANGELOG.md",
+      "changelog-sections": [
+        { "type": "feat", "section": "Nuevas Funcionalidades" },
+        { "type": "fix", "section": "Correcciones de Errores" },
+        { "type": "perf", "section": "Mejoras de Rendimiento" },
+        { "type": "revert", "section": "Reversiones" },
+        { "type": "docs", "section": "Documentación" },
+        { "type": "refactor", "section": "Refactorización" },
+        { "type": "test", "section": "Pruebas", "hidden": true },
+        { "type": "build", "section": "Build", "hidden": true },
+        { "type": "ci", "section": "CI/CD", "hidden": true },
+        { "type": "chore", "section": "Mantenimiento", "hidden": true }
+      ],
+      "extra-files": [
+        { "type": "json", "path": "frontend/package.json", "jsonpath": "$.version" },
+        { "type": "generic", "path": "backend/modules/administracion/routes/administracion.py" },
+        { "type": "generic", "path": "backend/modules/auditoria/routes/auditoria.py" },
+        { "type": "generic", "path": "backend/modules/autenticacion/routes/autenticacion.py" },
+        { "type": "generic", "path": "backend/modules/caracterizacion/routes/caracterizacion.py" },
+        { "type": "generic", "path": "backend/modules/contenido/routes/contenido.py" },
+        { "type": "generic", "path": "backend/modules/migracion/routes/migracion.py" },
+        { "type": "generic", "path": "backend/modules/reporte/routes/reporte.py" },
+        { "type": "generic", "path": "backend/modules/transaccion/routes/transaccion.py" }
+
+      ]
+    }
+  }
+}
+
+
+
+
