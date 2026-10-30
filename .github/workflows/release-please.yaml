@@ -1,0 +1,25 @@
+name: release-please
+
+# Abre/actualiza el PR de release en cert a partir de Conventional Commits.
+# Al mergear ese PR crea el tag vX.Y.Z y el GitHub Release.
+on:
+  push:
+    branches:
+      - cert
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+
+    - name: release-please
+      uses: googleapis/release-please-action@v4
+      with:
+        target-branch: cert
+        config-file: release-please-config.json
+        manifest-file: .release-please-manifest.json

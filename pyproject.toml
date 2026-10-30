@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "cpat-api"
-version = "0.1.0"
+version = "4.0.15"
 description = "API monolito CPAT — un proyecto, un Docker"
 authors = ["cpat"]
 packages = [{ include = "backend" }]
