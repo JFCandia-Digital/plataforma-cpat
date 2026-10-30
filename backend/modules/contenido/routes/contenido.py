@@ -521,15 +521,15 @@ def get_notification_by_id(template_id):
 
 @app.route('/contenidos/notificaciones', methods=['POST'])
 @check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
-@audit.web_audit(seccion='administracion/notificacion', audit_after=True)
+#@audit.web_audit(seccion='administracion/notificacion', audit_after=True)
 @use_args(NotificationSchema(), location="json")
 def save_notification_data(notificacion):
     """
     Guarda los datos de una notificación.
     """
     notificacion.update({"id": str(uuid.uuid4())})
-    id_notificacion = create_notification(notificacion)
-    g.data = notificacion
+    id_notificacion = create_notification(notificacion, audit=audit)
+    #g.data = notificacion
     if notificacion['status']==200:
         return {"message": f"Registro creado exitosamente", "id": id_notificacion, "envio_correo": notificacion['status']}, 201
     else:

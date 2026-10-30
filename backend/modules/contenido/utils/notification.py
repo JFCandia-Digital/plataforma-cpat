@@ -25,7 +25,7 @@ NOTI_KEY_NAME = 'id'
 ID_NOT_FOUNG_MSG = "Id no encontrado"
 
 
-def create_notification(notification):
+def create_notification(notification, audit=None):
     """
     Crea un registro de notification usando el modelo Masrhmallow: Notification y Recipients
     """
@@ -81,7 +81,7 @@ def create_notification(notification):
         detalle = ''
         try:
             notificacion = notificacion_schema.load(notificacion_data)
-            respuesta_envio_correo = simple_notification_connector(notificacion)
+            respuesta_envio_correo = simple_notification_connector(notificacion, audit=audit)
             envio_correo = 200
         except Exception as e:
             logger.error(f'Error al enviar notificacion: {str(e)}')
