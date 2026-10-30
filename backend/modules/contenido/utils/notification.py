@@ -25,11 +25,10 @@ NOTI_KEY_NAME = 'id'
 ID_NOT_FOUNG_MSG = "Id no encontrado"
 
 
-def create_notification(notification):
+def create_notification(notification, audit=None):
     """
     Crea un registro de notification usando el modelo Masrhmallow: Notification y Recipients
     """
-    logger.info('create_notification')
     logger.info(f'Creando notification{notification}')
     dt = datetime.now(santiagoTz)   #Set time stamp
     notification.update({'created_date': dt})
@@ -38,15 +37,12 @@ def create_notification(notification):
 
     recipients = notification.pop('recipients')
 
-    logger.info('create_notification Antes del insert')
-
     query = Query.into(notifications_table).columns(
                 list(notification.keys())
             ).insert(
                 list(notification.values())
             ).returning(NOTI_KEY_NAME)
     
-    logger.info('create_notification Despues del insert')
     logger.info(query.get_sql())
     with DbConnector() as cursor:
         try:
@@ -58,9 +54,7 @@ def create_notification(notification):
         response = cursor.fetchone()
         notification_id = response[NOTI_KEY_NAME]
 
-        logger.info(f'Creado el doc id: {notification_id}')
-
-    if recipients:  # Insertar los recipientes en su tabla correspondiente
+    if recipients: 
         recipient_insert_queries = []
         
         for recipient in recipients:
@@ -84,15 +78,18 @@ def create_notification(notification):
         notificacion_data = {"body": notification['body'], "subject": notification['subject'],
                              "recipients": correos}
         notificacion_schema = SendNotificationSchema()
-        envio_correo = False
+        detalle = ''
         try:
             notificacion = notificacion_schema.load(notificacion_data)
-            respuesta_envio_correo = simple_notification_connector(notificacion)
-            envio_correo = True
+            respuesta_envio_correo = simple_notification_connector(notificacion, audit=audit)
+            envio_correo = 200
         except Exception as e:
             logger.error(f'Error al enviar notificacion: {str(e)}')
-
-        return response[NOTI_KEY_NAME], envio_correo
+            envio_correo = 500; detalle = str(e)
+            
+        notification['status'] = envio_correo
+        notification['notification_msg'] = detalle
+        return response[NOTI_KEY_NAME]
 
 DEFAULT_UPDATE_FIELDS = "subject,recipients,body,from_id,template_id,send_date,updated_by,updated_date"
 NOTIFICATION_UPDATE_FIELDS = os.getenv('NOTIFICATION_UPDATE_FIELDS',DEFAULT_UPDATE_FIELDS).split(',')
@@ -238,7 +235,7 @@ def find_notifications(**fields):
                 "recipients": [],
                 "is_active": notification_row['is_active'],
                 "notification_level": notification_row['notification_level'],
-                "profiles": notification_row['profiles'],
+                "profiles": notification_row['profiles']
             }
 
             # Consulta para obtener los datos de los destinatarios

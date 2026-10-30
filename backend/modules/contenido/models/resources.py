@@ -124,6 +124,10 @@ class NotificationSchema(Schema):
     is_active = fields.Boolean(required=False, default=True)
     notification_level = fields.Int(required=True, default=2)
     profiles = fields.String(required=True)
+    status = fields.Int(required=False, allow_none=True)
+    notification_msg = fields.String(required=False, allow_none=True)
+
+
 
     def __init__(self,update=False):
         super().__init__()

@@ -299,12 +299,12 @@ def connect_to_content_services(json_notification):
     try:
         response, status_code = send_auto_notification(json_notification)
         if status_code == 200:
-            return 200
+            return 200, response
         else:
-            return 503
+            return 503, response
     except Exception as e:
         logging.error(f"ha ocurrido un error {e}")
-        return 503
+        return 503, response
 
 
 @logger_decorator
@@ -349,7 +349,8 @@ def send_data_to_notificator(notification_id: int, subject_parameters: dict, sta
             'recipients': [mail['correo'] for mail in kwargs['mails']]
         }
 
-    connect_to_content_services(json_notification)
+    #connect_to_content_services(json_notification)
+    return connect_to_content_services(json_notification)
 
 
 @blp.route('/usuarios', methods=['GET'])
@@ -395,13 +396,14 @@ def get_user(headers, user_id):
 @use_args(security_validations.UserSecurityValidations(), location='headers')
 @jwt_required()
 @check_permission(PermissionEnum.CREATE, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM))
-@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
+@audit.web_audit(seccion='administracion/notificacion/automatica', method_to_filter=['GET'],  audit_after=True)
 @logger_decorator
 def create_user(headers):
     """
     Crea un usuario y le notifica por correo
     """
     logging.info("ALL /usuarios/<user_id>")
+    logging.info('usuario creado')
     body = get_body_from_request(request)
     headers['oae'] = request.headers.get('oae')
     endpoints = users_endpoints.UsersEndpoints(db_manager_users.DBUsersManager)
@@ -410,7 +412,7 @@ def create_user(headers):
         return build_response(errors, 400)
     response, status_code = endpoints.post(body=body, headers=headers)
     if status_code == 200:
-        send_data_to_notificator(
+        status, msg = send_data_to_notificator(
             status_code=status_code,
             notification_id=1,
             subject_parameters={},
@@ -418,6 +420,10 @@ def create_user(headers):
             nombre=endpoints.db_manager.user_data.get('nombres'),
             perfil_name=endpoints.db_manager.user_data.get('perfil_name', {}).get('nombre')
         )
+        g.data = {
+            'status': status,
+            'notification_msg': response if status!=200 else ''
+        }
     return build_response(response, status_code)
 
 
@@ -466,7 +472,7 @@ def update_user_profile(headers, user_id):
 @use_args(security_validations.UserSecurityValidations(), location='headers')
 @jwt_required()
 @check_permission(PermissionEnum.DELETE, (ModuleEnum.MANAGEMENT, ModuleEnum.TEAM))
-@audit.web_audit(seccion='administracion/usuarios', method_to_filter=['GET'])
+@audit.web_audit(seccion='administracion/notificacion/automatica', method_to_filter=['GET'], audit_after=True)
 @logger_decorator
 def delete_user(headers, user_id):
     """
@@ -483,12 +489,16 @@ def delete_user(headers, user_id):
         profile_id=request.args['perfil_id']
     )
     if status_code == 200:
-        send_data_to_notificator(
+        status, response = send_data_to_notificator(
             status_code=status_code,
             notification_id=2,
             subject_parameters={},
             correo=endpoints.db_manager.user_data.get('correo')
         )
+        g.data = {
+            'status': status,
+            'notification_msg': response if status!=200 else ''
+        }
     return build_response(response, status_code)
 
 
@@ -526,6 +536,7 @@ def get_groups(headers):
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
 @check_permission(PermissionEnum.DELETE, ModuleEnum.TEAM)
+@audit.web_audit(seccion='administracion/notificacion/automatica', method_to_filter=['GET'], audit_after=True)
 @logger_decorator
 def delete_group_member(headers):
     """
@@ -537,12 +548,16 @@ def delete_group_member(headers):
     endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
     response, status_code = endpoints.delete(rut=request.args['rut'], perfil_id=request.args['perfil_id'], headers=headers)
     if status_code == 204:
-        send_data_to_notificator(
+        status, response = send_data_to_notificator(
             status_code=200,
             notification_id=2,
             subject_parameters={},
             correo=endpoints.db_manager.user_data.get('correo')
         )
+        g.data = {
+            'status': status,
+            'notification_msg': response if status!=200 else ''
+        }
     return build_response(response, status_code)
 
 
@@ -988,36 +1003,39 @@ def get_pa_template(headers):
 
 @logger_decorator
 def send_auto_notification(send_notification_data):
-    logging.info("Enviando notificacion automatica")
-    logging.info(f"Buscanto template por id: {send_notification_data['notificationId']}")
-    desired_auto_notification = find_auto_notifications(id=send_notification_data['notificationId'])[0]
-    if desired_auto_notification['is_active'] is False:
-        return {'message': 'La notificación no está activa'}, 400
-    html_body = agregar_firma_correos(desired_auto_notification['body'])
+    try:
+        logging.info("Enviando notificacion automatica")
+        logging.info(f"Buscanto template por id: {send_notification_data['notificationId']}")
+        desired_auto_notification = find_auto_notifications(id=send_notification_data['notificationId'])[0]
+        if desired_auto_notification['is_active'] is False:
+            return {'message': 'La notificación no está activa'}, 400
+        html_body = agregar_firma_correos(desired_auto_notification['body'])
 
-    enviroment = os.getenv('ENV')
-    if not enviroment == 'prod':
-        desired_auto_notification['subject'] += ' - DEVEL'
+        enviroment = os.getenv('ENV')
+        if not enviroment == 'prod':
+            desired_auto_notification['subject'] += ' - DEVEL'
 
-    notification = Notification(
-        subject=str(desired_auto_notification['subject']).format(**send_notification_data['subjectParameters']),
-        body=str(html_body).format(**send_notification_data['bodyParameters']),
-    )
-    to = [os.getenv('DEFAULT_NOTIFICATION_EMAIL')]
-    recipients = send_notification_data['recipients']
-    if send_notification_data['notificationId'] in [1, 2]:
-        # Se solicita enviar como 'to' a los receptores de las notificaciones
-        # con id 1 y 2
-        to = send_notification_data['recipients']
-        recipients = []
-    # Notification service
-    notification_service = DGDEmailNotificationService(notification_encryptor=Base64NotificationEncryptor())
-    notification_service.send_notification(
-        to=to,
-        recipients=recipients,
-        notification=notification,
-    )
-    return {'message': 'La notificación fue enviada con éxito!'}, 200
+        notification = Notification(
+            subject=str(desired_auto_notification['subject']).format(**send_notification_data['subjectParameters']),
+            body=str(html_body).format(**send_notification_data['bodyParameters']),
+        )
+        to = [os.getenv('DEFAULT_NOTIFICATION_EMAIL')]
+        recipients = send_notification_data['recipients']
+        if send_notification_data['notificationId'] in [1, 2]:
+            # Se solicita enviar como 'to' a los receptores de las notificaciones
+            # con id 1 y 2
+            to = send_notification_data['recipients']
+            recipients = []
+        # Notification service
+        notification_service = DGDEmailNotificationService(notification_encryptor=Base64NotificationEncryptor())
+        notification_service.send_notification(
+            to=to,
+            recipients=recipients,
+            notification=notification,
+        )
+        return {'message': 'La notificación fue enviada con éxito!'}, 200
+    except Exception as e:
+        return str(e), 500
 
 
 @blp.route('/proceso/periodos/<period_id>/oaes/<oae_id>', methods=['PATCH'])

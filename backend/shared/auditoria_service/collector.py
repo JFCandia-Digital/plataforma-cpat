@@ -74,16 +74,19 @@ class AuditContext(object):
         return request.remote_addr
 
     def _create_record(self, request, seccion, request_method, data_detalle = None):
-        detalle_data_record = None
-        id_record = 1   # Default para servicios que no utilizan registros
-        periodo_id_calculated = None
         try:
-            detalle_data_record = request.data.decode('utf-8')
+            detalle_dict_record = request.get_json(silent=True) or {}
+            id_record = 1
+            periodo_id_calculated = None
             if data_detalle:
                 periodo_id_calculated = data_detalle.get('current_cpat_period')
                 periodo_id_calculated = int(periodo_id_calculated) if periodo_id_calculated else None
-                id_record = data_detalle.get('id_record')
-            detalle_dict_record = json.loads(detalle_data_record)
+                id_record = data_detalle.get('id_record') 
+                for key in ('status', 'notification_msg'):
+                    if key in data_detalle:
+                        detalle_dict_record[key] = data_detalle[key]
+            if 'recipients' in detalle_dict_record:
+                detalle_dict_record['recipients'] = [r for r in detalle_dict_record['recipients'] if (r.get('correo'))]
         except (UnicodeDecodeError, json.JSONDecodeError) as e:
             detalle_dict_record = {}
             logging.info('No se pudo decodificar el json. Tomando default "{}"')
@@ -110,7 +113,7 @@ class AuditContext(object):
         return record
 
 
-    def web_audit(self, seccion, method_to_filter: list = [], check_http_codes_per_path: Union[dict, None] = None):
+    def web_audit(self, seccion, method_to_filter: list = [], check_http_codes_per_path: Union[dict, None] = None, audit_after: bool = False):
         '''
         Funcion que colecta los datos del request que llega al endpoint.
 
@@ -142,11 +145,21 @@ class AuditContext(object):
 
                 # Sin Authorization: el token no debe quedar en los logs
                 logging.debug(f'Headers: { {k: v for k, v in request.headers.items() if k.lower() != "authorization"} }')
-                logging.debug(request.data)
     
+                if audit_after:
+                    response = func(*args, **kwargs) 
+                    data_detalle = getattr(g, 'data', {})
+                    record = self._create_record(
+                        request,
+                        seccion=seccion,
+                        request_method=request_method,
+                        data_detalle=data_detalle
+                    )
+                    register_record(self._queue, record)
+                    return response
+
                 # Check flag_method
                 if not flag_http_method_exclude:
-
                     if check_http_codes_per_path:
                         logging.info(f'Se recibió el path: {check_http_codes_per_path.get("path")}.')
                         logging.info(f'Se recibieron los códigos HTTP: {check_http_codes_per_path.get("http_codes")}')
