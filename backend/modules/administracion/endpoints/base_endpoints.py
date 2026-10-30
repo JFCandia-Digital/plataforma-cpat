@@ -2,15 +2,15 @@ from backend.shared.db_connector.connector import DbConnector
 from backend.modules.administracion.utils.logger import logger_decorator
 
 
-class BaseEndpoints():
+class BaseEndpoints:
     def __init__(self, DBManager) -> None:
         self.db_manager = DBManager()
         self.db_mapping = {
-            'GET': self.db_manager.get,
-            'DELETE': self.db_manager.delete,
-            'POST': self.db_manager.post,
-            'PATCH': self.db_manager.patch,
-            'PUT': self.db_manager.put
+            "GET": self.db_manager.get,
+            "DELETE": self.db_manager.delete,
+            "POST": self.db_manager.post,
+            "PATCH": self.db_manager.patch,
+            "PUT": self.db_manager.put,
         }
 
     @logger_decorator
@@ -27,28 +27,28 @@ class BaseEndpoints():
         """
         Metodo para obtener un objeto de la base de datos
         """
-        return self._db_conn(method='GET', **kwargs)
+        return self._db_conn(method="GET", **kwargs)
 
     def delete(self, **kwargs) -> tuple:
         """
         Metodo para eliminar un objeto de la base de datos
         """
-        return self._db_conn(method='DELETE', **kwargs)
+        return self._db_conn(method="DELETE", **kwargs)
 
     def post(self, **kwargs) -> tuple:
         """
         Metodo para crear un objeto en la base de datos
         """
-        return self._db_conn(method='POST', **kwargs)
+        return self._db_conn(method="POST", **kwargs)
 
     def patch(self, **kwargs) -> tuple:
         """
         Metodo para modificar un objeto en la base de datos
         """
-        return self._db_conn(method='PATCH', **kwargs)
+        return self._db_conn(method="PATCH", **kwargs)
 
     def put(self, **kwargs) -> tuple:
         """
         Metodo para modificar un objeto en la base de datos
         """
-        return self._db_conn(method='PUT', **kwargs)
+        return self._db_conn(method="PUT", **kwargs)

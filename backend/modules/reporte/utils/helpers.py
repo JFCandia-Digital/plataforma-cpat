@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 from backend.modules.reporte.config.common import BaseConfig
 from backend.modules.reporte.utils.queries import get_alternative_labels, get_alternative_labels_dict
 import uuid
+
 logger = logging.getLogger(__name__)
 
 
@@ -21,13 +22,13 @@ def build_report_filepath(filename: str, fmt: str) -> str:
     :param fmt: The format of the file.
     :return: The filepath.
     """
-    '''
+    """
         timestamp = datetime.now(ZoneInfo(BaseConfig.TIME_ZONE)).strftime('%Y%m%d%H%M%S')
-        '''
+        """
     uuid_str = str(uuid.uuid4())
     date_now = datetime.now(ZoneInfo(BaseConfig.TIME_ZONE))
-    timestamp = date_now.strftime('%Y%m%d%H%M%S') + f'{date_now.microsecond // 1000:03d}_' + uuid_str[0:8]
-    filepath = f'reports/{filename} {timestamp}.{fmt}'
+    timestamp = date_now.strftime("%Y%m%d%H%M%S") + f"{date_now.microsecond // 1000:03d}_" + uuid_str[0:8]
+    filepath = f"reports/{filename} {timestamp}.{fmt}"
     return sanitize_filename(filepath)
 
 
@@ -39,8 +40,8 @@ def clean_temporary(fp: str) -> None:
     :return: None
     """
     tmp_dir = BaseConfig.TMP_DIR
-    if os.path.exists(f'{tmp_dir}/{fp}'):
-        os.remove(f'{tmp_dir}/{fp}')
+    if os.path.exists(f"{tmp_dir}/{fp}"):
+        os.remove(f"{tmp_dir}/{fp}")
 
 
 def get_current_year() -> int:
@@ -87,7 +88,7 @@ def rejoin_sql_by_clause(query: str, clause: str, extra: str) -> str:
     if len(split_query) == 1:
         return query
 
-    return f'{split_query[0]}{clause} {extra} {split_query[1]}'
+    return f"{split_query[0]}{clause} {extra} {split_query[1]}"
 
 
 def sanitize_filename(filename: str) -> str:
@@ -97,42 +98,74 @@ def sanitize_filename(filename: str) -> str:
     :param filename: The filename to sanitize.
     :return: The sanitized filename.
     """
-    return filename.replace(' ', '_')
+    return filename.replace(" ", "_")
 
 
-def process_new_pregunta_id(pregunta_id, texto_libre_value, id_alternativas_escogidas, id_pregunta_multiple_columns, consolidated_data, repeated_questions):
+def process_new_pregunta_id(
+    pregunta_id,
+    texto_libre_value,
+    id_alternativas_escogidas,
+    id_pregunta_multiple_columns,
+    consolidated_data,
+    repeated_questions,
+):
     if id_pregunta_multiple_columns and pregunta_id in id_pregunta_multiple_columns:
-        consolidated_data[pregunta_id] = {1: texto_libre_value if texto_libre_value != '' else ', '.join(map(str, id_alternativas_escogidas))}
+        consolidated_data[pregunta_id] = {
+            1: texto_libre_value if texto_libre_value != "" else ", ".join(map(str, id_alternativas_escogidas))
+        }
         repeated_questions[pregunta_id] = 2
     else:
-        consolidated_data[pregunta_id] = [texto_libre_value] if texto_libre_value != '' else id_alternativas_escogidas
+        consolidated_data[pregunta_id] = [texto_libre_value] if texto_libre_value != "" else id_alternativas_escogidas
 
 
-def process_existing_pregunta_id(pregunta_id, texto_libre_value, id_alternativas_escogidas, id_pregunta_multiple_columns, consolidated_data, repeated_questions):
+def process_existing_pregunta_id(
+    pregunta_id,
+    texto_libre_value,
+    id_alternativas_escogidas,
+    id_pregunta_multiple_columns,
+    consolidated_data,
+    repeated_questions,
+):
     if pregunta_id in id_pregunta_multiple_columns:
         suffix = repeated_questions[pregunta_id]
-        consolidated_data[pregunta_id][suffix] = texto_libre_value if texto_libre_value != '' else ', '.join(map(str, id_alternativas_escogidas))
+        consolidated_data[pregunta_id][suffix] = (
+            texto_libre_value if texto_libre_value != "" else ", ".join(map(str, id_alternativas_escogidas))
+        )
         repeated_questions[pregunta_id] += 1
     else:
         consolidated_data[pregunta_id].append(texto_libre_value)
 
 
 def process_entry(entry, questions_labels, id_pregunta_multiple_columns, consolidated_data, repeated_questions):
-    pregunta_id = entry['id_pregunta']
+    pregunta_id = entry["id_pregunta"]
     label = questions_labels.get(pregunta_id, f"Pregunta {pregunta_id}")
 
     if label:
-        metadata_json = entry.get('metadata')
+        metadata_json = entry.get("metadata")
         if metadata_json:
             metadata = json.loads(metadata_json)
-            texto_libre_value = metadata.get('texto_libre')
-            id_alternativas_escogidas = metadata.get('id_alternativas_escogidas', [])
+            texto_libre_value = metadata.get("texto_libre")
+            id_alternativas_escogidas = metadata.get("id_alternativas_escogidas", [])
 
             if pregunta_id not in consolidated_data:
-                process_new_pregunta_id(pregunta_id, texto_libre_value, id_alternativas_escogidas, id_pregunta_multiple_columns, consolidated_data, repeated_questions)
+                process_new_pregunta_id(
+                    pregunta_id,
+                    texto_libre_value,
+                    id_alternativas_escogidas,
+                    id_pregunta_multiple_columns,
+                    consolidated_data,
+                    repeated_questions,
+                )
 
             else:
-                process_existing_pregunta_id(pregunta_id, texto_libre_value, id_alternativas_escogidas, id_pregunta_multiple_columns, consolidated_data, repeated_questions)
+                process_existing_pregunta_id(
+                    pregunta_id,
+                    texto_libre_value,
+                    id_alternativas_escogidas,
+                    id_pregunta_multiple_columns,
+                    consolidated_data,
+                    repeated_questions,
+                )
 
 
 def process_multiple_columns(label, values, alternative_labels, final_output):
@@ -149,7 +182,7 @@ def process_multiple_columns(label, values, alternative_labels, final_output):
     """
     sorted_suffixes = sorted(values.keys())
     for suffix in sorted_suffixes:
-        final_label = f'{label}_{suffix}'
+        final_label = f"{label}_{suffix}"
         value = values[suffix]
         value_formatted = value.split("||")[0]
         value_formatted = int(value_formatted) if value_formatted.isnumeric() else value_formatted
@@ -171,11 +204,13 @@ def process_single_column(label, values, alternative_labels, final_output):
     """
     values_cleaned = [str(item).split("||")[0] if not isinstance(item, int) else item for item in values]
     values_lookup = [alternative_labels.get(item, str(item)) for item in values_cleaned]
-    final_value = ', '.join(filter(None, values_lookup))
+    final_value = ", ".join(filter(None, values_lookup))
     final_output[label] = final_value
 
 
-def process_values(pregunta_id, questions_labels, id_pregunta_multiple_columns, consolidated_data, alternative_labels, final_output):
+def process_values(
+    pregunta_id, questions_labels, id_pregunta_multiple_columns, consolidated_data, alternative_labels, final_output
+):
     """
     Process the values for a given question ID and update the final output dictionary.
 
@@ -199,15 +234,15 @@ def process_values(pregunta_id, questions_labels, id_pregunta_multiple_columns, 
         else:
             process_single_column(label, values, alternative_labels, final_output)
     else:
-        final_output[label] = ''
+        final_output[label] = ""
 
 
 def sanitize_procedure_form(
     grouped_procedures: Dict[int, List[Dict[str, Union[int, None, str]]]],
     questions_labels: Dict[int, str],
     alternative_labels: Dict[int, str],
-    id_pregunta_multiple_columns: List[int]
-    ) -> Dict[int, Dict[str, Union[str, Dict[int, str]]]]:
+    id_pregunta_multiple_columns: List[int],
+) -> Dict[int, Dict[str, Union[str, Dict[int, str]]]]:
     """
     Consolidates information from the provided grouped_procedures into a structured output for each form.
 
@@ -266,7 +301,14 @@ def sanitize_procedure_form(
 
         final_output = {}
         for pregunta_id in pregunta_ids_order_base:
-            process_values(pregunta_id, questions_labels, id_pregunta_multiple_columns, consolidated_data, alternative_labels, final_output)
+            process_values(
+                pregunta_id,
+                questions_labels,
+                id_pregunta_multiple_columns,
+                consolidated_data,
+                alternative_labels,
+                final_output,
+            )
 
         consolidated_data_per_form[form_id] = final_output
 
@@ -303,7 +345,7 @@ def reorder_procedures_columns(dictionary):
 
         # Separating suffixed keys
         suffixed_keys = [key for key in dictionary.keys() if isinstance(key, str) and "_" in key]
-        suffixed_keys.sort(key=lambda x: int(x.split('_')[-1]))
+        suffixed_keys.sort(key=lambda x: int(x.split("_")[-1]))
 
         for key in suffixed_keys:
             ordered_dict[key] = dictionary[key]
@@ -314,11 +356,11 @@ def reorder_procedures_columns(dictionary):
                 ordered_dict[key] = reorder_procedures_columns(value)
 
     except TypeError as e:
-        logger.exception(f'Error while reordering procedures columns: {e}')
+        logger.exception(f"Error while reordering procedures columns: {e}")
         return None
 
     except Exception as e:
-        logger.exception(f'Error while reordering procedures columns: {e}')
+        logger.exception(f"Error while reordering procedures columns: {e}")
         return None
 
     return ordered_dict
@@ -326,12 +368,12 @@ def reorder_procedures_columns(dictionary):
 
 def ruta_archivo_brechas(codigo_seguimiento: str, fecha, fmt: str) -> str:
     uuid_str = str(uuid.uuid4())
-    filepath = f'reports/{codigo_seguimiento}_DIAGNOSTICO_CPAT_{fecha}_{uuid_str[0:8]}.{fmt}'
+    filepath = f"reports/{codigo_seguimiento}_DIAGNOSTICO_CPAT_{fecha}_{uuid_str[0:8]}.{fmt}"
     return sanitize_filename(filepath)
 
 
 def ruta_archivo_zip(nombre: str, fmt: str) -> str:
-    #date_now = datetime.now(ZoneInfo(BaseConfig.TIME_ZONE))
-    #anio = date_now.year
-    filepath = f'reports/{nombre}.{fmt}'
+    # date_now = datetime.now(ZoneInfo(BaseConfig.TIME_ZONE))
+    # anio = date_now.year
+    filepath = f"reports/{nombre}.{fmt}"
     return sanitize_filename(filepath)

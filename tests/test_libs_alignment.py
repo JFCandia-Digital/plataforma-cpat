@@ -37,9 +37,7 @@ REMOVED_WITH_DEVEL = frozenset(
     }
 )
 
-BARE_IMPORT = re.compile(
-    r"^\s*(from|import) (%s)\b" % "|".join(sorted(SHARED_PACKAGES)), re.M
-)
+BARE_IMPORT = re.compile(r"^\s*(from|import) (%s)\b" % "|".join(sorted(SHARED_PACKAGES)), re.M)
 
 
 def _python_files():
@@ -51,10 +49,7 @@ def _python_files():
 
 class LibsAlignmentTest(unittest.TestCase):
     def test_shared_packages(self):
-        present = {
-            p.name for p in SHARED.iterdir()
-            if p.is_dir() and p.name != "__pycache__"
-        }
+        present = {p.name for p in SHARED.iterdir() if p.is_dir() and p.name != "__pycache__"}
         self.assertEqual(present, SHARED_PACKAGES)
         for name in SHARED_PACKAGES:
             self.assertTrue((SHARED / name / "__init__.py").is_file(), name)
@@ -99,11 +94,7 @@ class LibsAlignmentTest(unittest.TestCase):
         self.assertEqual(hits, [])
 
     def test_no_per_module_log_config_yaml(self):
-        leftover = [
-            path
-            for path in (ROOT / "backend").rglob("log_config.yaml")
-            if "shared" not in path.parts
-        ]
+        leftover = [path for path in (ROOT / "backend").rglob("log_config.yaml") if "shared" not in path.parts]
         self.assertEqual(leftover, [])
 
     def test_db_connector_pool_is_documented_cert_delta(self):

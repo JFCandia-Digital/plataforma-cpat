@@ -6,7 +6,7 @@ from backend.modules.administracion.utils.logger import logger_decorator
 class Tables:
     @logger_decorator
     def __init__(self):
-        self.cpat = Schema('cpat')
+        self.cpat = Schema("cpat")
         self.users = self.cpat.usuarios
         self.oaes = self.cpat.instituciones
         self.profiles = self.cpat.perfiles

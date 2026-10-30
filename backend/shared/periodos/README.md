@@ -7,12 +7,11 @@ Estado del periodo de una institución: lo mismo que responde
 from backend.shared.periodos import obtener_estado_periodo, estado_periodo
 
 # abre su propia conexión (db_connector)
-respuesta, status = obtener_estado_periodo(oae_id=5, modulo='transacciones')
+respuesta, status = obtener_estado_periodo(oae_id=5, modulo="transacciones")
 
 # o con un cursor ya abierto
 with DbConnector() as cursor:
-    respuesta, status = estado_periodo(cursor, 5, 'caracterizacion',
-                                       rut=rut, headers=request.headers)
+    respuesta, status = estado_periodo(cursor, 5, "caracterizacion", rut=rut, headers=request.headers)
 ```
 
 Dentro de una petición Flask (toma `rut`/`oae`/`perfil` de los headers, como el
@@ -21,7 +20,7 @@ antiguo endpoint `/estado-periodo`):
 ```python
 from backend.shared.periodos import estado_periodo_actual, preguntas_habilitadas_actuales
 
-body, status = estado_periodo_actual(oae_id, 'transacciones')
+body, status = estado_periodo_actual(oae_id, "transacciones")
 data = preguntas_habilitadas_actuales(oae_id)  # SIN_PREGUNTAS si no hay periodo
 ```
 

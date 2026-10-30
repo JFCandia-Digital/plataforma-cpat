@@ -5,13 +5,14 @@ Revises: ffd720ec2eb5
 Create Date: 2023-10-02 21:33:55.016031
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '1dd7cdd6cbe7'
-down_revision = 'ffd720ec2eb5'
+revision = "1dd7cdd6cbe7"
+down_revision = "ffd720ec2eb5"
 branch_labels = None
 depends_on = None
 

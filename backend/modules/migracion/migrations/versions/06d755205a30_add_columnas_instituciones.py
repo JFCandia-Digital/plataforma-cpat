@@ -5,13 +5,14 @@ Revises: ab9629fe9fe2
 Create Date: 2023-10-19 10:05:40.734673
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '06d755205a30'
-down_revision = 'ab9629fe9fe2'
+revision = "06d755205a30"
+down_revision = "ab9629fe9fe2"
 branch_labels = None
 depends_on = None
 
@@ -26,7 +27,7 @@ def upgrade() -> None:
     op.execute("alter table cpat.instituciones add column clasificacion_ltd varchar null;")
     op.execute("alter table cpat.instituciones add column clasificacion_seguimiento varchar null;")
     op.execute("alter table cpat.instituciones add column codigo_seguimiento varchar null;")
-    
+
     op.execute("update cpat.instituciones set codigo_seguimiento='2628758' WHERE codigo = 'PE-COM-00133';")
     op.execute("update cpat.instituciones set codigo_seguimiento='2628797' WHERE codigo = 'PE-COR-00138';")
     op.execute("update cpat.instituciones set codigo_seguimiento='2628709' WHERE codigo = 'PE-INS-00555';")

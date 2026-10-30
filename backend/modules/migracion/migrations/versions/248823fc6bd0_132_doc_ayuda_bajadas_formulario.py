@@ -5,13 +5,14 @@ Revises: 5fd2bac1d222
 Create Date: 2023-12-06 16:10:13.695231
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '248823fc6bd0'
-down_revision = '5fd2bac1d222'
+revision = "248823fc6bd0"
+down_revision = "5fd2bac1d222"
 branch_labels = None
 depends_on = None
 
@@ -38,6 +39,7 @@ def upgrade() -> None:
         )
         """
     )
+
 
 def downgrade() -> None:
     op.execute("DELETE from cpat.doc_ayuda where id=18")

@@ -6,15 +6,15 @@ from backend.app import create_app
 
 logger = logging.getLogger(__name__)
 
-host = os.getenv('REDIS_HOST', 'cpat-redis')
-port = int(os.getenv('REDIS_PORT', 6379))
+host = os.getenv("REDIS_HOST", "cpat-redis")
+port = int(os.getenv("REDIS_PORT", 6379))
 redis_conn = Redis(host=host, port=port)
 
 app = create_app()
 app.app_context().push()
 
-if __name__ == '__main__':
-    queue_name = os.getenv('QUEUE_NAME', 'reportes')
+if __name__ == "__main__":
+    queue_name = os.getenv("QUEUE_NAME", "reportes")
     logger.info(f"Escuchando la cola: {queue_name}")
 
     queue = Queue(queue_name, connection=redis_conn)

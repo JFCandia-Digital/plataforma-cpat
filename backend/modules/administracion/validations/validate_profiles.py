@@ -6,6 +6,7 @@ class ValidateModProfiles(Schema):
     Clase para validar las columnas y los tipos de datos del body
     cuando el metodo es PUT
     """
+
     modulo_id = fields.Int(required=True)
     ver = fields.Bool(required=True, allow_none=True)
     agregar = fields.Bool(required=True, allow_none=True)

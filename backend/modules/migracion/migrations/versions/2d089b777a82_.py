@@ -5,13 +5,14 @@ Revises: 71bf2aecf93a
 Create Date: 2026-07-23 17:19:04.076024
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '2d089b777a82'
-down_revision = '71bf2aecf93a'
+revision = "2d089b777a82"
+down_revision = "71bf2aecf93a"
 branch_labels = None
 depends_on = None
 
@@ -27,6 +28,7 @@ def upgrade():
     op.execute(""" UPDATE cpat.modulos SET url_path='help' WHERE id=8; """)
     op.execute(""" UPDATE cpat.modulos SET modulo='Estadísticas', url_path='statistics' WHERE id=11; """)
     op.execute(""" DELETE FROM cpat.accesos WHERE modulo_id in (9,10); """)
+
 
 def downgrade():
     pass

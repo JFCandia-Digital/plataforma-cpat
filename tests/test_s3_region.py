@@ -17,9 +17,7 @@ class ParseS3UrlTest(unittest.TestCase):
     def test_virtual_host_regional(self):
         from backend.modules.reporte.utils.s3 import parse_s3_url
 
-        bucket, key = parse_s3_url(
-            "https://bucket-cpat-cert.s3.us-west-2.amazonaws.com/reports/a.xlsx"
-        )
+        bucket, key = parse_s3_url("https://bucket-cpat-cert.s3.us-west-2.amazonaws.com/reports/a.xlsx")
         self.assertEqual(bucket, "bucket-cpat-cert")
         self.assertEqual(key, "reports/a.xlsx")
 
@@ -58,9 +56,7 @@ class ReportS3RegionTest(unittest.TestCase):
         from backend.modules.reporte.utils import s3 as s3_mod
 
         probe = MagicMock()
-        probe.head_bucket.return_value = {
-            "ResponseMetadata": {"HTTPHeaders": {"x-amz-bucket-region": header_region}}
-        }
+        probe.head_bucket.return_value = {"ResponseMetadata": {"HTTPHeaders": {"x-amz-bucket-region": header_region}}}
         signer = MagicMock()
         signer.generate_presigned_url.return_value = (
             f"https://bucket-cpat-cert.s3.{header_region}.amazonaws.com/reports/a.xlsx"
@@ -71,7 +67,7 @@ class ReportS3RegionTest(unittest.TestCase):
                 return probe
             return signer
 
-        return patch.object(s3_mod, "boto3") , factory, signer
+        return patch.object(s3_mod, "boto3"), factory, signer
 
     def test_bucket_header_wins_over_env_us_east_1(self):
         from backend.modules.reporte.utils import s3 as s3_mod

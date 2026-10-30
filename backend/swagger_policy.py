@@ -33,11 +33,13 @@ def openapi_app_config() -> dict[str, str]:
     }
     # Sin OPENAPI_URL_PREFIX flask-smorest no registra /openapi.json ni /docs
     if docs_habilitados():
-        config.update({
-            "OPENAPI_URL_PREFIX": OPENAPI_URL_PREFIX,
-            "OPENAPI_SWAGGER_UI_PATH": OPENAPI_SWAGGER_UI_PATH,
-            "OPENAPI_SWAGGER_UI_URL": SWAGGER_UI_DIST,
-        })
+        config.update(
+            {
+                "OPENAPI_URL_PREFIX": OPENAPI_URL_PREFIX,
+                "OPENAPI_SWAGGER_UI_PATH": OPENAPI_SWAGGER_UI_PATH,
+                "OPENAPI_SWAGGER_UI_URL": SWAGGER_UI_DIST,
+            }
+        )
     return config
 
 

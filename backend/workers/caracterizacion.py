@@ -8,9 +8,9 @@ from rq import Worker, Queue
 logger = logging.getLogger(__name__)
 load_dotenv()
 
-listen = [os.getenv('QUEUE_NAME')]
-host   = os.getenv('REDIS_HOST')
-port   = os.getenv('REDIS_PORT',6379)
+listen = [os.getenv("QUEUE_NAME")]
+host = os.getenv("REDIS_HOST")
+port = os.getenv("REDIS_PORT", 6379)
 
 redis_url = f"redis://{host}:{port}"
 conn = redis.from_url(redis_url)
@@ -22,4 +22,4 @@ queues = [Queue(q_name, connection=conn) for q_name in listen]
 worker = Worker(queues, connection=conn)
 worker.work(with_scheduler=True)
 
-logger.info(f'Worker: {worker}')
+logger.info(f"Worker: {worker}")

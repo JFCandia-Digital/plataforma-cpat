@@ -5,19 +5,19 @@ Revises: 37effda98015, b25bdeddc159
 Create Date: 2023-10-26 18:37:32.408129
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 from utils import upsert_from
 
 # revision identifiers, used by Alembic.
-revision = '94381280846f'
-down_revision = ('37effda98015', 'b25bdeddc159')
+revision = "94381280846f"
+down_revision = ("37effda98015", "b25bdeddc159")
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
-  
 
     op.execute(
         """
@@ -167,7 +167,8 @@ def upgrade() -> None:
         """
     )
 
-    #upsert_from('sql_scripts/data/update_20231026/indicadores.csv', 'indicadores', 'cpat', 'id')
+    # upsert_from('sql_scripts/data/update_20231026/indicadores.csv', 'indicadores', 'cpat', 'id')
+
 
 def downgrade() -> None:
-    op.execute('cpat.indicador_proc_adm_digitales')
+    op.execute("cpat.indicador_proc_adm_digitales")

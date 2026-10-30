@@ -5,13 +5,14 @@ Revises: 06d755205a30
 Create Date: 2023-10-23 12:50:21.939624
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = 'dec20a62b277'
-down_revision = '06d755205a30'
+revision = "dec20a62b277"
+down_revision = "06d755205a30"
 branch_labels = None
 depends_on = None
 
@@ -189,4 +190,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute('drop view cpat.proc_tramites_digitales')
+    op.execute("drop view cpat.proc_tramites_digitales")

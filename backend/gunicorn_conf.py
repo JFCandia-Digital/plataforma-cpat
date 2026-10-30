@@ -18,6 +18,7 @@ _ = multiprocessing
 def post_fork(server, worker):
     try:
         from backend.shared.db_connector.connector import reset_pools
+
         reset_pools()
     except Exception:
         pass

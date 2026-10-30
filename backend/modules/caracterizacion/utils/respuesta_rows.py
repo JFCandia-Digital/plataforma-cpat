@@ -3,6 +3,7 @@
 execute_query usa RealDictCursor: zip(nombres_legacy, row) itera las claves
 del dict y deja metadata = "metadata". json.loads revienta y el GET devolvía 404.
 """
+
 from __future__ import annotations
 
 import json
@@ -59,10 +60,7 @@ def _json_ready(value):
 def map_respuesta_row(row) -> dict | None:
     if row is None:
         return None
-    mapped = {
-        col: _json_ready(row_get(row, col, i))
-        for i, col in enumerate(COLS_SELECT_RESPUESTAS)
-    }
+    mapped = {col: _json_ready(row_get(row, col, i)) for i, col in enumerate(COLS_SELECT_RESPUESTAS)}
     metadata = mapped.get("metadata")
     if isinstance(metadata, (bytes, bytearray)):
         metadata = metadata.decode("utf-8")

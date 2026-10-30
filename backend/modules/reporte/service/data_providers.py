@@ -10,13 +10,13 @@ from backend.modules.reporte.utils.helpers import (
     generate_report_columns_from_template,
     get_current_year,
     sanitize_procedure_form,
-    reorder_procedures_columns
+    reorder_procedures_columns,
 )
 from backend.modules.reporte.utils.queries import (
     add_where_clause,
     get_question_ids,
     get_total_pa_counter,
-    get_alternative_labels_dict
+    get_alternative_labels_dict,
 )
 from enum import Enum
 import re
@@ -52,9 +52,7 @@ class CAPFDataProvider(IDataProvider):
 
     def __init__(self, filters: Dict = None):
         self.filters = filters or {}
-        self.admin_view = (
-            "oae" not in self.filters
-        )  # Si 'oae' no esta en los filtros, tiene admin_view
+        self.admin_view = "oae" not in self.filters  # Si 'oae' no esta en los filtros, tiene admin_view
         # Verdadero si 'oae' not in self.filters
         # logger.info(f"admin_view: {self.admin_view}")
         self.template = ""
@@ -65,9 +63,7 @@ class CAPFDataProvider(IDataProvider):
             self.template = f"{TEMPLATES}/capf.xlsx"
 
         # Columns used to build the report
-        self.columns = tuple(
-            generate_report_columns_from_template(fp=self.template, sheet_name="Nomina")
-        )
+        self.columns = tuple(generate_report_columns_from_template(fp=self.template, sheet_name="Nomina"))
 
         # logger.info(f"columns: {self.columns}")
 
@@ -99,9 +95,7 @@ class CAPFDataProvider(IDataProvider):
         """
         # logger.info("Ingresando a __build_procedures_query.")
         # Filters
-        institution_type = self.filters.get(
-            "institutions", ""
-        )  # If is present, the user is an administrator
+        institution_type = self.filters.get("institutions", "")  # If is present, the user is an administrator
         oae = self.filters.get("oae")  # If is present, the user is not an administrator
 
         # SQL
@@ -130,7 +124,7 @@ class CAPFDataProvider(IDataProvider):
         # Si no es Municipio, traer todos los tipo de instituciones
         if institution_type:
             # logger.info(f"{institution_type} == {MUNICIPALITY}")
-            #operator = "=" if institution_type == MUNICIPALITY else "!="
+            # operator = "=" if institution_type == MUNICIPALITY else "!="
             # operator = "=" if institution_type == MUNICIPALITY else "<>"
             # where_conditions.append(f"i.tipo {operator} %s")
             # sql_data.append(institution_type)
@@ -146,12 +140,9 @@ class CAPFDataProvider(IDataProvider):
             where_conditions.append("pa.id_institucion = %s")
             sql_data.append(oae)
 
-        procedures_query = add_where_clause(
-            query=procedures_query, conditions=where_conditions
-        )
+        procedures_query = add_where_clause(query=procedures_query, conditions=where_conditions)
         procedures_query += """ order by pa.id asc;"""
         return procedures_query, sql_data
-
 
     def _get_from_db(self) -> Dict:
         """
@@ -175,7 +166,6 @@ class CAPFDataProvider(IDataProvider):
             order by r.id_procedimiento asc, pr.secuencia asc;
         """
         with db as con:
-
             # Get a list of question IDs excluding those less than or equal to 1
             question_ids = list(filter(lambda qid: qid > 1, get_question_ids()))
             # logger.info(f"question_ids: {question_ids}")
@@ -209,10 +199,20 @@ class CAPFDataProvider(IDataProvider):
             alternative_labels = get_alternative_labels_dict()
             # logger.info(f"Alternative labels: {alternative_labels}")
             columns_id_interoperabilidad = [
-                43, 91, 94, 93, 99,                     # flujo interoperabilidad electrónica con la institución
-                43, 87, 89, 90,                         # flujo se intercambia manualmente con la institución
-                43, 84, 85, 86,                         # flujo se solicita a sus usuarios(as)
-                ]
+                43,
+                91,
+                94,
+                93,
+                99,  # flujo interoperabilidad electrónica con la institución
+                43,
+                87,
+                89,
+                90,  # flujo se intercambia manualmente con la institución
+                43,
+                84,
+                85,
+                86,  # flujo se solicita a sus usuarios(as)
+            ]
 
             # CRITICAL: time complexity of O(n) where n is the number of procedures
             # _________________________________________________________________ #
@@ -225,24 +225,20 @@ class CAPFDataProvider(IDataProvider):
             # logger.info(f"sanitized_procedure_forms: {sanitized_procedure_forms}")
             # _________________________________________________________________ #
 
-
             # Re-order the columns of the report
             # logger.info(f"Re-ordering columns...")
-            ordered_procedure_forms = reorder_procedures_columns(
-                sanitized_procedure_forms
-            )
+            ordered_procedure_forms = reorder_procedures_columns(sanitized_procedure_forms)
 
             # Add PA data besides answers
             updated_result = {}
 
             for pa_data in procedures:
-                form_id = pa_data.pop('ID')
+                form_id = pa_data.pop("ID")
                 if form_id in ordered_procedure_forms:
                     # Add procedures_data's data at the start
                     updated_result[form_id] = {**pa_data, **ordered_procedure_forms[form_id]}
 
         return updated_result
-
 
     def _get_matching_columns_with_procedure_form(self) -> Dict[str, int]:
         """
@@ -265,55 +261,75 @@ class CAPFDataProvider(IDataProvider):
         # 3/1: se quita la pregunta 1, Codigo, ya que se obtiene de __build_procedures_query()
         question_ids_label = {
             # identificacion
-            3: 'Descripción', 4: 'Área responsable',
-            5: 'Cargo del o la responsable', 6: 'Tipo de inicio', 68: 'Acto de inicio',
-            69: 'Acto de término', 8: 'Producto institucional relacionado',
+            3: "Descripción",
+            4: "Área responsable",
+            5: "Cargo del o la responsable",
+            6: "Tipo de inicio",
+            68: "Acto de inicio",
+            69: "Acto de término",
+            8: "Producto institucional relacionado",
             # marco_normativo
-            9: 'Número Ley', 10: 'URL de la Ley en LeyChile (Biblioteca del Congreso Nacional de Chile)',
-            #11: 'Otras fuentes normativas', 12: 'Tipo de fuente(s) normativa(s)',
-            13: 'Nombre de la fuente normativa', 65: 'URL de la otra fuente normativa',
+            9: "Número Ley",
+            10: "URL de la Ley en LeyChile (Biblioteca del Congreso Nacional de Chile)",
+            # 11: 'Otras fuentes normativas', 12: 'Tipo de fuente(s) normativa(s)',
+            13: "Nombre de la fuente normativa",
+            65: "URL de la otra fuente normativa",
             # usuarios(as)
             # 15: 'Pago asociado', 16: 'Tipo de moneda para realizar pago', 17: 'Monto a pagar',
-            15: 'Pago asociado', 16: 'Tipo de moneda y monto para realizar pago',
-            18: 'Tipo de usuario(a)', 19: 'Segmento de usuarios(as)',
+            15: "Pago asociado",
+            16: "Tipo de moneda y monto para realizar pago",
+            18: "Tipo de usuario(a)",
+            19: "Segmento de usuarios(as)",
             # 20: 'Relación con el Registro Social de Hogares (RSH) y/o con el Registro de Información Social (RIS) para la selección de sus usuarios',
-            105: 'Disponibilidad para su realización',
-            109: 'Programa social relacionado',
+            105: "Disponibilidad para su realización",
+            109: "Programa social relacionado",
             # soporte electronico
-            23: 'Nivel de digitalización', 24: 'Fecha de digitalización',
-            107: 'Inicio de solicitud',
-            26: 'Canal(es) disponible(s) de atención',
-            27: 'Canal(es) transaccional(es)', 28: 'Tipo de expediente', 29: 'Acceso al expediente electrónico por parte de los(as) interesados(as)',
-            30: 'Número de plataformas electrónicas que intervienen en el soporte electrónico',
-            32: 'Alcance de las plataformas electrónicas que soportan el registro', 62: 'URL del inicio', 63: 'Ficha ChileAtiende relacionada',
-            72: 'URL de ficha ChileAtiende', 100: 'Plataforma o sistema utilizado para la digitalización',
+            23: "Nivel de digitalización",
+            24: "Fecha de digitalización",
+            107: "Inicio de solicitud",
+            26: "Canal(es) disponible(s) de atención",
+            27: "Canal(es) transaccional(es)",
+            28: "Tipo de expediente",
+            29: "Acceso al expediente electrónico por parte de los(as) interesados(as)",
+            30: "Número de plataformas electrónicas que intervienen en el soporte electrónico",
+            32: "Alcance de las plataformas electrónicas que soportan el registro",
+            62: "URL del inicio",
+            63: "Ficha ChileAtiende relacionada",
+            72: "URL de ficha ChileAtiende",
+            100: "Plataforma o sistema utilizado para la digitalización",
             # identidad_digital
-            33: 'Mecanismo de autenticación digital', 34: 'Firma electrónica Avanzada',
+            33: "Mecanismo de autenticación digital",
+            34: "Firma electrónica Avanzada",
             # notificaciones
-            35: 'Notificación(es) practicada(s)', 36: 'Etapa en la que se practica(n) la(s) notificación(es)',
-            37: 'Medio utilizado para notificar en la etapa de iniciación', 73: 'Medio utilizado para notificar en la etapa de instrucción',
-            74: 'Medio utilizado para notificar en la etapa de finalización', 66: 'Medio utilizado para enviar comunicaciones',
-            67: 'Medio utilizado para enviar comunicaciones personales o de seguimiento',
+            35: "Notificación(es) practicada(s)",
+            36: "Etapa en la que se practica(n) la(s) notificación(es)",
+            37: "Medio utilizado para notificar en la etapa de iniciación",
+            73: "Medio utilizado para notificar en la etapa de instrucción",
+            74: "Medio utilizado para notificar en la etapa de finalización",
+            66: "Medio utilizado para enviar comunicaciones",
+            67: "Medio utilizado para enviar comunicaciones personales o de seguimiento",
             # informacion_adicional
-            61: 'Opcionalmente se puede dejar cualquier información considerada relevante sobre este registro',
+            61: "Opcionalmente se puede dejar cualquier información considerada relevante sobre este registro",
             ### datos_documentos ###
-            101: 'Medio utilizado para enviar comunicaciones oficiales entre órganos de la Administración del Estado',
-            59: 'Documento(s) notarial(es) ', 60: 'Nombre del documento notarial relacionado',
-            42: 'Dato, documentos(certificados) y/o expedientes en poder de otros órganos de la Administración del Estado',
-            43: 'Medio utilizado para obtener el dato, documento (certificado) y/o expediente',
+            101: "Medio utilizado para enviar comunicaciones oficiales entre órganos de la Administración del Estado",
+            59: "Documento(s) notarial(es) ",
+            60: "Nombre del documento notarial relacionado",
+            42: "Dato, documentos(certificados) y/o expedientes en poder de otros órganos de la Administración del Estado",
+            43: "Medio utilizado para obtener el dato, documento (certificado) y/o expediente",
             # flujo interoperabilidad electrónica con la institución
-            91: 'Indique medio utilizado para interoperar electrónicamente',
-            94: 'Identifique la institución con la que interopera el dato, documento (certificado) y/o expediente',
-            93: 'Seleccione institución que provee el dato, documento (certificado) y/o expediente a través de la PISEE',
-            99: 'Indique el nombre del dato o set de datos que interopera',
+            91: "Indique medio utilizado para interoperar electrónicamente",
+            94: "Identifique la institución con la que interopera el dato, documento (certificado) y/o expediente",
+            93: "Seleccione institución que provee el dato, documento (certificado) y/o expediente a través de la PISEE",
+            99: "Indique el nombre del dato o set de datos que interopera",
             # flujo se intercambia manualmente con la institución
-            87: 'Identifique la institución que provee el dato, documento (certificado) y/o expediente que se intercambia manualmente',
-            88: 'Tipo de información que se intercambia manualmente', 89: 'Identifique el documento (certificado) que se intercambia manualmente',
-            90: 'Indique el nombre del documento (certificado) que intercambia manualmente',
+            87: "Identifique la institución que provee el dato, documento (certificado) y/o expediente que se intercambia manualmente",
+            88: "Tipo de información que se intercambia manualmente",
+            89: "Identifique el documento (certificado) que se intercambia manualmente",
+            90: "Indique el nombre del documento (certificado) que intercambia manualmente",
             # flujo se solicita a sus usuarios(as)
-            84: 'Identifique la institución que provee el dato, documento (certificado) y/o expediente que se solicita a los usuarios',
-            85: 'Identifique el documento (certificado) que solicita a los usuarios',
-            86: 'Nombre del dato, documento (certificado) y/o expediente que solicita a los usuarios'
+            84: "Identifique la institución que provee el dato, documento (certificado) y/o expediente que se solicita a los usuarios",
+            85: "Identifique el documento (certificado) que solicita a los usuarios",
+            86: "Nombre del dato, documento (certificado) y/o expediente que solicita a los usuarios",
         }
         # Create a dictionary mapping each question ID to the corresponding column index
         # using a dictionary comprehension and the zip function
@@ -338,11 +354,7 @@ class CTDataProvider(IDataProvider):
     """
 
     def __init__(self, filters: Dict = None):
-        self.columns = tuple(
-            generate_report_columns_from_template(
-                fp=f"{TEMPLATES}/ct.xlsx", sheet_name="Resumen"
-            )
-        )
+        self.columns = tuple(generate_report_columns_from_template(fp=f"{TEMPLATES}/ct.xlsx", sheet_name="Resumen"))
         self.filters = filters or {}
         self.admin_view = "oae" not in self.filters
 
@@ -359,9 +371,7 @@ class CTDataProvider(IDataProvider):
         Builds the SQL query to fetch the transactions.
         """
         # Filters
-        institution_type = self.filters.get(
-            "institutions", ""
-        )  # If is present, the user is an administrator
+        institution_type = self.filters.get("institutions", "")  # If is present, the user is an administrator
         oae = self.filters.get("oae")  # If is present, the user is not an administrator
         year = self.filters.get("year")
 
@@ -388,12 +398,8 @@ class CTDataProvider(IDataProvider):
             where_conditions.append("tr.anio = %s")
             sql_data.append(year)
 
-        transactions_query = add_where_clause(
-            query=transactions_query, conditions=where_conditions
-        )
-        transactions_query += (
-            """ order by tr.codigo_procedimiento asc, tr.canal asc, tr.mes asc;"""
-        )
+        transactions_query = add_where_clause(query=transactions_query, conditions=where_conditions)
+        transactions_query += """ order by tr.codigo_procedimiento asc, tr.canal asc, tr.mes asc;"""
         return transactions_query, sql_data
 
     def _get_from_db(self) -> List[Dict]:
@@ -430,11 +436,7 @@ class PSDataProvider(IDataProvider):
     """
 
     def __init__(self, filters: Dict = None):
-        self.columns = tuple(
-            generate_report_columns_from_template(
-                fp=f"{TEMPLATES}/ps.xlsx", sheet_name="Resumen"
-            )
-        )
+        self.columns = tuple(generate_report_columns_from_template(fp=f"{TEMPLATES}/ps.xlsx", sheet_name="Resumen"))
         self.filters = filters or {}
 
     def get_data(self) -> List[Dict]:
@@ -450,9 +452,7 @@ class PSDataProvider(IDataProvider):
         Builds the SQL query to fetch the institutions.
         """
         # Filters
-        institution = self.filters.get(
-            "institutions", ""
-        )  # If is present, the user is an administrator
+        institution = self.filters.get("institutions", "")  # If is present, the user is an administrator
         year = self.filters.get("year")
 
         # SQL
@@ -475,9 +475,7 @@ class PSDataProvider(IDataProvider):
             where_clauses.append("EXTRACT(year from p.fecha_inicio) = %s")
             sql_data.append(year)
 
-        institutions_query = add_where_clause(
-            query=institutions_query, conditions=where_clauses
-        )
+        institutions_query = add_where_clause(query=institutions_query, conditions=where_clauses)
         institutions_query += """ order by pi.oae_id asc;"""
         return institutions_query, sql_data
 
@@ -503,19 +501,10 @@ class PSDataProvider(IDataProvider):
             institutions = con.execute(institutions_query, sql_data).fetchall() or []
             institution_ids_iter = map(lambda item: item["OAE"], institutions)
             if institutions:
-                pa_counters = (
-                    con.execute(
-                        pa_counter_query, [list(institution_ids_iter)]
-                    ).fetchall()
-                    or []
-                )
+                pa_counters = con.execute(pa_counter_query, [list(institution_ids_iter)]).fetchall() or []
                 grouped_pa_counter = groupby(pa_counters, key=lambda row: row["OAE"])
                 counters = {
-                    institution: dict(
-                        map(
-                            lambda row: (row["tipo_procedimiento"], row["Total"]), group
-                        )
-                    )
+                    institution: dict(map(lambda row: (row["tipo_procedimiento"], row["Total"]), group))
                     for institution, group in grouped_pa_counter
                 }
                 for institution in institutions:
@@ -523,9 +512,7 @@ class PSDataProvider(IDataProvider):
                     institution_id = institution.pop("OAE")
                     institution_counter = counters.get(institution_id, {})
                     base_record["Total de trámites"] = institution_counter.pop("TR", 0)
-                    base_record["Total de procedimientos administrativos"] = sum(
-                        institution_counter.values()
-                    )
+                    base_record["Total de procedimientos administrativos"] = sum(institution_counter.values())
                     base_record.update(institution)
                     data.append(base_record.copy())
 
@@ -558,50 +545,47 @@ class DTIDataProvider(IDataProvider):
         # 21/12: se cambia de orden la seccion de Required data and documents,
         #       se agrega el flujo de usuarios
         question_ids_label = {
-            1: 'Código Procedimiento',
+            1: "Código Procedimiento",
             # 'A': 'P.1 \nTipo de registro',
-            2: 'Nombre',
-            3: 'Descripción',
-            6: 'Tipo de inicio',
-            9: 'Número Ley',
-            10: 'URL de la Ley en LeyChile (Biblioteca del Congreso Nacional de Chile)',
-            18: 'Tipo de usuario(a)',
-            23: 'Nivel de digitalización',
-            30: 'Número de plataformas electrónicas que intervienen en el soporte electrónico',
-            32: 'Alcance de las plataformas electrónicas que soportan el registro',
-            62: 'URL del inicio',
-            33: 'Mecanismo de autenticación digital',
-            35: 'Notificación(es) practicada(s)',
-            36: 'Etapa en la que se practica(n) la(s) notificación(es)',
-            37: 'Medio utilizado para notificar en la etapa de iniciación',
-            73: 'Medio utilizado para notificar en la etapa de instrucción',
-            74: 'Medio utilizado para notificar en la etapa de finalización',
-            61: 'Opcionalmente se puede dejar cualquier información considerada relevante sobre este registro',
-            42: 'Dato, documentos(certificados) y/o expedientes en poder de otros órganos de la Administración del Estado',
-            43: 'Medio utilizado para obtener el dato, documento (certificado) y/o expediente',
-            91: 'Indique medio utilizado para interoperar electrónicamente',
-            94: 'Identifique la institución con la que interopera el dato, documento (certificado) y/o expediente',
-            93: 'Seleccione institución que provee el dato, documento (certificado) y/o expediente a través de la PISEE',
-            99: 'Indique el nombre del dato o set de datos que interopera',
-            87: 'Identifique la institución que provee el dato, documento (certificado) y/o expediente que se intercambia manualmente',
-            88: 'Tipo de información que se intercambia manualmente',
-            89: 'Identifique el documento (certificado) que se intercambia manualmente',
-            90: 'Indique el nombre del documento (certificado) que intercambia manualmente',
-            84: 'Identifique la institución que provee el dato, documento (certificado) y/o expediente que se solicita a los usuarios',
-            85: 'Identifique el documento (certificado) que solicita a los usuarios',
-            86: 'Nombre del dato, documento (certificado) y/o expediente que solicita a los usuarios'
+            2: "Nombre",
+            3: "Descripción",
+            6: "Tipo de inicio",
+            9: "Número Ley",
+            10: "URL de la Ley en LeyChile (Biblioteca del Congreso Nacional de Chile)",
+            18: "Tipo de usuario(a)",
+            23: "Nivel de digitalización",
+            30: "Número de plataformas electrónicas que intervienen en el soporte electrónico",
+            32: "Alcance de las plataformas electrónicas que soportan el registro",
+            62: "URL del inicio",
+            33: "Mecanismo de autenticación digital",
+            35: "Notificación(es) practicada(s)",
+            36: "Etapa en la que se practica(n) la(s) notificación(es)",
+            37: "Medio utilizado para notificar en la etapa de iniciación",
+            73: "Medio utilizado para notificar en la etapa de instrucción",
+            74: "Medio utilizado para notificar en la etapa de finalización",
+            61: "Opcionalmente se puede dejar cualquier información considerada relevante sobre este registro",
+            42: "Dato, documentos(certificados) y/o expedientes en poder de otros órganos de la Administración del Estado",
+            43: "Medio utilizado para obtener el dato, documento (certificado) y/o expediente",
+            91: "Indique medio utilizado para interoperar electrónicamente",
+            94: "Identifique la institución con la que interopera el dato, documento (certificado) y/o expediente",
+            93: "Seleccione institución que provee el dato, documento (certificado) y/o expediente a través de la PISEE",
+            99: "Indique el nombre del dato o set de datos que interopera",
+            87: "Identifique la institución que provee el dato, documento (certificado) y/o expediente que se intercambia manualmente",
+            88: "Tipo de información que se intercambia manualmente",
+            89: "Identifique el documento (certificado) que se intercambia manualmente",
+            90: "Indique el nombre del documento (certificado) que intercambia manualmente",
+            84: "Identifique la institución que provee el dato, documento (certificado) y/o expediente que se solicita a los usuarios",
+            85: "Identifique el documento (certificado) que solicita a los usuarios",
+            86: "Nombre del dato, documento (certificado) y/o expediente que solicita a los usuarios",
         }
         return question_ids_label
-
 
     def _get_payroll_sheet_data(self, db) -> Dict:
         """
         Performs the necessary queries to the database to get the information.
         """
         sheet_columns = tuple(
-            generate_report_columns_from_template(
-                fp=self.template_path, sheet_name=self.sheets[1], header_index=2
-            )
+            generate_report_columns_from_template(fp=self.template_path, sheet_name=self.sheets[1], header_index=2)
         )
         sheet_data = []
         base_record = dict.fromkeys(sheet_columns, "")
@@ -642,9 +626,7 @@ class DTIDataProvider(IDataProvider):
             pa_ids = [procedure["ID"] for procedure in procedures]
             # logger.info(f"pa_ids: {pa_ids}")
             # logger.info(procedure_form_answers_query % [pa_ids])
-            procedure_forms = (
-                con.execute(procedure_form_answers_query, [pa_ids]).fetchall() or []
-            )
+            procedure_forms = con.execute(procedure_form_answers_query, [pa_ids]).fetchall() or []
             # logger.info(f"procedure_forms: {procedure_forms}")
 
             # Organize procedure forms by procedure ID using a dictionary
@@ -664,12 +646,20 @@ class DTIDataProvider(IDataProvider):
 
             # TODO: review logic for question 43
             columns_id_interoperabilidad = [
-                43,                                 # Medio
-                91, 94, 93, 99,                     # flujo interoperabilidad electrónica con la institución
-                87, 88, 89, 90,                         # flujo se intercambia manualmente con la institución
-                84, 85, 86                          # flujo se solicita a sus usuarios(as)
-                ]
-             # _________________________________________________________________ #
+                43,  # Medio
+                91,
+                94,
+                93,
+                99,  # flujo interoperabilidad electrónica con la institución
+                87,
+                88,
+                89,
+                90,  # flujo se intercambia manualmente con la institución
+                84,
+                85,
+                86,  # flujo se solicita a sus usuarios(as)
+            ]
+            # _________________________________________________________________ #
 
             sanitized_procedure_forms = sanitize_procedure_form(
                 grouped_procedures=grouped_procedure_forms,
@@ -683,7 +673,7 @@ class DTIDataProvider(IDataProvider):
             updated_result = {}
 
             for pa_data in procedures:
-                form_id = pa_data.pop('ID')
+                form_id = pa_data.pop("ID")
                 if form_id in sanitized_procedure_forms:
                     # Add procedures_data's data at the start
                     updated_result[form_id] = {**pa_data, **sanitized_procedure_forms[form_id]}
@@ -733,27 +723,17 @@ class DTIDataProvider(IDataProvider):
                     sheet_data.append(value)
 
                 profile = con.execute(profile_query, (oae_id,)).fetchone() or {}
-                institutional_authority = (
-                    f'{profile.get("nombres", "")} {profile.get("apellidos", "")}'
-                )
+                institutional_authority = f"{profile.get('nombres', '')} {profile.get('apellidos', '')}"
                 sheet_data.append("Medir correctamente")
                 sheet_data.append(institutional_authority)
-                period_institution = (
-                    con.execute(period_institutions_query, (oae_id,)).fetchone() or {}
-                )
+                period_institution = con.execute(period_institutions_query, (oae_id,)).fetchone() or {}
                 deadline = period_institution.get("fecha", "")
-                digital_procedures_count = (
-                    con.execute(digital_procedures_query, (oae_id,)).fetchone() or {}
-                )
+                digital_procedures_count = con.execute(digital_procedures_query, (oae_id,)).fetchone() or {}
                 sheet_data.append(deadline)
                 sheet_data.append("")
                 sheet_data.append("")
-                pa_counter = get_total_pa_counter(
-                    oae_filter=[oae_id], year=get_current_year()
-                )
-                denominator = sum(
-                    {value for key, value in pa_counter.items() if key != "TR"}
-                )
+                pa_counter = get_total_pa_counter(oae_filter=[oae_id], year=get_current_year())
+                denominator = sum({value for key, value in pa_counter.items() if key != "TR"})
                 numerator = digital_procedures_count.get("count", 0)
                 sheet_data.append(numerator)
                 sheet_data.append(denominator)
@@ -779,109 +759,108 @@ class PERFIL(Enum):
 
 
 class CAPFDataProviderCustom(IDataProvider):
-
     __nominas = {
-        'codigo_ministerio': 'Código Ministerio',
-        'ministerio': 'Ministerio',
-        'codigo_institucion': 'Código institución',
-        'nombre_institucion': 'Nombre institución',
-        'id_institucion': 'Id institución',
-        'sigla': 'Sigla',
-        'tipo_institucion': 'Tipo de institución',
-        'detalle_tipo_institucion': 'Detalle Tipo de institución',
-        'indicador_transformacion_digital': 'Pertenece al indicador de transformación digital?',
-        'grupo_ltd': 'Grupo LTD',
-        'region': 'Región',
-        'tipologia_subdere': 'Tipología SUBDERE',
-        'validado_autoridad': 'Validado por Autoridad',
-        'validado_ctd': 'Validado por CTD',
-        'codigo_rnt': 'Codigo RNT',
-        'id_registro': 'Id procedimiento',
-        'codigo_registro': 'Código del registro',
-        'tipo_registro': 'Tipo de registro',
-        'nombre_registro': 'Nombre del registro',
-        'estado_registro': 'Estado registro',
-        'soporte_electronico': 'Estándar Ley TD',
-        'descripcion_registro': 'Descripción del registro',
-        'area_responsable': 'Área responsable',
-        'cargo_responsable': 'Cargo del o la responsable',
-        'tipo_inicio': 'Tipo de inicio',
-        'acto_inicio': 'Acto de inicio',
-        'acto_termino': 'Acto de término',
-        'producto': 'Producto institucional relacionado',
-        'numero_ley': 'Número Ley',
-        'url_ley': 'URL de la Ley en LeyChile (Biblioteca del Congreso Nacional de Chile)',
+        "codigo_ministerio": "Código Ministerio",
+        "ministerio": "Ministerio",
+        "codigo_institucion": "Código institución",
+        "nombre_institucion": "Nombre institución",
+        "id_institucion": "Id institución",
+        "sigla": "Sigla",
+        "tipo_institucion": "Tipo de institución",
+        "detalle_tipo_institucion": "Detalle Tipo de institución",
+        "indicador_transformacion_digital": "Pertenece al indicador de transformación digital?",
+        "grupo_ltd": "Grupo LTD",
+        "region": "Región",
+        "tipologia_subdere": "Tipología SUBDERE",
+        "validado_autoridad": "Validado por Autoridad",
+        "validado_ctd": "Validado por CTD",
+        "codigo_rnt": "Codigo RNT",
+        "id_registro": "Id procedimiento",
+        "codigo_registro": "Código del registro",
+        "tipo_registro": "Tipo de registro",
+        "nombre_registro": "Nombre del registro",
+        "estado_registro": "Estado registro",
+        "soporte_electronico": "Estándar Ley TD",
+        "descripcion_registro": "Descripción del registro",
+        "area_responsable": "Área responsable",
+        "cargo_responsable": "Cargo del o la responsable",
+        "tipo_inicio": "Tipo de inicio",
+        "acto_inicio": "Acto de inicio",
+        "acto_termino": "Acto de término",
+        "producto": "Producto institucional relacionado",
+        "numero_ley": "Número Ley",
+        "url_ley": "URL de la Ley en LeyChile (Biblioteca del Congreso Nacional de Chile)",
         # 'otras_fuentes': 'Otras fuentes normativas',
         #'tipo_fuentenormativa': 'Tipo de fuente(s) normativa(s)',
-        'pago_asociado': 'Pago asociado',
-        'tipo_moneda_monto': 'Tipo de moneda y monto para realizar pago',
+        "pago_asociado": "Pago asociado",
+        "tipo_moneda_monto": "Tipo de moneda y monto para realizar pago",
         # 'tipo_moneda': 'Tipo de moneda para realizar pago',
         # 'monto': 'Monto a pagar',
-        'tipo_usuario': 'Tipo de usuario(a)',
-        'segmento_usuarios': 'Segmento de usuarios(as)',
+        "tipo_usuario": "Tipo de usuario(a)",
+        "segmento_usuarios": "Segmento de usuarios(as)",
         # 'relacion_rsh': 'Relación con el Registro Social de Hogares (RSH) y/o con el Registro de Información Social (RIS) para la selección de sus usuarios',
-        'disponibilidad': 'Disponibilidad para su realización',
-        'programa_social_relacionado': 'Programa Social relacionado',
-        'nivel_digitalizacion': 'Nivel de digitalización',
-        'fecha_digitalizacion': 'Fecha de digitalización',
-        'inicio_solicitud': 'Ingreso de solicitudes',
-        'canal_digital': 'Canal digital - Canales de atención',
-        'canal_presencial': 'Canal presencial - Canales de atención',
-        'canal_telefonico': 'Canal telefónico - Canales de atención',
-        'canal_autoatencion': 'Módulos de autoatención - Canales de atención',
-        'canal_transaccional_digital': 'Canal digital - Canales transaccionales',
-        'canal_transaccional_presencial': 'Canal presencial - Canales transaccionales',
-        'canal_transaccional_telefonico': 'Canal telefónico - Canales transaccionales',
-        'canal_transaccional_autoatencion': 'Módulos de autoatención - Canales transaccionales',
-        'tipo_expediente': 'Tipo de expediente',
-        'acceso_expediente': 'Acceso al expediente electrónico por parte de los(as) interesados(as)',
-        'exp_elect_digi_doc': 'Cuenta con el protocolo de digitalización de documentos físicos',
-        'exp_elect_repo_doc': 'Cuenta con un repositorio documental estandarizado',
-        'exp_elect_meta_doc': 'Cuenta con metadatos para los documentos electrónicos',
-        'exp_elect_meta_exp': 'Cuenta con metadatos para los expedientes electrónicos',
-        'exp_elect_gestor_exp': 'Cuenta con un gestor de expedientes habilitado',
-        'exp_elect_traza_exp': 'Cuenta con registro de trazabilidad del expediente electrónico',
-        'exp_elect_no_estd': 'No cuento con estos estándares',
-        'exp_elect_no_info': 'No tengo información, el expediente electrónico es dispuesto por una plataforma',
-        'url_inicio': 'URL del inicio',
-        'ficha_chileatiende': 'Ficha ChileAtiende relacionada',
-        'url_ficha_chileatiende': 'URL de ficha ChileAtiende',
-        'numero_plataformas_electronicas': 'Número de plataformas electrónicas que intervienen en el soporte electrónico',
-        'alcance_plataformas_electronicas': 'Alcance de las plataformas electrónicas que soportan el registro',
-        'plataforma_simple_saas': 'Utiliza SIMPLE con modalidad Saas como plataforma para la digitalización',
-        'plataforma_simple_onpremise': 'Utiliza SIMPLE con modalidad On premise como plataforma para la digitalización',
-        'plataforma_oae_interno': 'Utiliza Plataformas desarrolladas por la institución (equipo propio) como plataforma para la digitalización',
-        'plataforma_oae_externo': 'Utiliza Plataformas desarrolladas por la institución (provisto externamente) como plataforma para la digitalización',
-        'plataforma_transversales': 'Utiliza  Plataformas transversales provistas por el Estado como plataforma para la digitalización',
-        'autenticacion_no_utiliza': 'No utiliza mecanismo de autenticación - Autenticación',
-        'autenticacion_claveunica': 'Utiliza ClaveÚnica - Autenticación',
-        'autenticacion_clave_tributaria': 'Utiliza Clave Tributaria - Autenticación',
-        'autenticacion_mecanismo_propio': 'Utiliza un mecanismo de autenticación propio - Autenticación',
-        'autenticacion_funcionarios': 'Mecanismo de autenticación digital para funcionarios',
-        'autenticacion_mecanismo_propio_aprobado': 'Utiliza un mecanismo de autenticación propio aprobado por SGD',
-        'autenticacion_no_requiere': 'No se requiere autenticar digitalmente al usuario',
-        'firma_electronica': 'Firma electrónica Avanzada',
-        'notificaciones': 'Notificación(es) practicada(s)',
-        'etapa_inicio': 'Tiene etapa Inicio',
-        'etapa_instruccion': 'Tiene etapa Instrucción',
-        'etapa_finalizacion': 'Tiene etapa Finalización',
-        'medio_iniciacion': 'Medio utilizado para notificar en la etapa de iniciación',
-        'medio_instruccion': 'Medio utilizado para notificar en la etapa de instrucción',
-        'medio_finalizacion': 'Medio utilizado para notificar en la etapa de finalización',
-        'estado_notificacion': 'Estado notificación',
-        'medio_comunicaciones': 'Medio utilizado para enviar comunicaciones',
-        'medio_comunicaciones_personales': 'Medio utilizado para enviar comunicaciones personales o de seguimiento',
-        'datos_documentos_en_oae': 'Dato, documentos(certificados) y/o expedientes en poder de otros órganos de la Administración del Estado',
-        'estado_interop': 'Estado interoperabilidad',
-        'datos_documentos_en_oae_medio': 'Medio utilizado para obtener el dato, documento (certificado) y/o expediente',
-        'documento_notarial': 'Documento(s) notarial(es)',
-        'documento_notarial_nombre': 'Nombre del documento notarial relacionado',
-        'medio_comunicaciones_oficiales_oae': 'Medio utilizado para enviar comunicaciones oficiales entre órganos de la Administración del Estado',
-        'observaciones': 'Opcionalmente se puede dejar cualquier información considerada relevante sobre este registro',
-        'utiliza_notificador': 'Utiliza Notificador SGD',
-        'trx_notificacion': 'Transacciones notificador año 2026',
-        'fecha_creacion': 'Fecha de creación',
-        'fecha_actualizacion': 'Fecha de actualización'
+        "disponibilidad": "Disponibilidad para su realización",
+        "programa_social_relacionado": "Programa Social relacionado",
+        "nivel_digitalizacion": "Nivel de digitalización",
+        "fecha_digitalizacion": "Fecha de digitalización",
+        "inicio_solicitud": "Ingreso de solicitudes",
+        "canal_digital": "Canal digital - Canales de atención",
+        "canal_presencial": "Canal presencial - Canales de atención",
+        "canal_telefonico": "Canal telefónico - Canales de atención",
+        "canal_autoatencion": "Módulos de autoatención - Canales de atención",
+        "canal_transaccional_digital": "Canal digital - Canales transaccionales",
+        "canal_transaccional_presencial": "Canal presencial - Canales transaccionales",
+        "canal_transaccional_telefonico": "Canal telefónico - Canales transaccionales",
+        "canal_transaccional_autoatencion": "Módulos de autoatención - Canales transaccionales",
+        "tipo_expediente": "Tipo de expediente",
+        "acceso_expediente": "Acceso al expediente electrónico por parte de los(as) interesados(as)",
+        "exp_elect_digi_doc": "Cuenta con el protocolo de digitalización de documentos físicos",
+        "exp_elect_repo_doc": "Cuenta con un repositorio documental estandarizado",
+        "exp_elect_meta_doc": "Cuenta con metadatos para los documentos electrónicos",
+        "exp_elect_meta_exp": "Cuenta con metadatos para los expedientes electrónicos",
+        "exp_elect_gestor_exp": "Cuenta con un gestor de expedientes habilitado",
+        "exp_elect_traza_exp": "Cuenta con registro de trazabilidad del expediente electrónico",
+        "exp_elect_no_estd": "No cuento con estos estándares",
+        "exp_elect_no_info": "No tengo información, el expediente electrónico es dispuesto por una plataforma",
+        "url_inicio": "URL del inicio",
+        "ficha_chileatiende": "Ficha ChileAtiende relacionada",
+        "url_ficha_chileatiende": "URL de ficha ChileAtiende",
+        "numero_plataformas_electronicas": "Número de plataformas electrónicas que intervienen en el soporte electrónico",
+        "alcance_plataformas_electronicas": "Alcance de las plataformas electrónicas que soportan el registro",
+        "plataforma_simple_saas": "Utiliza SIMPLE con modalidad Saas como plataforma para la digitalización",
+        "plataforma_simple_onpremise": "Utiliza SIMPLE con modalidad On premise como plataforma para la digitalización",
+        "plataforma_oae_interno": "Utiliza Plataformas desarrolladas por la institución (equipo propio) como plataforma para la digitalización",
+        "plataforma_oae_externo": "Utiliza Plataformas desarrolladas por la institución (provisto externamente) como plataforma para la digitalización",
+        "plataforma_transversales": "Utiliza  Plataformas transversales provistas por el Estado como plataforma para la digitalización",
+        "autenticacion_no_utiliza": "No utiliza mecanismo de autenticación - Autenticación",
+        "autenticacion_claveunica": "Utiliza ClaveÚnica - Autenticación",
+        "autenticacion_clave_tributaria": "Utiliza Clave Tributaria - Autenticación",
+        "autenticacion_mecanismo_propio": "Utiliza un mecanismo de autenticación propio - Autenticación",
+        "autenticacion_funcionarios": "Mecanismo de autenticación digital para funcionarios",
+        "autenticacion_mecanismo_propio_aprobado": "Utiliza un mecanismo de autenticación propio aprobado por SGD",
+        "autenticacion_no_requiere": "No se requiere autenticar digitalmente al usuario",
+        "firma_electronica": "Firma electrónica Avanzada",
+        "notificaciones": "Notificación(es) practicada(s)",
+        "etapa_inicio": "Tiene etapa Inicio",
+        "etapa_instruccion": "Tiene etapa Instrucción",
+        "etapa_finalizacion": "Tiene etapa Finalización",
+        "medio_iniciacion": "Medio utilizado para notificar en la etapa de iniciación",
+        "medio_instruccion": "Medio utilizado para notificar en la etapa de instrucción",
+        "medio_finalizacion": "Medio utilizado para notificar en la etapa de finalización",
+        "estado_notificacion": "Estado notificación",
+        "medio_comunicaciones": "Medio utilizado para enviar comunicaciones",
+        "medio_comunicaciones_personales": "Medio utilizado para enviar comunicaciones personales o de seguimiento",
+        "datos_documentos_en_oae": "Dato, documentos(certificados) y/o expedientes en poder de otros órganos de la Administración del Estado",
+        "estado_interop": "Estado interoperabilidad",
+        "datos_documentos_en_oae_medio": "Medio utilizado para obtener el dato, documento (certificado) y/o expediente",
+        "documento_notarial": "Documento(s) notarial(es)",
+        "documento_notarial_nombre": "Nombre del documento notarial relacionado",
+        "medio_comunicaciones_oficiales_oae": "Medio utilizado para enviar comunicaciones oficiales entre órganos de la Administración del Estado",
+        "observaciones": "Opcionalmente se puede dejar cualquier información considerada relevante sobre este registro",
+        "utiliza_notificador": "Utiliza Notificador SGD",
+        "trx_notificacion": "Transacciones notificador año 2026",
+        "fecha_creacion": "Fecha de creación",
+        "fecha_actualizacion": "Fecha de actualización",
     }
 
     __marcos_normativos = {
@@ -900,7 +879,7 @@ class CAPFDataProviderCustom(IDataProvider):
         "validado_autoridad": "Validado por la autoridad",
         "tipo_registro": "Tipo de registro",
         "grupo_ltd": "Grupo LTD",
-        "tipo_institucion": "Tipo de institución"
+        "tipo_institucion": "Tipo de institución",
     }
 
     __otros_documentos = {
@@ -910,7 +889,7 @@ class CAPFDataProviderCustom(IDataProvider):
         "datos": "Dato, documentos(certificados) y/o expedientes en poder de otros órganos de la Administración del Estado",
         "grupo_ltd": "Grupo LTD",
         "tipo_institucion": "Tipo de institución",
-        'estado_interop': 'Estado interoperabilidad',
+        "estado_interop": "Estado interoperabilidad",
         "medios": "Medio utilizado para obtener el dato, documento (certificado) y/o expediente",
         "institucion_usuarios": "Identifique la institución que provee el dato, documento (certificado) y/o expediente que se solicita a los usuarios",
         "documento_usuarios": "Identifique el documento (certificado) que solicita a los usuarios",
@@ -933,102 +912,135 @@ class CAPFDataProviderCustom(IDataProvider):
         "indice": "Indice",
         "region": "Región",
         "validado_autoridad": "Validado por la autoridad",
-        "tipo_registro": "Tipo de registro"
+        "tipo_registro": "Tipo de registro",
     }
 
     __pagos = {
-                "codigo_institucion": "Código de la institución",
-                "nombre_institucion": "Nombre de la institución",
-                "grupo_ltd": "Grupo LTD",
-                "region": "Región",
-                "validado_autoridad": "Validado por Autoridad",
-                "codigo_procedimiento": "Código del registro",
-                "nombre_proceso_administrativo": "Nombre del registro",
-                "tipo_registro": "Tipo de registro",
-                "estado_procedimiento": "Estado",
-                "pago_asociado": "Pago asociado",
-                "tipo_moneda": "Tipo de moneda para realizar pago",
-                "monto": "Monto",
-                "id_procedimiento": "id_procedimiento",
-                "codigo_rnt": "codigo_rnt"}
-
-    __queries = [{
-        "query": "SELECT * from cpat.f_nomina_pa(%s)",
-        "nombre_hoja": "Nómina",
-        "orden": __nominas,
-        "columna_no_cosideradas": {
-            "administrador": [
-                'Canal digital - Canales de atención',
-                'Canal presencial - Canales de atención',
-                'Canal telefónico - Canales de atención',
-                'Módulos de autoatención - Canales de atención',
-                'Medio utilizado para enviar comunicaciones',
-                'Medio utilizado para enviar comunicaciones personales o de seguimiento',
-                'Medio utilizado para obtener el dato, documento (certificado) y/o expediente'
-            ],
-            "general": [
-                'Código Ministerio', 'Ministerio', 'Código institución', 'Nombre institución', 'Id institución',
-                'Codigo RNT', 'Id procedimiento','Sigla',
-                'Tipo de institución', 'Detalle Tipo de institución',
-                'Pertenece al indicador de transformación digital?', 'Grupo LTD', 'Región', 'Tipología SUBDERE',
-                'Validado por Autoridad', 'Validado por CTD',
-                'Canal digital - Canales de atención',
-                'Canal presencial - Canales de atención',
-                'Canal telefónico - Canales de atención',
-                'Módulos de autoatención - Canales de atención',
-                'Medio utilizado para enviar comunicaciones',
-                'Medio utilizado para enviar comunicaciones personales o de seguimiento',
-                'Medio utilizado para obtener el dato, documento (certificado) y/o expediente',
-                'Validado por la autoridad',
-                'Grupo LTD',
-                'Estado interoperabilidad',
-                'Estado notificación',
-                'Soporte electrónico',
-                'Estándar Ley TD',
-                'Transacciones notificador año 2026'
-            ]
-        },
-        "forzar_texto": {"Descripción del registro": "string"},
-        "ordenar": True,
-        "renombrar": True
-    }, {
-        "query": "SELECT * from cpat.f_marco_normativo(%s)",
-        "nombre_hoja": "Marco Normativo",
-        "orden": __marcos_normativos,
-        "columna_no_cosideradas": {
-            "administrador": [],
-            "general": ["Id procedimiento", "Código RNT", "Código institución", "Nombre institución",
-                        "Región", "Validado por la autoridad", "Tipo de registro", "Grupo LTD", "Tipo de institución",
-                        "Estándar Ley TD"]
-        },
-        "forzar_texto": {},
-        "ordenar": True,
-        "renombrar": True
-    }, {
-        "query": "SELECT * from cpat.f_documentos_requeridos(%s)",
-        "nombre_hoja": "Otros Documentos Requeridos",
-        "orden": __otros_documentos,
-        "columna_no_cosideradas": {
-            "administrador": [],
-            "general": ["Id Procedimiento", "Código RNT", "Código institución", "Nombre institución", "Indice",
-                        "Región", "Validado por la autoridad", "Tipo de registro", "Grupo LTD", "Tipo de institución",
-                        'Estado interoperabilidad', 'Estándar Ley TD']
-        },
-        "forzar_texto": {},
-        "ordenar": True,
-        "renombrar": True
-    }, {
-        "query": "select * from cpat.f_pagos(%s)",
-        "nombre_hoja": "Pagos",
-        "orden": __pagos,
-        "columna_no_cosideradas": {
-            "administrador": [],
-            "general": ['id_procedimiento', 'codigo_rnt']
-        },
-        "forzar_texto": {},
-        "ordenar": True,
-        "renombrar": True
+        "codigo_institucion": "Código de la institución",
+        "nombre_institucion": "Nombre de la institución",
+        "grupo_ltd": "Grupo LTD",
+        "region": "Región",
+        "validado_autoridad": "Validado por Autoridad",
+        "codigo_procedimiento": "Código del registro",
+        "nombre_proceso_administrativo": "Nombre del registro",
+        "tipo_registro": "Tipo de registro",
+        "estado_procedimiento": "Estado",
+        "pago_asociado": "Pago asociado",
+        "tipo_moneda": "Tipo de moneda para realizar pago",
+        "monto": "Monto",
+        "id_procedimiento": "id_procedimiento",
+        "codigo_rnt": "codigo_rnt",
     }
+
+    __queries = [
+        {
+            "query": "SELECT * from cpat.f_nomina_pa(%s)",
+            "nombre_hoja": "Nómina",
+            "orden": __nominas,
+            "columna_no_cosideradas": {
+                "administrador": [
+                    "Canal digital - Canales de atención",
+                    "Canal presencial - Canales de atención",
+                    "Canal telefónico - Canales de atención",
+                    "Módulos de autoatención - Canales de atención",
+                    "Medio utilizado para enviar comunicaciones",
+                    "Medio utilizado para enviar comunicaciones personales o de seguimiento",
+                    "Medio utilizado para obtener el dato, documento (certificado) y/o expediente",
+                ],
+                "general": [
+                    "Código Ministerio",
+                    "Ministerio",
+                    "Código institución",
+                    "Nombre institución",
+                    "Id institución",
+                    "Codigo RNT",
+                    "Id procedimiento",
+                    "Sigla",
+                    "Tipo de institución",
+                    "Detalle Tipo de institución",
+                    "Pertenece al indicador de transformación digital?",
+                    "Grupo LTD",
+                    "Región",
+                    "Tipología SUBDERE",
+                    "Validado por Autoridad",
+                    "Validado por CTD",
+                    "Canal digital - Canales de atención",
+                    "Canal presencial - Canales de atención",
+                    "Canal telefónico - Canales de atención",
+                    "Módulos de autoatención - Canales de atención",
+                    "Medio utilizado para enviar comunicaciones",
+                    "Medio utilizado para enviar comunicaciones personales o de seguimiento",
+                    "Medio utilizado para obtener el dato, documento (certificado) y/o expediente",
+                    "Validado por la autoridad",
+                    "Grupo LTD",
+                    "Estado interoperabilidad",
+                    "Estado notificación",
+                    "Soporte electrónico",
+                    "Estándar Ley TD",
+                    "Transacciones notificador año 2026",
+                ],
+            },
+            "forzar_texto": {"Descripción del registro": "string"},
+            "ordenar": True,
+            "renombrar": True,
+        },
+        {
+            "query": "SELECT * from cpat.f_marco_normativo(%s)",
+            "nombre_hoja": "Marco Normativo",
+            "orden": __marcos_normativos,
+            "columna_no_cosideradas": {
+                "administrador": [],
+                "general": [
+                    "Id procedimiento",
+                    "Código RNT",
+                    "Código institución",
+                    "Nombre institución",
+                    "Región",
+                    "Validado por la autoridad",
+                    "Tipo de registro",
+                    "Grupo LTD",
+                    "Tipo de institución",
+                    "Estándar Ley TD",
+                ],
+            },
+            "forzar_texto": {},
+            "ordenar": True,
+            "renombrar": True,
+        },
+        {
+            "query": "SELECT * from cpat.f_documentos_requeridos(%s)",
+            "nombre_hoja": "Otros Documentos Requeridos",
+            "orden": __otros_documentos,
+            "columna_no_cosideradas": {
+                "administrador": [],
+                "general": [
+                    "Id Procedimiento",
+                    "Código RNT",
+                    "Código institución",
+                    "Nombre institución",
+                    "Indice",
+                    "Región",
+                    "Validado por la autoridad",
+                    "Tipo de registro",
+                    "Grupo LTD",
+                    "Tipo de institución",
+                    "Estado interoperabilidad",
+                    "Estándar Ley TD",
+                ],
+            },
+            "forzar_texto": {},
+            "ordenar": True,
+            "renombrar": True,
+        },
+        {
+            "query": "select * from cpat.f_pagos(%s)",
+            "nombre_hoja": "Pagos",
+            "orden": __pagos,
+            "columna_no_cosideradas": {"administrador": [], "general": ["id_procedimiento", "codigo_rnt"]},
+            "forzar_texto": {},
+            "ordenar": True,
+            "renombrar": True,
+        },
     ]
 
     def __init__(self, filters: Dict = None):
@@ -1036,7 +1048,6 @@ class CAPFDataProviderCustom(IDataProvider):
         self.perfil = filters["perfil"]
         self.institucion = filters["institutions"]
         self.provider = "CAPFDataProviderCustom"
-
 
     def get_data(self) -> List[Dict]:
         data = self._get_data_from_db()
@@ -1068,59 +1079,70 @@ class CAPFDataProviderCustom(IDataProvider):
                     for item_cur in cur:
                         data.append(item_cur)
 
-                    columnas_eliminar = item["columna_no_cosideradas"]["administrador"] if administrador is True \
+                    columnas_eliminar = (
+                        item["columna_no_cosideradas"]["administrador"]
+                        if administrador is True
                         else item["columna_no_cosideradas"]["general"]
+                    )
 
-                    data_df.append({"data": data, "nombre_hoja": item["nombre_hoja"], "orden": item["orden"],
-                                    "columna_no_cosideradas": columnas_eliminar,
-                                    "ordenar": item["ordenar"], "renombrar": item["renombrar"],
-                                    "forzar_texto": item["forzar_texto"]})
+                    data_df.append(
+                        {
+                            "data": data,
+                            "nombre_hoja": item["nombre_hoja"],
+                            "orden": item["orden"],
+                            "columna_no_cosideradas": columnas_eliminar,
+                            "ordenar": item["ordenar"],
+                            "renombrar": item["renombrar"],
+                            "forzar_texto": item["forzar_texto"],
+                        }
+                    )
         return data_df
 
 
 class PSDataProviderCustom(IDataProvider):
-
     __estado_avance = {
-        'codigo_ministerio': 'Código Ministerio',
-        'ministerio': 'Ministerio',
-        'id_institucion': 'Id institución',
-        'codigo_institucion': 'Código institución',
-        'nombre_institucion': 'Nombre institución',
-        'sigla': 'Sigla',
-        'tipo_institucion': 'Tipo de institución',
-        'detalle_tipo_institucion': 'Detalle Tipo de institución',
-        'tiene_ctd': '¿Tiene CTD en CPAT?',
-        'afecta_ltd': 'OAE efecto a LTD',
-        'seguimiento_ltd': 'Tipo de seguimiento LTD',
-        'codigo_seguimiento': 'Código_seguimiento',
-        'indicador_transformacion_digital': 'Pertenece al indicador de transformación digital?',
-        'grupo_ltd': 'Grupo LTD',
-        'region': 'Región',
-        'tipologia_subdere': 'Tipología SUBDERE',
-        'validado_autoridad': 'Validado por Autoridad',
-        'clasificacion_bid': 'Clasificación BID',
-        'fecha_validacion_autoridad': 'Fecha de validación',
-        'validado_ctd': 'Validado por CTD',
-        'procedimientos_administrativos': 'Procedimientos administrativos',
-        'otras_tramitaciones': 'Otras tramitaciones',
-        'total_procedimientos_administrativos_tramitaciones': 'Total de procedimientos administrativos y otras tramitaciones',
-        'procedimientos_administrativos_digitales': 'Procedimientos administrativos digitales',
-        'otras_tramitaciones_digitales': 'Otras tramitaciones digitales',
-        'total_procedimientos_administrativos_tramitaciones_digitales': 'Total de procedimientos administrativos y otras tramitaciones digitales',
-        'porcentaje_pa': 'Porcentaje procedimientos administrativos digitales',
-        'porcentaje_tr': 'Porcentaje Otras tramitaciones digitales',
-        'porcentaje_pa_tr': 'Porcentaje procedimientos administrativos y otras tramitaciones digitales'
+        "codigo_ministerio": "Código Ministerio",
+        "ministerio": "Ministerio",
+        "id_institucion": "Id institución",
+        "codigo_institucion": "Código institución",
+        "nombre_institucion": "Nombre institución",
+        "sigla": "Sigla",
+        "tipo_institucion": "Tipo de institución",
+        "detalle_tipo_institucion": "Detalle Tipo de institución",
+        "tiene_ctd": "¿Tiene CTD en CPAT?",
+        "afecta_ltd": "OAE efecto a LTD",
+        "seguimiento_ltd": "Tipo de seguimiento LTD",
+        "codigo_seguimiento": "Código_seguimiento",
+        "indicador_transformacion_digital": "Pertenece al indicador de transformación digital?",
+        "grupo_ltd": "Grupo LTD",
+        "region": "Región",
+        "tipologia_subdere": "Tipología SUBDERE",
+        "validado_autoridad": "Validado por Autoridad",
+        "clasificacion_bid": "Clasificación BID",
+        "fecha_validacion_autoridad": "Fecha de validación",
+        "validado_ctd": "Validado por CTD",
+        "procedimientos_administrativos": "Procedimientos administrativos",
+        "otras_tramitaciones": "Otras tramitaciones",
+        "total_procedimientos_administrativos_tramitaciones": "Total de procedimientos administrativos y otras tramitaciones",
+        "procedimientos_administrativos_digitales": "Procedimientos administrativos digitales",
+        "otras_tramitaciones_digitales": "Otras tramitaciones digitales",
+        "total_procedimientos_administrativos_tramitaciones_digitales": "Total de procedimientos administrativos y otras tramitaciones digitales",
+        "porcentaje_pa": "Porcentaje procedimientos administrativos digitales",
+        "porcentaje_tr": "Porcentaje Otras tramitaciones digitales",
+        "porcentaje_pa_tr": "Porcentaje procedimientos administrativos y otras tramitaciones digitales",
     }
 
-    __queries = [{
-        "query": "SELECT * from cpat.f_estado_avance(%s)",
-        "nombre_hoja": "Estado avance",
-        "orden": __estado_avance,
-        "columna_no_cosideradas": [],
-        "forzar_texto": {},
-        "ordenar": True,
-        "renombrar": True
-    }]
+    __queries = [
+        {
+            "query": "SELECT * from cpat.f_estado_avance(%s)",
+            "nombre_hoja": "Estado avance",
+            "orden": __estado_avance,
+            "columna_no_cosideradas": [],
+            "forzar_texto": {},
+            "ordenar": True,
+            "renombrar": True,
+        }
+    ]
 
     def __init__(self, filters: Dict = None):
         self.id = filters["id"]
@@ -1153,8 +1175,9 @@ class PSDataProviderCustom(IDataProvider):
                             nombre_periodo = subitem["periodo"]
                             if bandera_subitem:
                                 self.__estado_avance["Estado " + nombre_periodo] = "Estado " + str(nombre_periodo)
-                                self.__estado_avance["Fecha Cierre " + nombre_periodo] = "Fecha Cierre " + \
-                                                                                             str(nombre_periodo)
+                                self.__estado_avance["Fecha Cierre " + nombre_periodo] = "Fecha Cierre " + str(
+                                    nombre_periodo
+                                )
                                 indice += 1
 
                             item["Estado " + nombre_periodo] = subitem["estado"]
@@ -1164,18 +1187,22 @@ class PSDataProviderCustom(IDataProvider):
                         if indice == len(item["estados_periodos"]) and bandera_subitem is True:
                             bandera_subitem = False
 
-                    data_df.append({"data": data, "nombre_hoja": self.__queries[0]["nombre_hoja"],
-                                    "orden": self.__queries[0]["orden"],
-                                    "columna_no_cosideradas": self.__queries[0]["columna_no_cosideradas"],
-                                    "ordenar": self.__queries[0]["ordenar"],
-                                    "renombrar": self.__queries[0]["renombrar"],
-                                    "forzar_texto": self.__queries[0]["forzar_texto"]})
+                    data_df.append(
+                        {
+                            "data": data,
+                            "nombre_hoja": self.__queries[0]["nombre_hoja"],
+                            "orden": self.__queries[0]["orden"],
+                            "columna_no_cosideradas": self.__queries[0]["columna_no_cosideradas"],
+                            "ordenar": self.__queries[0]["ordenar"],
+                            "renombrar": self.__queries[0]["renombrar"],
+                            "forzar_texto": self.__queries[0]["forzar_texto"],
+                        }
+                    )
         return data_df
 
 
 class CDUDataProviderCustom(IDataProvider):
-
-    '''
+    """
     __query = "select CONCAT(u.rut,'-',u.digito_verificador) as rut, CONCAT(u.nombres,' ',u.apellidos) as nombres,"\
                 "TO_CHAR(u.fecha_creacion::timestamp, 'dd-mm-yyyy HH24:MI') as fecha_creacion,"\
                 "case WHEN u.estado = true THEN 'Activo' else null end as estado_usuario, u.correo,"\
@@ -1194,32 +1221,33 @@ class CDUDataProviderCustom(IDataProvider):
               "left join cpat.usuarios_instituciones_perfiles uip on u.rut = uip.rut " \
               "left join cpat.instituciones i on uip.oae_id = i.id " \
               "left join cpat.perfiles p on uip.perfil_id = p.id;"
-    '''
+    """
 
-    __query = "select CONCAT(u.rut,'-',u.digito_verificador) as rut, " \
-              "CONCAT(u.nombres,' ',u.apellidos) as nombres, " \
-              "TO_CHAR(u.fecha_creacion::timestamp, 'dd-mm-yyyy HH24:MI') as fecha_creacion, " \
-              "case WHEN u.estado = true THEN 'Activo' else null end as estado_usuario, " \
-              "u.correo, " \
-              "case WHEN uip.primer_ingreso = true THEN null else 'Sí' end as primer_ingreso, " \
-              "p.etiqueta as perfil, " \
-              "i.codigo as codigo_institucion, " \
-              "i.descripcion as institucion, " \
-              "case when i.afecta_ltd = '0' then 'No' when i.afecta_ltd = '1' then 'Sí' else null end as afecta_ltd, " \
-              "case when i.seguimiento_ltd = '0' then 'No aplica seguimiento' " \
-              "when i.seguimiento_ltd = '1' then 'Seguimiento directo' " \
-              "when i.seguimiento_ltd = '2' then 'Seguimiento a través de subsecretarías' " \
-              "when i.seguimiento_ltd = '3' then 'Seguimiento a través de otra entidad' " \
-              "else null end as seguimiento_ltd, " \
-              "case when i.tipo = 'Municipalidad' then 'Municipalidad' else 'Nivel central' end as tipo_institucion, " \
-              "case WHEN i.vigente = true THEN 'Activo' else null end as estado_institucion, " \
-              "(select pc.codigo from cpat.instituciones pc where pc.id = i.padre) as codigo_ministerio, " \
-              "(select p.descripcion from cpat.instituciones p where p.id = i.padre) as ministerio " \
-              "from cpat.usuarios u " \
-              "left join cpat.usuarios_instituciones_perfiles uip on u.rut = uip.rut " \
-              "left join cpat.instituciones i on uip.oae_id = i.id " \
-              "left join cpat.perfiles p on uip.perfil_id = p.id;" \
-
+    __query = (
+        "select CONCAT(u.rut,'-',u.digito_verificador) as rut, "
+        "CONCAT(u.nombres,' ',u.apellidos) as nombres, "
+        "TO_CHAR(u.fecha_creacion::timestamp, 'dd-mm-yyyy HH24:MI') as fecha_creacion, "
+        "case WHEN u.estado = true THEN 'Activo' else null end as estado_usuario, "
+        "u.correo, "
+        "case WHEN uip.primer_ingreso = true THEN null else 'Sí' end as primer_ingreso, "
+        "p.etiqueta as perfil, "
+        "i.codigo as codigo_institucion, "
+        "i.descripcion as institucion, "
+        "case when i.afecta_ltd = '0' then 'No' when i.afecta_ltd = '1' then 'Sí' else null end as afecta_ltd, "
+        "case when i.seguimiento_ltd = '0' then 'No aplica seguimiento' "
+        "when i.seguimiento_ltd = '1' then 'Seguimiento directo' "
+        "when i.seguimiento_ltd = '2' then 'Seguimiento a través de subsecretarías' "
+        "when i.seguimiento_ltd = '3' then 'Seguimiento a través de otra entidad' "
+        "else null end as seguimiento_ltd, "
+        "case when i.tipo = 'Municipalidad' then 'Municipalidad' else 'Nivel central' end as tipo_institucion, "
+        "case WHEN i.vigente = true THEN 'Activo' else null end as estado_institucion, "
+        "(select pc.codigo from cpat.instituciones pc where pc.id = i.padre) as codigo_ministerio, "
+        "(select p.descripcion from cpat.instituciones p where p.id = i.padre) as ministerio "
+        "from cpat.usuarios u "
+        "left join cpat.usuarios_instituciones_perfiles uip on u.rut = uip.rut "
+        "left join cpat.instituciones i on uip.oae_id = i.id "
+        "left join cpat.perfiles p on uip.perfil_id = p.id;"
+    )
     __orden = {
         "rut": "Rut",
         "nombres": "Nombres",
@@ -1235,9 +1263,9 @@ class CDUDataProviderCustom(IDataProvider):
         "tipo_institucion": "Tipo de institución",
         "estado_institucion": "Estado de institución",
         "codigo_ministerio": "Código de ministerio",
-        "ministerio": "Ministerio"
+        "ministerio": "Ministerio",
     }
-    #"estado_ministerio": "Estado de ministerio"
+    # "estado_ministerio": "Estado de ministerio"
     __queries = {
         "query": __query,
         "nombre_hoja": "Consolidado de Usuarios",
@@ -1245,7 +1273,7 @@ class CDUDataProviderCustom(IDataProvider):
         "columna_no_cosideradas": [],
         "forzar_texto": {},
         "ordenar": True,
-        "renombrar": True
+        "renombrar": True,
     }
 
     def __init__(self, filters: Dict = None):
@@ -1264,19 +1292,26 @@ class CDUDataProviderCustom(IDataProvider):
         db = DbConnector()
 
         with db as con:
-            data = con.execute(self.__query,).fetchall()
+            data = con.execute(
+                self.__query,
+            ).fetchall()
 
-            data_df.append({"data": data, "nombre_hoja": self.__queries["nombre_hoja"],
-                            "orden": self.__queries["orden"],
-                            "columna_no_cosideradas": self.__queries["columna_no_cosideradas"],
-                            "ordenar": self.__queries["ordenar"], "renombrar": self.__queries["renombrar"],
-                            "forzar_texto": self.__queries["forzar_texto"]})
+            data_df.append(
+                {
+                    "data": data,
+                    "nombre_hoja": self.__queries["nombre_hoja"],
+                    "orden": self.__queries["orden"],
+                    "columna_no_cosideradas": self.__queries["columna_no_cosideradas"],
+                    "ordenar": self.__queries["ordenar"],
+                    "renombrar": self.__queries["renombrar"],
+                    "forzar_texto": self.__queries["forzar_texto"],
+                }
+            )
 
         return data_df
 
 
 class CTDataProviderCustom(IDataProvider):
-
     __orden_transacciones = {
         "codigo_institucion": "Código de la institución",
         "nombre_institucion": "Nombre de la institución",
@@ -1309,26 +1344,44 @@ class CTDataProviderCustom(IDataProvider):
         "octubre": "Octubre",
         "noviembre": "Noviembre",
         "diciembre": "Diciembre",
-        "total": "Total año"}
+        "total": "Total año",
+    }
 
-    __queries = [{
-        "query": "SELECT * from cpat.f_transacciones(%s, %s, %s)",
-        "nombre_hoja": "Transacciones",
-        "orden": __orden_transacciones,
-        "columna_no_cosideradas": {
-            "administrador": ["id_registro"],
-            "general": ["Código de la institución", "Nombre de la institución", "id_registro",
-                        "Estado del registro", "Tipo Institución","Validado por Autoridad", "Validado por CTD",
-                        "Vigencia Canal", "Detalle Institución", "Grupo LTD", "Clasificación LTD", "Seguimiento LTD",
-                        "Afecta a ley 21180","Sigla", "Región", "Tipología Subdere", "Estado Transacción"]
-        },
-        "forzar_texto": {},
-        "ordenar": True,
-        "renombrar": True,
-        "protegido": False,
-        "estilo_fila": [],
-        "estilo_celdas_combinadas": []
-    }]
+    __queries = [
+        {
+            "query": "SELECT * from cpat.f_transacciones(%s, %s, %s)",
+            "nombre_hoja": "Transacciones",
+            "orden": __orden_transacciones,
+            "columna_no_cosideradas": {
+                "administrador": ["id_registro"],
+                "general": [
+                    "Código de la institución",
+                    "Nombre de la institución",
+                    "id_registro",
+                    "Estado del registro",
+                    "Tipo Institución",
+                    "Validado por Autoridad",
+                    "Validado por CTD",
+                    "Vigencia Canal",
+                    "Detalle Institución",
+                    "Grupo LTD",
+                    "Clasificación LTD",
+                    "Seguimiento LTD",
+                    "Afecta a ley 21180",
+                    "Sigla",
+                    "Región",
+                    "Tipología Subdere",
+                    "Estado Transacción",
+                ],
+            },
+            "forzar_texto": {},
+            "ordenar": True,
+            "renombrar": True,
+            "protegido": False,
+            "estilo_fila": [],
+            "estilo_celdas_combinadas": [],
+        }
+    ]
 
     def __init__(self, filters: Dict = None):
         filters = filters or {}
@@ -1381,9 +1434,7 @@ class CTDataProviderCustom(IDataProvider):
         db = DbConnector()
         administrador = self._is_admin_catalog()
         if administrador:
-            parametro = ct_sql_params(
-                self.year, is_municipality_filter(self.institucion), self.id, True
-            )
+            parametro = ct_sql_params(self.year, is_municipality_filter(self.institucion), self.id, True)
         else:
             parametro = ct_sql_params(self.year, False, self.id, False)
 
@@ -1391,90 +1442,132 @@ class CTDataProviderCustom(IDataProvider):
             with db as con:
                 with con.cursor() as cur:
                     query = item["query"]
-                    columnas_eliminar = item["columna_no_cosideradas"]["administrador"] if administrador is True \
+                    columnas_eliminar = (
+                        item["columna_no_cosideradas"]["administrador"]
+                        if administrador is True
                         else item["columna_no_cosideradas"]["general"]
+                    )
                     try:
                         cur.execute(query, parametro)
                         data = cur.fetchall()
-                        data_df.append({"data": data, "nombre_hoja": item["nombre_hoja"], "orden": item["orden"],
-                                        "columna_no_cosideradas": columnas_eliminar,
-                                        "ordenar": item["ordenar"], "renombrar": item["renombrar"],
-                                        "forzar_texto": item["forzar_texto"], "protegido": item["protegido"],
-                                        "estilo_fila": item["estilo_fila"],
-                                        "estilo_celdas_combinadas": item["estilo_celdas_combinadas"]})
+                        data_df.append(
+                            {
+                                "data": data,
+                                "nombre_hoja": item["nombre_hoja"],
+                                "orden": item["orden"],
+                                "columna_no_cosideradas": columnas_eliminar,
+                                "ordenar": item["ordenar"],
+                                "renombrar": item["renombrar"],
+                                "forzar_texto": item["forzar_texto"],
+                                "protegido": item["protegido"],
+                                "estilo_fila": item["estilo_fila"],
+                                "estilo_celdas_combinadas": item["estilo_celdas_combinadas"],
+                            }
+                        )
                     except Exception as e:
                         logger.error(f"Error: {e}")
         return data_df
 
 
 class CBDataProviderCustom(IDataProvider):
+    __ttl_inst = [
+        "Información Institucional",
+        "Órgano de la administración del Estado (OAE)",
+        "Coordinador/a de Transformación Digital",
+        "Fecha de cierre",
+        "Total de procedimientos administrativos de función específica",
+        "Total de procedimientos administrativos de función específica con tipo de usuario persona natural y jurídica (se excluyen los procedimientos administrativos dirigidos exclusivamente a órganos de la administración del Estado)",
+    ]
 
-    __ttl_inst = ["Información Institucional",
-                  "Órgano de la administración del Estado (OAE)",
-                  "Coordinador/a de Transformación Digital",
-                  "Fecha de cierre",
-                  "Total de procedimientos administrativos de función específica",
-                  "Total de procedimientos administrativos de función específica con tipo de usuario persona natural y jurídica (se excluyen los procedimientos administrativos dirigidos exclusivamente a órganos de la administración del Estado)"]
+    __ttl_fc = [
+        [
+            "Estándar requerido para el procedimiento administrativo de función común con soporte electrónico",
+            "Cumple",
+            "Total",
+            "Brecha identificada",
+            "Recomendación general",
+        ],
+        "Total de procedimientos administrativos de función común que cumplen con todos los estándares en el CPAT",
+        "Porcentaje de procedimientos admistrativos de función común con soporte electrónico",
+    ]
 
-    __ttl_fc = [["Estándar requerido para el procedimiento administrativo de función común con soporte electrónico",
-                 "Cumple", "Total", "Brecha identificada", "Recomendación general"],
-                "Total de procedimientos administrativos de función común que cumplen con todos los estándares en el CPAT",
-                "Porcentaje de procedimientos admistrativos de función común con soporte electrónico"]
+    __ttl_fe = [
+        [
+            "Estándar requerido para el procedimiento administrativo de función específica",
+            "Cumple",
+            "Total",
+            "Porcentaje de cumplimiento del estándar",
+            "Descripción del cálculo de cumplimiento del estándar",
+        ],
+        "Total de procedimientos administrativos de función específica que cumple con todos los estándares en el CPAT",
+        "Porcentaje de procedimientos administrativos de función específica que cumplen con todos los estándares en el CPAT",
+    ]
 
-    __ttl_fe = [["Estándar requerido para el procedimiento administrativo de función específica",
-                 "Cumple", "Total", "Porcentaje de cumplimiento del estándar", "Descripción del cálculo de cumplimiento del estándar"],
-                "Total de procedimientos administrativos de función específica que cumple con todos los estándares en el CPAT",
-                "Porcentaje de procedimientos administrativos de función específica que cumplen con todos los estándares en el CPAT"]
+    __ttl_tr = [
+        [
+            "Estándar requerido para las tramitaciones con soporte electrónico",
+            "Cumple",
+            "Total",
+            "Brecha identificada",
+            "Recomendación general",
+        ],
+        "Porcentaje de procedimientos administrativos de función común con soporte electrónico",
+    ]
 
-    __ttl_tr = [["Estándar requerido para las tramitaciones con soporte electrónico", "Cumple", "Total",
-                 "Brecha identificada", "Recomendación general"],
-                "Porcentaje de procedimientos administrativos de función común con soporte electrónico"]
-
-    __ttl_recomendaciones = ["Interoperar para obtener y/o entregar datos, documentos y expedientes de otros Órganos de la Administración del Estado",
-                             "Utilizar autenticación oficial mediante los mecanismos oficiales de ClaveÚnica y/o Clave Tributaria",
-                             "Enviar notificaciones por medios electrónicos",
-                             "Utilizar una o más plataformas  electrónicas (Inicio de solicitudes digitales)",
-                             "Contar con expediente electrónico que brinda acceso a los interesados",
-                             "Contar con expediente electrónico que brinda acceso a los interesados"]
+    __ttl_recomendaciones = [
+        "Interoperar para obtener y/o entregar datos, documentos y expedientes de otros Órganos de la Administración del Estado",
+        "Utilizar autenticación oficial mediante los mecanismos oficiales de ClaveÚnica y/o Clave Tributaria",
+        "Enviar notificaciones por medios electrónicos",
+        "Utilizar una o más plataformas  electrónicas (Inicio de solicitudes digitales)",
+        "Contar con expediente electrónico que brinda acceso a los interesados",
+        "Contar con expediente electrónico que brinda acceso a los interesados",
+    ]
 
     __orden_brecha = {"key": "", "key2": "", "key3": "", "key4": "", "key5": ""}
 
-    __queries = [{
-        "query": """SELECT metadata from cpat.brechas_instituciones where id_periodo = %s and id_institucion = %s""",
-        "nombre_hoja": "Diagnóstico",
-        "orden": __orden_brecha,
-        "columna_no_cosideradas": {
-            "administrador": [],
-            "general": []
-        },
-        "forzar_texto": {},
-        "ordenar": True,
-        "renombrar": False,
-        "protegido": True,
-        "estilos": {
-            "columnas": [
-                {"id": 0, "estilo": {"width": 70, "align": "justify"}},
-                {"id": 1, "estilo": {"width": 20, "align": "center"}},
-                {"id": 2, "estilo": {"width": 20, "align": "center"}},
-                {"id": 3, "estilo": {"width": 50, "align": "center"}},
-                {"id": 4, "estilo": {"width": 120, "align": "left"}}],
-            "filas": []
-        },
-        "estilo_fila": [{"fila": 1, "estilo": {"valign": "vcenter", "align": "left", "bold": True}},
-                        {"fila": 9, "estilo": {"valign": "vcenter", "align": "justify", "bold": True, "text_wrap": True}}],
-        "estilo_celdas_combinadas": [
-            {"id_nombre_celda": None, "celda": "A1:E1", "estilo": {'align': 'left', 'bold': True}},
-            {"id_nombre_celda": None, "celda": "A2:B2", "indices": "0,0", "estilo": {'align': 'left', 'bold': True}}],
-        "estilo_por_rango_celdas": [
-            {"rango": "A10:E16", "estilo": {"bg_color": "#cfe2f3"}}],
-        "estilo_width_columna": [
-            {"columna_width": 50, "id_columna": 0, "text_valign": "vcenter", "text_align": "justify"},
-            {"columna_width": 15, "id_columna": 1, "text_valign": "vcenter", "text_align": "justify"},
-            {"columna_width": 15, "id_columna": 2, "text_valign": "vcenter", "text_align": "justify"},
-            {"columna_width": 40, "id_columna": 3, "text_valign": "vcenter", "text_align": "justify"},
-            {"columna_width": 120, "id_columna": 4, "text_valign": "vcenter", "text_align": "justify"},
-        ]
-    }]
+    __queries = [
+        {
+            "query": """SELECT metadata from cpat.brechas_instituciones where id_periodo = %s and id_institucion = %s""",
+            "nombre_hoja": "Diagnóstico",
+            "orden": __orden_brecha,
+            "columna_no_cosideradas": {"administrador": [], "general": []},
+            "forzar_texto": {},
+            "ordenar": True,
+            "renombrar": False,
+            "protegido": True,
+            "estilos": {
+                "columnas": [
+                    {"id": 0, "estilo": {"width": 70, "align": "justify"}},
+                    {"id": 1, "estilo": {"width": 20, "align": "center"}},
+                    {"id": 2, "estilo": {"width": 20, "align": "center"}},
+                    {"id": 3, "estilo": {"width": 50, "align": "center"}},
+                    {"id": 4, "estilo": {"width": 120, "align": "left"}},
+                ],
+                "filas": [],
+            },
+            "estilo_fila": [
+                {"fila": 1, "estilo": {"valign": "vcenter", "align": "left", "bold": True}},
+                {"fila": 9, "estilo": {"valign": "vcenter", "align": "justify", "bold": True, "text_wrap": True}},
+            ],
+            "estilo_celdas_combinadas": [
+                {"id_nombre_celda": None, "celda": "A1:E1", "estilo": {"align": "left", "bold": True}},
+                {
+                    "id_nombre_celda": None,
+                    "celda": "A2:B2",
+                    "indices": "0,0",
+                    "estilo": {"align": "left", "bold": True},
+                },
+            ],
+            "estilo_por_rango_celdas": [{"rango": "A10:E16", "estilo": {"bg_color": "#cfe2f3"}}],
+            "estilo_width_columna": [
+                {"columna_width": 50, "id_columna": 0, "text_valign": "vcenter", "text_align": "justify"},
+                {"columna_width": 15, "id_columna": 1, "text_valign": "vcenter", "text_align": "justify"},
+                {"columna_width": 15, "id_columna": 2, "text_valign": "vcenter", "text_align": "justify"},
+                {"columna_width": 40, "id_columna": 3, "text_valign": "vcenter", "text_align": "justify"},
+                {"columna_width": 120, "id_columna": 4, "text_valign": "vcenter", "text_align": "justify"},
+            ],
+        }
+    ]
 
     """
     {"fila": 9, "estilo": {"valign": "center", "align": "justify", "bold": True, "text_wrap": True}}],
@@ -1533,18 +1626,22 @@ class CBDataProviderCustom(IDataProvider):
                         if data is None:
                             raise Exception("Error en la función de calculo brechas")
                         else:
-                            data_df.append({"data": data[0]['metadata'],
-                                            "nombre_hoja": item["nombre_hoja"],
-                                            "orden": item["orden"],
-                                            "columna_no_cosideradas": item["columna_no_cosideradas"],
-                                            "ordenar": item["ordenar"],
-                                            "renombrar": item["renombrar"],
-                                            "forzar_texto": item["forzar_texto"],
-                                            "protegido": item["protegido"],
-                                            "estilo_fila": item["estilo_fila"],
-                                            "estilo_celdas_combinadas": item["estilo_celdas_combinadas"],
-                                            "estilo_por_rango_celdas": item["estilo_por_rango_celdas"],
-                                            "estilo_width_columna": item["estilo_width_columna"]})
+                            data_df.append(
+                                {
+                                    "data": data[0]["metadata"],
+                                    "nombre_hoja": item["nombre_hoja"],
+                                    "orden": item["orden"],
+                                    "columna_no_cosideradas": item["columna_no_cosideradas"],
+                                    "ordenar": item["ordenar"],
+                                    "renombrar": item["renombrar"],
+                                    "forzar_texto": item["forzar_texto"],
+                                    "protegido": item["protegido"],
+                                    "estilo_fila": item["estilo_fila"],
+                                    "estilo_celdas_combinadas": item["estilo_celdas_combinadas"],
+                                    "estilo_por_rango_celdas": item["estilo_por_rango_celdas"],
+                                    "estilo_width_columna": item["estilo_width_columna"],
+                                }
+                            )
                     except Exception as e:
                         logger.error(f"Error: {e}")
         return data_df
@@ -1562,8 +1659,8 @@ class CBDataProviderCustom(IDataProvider):
         dt_brecha.append(self.formatea_fila_rpt(self.__ttl_inst[3], data["gen_fecha_cierre"]))
         dt_brecha.append(self.formatea_fila_rpt(self.__ttl_inst[4], data["gen_total_registros_fe_con_oae"]))
         dt_brecha.append(self.formatea_fila_rpt(self.__ttl_inst[5], data["gen_total_registros_fe_sin_oae"]))
-        #dt_brecha.append(self.formatea_fila_rpt(self.__ttl_inst[6], data["gen_total_registros_tr"]))
-        #dt_brecha.append(self.formatea_fila_rpt(self.__ttl_inst[7], data["gen_total_registros"]))
+        # dt_brecha.append(self.formatea_fila_rpt(self.__ttl_inst[6], data["gen_total_registros_tr"]))
+        # dt_brecha.append(self.formatea_fila_rpt(self.__ttl_inst[7], data["gen_total_registros"]))
         dt_brecha.append(self.formatea_fila_rpt())
         dt_brecha.append(self.formatea_fila_rpt())
 
@@ -1631,30 +1728,44 @@ class CBDataProviderCustom(IDataProvider):
         """
 
         # FE
-        dt_brecha.append(self.formatea_fila_rpt(self.__ttl_fe[0][0], self.__ttl_fe[0][1],
-                                                self.__ttl_fe[0][2], self.__ttl_fe[0][3],
-                                                self.__ttl_fe[0][4]))
+        dt_brecha.append(
+            self.formatea_fila_rpt(
+                self.__ttl_fe[0][0], self.__ttl_fe[0][1], self.__ttl_fe[0][2], self.__ttl_fe[0][3], self.__ttl_fe[0][4]
+            )
+        )
 
-        #recomen_fe_cu = "Revisar hoja de recomendaciones" if int(data["fe_auth_cu_ct_brecha"]) > 0 else None
-        dt_brecha.append(self.formatea_fila_rpt(data["fe_auth_cu_ct_estandar"],
-                                                data["fe_auth_cu_ct_cumple"],
-                                                data["fe_auth_cu_ct_total"],
-                                                data["fe_auth_cu_ct_brecha_porcentaje"],
-                                                data["auth_cu_ct_des_calculo"]))
+        # recomen_fe_cu = "Revisar hoja de recomendaciones" if int(data["fe_auth_cu_ct_brecha"]) > 0 else None
+        dt_brecha.append(
+            self.formatea_fila_rpt(
+                data["fe_auth_cu_ct_estandar"],
+                data["fe_auth_cu_ct_cumple"],
+                data["fe_auth_cu_ct_total"],
+                data["fe_auth_cu_ct_brecha_porcentaje"],
+                data["auth_cu_ct_des_calculo"],
+            )
+        )
 
-        #recomen_fe_interop = "Revisar hoja de recomendaciones" if int(data["fe_interop_brecha"]) > 0 else None
-        dt_brecha.append(self.formatea_fila_rpt(data["fe_interop_estandar"],
-                                                data["fe_interop_cumple"],
-                                                data["fe_interop_total"],
-                                                data["fe_interop_brecha_porcentaje"],
-                                                data["interop_des_calculo"]))
+        # recomen_fe_interop = "Revisar hoja de recomendaciones" if int(data["fe_interop_brecha"]) > 0 else None
+        dt_brecha.append(
+            self.formatea_fila_rpt(
+                data["fe_interop_estandar"],
+                data["fe_interop_cumple"],
+                data["fe_interop_total"],
+                data["fe_interop_brecha_porcentaje"],
+                data["interop_des_calculo"],
+            )
+        )
 
-        #recomen_fe_notif_elec = "Revisar hoja de recomendaciones" if int(data["fe_notif_electr_brecha"]) > 0 else None
-        dt_brecha.append(self.formatea_fila_rpt(data["fe_notif_electr_estandar"],
-                                                data["fe_notif_electr_cumple"],
-                                                data["fe_notif_electr_total"],
-                                                data["fe_notif_electr_brecha_porcentaje"],
-                                                data["notif_electr_des_calculo"]))
+        # recomen_fe_notif_elec = "Revisar hoja de recomendaciones" if int(data["fe_notif_electr_brecha"]) > 0 else None
+        dt_brecha.append(
+            self.formatea_fila_rpt(
+                data["fe_notif_electr_estandar"],
+                data["fe_notif_electr_cumple"],
+                data["fe_notif_electr_total"],
+                data["fe_notif_electr_brecha_porcentaje"],
+                data["notif_electr_des_calculo"],
+            )
+        )
 
         """
         recomen_fe_n5 = "Revisar hoja de recomendaciones" if int(data["fe_plataf_electr_nivel5_brecha"]) > 0 else None
@@ -1665,26 +1776,38 @@ class CBDataProviderCustom(IDataProvider):
                                                 recomen_fe_n5))
         """
 
-        #recomen_fe_ini = "Revisar hoja de recomendaciones" if int(data["fe_plataf_electr_ini_sol_brecha"]) > 0 else None
-        dt_brecha.append(self.formatea_fila_rpt(data["fe_plataf_electr_ini_sol_estandar"],
-                                                data["fe_plataf_electr_ini_sol_cumple"],
-                                                data["fe_plataf_electr_ini_sol_total"],
-                                                data["fe_plataf_electr_ini_sol_brecha_porcentaje"],
-                                                data["plataf_electr_ini_sol_des_calculo"]))
+        # recomen_fe_ini = "Revisar hoja de recomendaciones" if int(data["fe_plataf_electr_ini_sol_brecha"]) > 0 else None
+        dt_brecha.append(
+            self.formatea_fila_rpt(
+                data["fe_plataf_electr_ini_sol_estandar"],
+                data["fe_plataf_electr_ini_sol_cumple"],
+                data["fe_plataf_electr_ini_sol_total"],
+                data["fe_plataf_electr_ini_sol_brecha_porcentaje"],
+                data["plataf_electr_ini_sol_des_calculo"],
+            )
+        )
 
-        #recomen_fe_exp = "Revisar hoja de recomendaciones" if int(data["fe_exp_electr_accs_int_brecha"]) > 0 else None
-        dt_brecha.append(self.formatea_fila_rpt(data["fe_exp_electr_accs_int_estandar"],
-                                                data["fe_exp_electr_accs_int_cumple"],
-                                                data["fe_exp_electr_accs_int_total"],
-                                                data["fe_exp_electr_accs_int_brecha_porcentaje"],
-                                                data["exp_electr_accs_int_des_calculo"]))
+        # recomen_fe_exp = "Revisar hoja de recomendaciones" if int(data["fe_exp_electr_accs_int_brecha"]) > 0 else None
+        dt_brecha.append(
+            self.formatea_fila_rpt(
+                data["fe_exp_electr_accs_int_estandar"],
+                data["fe_exp_electr_accs_int_cumple"],
+                data["fe_exp_electr_accs_int_total"],
+                data["fe_exp_electr_accs_int_brecha_porcentaje"],
+                data["exp_electr_accs_int_des_calculo"],
+            )
+        )
 
-        #recomen_fe_oae = "Revisar hoja de recomendaciones" if int(data["fe_env_electr_coms_oae_brecha"]) > 0 else None
-        dt_brecha.append(self.formatea_fila_rpt(data["fe_env_electr_coms_oae_estandar"],
-                                                data["fe_env_electr_coms_oae_cumple"],
-                                                data["fe_env_electr_coms_oae_total"],
-                                                data["fe_env_electr_coms_oae_brecha_porcentaje"],
-                                                data["env_electr_coms_oae_des_calculo"]))
+        # recomen_fe_oae = "Revisar hoja de recomendaciones" if int(data["fe_env_electr_coms_oae_brecha"]) > 0 else None
+        dt_brecha.append(
+            self.formatea_fila_rpt(
+                data["fe_env_electr_coms_oae_estandar"],
+                data["fe_env_electr_coms_oae_cumple"],
+                data["fe_env_electr_coms_oae_total"],
+                data["fe_env_electr_coms_oae_brecha_porcentaje"],
+                data["env_electr_coms_oae_des_calculo"],
+            )
+        )
         dt_brecha.append(self.formatea_fila_rpt())
 
         """
@@ -1719,111 +1842,113 @@ class CBDataProviderCustom(IDataProvider):
     def genera_hoja_recomendaciones(self, data):
 
         dt_recomendacion = []
-        #dt_recomendacion.append({"key": "Recomendaciones Generales", "key2": None})
+        # dt_recomendacion.append({"key": "Recomendaciones Generales", "key2": None})
         dt_recomendacion.append({"key": "Estándar", "key2": "Recomendación"})
         dt_recomendacion.append({"key": data["fe_auth_cu_ct_estandar"], "key2": data["auth_cu_ct_recomen"]})
         dt_recomendacion.append({"key": data["fe_interop_estandar"], "key2": data["interop_recomen"]})
         dt_recomendacion.append({"key": data["fe_notif_electr_estandar"], "key2": data["notif_electr_recomen"]})
-        dt_recomendacion.append({"key": data["fe_plataf_electr_ini_sol_estandar"],
-                                 "key2": data["plataf_electr_ini_sol_recomen"]})
-        dt_recomendacion.append({"key": data["fe_exp_electr_accs_int_estandar"],
-                                 "key2": data["exp_electr_accs_int_recomen"]})
-        dt_recomendacion.append({"key": data["fe_env_electr_coms_oae_estandar"],
-                                 "key2": data["env_electr_coms_oae_recomen"]})
+        dt_recomendacion.append(
+            {"key": data["fe_plataf_electr_ini_sol_estandar"], "key2": data["plataf_electr_ini_sol_recomen"]}
+        )
+        dt_recomendacion.append(
+            {"key": data["fe_exp_electr_accs_int_estandar"], "key2": data["exp_electr_accs_int_recomen"]}
+        )
+        dt_recomendacion.append(
+            {"key": data["fe_env_electr_coms_oae_estandar"], "key2": data["env_electr_coms_oae_recomen"]}
+        )
 
         return dt_recomendacion
 
 
 class HAPFDataProviderCustom(IDataProvider):
-
     __nominas = {
-        'codigo_ministerio': 'Código Ministerio',
-        'ministerio': 'Ministerio',
-        'codigo_institucion': 'Código institución',
-        'nombre_institucion': 'Nombre institución',
-        'id_institucion': 'Id institución',
-        'sigla': 'Sigla',
-        'tipo_institucion': 'Tipo de institución',
-        'detalle_tipo_institucion': 'Detalle Tipo de institución',
-        'indicador_transformacion_digital': 'Pertenece al indicador de transformación digital?',
-        'grupo_ltd': 'Grupo LTD',
-        'region': 'Región',
-        'tipologia_subdere': 'Tipología SUBDERE',
-        'validado_autoridad': 'Validado por Autoridad',
-        'validado_ctd': 'Validado por CTD',
-        'codigo_rnt': 'Codigo RNT',
-        'id_registro': 'Id procedimiento',
-        'codigo_registro': 'Código del registro',
-        'nombre_registro': 'Nombre del registro',
-        'tipo_registro': 'Tipo de registro',
-        'estado_registro': 'Estado registro',
-        'soporte_electronico': 'Estándar Ley TD',
-        'descripcion_registro': 'Descripción del registro',
-        'area_responsable': 'Área responsable',
-        'cargo_responsable': 'Cargo del o la responsable',
-        'tipo_inicio': 'Tipo de inicio',
-        'acto_inicio': 'Acto de inicio',
-        'acto_termino': 'Acto de término',
-        'producto': 'Producto institucional relacionado',
-        'numero_ley': 'Número Ley',
-        'url_ley': 'URL de la Ley en LeyChile (Biblioteca del Congreso Nacional de Chile)',
+        "codigo_ministerio": "Código Ministerio",
+        "ministerio": "Ministerio",
+        "codigo_institucion": "Código institución",
+        "nombre_institucion": "Nombre institución",
+        "id_institucion": "Id institución",
+        "sigla": "Sigla",
+        "tipo_institucion": "Tipo de institución",
+        "detalle_tipo_institucion": "Detalle Tipo de institución",
+        "indicador_transformacion_digital": "Pertenece al indicador de transformación digital?",
+        "grupo_ltd": "Grupo LTD",
+        "region": "Región",
+        "tipologia_subdere": "Tipología SUBDERE",
+        "validado_autoridad": "Validado por Autoridad",
+        "validado_ctd": "Validado por CTD",
+        "codigo_rnt": "Codigo RNT",
+        "id_registro": "Id procedimiento",
+        "codigo_registro": "Código del registro",
+        "nombre_registro": "Nombre del registro",
+        "tipo_registro": "Tipo de registro",
+        "estado_registro": "Estado registro",
+        "soporte_electronico": "Estándar Ley TD",
+        "descripcion_registro": "Descripción del registro",
+        "area_responsable": "Área responsable",
+        "cargo_responsable": "Cargo del o la responsable",
+        "tipo_inicio": "Tipo de inicio",
+        "acto_inicio": "Acto de inicio",
+        "acto_termino": "Acto de término",
+        "producto": "Producto institucional relacionado",
+        "numero_ley": "Número Ley",
+        "url_ley": "URL de la Ley en LeyChile (Biblioteca del Congreso Nacional de Chile)",
         # 'otras_fuentes': 'Otras fuentes normativas',
         #'tipo_fuentenormativa': 'Tipo de fuente(s) normativa(s)',
-        'pago_asociado': 'Pago asociado',
-        'tipo_moneda_monto': 'Tipo de moneda y monto para realizar pago',
+        "pago_asociado": "Pago asociado",
+        "tipo_moneda_monto": "Tipo de moneda y monto para realizar pago",
         # 'tipo_moneda': 'Tipo de moneda para realizar pago',
         # 'monto': 'Monto a pagar',
-        'tipo_usuario': 'Tipo de usuario(a)',
-        'segmento_usuarios': 'Segmento de usuarios(as)',
+        "tipo_usuario": "Tipo de usuario(a)",
+        "segmento_usuarios": "Segmento de usuarios(as)",
         # 'relacion_rsh': 'Relación con el Registro Social de Hogares (RSH) y/o con el Registro de Información Social (RIS) para la selección de sus usuarios',
-        'disponibilidad': 'Disponibilidad para su realización',
-        'programa_social_relacionado': 'Programa Social relacionado',
-        'nivel_digitalizacion': 'Nivel de digitalización',
-        'fecha_digitalizacion': 'Fecha de digitalización',
-        'inicio_solicitud': 'Inicio de solicitud',
-        'canal_digital': 'Canal digital - Canales de atención',
-        'canal_presencial': 'Canal presencial - Canales de atención',
-        'canal_telefonico': 'Canal telefónico - Canales de atención',
-        'canal_autoatencion': 'Módulos de autoatención - Canales de atención',
-        'canal_transaccional_digital': 'Canal digital - Canales transaccionales',
-        'canal_transaccional_presencial': 'Canal presencial - Canales transaccionales',
-        'canal_transaccional_telefonico': 'Canal telefónico - Canales transaccionales',
-        'canal_transaccional_autoatencion': 'Módulos de autoatención - Canales transaccionales',
-        'tipo_expediente': 'Tipo de expediente',
-        'acceso_expediente': 'Acceso al expediente electrónico por parte de los(as) interesados(as)',
-        'url_inicio': 'URL del inicio',
-        'ficha_chileatiende': 'Ficha ChileAtiende relacionada',
-        'url_ficha_chileatiende': 'URL de ficha ChileAtiende',
-        'numero_plataformas_electronicas': 'Número de plataformas electrónicas que intervienen en el soporte electrónico',
-        'alcance_plataformas_electronicas': 'Alcance de las plataformas electrónicas que soportan el registro',
-        'plataforma_simple_saas': 'Utiliza SIMPLE con modalidad Saas como plataforma para la digitalización',
-        'plataforma_simple_onpremise': 'Utiliza SIMPLE con modalidad On premise como plataforma para la digitalización',
-        'plataforma_oae_interno': 'Utiliza Plataformas desarrolladas por la institución (equipo propio) como plataforma para la digitalización',
-        'plataforma_oae_externo': 'Utiliza Plataformas desarrolladas por la institución (provisto externamente) como plataforma para la digitalización',
-        'plataforma_transversales': 'Utiliza  Plataformas transversales provistas por el Estado como plataforma para la digitalización',
-        'autenticacion_no_utiliza': 'No utiliza mecanismo de autenticación - Autenticación',
-        'autenticacion_claveunica': 'Utiliza ClaveÚnica - Autenticación',
-        'autenticacion_clave_tributaria': 'Utiliza Clave Tributaria - Autenticación',
-        'autenticacion_mecanismo_propio': 'Utiliza un mecanismo de autenticación propio - Autenticación',
-        'autenticacion_funcionarios': 'Mecanismo de autenticación digital para funcionarios',
-        'firma_electronica': 'Firma electrónica Avanzada',
-        'notificaciones': 'Notificación(es) practicada(s)',
-        'etapa_inicio': 'Tiene etapa Inicio',
-        'etapa_instruccion': 'Tiene etapa Instrucción',
-        'etapa_finalizacion': 'Tiene etapa Finalización',
-        'medio_iniciacion': 'Medio utilizado para notificar en la etapa de iniciación',
-        'medio_instruccion': 'Medio utilizado para notificar en la etapa de instrucción',
-        'medio_finalizacion': 'Medio utilizado para notificar en la etapa de finalización',
-        'medio_comunicaciones': 'Medio utilizado para enviar comunicaciones',
-        'medio_comunicaciones_personales': 'Medio utilizado para enviar comunicaciones personales o de seguimiento',
-        'datos_documentos_en_oae': 'Dato, documentos(certificados) y/o expedientes en poder de otros órganos de la Administración del Estado',
-        'datos_documentos_en_oae_medio': 'Medio utilizado para obtener el dato, documento (certificado) y/o expediente',
-        'documento_notarial': 'Documento(s) notarial(es)',
-        'documento_notarial_nombre': 'Nombre del documento notarial relacionado',
-        'medio_comunicaciones_oficiales_oae': 'Medio utilizado para enviar comunicaciones oficiales entre órganos de la Administración del Estado',
-        'observaciones': 'Opcionalmente se puede dejar cualquier información considerada relevante sobre este registro',
-        'fecha_creacion': 'Fecha de creación',
-        'fecha_actualizacion': 'Fecha de actualización'
+        "disponibilidad": "Disponibilidad para su realización",
+        "programa_social_relacionado": "Programa Social relacionado",
+        "nivel_digitalizacion": "Nivel de digitalización",
+        "fecha_digitalizacion": "Fecha de digitalización",
+        "inicio_solicitud": "Inicio de solicitud",
+        "canal_digital": "Canal digital - Canales de atención",
+        "canal_presencial": "Canal presencial - Canales de atención",
+        "canal_telefonico": "Canal telefónico - Canales de atención",
+        "canal_autoatencion": "Módulos de autoatención - Canales de atención",
+        "canal_transaccional_digital": "Canal digital - Canales transaccionales",
+        "canal_transaccional_presencial": "Canal presencial - Canales transaccionales",
+        "canal_transaccional_telefonico": "Canal telefónico - Canales transaccionales",
+        "canal_transaccional_autoatencion": "Módulos de autoatención - Canales transaccionales",
+        "tipo_expediente": "Tipo de expediente",
+        "acceso_expediente": "Acceso al expediente electrónico por parte de los(as) interesados(as)",
+        "url_inicio": "URL del inicio",
+        "ficha_chileatiende": "Ficha ChileAtiende relacionada",
+        "url_ficha_chileatiende": "URL de ficha ChileAtiende",
+        "numero_plataformas_electronicas": "Número de plataformas electrónicas que intervienen en el soporte electrónico",
+        "alcance_plataformas_electronicas": "Alcance de las plataformas electrónicas que soportan el registro",
+        "plataforma_simple_saas": "Utiliza SIMPLE con modalidad Saas como plataforma para la digitalización",
+        "plataforma_simple_onpremise": "Utiliza SIMPLE con modalidad On premise como plataforma para la digitalización",
+        "plataforma_oae_interno": "Utiliza Plataformas desarrolladas por la institución (equipo propio) como plataforma para la digitalización",
+        "plataforma_oae_externo": "Utiliza Plataformas desarrolladas por la institución (provisto externamente) como plataforma para la digitalización",
+        "plataforma_transversales": "Utiliza  Plataformas transversales provistas por el Estado como plataforma para la digitalización",
+        "autenticacion_no_utiliza": "No utiliza mecanismo de autenticación - Autenticación",
+        "autenticacion_claveunica": "Utiliza ClaveÚnica - Autenticación",
+        "autenticacion_clave_tributaria": "Utiliza Clave Tributaria - Autenticación",
+        "autenticacion_mecanismo_propio": "Utiliza un mecanismo de autenticación propio - Autenticación",
+        "autenticacion_funcionarios": "Mecanismo de autenticación digital para funcionarios",
+        "firma_electronica": "Firma electrónica Avanzada",
+        "notificaciones": "Notificación(es) practicada(s)",
+        "etapa_inicio": "Tiene etapa Inicio",
+        "etapa_instruccion": "Tiene etapa Instrucción",
+        "etapa_finalizacion": "Tiene etapa Finalización",
+        "medio_iniciacion": "Medio utilizado para notificar en la etapa de iniciación",
+        "medio_instruccion": "Medio utilizado para notificar en la etapa de instrucción",
+        "medio_finalizacion": "Medio utilizado para notificar en la etapa de finalización",
+        "medio_comunicaciones": "Medio utilizado para enviar comunicaciones",
+        "medio_comunicaciones_personales": "Medio utilizado para enviar comunicaciones personales o de seguimiento",
+        "datos_documentos_en_oae": "Dato, documentos(certificados) y/o expedientes en poder de otros órganos de la Administración del Estado",
+        "datos_documentos_en_oae_medio": "Medio utilizado para obtener el dato, documento (certificado) y/o expediente",
+        "documento_notarial": "Documento(s) notarial(es)",
+        "documento_notarial_nombre": "Nombre del documento notarial relacionado",
+        "medio_comunicaciones_oficiales_oae": "Medio utilizado para enviar comunicaciones oficiales entre órganos de la Administración del Estado",
+        "observaciones": "Opcionalmente se puede dejar cualquier información considerada relevante sobre este registro",
+        "fecha_creacion": "Fecha de creación",
+        "fecha_actualizacion": "Fecha de actualización",
     }
 
     __marcos_normativos = {
@@ -1841,7 +1966,7 @@ class HAPFDataProviderCustom(IDataProvider):
         "region": "Región",
         "validado_autoridad": "Validado por la autoridad",
         "tipo_registro": "Tipo de registro",
-        "grupo_ltd": "Grupo LTD"
+        "grupo_ltd": "Grupo LTD",
     }
 
     __otros_documentos = {
@@ -1872,7 +1997,7 @@ class HAPFDataProviderCustom(IDataProvider):
         "region": "Región",
         "validado_autoridad": "Validado por la autoridad",
         "tipo_registro": "Tipo de registro",
-        "grupo_ltd": "Grupo LTD"
+        "grupo_ltd": "Grupo LTD",
     }
 
     __query = """select hist.* from historico.historicos_procedimientos as hist
@@ -1880,60 +2005,75 @@ class HAPFDataProviderCustom(IDataProvider):
             where hist.anio = %s
             and hist.mes = %s"""
 
-    __queries = [{
-        "orden": __nominas,
-        "columna_no_cosideradas": {
-            "administrador": [
-                'Canal digital - Canales de atención',
-                'Canal presencial - Canales de atención',
-                'Canal telefónico - Canales de atención',
-                'Módulos de autoatención - Canales de atención',
-                'Medio utilizado para enviar comunicaciones',
-                'Medio utilizado para enviar comunicaciones personales o de seguimiento',
-                'Medio utilizado para obtener el dato, documento (certificado) y/o expediente',
-                # 'Relación con el Registro Social de Hogares (RSH) y/o con el Registro de Información Social (RIS) para la selección de sus usuarios'
-            ],
-            "general": [
-                'Código Ministerio', 'Ministerio', 'Código institución', 'Nombre institución', 'Id institución',
-                'Codigo RNT', 'Id procedimiento', 'Sigla',
-                'Tipo de institución', 'Detalle Tipo de institución',
-                'Pertenece al indicador de transformación digital?', 'Grupo LTD', 'Región', 'Tipología SUBDERE',
-                'Validado por Autoridad', 'Validado por CTD',
-                'Canal digital - Canales de atención',
-                'Canal presencial - Canales de atención',
-                'Canal telefónico - Canales de atención',
-                'Módulos de autoatención - Canales de atención',
-                'Medio utilizado para enviar comunicaciones',
-                'Medio utilizado para enviar comunicaciones personales o de seguimiento',
-                'Medio utilizado para obtener el dato, documento (certificado) y/o expediente',
-                'Validado por la autoridad',
-                'Tipo de registro',
-                'Grupo LTD'
-                # 'Relación con el Registro Social de Hogares (RSH) y/o con el Registro de Información Social (RIS) para la selección de sus usuarios'
-            ]
+    __queries = [
+        {
+            "orden": __nominas,
+            "columna_no_cosideradas": {
+                "administrador": [
+                    "Canal digital - Canales de atención",
+                    "Canal presencial - Canales de atención",
+                    "Canal telefónico - Canales de atención",
+                    "Módulos de autoatención - Canales de atención",
+                    "Medio utilizado para enviar comunicaciones",
+                    "Medio utilizado para enviar comunicaciones personales o de seguimiento",
+                    "Medio utilizado para obtener el dato, documento (certificado) y/o expediente",
+                    # 'Relación con el Registro Social de Hogares (RSH) y/o con el Registro de Información Social (RIS) para la selección de sus usuarios'
+                ],
+                "general": [
+                    "Código Ministerio",
+                    "Ministerio",
+                    "Código institución",
+                    "Nombre institución",
+                    "Id institución",
+                    "Codigo RNT",
+                    "Id procedimiento",
+                    "Sigla",
+                    "Tipo de institución",
+                    "Detalle Tipo de institución",
+                    "Pertenece al indicador de transformación digital?",
+                    "Grupo LTD",
+                    "Región",
+                    "Tipología SUBDERE",
+                    "Validado por Autoridad",
+                    "Validado por CTD",
+                    "Canal digital - Canales de atención",
+                    "Canal presencial - Canales de atención",
+                    "Canal telefónico - Canales de atención",
+                    "Módulos de autoatención - Canales de atención",
+                    "Medio utilizado para enviar comunicaciones",
+                    "Medio utilizado para enviar comunicaciones personales o de seguimiento",
+                    "Medio utilizado para obtener el dato, documento (certificado) y/o expediente",
+                    "Validado por la autoridad",
+                    "Tipo de registro",
+                    "Grupo LTD",
+                    # 'Relación con el Registro Social de Hogares (RSH) y/o con el Registro de Información Social (RIS) para la selección de sus usuarios'
+                ],
+            },
+            "forzar_texto": {"Descripción del registro": "string"},
+            "ordenar": True,
+            "renombrar": True,
         },
-        "forzar_texto": {"Descripción del registro": "string"},
-        "ordenar": True,
-        "renombrar": True
-    }, {
-        "orden": __marcos_normativos,
-        "columna_no_cosideradas": {
-            "administrador": [],
-            "general": ["Id procedimiento", "Código RNT", "Código institución", "Nombre institución"]
+        {
+            "orden": __marcos_normativos,
+            "columna_no_cosideradas": {
+                "administrador": [],
+                "general": ["Id procedimiento", "Código RNT", "Código institución", "Nombre institución"],
+            },
+            "forzar_texto": {},
+            "ordenar": True,
+            "renombrar": True,
         },
-        "forzar_texto": {},
-        "ordenar": True,
-        "renombrar": True
-    }, {
-        "orden": __otros_documentos,
-        "columna_no_cosideradas": {
-            "administrador": [],
-            "general": ["Id Procedimiento", "Código RNT", "Código institución", "Nombre institución", "Indice"]
+        {
+            "orden": __otros_documentos,
+            "columna_no_cosideradas": {
+                "administrador": [],
+                "general": ["Id Procedimiento", "Código RNT", "Código institución", "Nombre institución", "Indice"],
+            },
+            "forzar_texto": {},
+            "ordenar": True,
+            "renombrar": True,
         },
-        "forzar_texto": {},
-        "ordenar": True,
-        "renombrar": True
-    }]
+    ]
 
     def __init__(self, filters: Dict = None):
         self.anio = filters["year"]
@@ -1960,7 +2100,7 @@ class HAPFDataProviderCustom(IDataProvider):
             with con.cursor() as cur:
                 cur.execute(self.__query, (self.anio, self.mes))
                 for item in cur:
-                    if item['nomina']:
+                    if item["nomina"]:
                         data_nomina.append(item["nomina"])
 
                     if item["interop"]:
@@ -1978,132 +2118,152 @@ class HAPFDataProviderCustom(IDataProvider):
                         data_nomina.append(item["pago"])
                     """
 
-        data_df.append({"data": data_nomina, "nombre_hoja": "Nomina", "orden": self.__nominas,
-                        "columna_no_cosideradas": self.__queries[0]["columna_no_cosideradas"],
-                        "ordenar": True, "renombrar": True,
-                        "forzar_texto": self.__queries[0]["forzar_texto"]})
+        data_df.append(
+            {
+                "data": data_nomina,
+                "nombre_hoja": "Nomina",
+                "orden": self.__nominas,
+                "columna_no_cosideradas": self.__queries[0]["columna_no_cosideradas"],
+                "ordenar": True,
+                "renombrar": True,
+                "forzar_texto": self.__queries[0]["forzar_texto"],
+            }
+        )
 
-        data_df.append({"data": data_marco, "nombre_hoja": "Marco Normativo", "orden": self.__marcos_normativos,
-                        "columna_no_cosideradas": self.__queries[1]["columna_no_cosideradas"],
-                        "ordenar": True, "renombrar": True,
-                        "forzar_texto": self.__queries[1]["forzar_texto"]})
+        data_df.append(
+            {
+                "data": data_marco,
+                "nombre_hoja": "Marco Normativo",
+                "orden": self.__marcos_normativos,
+                "columna_no_cosideradas": self.__queries[1]["columna_no_cosideradas"],
+                "ordenar": True,
+                "renombrar": True,
+                "forzar_texto": self.__queries[1]["forzar_texto"],
+            }
+        )
 
-        data_df.append({"data": data_interop, "nombre_hoja": "Otros Documentos Requeridos", "orden": self.__otros_documentos,
-                        "columna_no_cosideradas": self.__queries[2]["columna_no_cosideradas"],
-                        "ordenar": True, "renombrar": True,
-                        "forzar_texto": self.__queries[2]["forzar_texto"]})
+        data_df.append(
+            {
+                "data": data_interop,
+                "nombre_hoja": "Otros Documentos Requeridos",
+                "orden": self.__otros_documentos,
+                "columna_no_cosideradas": self.__queries[2]["columna_no_cosideradas"],
+                "ordenar": True,
+                "renombrar": True,
+                "forzar_texto": self.__queries[2]["forzar_texto"],
+            }
+        )
         return data_df
 
 
 class CNADDataProviderCustom(IDataProvider):
-
     __query = "select * from cpat.f_nomina_pa(%s)"
 
     __orden = {
-        'codigo_ministerio': 'Código Ministerio',
-        'ministerio': 'Ministerio',
-        'codigo_institucion': 'Código institución',
-        'nombre_institucion': 'Nombre institución',
-        'id_institucion': 'Id institución',
-        'sigla': 'Sigla',
-        'tipo_institucion': 'Tipo de institución',
-        'detalle_tipo_institucion': 'Detalle Tipo de institución',
-        'indicador_transformacion_digital': 'Pertenece al indicador de transformación digital?',
-        'grupo_ltd': 'Grupo LTD',
+        "codigo_ministerio": "Código Ministerio",
+        "ministerio": "Ministerio",
+        "codigo_institucion": "Código institución",
+        "nombre_institucion": "Nombre institución",
+        "id_institucion": "Id institución",
+        "sigla": "Sigla",
+        "tipo_institucion": "Tipo de institución",
+        "detalle_tipo_institucion": "Detalle Tipo de institución",
+        "indicador_transformacion_digital": "Pertenece al indicador de transformación digital?",
+        "grupo_ltd": "Grupo LTD",
         "clasificacion_bid": "Clasificación LTD",
         "seguimiento_ltd": "Seguimiento LTD",
         "afecta_ltd": "Afecta a ley 21180",
-        'region': 'Región',
-        'tipologia_subdere': 'Tipología SUBDERE',
-        'validado_autoridad': 'Validado por Autoridad',
-        'validado_ctd': 'Validado por CTD',
-        'codigo_rnt': 'Codigo RNT',
-        'id_registro': 'Id procedimiento',
-        'codigo_registro': 'Código del registro',
-        'tipo_registro': 'Tipo de registro',
-        'nombre_registro': 'Nombre del registro',
-        'estado_registro': 'Estado registro',
-        'soporte_electronico': 'Estándar Ley TD',
-        'descripcion_registro': 'Descripción del registro',
-        'area_responsable': 'Área responsable',
-        'cargo_responsable': 'Cargo del o la responsable',
-        'tipo_inicio': 'Tipo de inicio',
-        'acto_inicio': 'Acto de inicio',
-        'acto_termino': 'Acto de término',
-        'producto': 'Producto institucional relacionado',
-        'numero_ley': 'Número Ley',
-        'url_ley': 'URL de la Ley en LeyChile (Biblioteca del Congreso Nacional de Chile)',
+        "region": "Región",
+        "tipologia_subdere": "Tipología SUBDERE",
+        "validado_autoridad": "Validado por Autoridad",
+        "validado_ctd": "Validado por CTD",
+        "codigo_rnt": "Codigo RNT",
+        "id_registro": "Id procedimiento",
+        "codigo_registro": "Código del registro",
+        "tipo_registro": "Tipo de registro",
+        "nombre_registro": "Nombre del registro",
+        "estado_registro": "Estado registro",
+        "soporte_electronico": "Estándar Ley TD",
+        "descripcion_registro": "Descripción del registro",
+        "area_responsable": "Área responsable",
+        "cargo_responsable": "Cargo del o la responsable",
+        "tipo_inicio": "Tipo de inicio",
+        "acto_inicio": "Acto de inicio",
+        "acto_termino": "Acto de término",
+        "producto": "Producto institucional relacionado",
+        "numero_ley": "Número Ley",
+        "url_ley": "URL de la Ley en LeyChile (Biblioteca del Congreso Nacional de Chile)",
         # 'otras_fuentes': 'Otras fuentes normativas',
         # 'tipo_fuentenormativa': 'Tipo de fuente(s) normativa(s)',
-        'pago_asociado': 'Pago asociado',
-        'tipo_moneda_monto': 'Tipo de moneda y monto para realizar pago',
+        "pago_asociado": "Pago asociado",
+        "tipo_moneda_monto": "Tipo de moneda y monto para realizar pago",
         # 'tipo_moneda': 'Tipo de moneda para realizar pago',
         # 'monto': 'Monto a pagar',
-        'tipo_usuario': 'Tipo de usuario(a)',
-        'segmento_usuarios': 'Segmento de usuarios(as)',
+        "tipo_usuario": "Tipo de usuario(a)",
+        "segmento_usuarios": "Segmento de usuarios(as)",
         # 'relacion_rsh': 'Relación con el Registro Social de Hogares (RSH) y/o con el Registro de Información Social (RIS) para la selección de sus usuarios',
-        'disponibilidad': 'Disponibilidad para su realización',
-        'programa_social_relacionado': 'Programa Social relacionado',
-        'nivel_digitalizacion': 'Nivel de digitalización',
-        'fecha_digitalizacion': 'Fecha de digitalización',
-        'inicio_solicitud': 'Ingreso de solicitudes',
-        'canal_digital': 'Canal digital - Canales de atención',
-        'canal_presencial': 'Canal presencial - Canales de atención',
-        'canal_telefonico': 'Canal telefónico - Canales de atención',
-        'canal_autoatencion': 'Módulos de autoatención - Canales de atención',
-        'canal_transaccional_digital': 'Canal digital - Canales transaccionales',
-        'canal_transaccional_presencial': 'Canal presencial - Canales transaccionales',
-        'canal_transaccional_telefonico': 'Canal telefónico - Canales transaccionales',
-        'canal_transaccional_autoatencion': 'Módulos de autoatención - Canales transaccionales',
-        'tipo_expediente': 'Tipo de expediente',
-        'acceso_expediente': 'Acceso al expediente electrónico por parte de los(as) interesados(as)',
-        'exp_elect_digi_doc': 'Cuenta con el protocolo de digitalización de documentos físicos',
-        'exp_elect_repo_doc': 'Cuenta con un repositorio documental estandarizado',
-        'exp_elect_meta_doc': 'Cuenta con metadatos para los documentos electrónicos',
-        'exp_elect_meta_exp': 'Cuenta con metadatos para los expedientes electrónicos',
-        'exp_elect_gestor_exp': 'Cuenta con un gestor de expedientes habilitado',
-        'exp_elect_traza_exp': 'Cuenta con registro de trazabilidad del expediente electrónico',
-        'exp_elect_no_estd': 'No cuento con estos estándares',
-        'exp_elect_no_info': 'No tengo información, el expediente electrónico es dispuesto por una plataforma',
-        'url_inicio': 'URL del inicio',
-        'ficha_chileatiende': 'Ficha ChileAtiende relacionada',
-        'url_ficha_chileatiende': 'URL de ficha ChileAtiende',
-        'numero_plataformas_electronicas': 'Número de plataformas electrónicas que intervienen en el soporte electrónico',
-        'alcance_plataformas_electronicas': 'Alcance de las plataformas electrónicas que soportan el registro',
-        'plataforma_simple_saas': 'Utiliza SIMPLE con modalidad Saas como plataforma para la digitalización',
-        'plataforma_simple_onpremise': 'Utiliza SIMPLE con modalidad On premise como plataforma para la digitalización',
-        'plataforma_oae_interno': 'Utiliza Plataformas desarrolladas por la institución (equipo propio) como plataforma para la digitalización',
-        'plataforma_oae_externo': 'Utiliza Plataformas desarrolladas por la institución (provisto externamente) como plataforma para la digitalización',
-        'plataforma_transversales': 'Utiliza  Plataformas transversales provistas por el Estado como plataforma para la digitalización',
-        'autenticacion_no_utiliza': 'No utiliza mecanismo de autenticación - Autenticación',
-        'autenticacion_claveunica': 'Utiliza ClaveÚnica - Autenticación',
-        'autenticacion_clave_tributaria': 'Utiliza Clave Tributaria - Autenticación',
-        'autenticacion_mecanismo_propio': 'Utiliza un mecanismo de autenticación propio - Autenticación',
-        'autenticacion_funcionarios': 'Mecanismo de autenticación digital para funcionarios',
-        'autenticacion_mecanismo_propio_aprobado': 'Utiliza un mecanismo de autenticación propio aprobado por SGD',
-        'autenticacion_no_requiere': 'No se requiere autenticar digitalmente al usuario',
-        'firma_electronica': 'Firma electrónica Avanzada',
-        'notificaciones': 'Notificación(es) practicada(s)',
-        'etapa_inicio': 'Tiene etapa Inicio',
-        'etapa_instruccion': 'Tiene etapa Instrucción',
-        'etapa_finalizacion': 'Tiene etapa Finalización',
-        'medio_iniciacion': 'Medio utilizado para notificar en la etapa de iniciación',
-        'medio_instruccion': 'Medio utilizado para notificar en la etapa de instrucción',
-        'medio_finalizacion': 'Medio utilizado para notificar en la etapa de finalización',
-        'estado_notificacion': 'Estado notificación',
-        'medio_comunicaciones': 'Medio utilizado para enviar comunicaciones',
-        'medio_comunicaciones_personales': 'Medio utilizado para enviar comunicaciones personales o de seguimiento',
-        'datos_documentos_en_oae': 'Dato, documentos(certificados) y/o expedientes en poder de otros órganos de la Administración del Estado',
-        'estado_interop': 'Estado interoperabilidad',
-        'datos_documentos_en_oae_medio': 'Medio utilizado para obtener el dato, documento (certificado) y/o expediente',
-        'documento_notarial': 'Documento(s) notarial(es)',
-        'documento_notarial_nombre': 'Nombre del documento notarial relacionado',
-        'medio_comunicaciones_oficiales_oae': 'Medio utilizado para enviar comunicaciones oficiales entre órganos de la Administración del Estado',
-        'observaciones': 'Opcionalmente se puede dejar cualquier información considerada relevante sobre este registro',
-        'utiliza_notificador': 'Utiliza Notificador SGD',
-        'trx_notificacion': 'Transacciones notificador año 2026',
-        'fecha_creacion': 'Fecha de creación',
-        'fecha_actualizacion': 'Fecha de actualización'
+        "disponibilidad": "Disponibilidad para su realización",
+        "programa_social_relacionado": "Programa Social relacionado",
+        "nivel_digitalizacion": "Nivel de digitalización",
+        "fecha_digitalizacion": "Fecha de digitalización",
+        "inicio_solicitud": "Ingreso de solicitudes",
+        "canal_digital": "Canal digital - Canales de atención",
+        "canal_presencial": "Canal presencial - Canales de atención",
+        "canal_telefonico": "Canal telefónico - Canales de atención",
+        "canal_autoatencion": "Módulos de autoatención - Canales de atención",
+        "canal_transaccional_digital": "Canal digital - Canales transaccionales",
+        "canal_transaccional_presencial": "Canal presencial - Canales transaccionales",
+        "canal_transaccional_telefonico": "Canal telefónico - Canales transaccionales",
+        "canal_transaccional_autoatencion": "Módulos de autoatención - Canales transaccionales",
+        "tipo_expediente": "Tipo de expediente",
+        "acceso_expediente": "Acceso al expediente electrónico por parte de los(as) interesados(as)",
+        "exp_elect_digi_doc": "Cuenta con el protocolo de digitalización de documentos físicos",
+        "exp_elect_repo_doc": "Cuenta con un repositorio documental estandarizado",
+        "exp_elect_meta_doc": "Cuenta con metadatos para los documentos electrónicos",
+        "exp_elect_meta_exp": "Cuenta con metadatos para los expedientes electrónicos",
+        "exp_elect_gestor_exp": "Cuenta con un gestor de expedientes habilitado",
+        "exp_elect_traza_exp": "Cuenta con registro de trazabilidad del expediente electrónico",
+        "exp_elect_no_estd": "No cuento con estos estándares",
+        "exp_elect_no_info": "No tengo información, el expediente electrónico es dispuesto por una plataforma",
+        "url_inicio": "URL del inicio",
+        "ficha_chileatiende": "Ficha ChileAtiende relacionada",
+        "url_ficha_chileatiende": "URL de ficha ChileAtiende",
+        "numero_plataformas_electronicas": "Número de plataformas electrónicas que intervienen en el soporte electrónico",
+        "alcance_plataformas_electronicas": "Alcance de las plataformas electrónicas que soportan el registro",
+        "plataforma_simple_saas": "Utiliza SIMPLE con modalidad Saas como plataforma para la digitalización",
+        "plataforma_simple_onpremise": "Utiliza SIMPLE con modalidad On premise como plataforma para la digitalización",
+        "plataforma_oae_interno": "Utiliza Plataformas desarrolladas por la institución (equipo propio) como plataforma para la digitalización",
+        "plataforma_oae_externo": "Utiliza Plataformas desarrolladas por la institución (provisto externamente) como plataforma para la digitalización",
+        "plataforma_transversales": "Utiliza  Plataformas transversales provistas por el Estado como plataforma para la digitalización",
+        "autenticacion_no_utiliza": "No utiliza mecanismo de autenticación - Autenticación",
+        "autenticacion_claveunica": "Utiliza ClaveÚnica - Autenticación",
+        "autenticacion_clave_tributaria": "Utiliza Clave Tributaria - Autenticación",
+        "autenticacion_mecanismo_propio": "Utiliza un mecanismo de autenticación propio - Autenticación",
+        "autenticacion_funcionarios": "Mecanismo de autenticación digital para funcionarios",
+        "autenticacion_mecanismo_propio_aprobado": "Utiliza un mecanismo de autenticación propio aprobado por SGD",
+        "autenticacion_no_requiere": "No se requiere autenticar digitalmente al usuario",
+        "firma_electronica": "Firma electrónica Avanzada",
+        "notificaciones": "Notificación(es) practicada(s)",
+        "etapa_inicio": "Tiene etapa Inicio",
+        "etapa_instruccion": "Tiene etapa Instrucción",
+        "etapa_finalizacion": "Tiene etapa Finalización",
+        "medio_iniciacion": "Medio utilizado para notificar en la etapa de iniciación",
+        "medio_instruccion": "Medio utilizado para notificar en la etapa de instrucción",
+        "medio_finalizacion": "Medio utilizado para notificar en la etapa de finalización",
+        "estado_notificacion": "Estado notificación",
+        "medio_comunicaciones": "Medio utilizado para enviar comunicaciones",
+        "medio_comunicaciones_personales": "Medio utilizado para enviar comunicaciones personales o de seguimiento",
+        "datos_documentos_en_oae": "Dato, documentos(certificados) y/o expedientes en poder de otros órganos de la Administración del Estado",
+        "estado_interop": "Estado interoperabilidad",
+        "datos_documentos_en_oae_medio": "Medio utilizado para obtener el dato, documento (certificado) y/o expediente",
+        "documento_notarial": "Documento(s) notarial(es)",
+        "documento_notarial_nombre": "Nombre del documento notarial relacionado",
+        "medio_comunicaciones_oficiales_oae": "Medio utilizado para enviar comunicaciones oficiales entre órganos de la Administración del Estado",
+        "observaciones": "Opcionalmente se puede dejar cualquier información considerada relevante sobre este registro",
+        "utiliza_notificador": "Utiliza Notificador SGD",
+        "trx_notificacion": "Transacciones notificador año 2026",
+        "fecha_creacion": "Fecha de creación",
+        "fecha_actualizacion": "Fecha de actualización",
     }
 
     __queries = {
@@ -2111,16 +2271,17 @@ class CNADDataProviderCustom(IDataProvider):
         "nombre_hoja": "Nómina",
         "orden": __orden,
         "columna_no_cosideradas": [
-            'Canal digital - Canales de atención',
-            'Canal presencial - Canales de atención',
-            'Canal telefónico - Canales de atención',
-            'Módulos de autoatención - Canales de atención',
-            'Medio utilizado para enviar comunicaciones',
-            'Medio utilizado para enviar comunicaciones personales o de seguimiento',
-            'Medio utilizado para obtener el dato, documento (certificado) y/o expediente'],
+            "Canal digital - Canales de atención",
+            "Canal presencial - Canales de atención",
+            "Canal telefónico - Canales de atención",
+            "Módulos de autoatención - Canales de atención",
+            "Medio utilizado para enviar comunicaciones",
+            "Medio utilizado para enviar comunicaciones personales o de seguimiento",
+            "Medio utilizado para obtener el dato, documento (certificado) y/o expediente",
+        ],
         "forzar_texto": {},
         "ordenar": True,
-        "renombrar": True
+        "renombrar": True,
     }
 
     def __init__(self, filters: Dict = None):
@@ -2141,17 +2302,22 @@ class CNADDataProviderCustom(IDataProvider):
 
         with db as con:
             data = data = con.execute(self.__query, (parametro,)).fetchall()
-            data_df.append({"data": data, "nombre_hoja": self.__queries["nombre_hoja"],
-                            "orden": self.__queries["orden"],
-                            "columna_no_cosideradas": self.__queries["columna_no_cosideradas"],
-                            "ordenar": self.__queries["ordenar"], "renombrar": self.__queries["renombrar"],
-                            "forzar_texto": self.__queries["forzar_texto"]})
+            data_df.append(
+                {
+                    "data": data,
+                    "nombre_hoja": self.__queries["nombre_hoja"],
+                    "orden": self.__queries["orden"],
+                    "columna_no_cosideradas": self.__queries["columna_no_cosideradas"],
+                    "ordenar": self.__queries["ordenar"],
+                    "renombrar": self.__queries["renombrar"],
+                    "forzar_texto": self.__queries["forzar_texto"],
+                }
+            )
 
         return data_df
 
 
 class CMNADataProviderCustom(IDataProvider):
-
     __query = "select * from cpat.f_marco_normativo(%s)"
 
     __orden = {
@@ -2172,7 +2338,7 @@ class CMNADataProviderCustom(IDataProvider):
         "grupo_ltd": "Grupo LTD",
         "clasificacion_bid": "Clasificación LTD",
         "seguimiento_ltd": "Seguimiento LTD",
-        "afecta_ltd": "Afecta a ley 21180"
+        "afecta_ltd": "Afecta a ley 21180",
     }
 
     __queries = {
@@ -2182,7 +2348,7 @@ class CMNADataProviderCustom(IDataProvider):
         "columna_no_cosideradas": [],
         "forzar_texto": {},
         "ordenar": True,
-        "renombrar": True
+        "renombrar": True,
     }
 
     def __init__(self, filters: Dict = None):
@@ -2204,17 +2370,22 @@ class CMNADataProviderCustom(IDataProvider):
         with db as con:
             data = con.execute(self.__query, (parametro,)).fetchall()
 
-            data_df.append({"data": data, "nombre_hoja": self.__queries["nombre_hoja"],
-                            "orden": self.__queries["orden"],
-                            "columna_no_cosideradas": self.__queries["columna_no_cosideradas"],
-                            "ordenar": self.__queries["ordenar"], "renombrar": self.__queries["renombrar"],
-                            "forzar_texto": self.__queries["forzar_texto"]})
+            data_df.append(
+                {
+                    "data": data,
+                    "nombre_hoja": self.__queries["nombre_hoja"],
+                    "orden": self.__queries["orden"],
+                    "columna_no_cosideradas": self.__queries["columna_no_cosideradas"],
+                    "ordenar": self.__queries["ordenar"],
+                    "renombrar": self.__queries["renombrar"],
+                    "forzar_texto": self.__queries["forzar_texto"],
+                }
+            )
 
         return data_df
 
 
 class CDRADataProviderCustom(IDataProvider):
-
     __query = "select * from cpat.f_documentos_requeridos(%s)"
 
     __orden = {
@@ -2226,7 +2397,7 @@ class CDRADataProviderCustom(IDataProvider):
         "seguimiento_ltd": "Seguimiento LTD",
         "afecta_ltd": "Afecta a ley 21180",
         "tipo_institucion": "Tipo de institución",
-        'estado_interop': 'Estado interoperabilidad',
+        "estado_interop": "Estado interoperabilidad",
         "medios": "Medio utilizado para obtener el dato, documento (certificado) y/o expediente",
         "institucion_usuarios": "Identifique la institución que provee el dato, documento (certificado) y/o expediente que se solicita a los usuarios",
         "documento_usuarios": "Identifique el documento (certificado) que solicita a los usuarios",
@@ -2250,7 +2421,7 @@ class CDRADataProviderCustom(IDataProvider):
         "indice": "Indice",
         "region": "Región",
         "validado_autoridad": "Validado por la autoridad",
-        "tipo_registro": "Tipo de registro"
+        "tipo_registro": "Tipo de registro",
     }
 
     __queries = {
@@ -2260,7 +2431,7 @@ class CDRADataProviderCustom(IDataProvider):
         "columna_no_cosideradas": [],
         "forzar_texto": {},
         "ordenar": True,
-        "renombrar": True
+        "renombrar": True,
     }
 
     def __init__(self, filters: Dict = None):
@@ -2282,17 +2453,22 @@ class CDRADataProviderCustom(IDataProvider):
         with db as con:
             data = con.execute(self.__query, (parametro,)).fetchall()
 
-            data_df.append({"data": data, "nombre_hoja": self.__queries["nombre_hoja"],
-                            "orden": self.__queries["orden"],
-                            "columna_no_cosideradas": self.__queries["columna_no_cosideradas"],
-                            "ordenar": self.__queries["ordenar"], "renombrar": self.__queries["renombrar"],
-                            "forzar_texto": self.__queries["forzar_texto"]})
+            data_df.append(
+                {
+                    "data": data,
+                    "nombre_hoja": self.__queries["nombre_hoja"],
+                    "orden": self.__queries["orden"],
+                    "columna_no_cosideradas": self.__queries["columna_no_cosideradas"],
+                    "ordenar": self.__queries["ordenar"],
+                    "renombrar": self.__queries["renombrar"],
+                    "forzar_texto": self.__queries["forzar_texto"],
+                }
+            )
 
         return data_df
 
 
 class CPADDataProviderCustom(IDataProvider):
-
     __query = "select * from cpat.f_pagos(%s)"
 
     __orden = {
@@ -2312,7 +2488,7 @@ class CPADDataProviderCustom(IDataProvider):
         "tipo_moneda": "Tipo de moneda para realizar pago",
         "monto": "Monto",
         "id_procedimiento": "id_procedimiento",
-        "codigo_rnt": "codigo_rnt"
+        "codigo_rnt": "codigo_rnt",
     }
 
     __queries = {
@@ -2322,7 +2498,7 @@ class CPADDataProviderCustom(IDataProvider):
         "columna_no_cosideradas": [],
         "forzar_texto": {},
         "ordenar": True,
-        "renombrar": True
+        "renombrar": True,
     }
 
     def __init__(self, filters: Dict = None):
@@ -2344,17 +2520,22 @@ class CPADDataProviderCustom(IDataProvider):
         with db as con:
             data = con.execute(self.__query, (parametro,)).fetchall()
 
-            data_df.append({"data": data, "nombre_hoja": self.__queries["nombre_hoja"],
-                            "orden": self.__queries["orden"],
-                            "columna_no_cosideradas": self.__queries["columna_no_cosideradas"],
-                            "ordenar": self.__queries["ordenar"], "renombrar": self.__queries["renombrar"],
-                            "forzar_texto": self.__queries["forzar_texto"]})
+            data_df.append(
+                {
+                    "data": data,
+                    "nombre_hoja": self.__queries["nombre_hoja"],
+                    "orden": self.__queries["orden"],
+                    "columna_no_cosideradas": self.__queries["columna_no_cosideradas"],
+                    "ordenar": self.__queries["ordenar"],
+                    "renombrar": self.__queries["renombrar"],
+                    "forzar_texto": self.__queries["forzar_texto"],
+                }
+            )
 
         return data_df
 
 
 class INSTDataProviderCustom(IDataProvider):
-
     __query = "select * from cpat.instituciones order by id asc"
 
     __orden = {
@@ -2382,7 +2563,7 @@ class INSTDataProviderCustom(IDataProvider):
         "clasificacion_seguimiento": "Clasificación seguimiento",
         "tipologia_subdere": "Tipología subdere",
         "created_at": "Fecha creación Cpat",
-        "updated_at": "Fecha actualización Cpat"
+        "updated_at": "Fecha actualización Cpat",
     }
 
     __queries = {
@@ -2392,7 +2573,7 @@ class INSTDataProviderCustom(IDataProvider):
         "columna_no_cosideradas": [],
         "forzar_texto": {},
         "ordenar": True,
-        "renombrar": True
+        "renombrar": True,
     }
 
     def __init__(self, filters: Dict = None):
@@ -2405,12 +2586,20 @@ class INSTDataProviderCustom(IDataProvider):
         db = DbConnector()
 
         with db as con:
-            data = con.execute(self.__query,).fetchall()
+            data = con.execute(
+                self.__query,
+            ).fetchall()
 
-            data_df.append({"data": data, "nombre_hoja": self.__queries["nombre_hoja"],
-                            "orden": self.__queries["orden"],
-                            "columna_no_cosideradas": self.__queries["columna_no_cosideradas"],
-                            "ordenar": self.__queries["ordenar"], "renombrar": self.__queries["renombrar"],
-                            "forzar_texto": self.__queries["forzar_texto"]})
+            data_df.append(
+                {
+                    "data": data,
+                    "nombre_hoja": self.__queries["nombre_hoja"],
+                    "orden": self.__queries["orden"],
+                    "columna_no_cosideradas": self.__queries["columna_no_cosideradas"],
+                    "ordenar": self.__queries["ordenar"],
+                    "renombrar": self.__queries["renombrar"],
+                    "forzar_texto": self.__queries["forzar_texto"],
+                }
+            )
 
         return data_df

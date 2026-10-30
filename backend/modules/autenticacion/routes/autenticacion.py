@@ -31,25 +31,34 @@ class UserOAuth(MethodView):
         cache.set(f"oauth_state:{state}", True, STATE_TTL)
 
         # La cookie se crea en el host de esta request; si ClaveÚnica vuelve a otro host, no viaja al callback
-        redirect_uri = os.getenv('CLAVE_UNICA_REDIRECT_URI', '')
+        redirect_uri = os.getenv("CLAVE_UNICA_REDIRECT_URI", "")
         if urlparse(redirect_uri).netloc != request.host:
-            logger.warning(f"/oauth abierto en {request.host} pero ClaveÚnica vuelve a {urlparse(redirect_uri).netloc}: "
-                           f"la cookie {STATE_COOKIE} no viajará y el callback dará Expired State")
+            logger.warning(
+                f"/oauth abierto en {request.host} pero ClaveÚnica vuelve a {urlparse(redirect_uri).netloc}: "
+                f"la cookie {STATE_COOKIE} no viajará y el callback dará Expired State"
+            )
 
-        url = oauth2_claveunica.get_url_login_claveunica(os.getenv('CLAVE_UNICA_AUTH_ENDPOINT'),
-                                                         os.getenv('CLAVE_UNICA_CLIENT_ID'),
-                                                         redirect_uri, state)
+        url = oauth2_claveunica.get_url_login_claveunica(
+            os.getenv("CLAVE_UNICA_AUTH_ENDPOINT"), os.getenv("CLAVE_UNICA_CLIENT_ID"), redirect_uri, state
+        )
         resp = redirect(url)
-        resp.set_cookie(STATE_COOKIE, state, max_age=STATE_TTL, httponly=True, samesite="Lax",
-                        secure=os.getenv("CLAVE_UNICA_REDIRECT_URI", "").startswith("https"), path=STATE_COOKIE_PATH)
+        resp.set_cookie(
+            STATE_COOKIE,
+            state,
+            max_age=STATE_TTL,
+            httponly=True,
+            samesite="Lax",
+            secure=os.getenv("CLAVE_UNICA_REDIRECT_URI", "").startswith("https"),
+            path=STATE_COOKIE_PATH,
+        )
         return resp
 
 
 @blp.route("/callback/claveunica")
 class UserOAuthCallback(MethodView):
     def get(self):
-        authorization_code = request.args.get('code')
-        state = request.args.get('state')
+        authorization_code = request.args.get("code")
+        state = request.args.get("state")
 
         # El state debe venir del mismo navegador (cookie) y ser de un solo uso (se borra de Redis)
         cookie = request.cookies.get(STATE_COOKIE)
@@ -70,20 +79,19 @@ class UserOAuthCallback(MethodView):
         target = f"{os.getenv('BASE_URL')}auth/error"
         try:
             access_token_json = oauth2_claveunica.request_authorization_code(
-                os.getenv('CLAVE_UNICA_OPENID_TOKEN'),
-                os.getenv('CLAVE_UNICA_CLIENT_ID'),
-                os.getenv('CLAVE_UNICA_CLIENT_SECRET'),
-                os.getenv('CLAVE_UNICA_REDIRECT_URI'),
+                os.getenv("CLAVE_UNICA_OPENID_TOKEN"),
+                os.getenv("CLAVE_UNICA_CLIENT_ID"),
+                os.getenv("CLAVE_UNICA_CLIENT_SECRET"),
+                os.getenv("CLAVE_UNICA_REDIRECT_URI"),
                 authorization_code,
-                state
+                state,
             )
-            access_token = access_token_json.get('access_token')
+            access_token = access_token_json.get("access_token")
             # obtain user info
             user_claveunica = oauth2_claveunica.request_info_user(
-                os.getenv('CLAVE_UNICA_OPENID_USER_INFO'),
-                access_token
+                os.getenv("CLAVE_UNICA_OPENID_USER_INFO"), access_token
             )
-            user = UsuariosRepositorio.verificar_usuario(user_claveunica['RolUnico']['numero'])
+            user = UsuariosRepositorio.verificar_usuario(user_claveunica["RolUnico"]["numero"])
             if user is not None:
                 # Los tokens no viajan en la URL: el SPA canjea este código de un solo uso en POST /auth/exchange
                 code = secrets.token_urlsafe(32)
@@ -96,6 +104,7 @@ class UserOAuthCallback(MethodView):
         resp = redirect(target)
         resp.delete_cookie(STATE_COOKIE, path=STATE_COOKIE_PATH)
         return resp
+
 
 @blp.route("/auth/exchange", methods=["POST"])
 def exchange():
@@ -144,8 +153,11 @@ def refresh():
     sid = {"sid": _sid(token)}
     return jsonify(
         access_token=create_access_token(identity=current_user_id, fresh=False, additional_claims=sid),
-        refresh_token=create_refresh_token(identity=current_user_id, additional_claims=sid,
-                                           expires_delta=datetime.timedelta(seconds=token["exp"] - time.time())),
+        refresh_token=create_refresh_token(
+            identity=current_user_id,
+            additional_claims=sid,
+            expires_delta=datetime.timedelta(seconds=token["exp"] - time.time()),
+        ),
     ), 200
 
 

@@ -5,6 +5,7 @@ La clave incluye oae + perfil + query para no mezclar recortes por rol.
 TTL corto. Toda escritura de esa entidad invalida el prefijo.
 No cachear /estado-periodo (es sesión, no tabla).
 """
+
 import logging
 import os
 

@@ -3,7 +3,6 @@ import logging
 
 
 class UsuariosRepositorio:
-
     @staticmethod
     def verificar_usuario(rut_numero):
         with DbConnector() as cursor:

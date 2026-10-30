@@ -15,7 +15,7 @@ from flask_talisman import Talisman
 from backend.shared.db_connector.connector import DbConnector
 from backend.shared.jwt_connector.connector import jwtConfigs, verificar_token_en_before_request
 
-#from backend.auth_local import bp as auth_local_bp
+# from backend.auth_local import bp as auth_local_bp
 from backend.swagger_policy import docs_habilitados, install_swagger_aliases, openapi_app_config, talisman_csp
 from backend.modules.administracion.routes.administracion import blp as administracion_blp
 from backend.modules.auditoria.routes.auditoria import app as auditoria_blp
@@ -28,7 +28,6 @@ from backend.modules.migracion.routes.migracion import blp as migracion_blp
 from backend.modules.reporte.config import db as reporte_db
 from backend.modules.reporte.routes.reporte import blp as reporte_blp
 from backend.modules.transaccion.routes.transaccion import blp as transaccion_blp
-
 
 
 def _header_int(nombre):
@@ -49,9 +48,7 @@ def create_app():
     Talisman(
         app,
         force_https=force_https,
-        strict_transport_security={"max-age": 31536000, "includeSubDomains": True}
-        if force_https
-        else False,
+        strict_transport_security={"max-age": 31536000, "includeSubDomains": True} if force_https else False,
         # CDN + inline de swagger-ui: backend/swagger_policy.py
         content_security_policy=talisman_csp(),
         x_xss_protection=True,
@@ -62,7 +59,7 @@ def create_app():
     app.config.update(openapi_app_config())
     app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "dev")
     # El redirect de autenticacion no pasa refresh_token al SPA.
-    #app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=4)
+    # app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=4)
     # app.config["JWT_REFRESH_TOKEN_EXPIRES"] = timedelta(hours=4)
     app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(minutes=20)
     app.config["JWT_REFRESH_TOKEN_EXPIRES"] = timedelta(hours=9)
@@ -97,7 +94,7 @@ def create_app():
     # PREFIX vacío: rutas /oauth, /callback/claveunica, /refresh.
     api.register_blueprint(autenticacion_blp, url_prefix=os.getenv("PREFIX") or None)
 
-    #app.register_blueprint(auth_local_bp)
+    # app.register_blueprint(auth_local_bp)
     install_swagger_aliases(app)
 
     # Los módulos del legado venían de una VPC y varios endpoints no piden token (o solo lo piden si llega
@@ -110,7 +107,7 @@ def create_app():
         "autenticacion.exchange",
         "autenticacion.refresh",
         "autenticacion.logout",
-        #"cpat_auth_local.local_login",
+        # "cpat_auth_local.local_login",
         # Probes
         "health",
         "ready",
@@ -120,12 +117,14 @@ def create_app():
         "Caracterizacion.obtener_notificaciones_pa_id",
     }
     if docs_habilitados():
-        endpoints_publicos.update({
-            "api-docs.openapi_swagger_ui",
-            "api-docs.openapi_json",
-            "swagger_legacy_docs-spec",
-            "swagger_legacy_docs-spec_docs",
-        })
+        endpoints_publicos.update(
+            {
+                "api-docs.openapi_swagger_ui",
+                "api-docs.openapi_json",
+                "swagger_legacy_docs-spec",
+                "swagger_legacy_docs-spec_docs",
+            }
+        )
 
     @app.before_request
     def exigir_jwt():

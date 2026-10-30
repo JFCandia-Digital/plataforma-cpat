@@ -3,6 +3,7 @@
 El SPA envía «Municipios»; el SQL y el legado usan «Municipalidad».
 f_transacciones de todo el catálogo no cabe en fetchall()+pandas dentro de 512Mi.
 """
+
 from __future__ import annotations
 
 import csv
@@ -14,9 +15,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 logger = logging.getLogger(__name__)
 
-MUNICIPALITY_FILTERS = frozenset(
-    {"municipalidad", "municipios", "municipio"}
-)
+MUNICIPALITY_FILTERS = frozenset({"municipalidad", "municipios", "municipio"})
 HEAVY_ACRONYMS = frozenset({"CT", "CAPF", "INST", "CAPFZ"})
 STREAM_ITERSIZE = 1500
 
@@ -157,12 +156,8 @@ def write_ct_report(
     drop_general: Sequence[str],
     rows: Optional[Iterable[dict]] = None,
 ) -> int:
-    headers, keys = headers_and_keys(
-        column_order, administrador, drop_admin, drop_general
-    )
-    source = rows if rows is not None else iter_ct_rows(
-        year, municipal, oae_id, administrador
-    )
+    headers, keys = headers_and_keys(column_order, administrador, drop_admin, drop_general)
+    source = rows if rows is not None else iter_ct_rows(year, municipal, oae_id, administrador)
     fmt = str(file_format or "xlsx").lower()
     if fmt == "csv":
         return _write_csv(output_path, headers, keys, source)

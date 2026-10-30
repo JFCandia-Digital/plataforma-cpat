@@ -15,17 +15,18 @@ from backend.shared.constantes import PermissionEnum, ModuleEnum
 
 blp = Blueprint("Reporte", __name__, description="Servicion de Reporte")
 
-@blp.route('/')
+
+@blp.route("/")
 def hello():
     return 'Servicio de Reportes"!'
 
 
-@blp.route('/reports/jobs/<string:job_id>', methods=['GET'])
+@blp.route("/reports/jobs/<string:job_id>", methods=["GET"])
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.REPORTS)
 def get_job_status(job_id):
     job = queue.fetch_job(job_id)
     if job is None:
-        response_object = {'status': 'error', 'result': None, 'error': 'No se encontró el trabajo.'}
+        response_object = {"status": "error", "result": None, "error": "No se encontró el trabajo."}
     else:
         result = job.result
         status = job.get_status()
@@ -35,22 +36,23 @@ def get_job_status(job_id):
             except Exception:
                 logging.exception("No se pudo re-firmar el enlace del reporte %s", job_id)
         response_object = {
-            'status': status,
-            'result': result,
-            'error': safe_job_error(job) if status == 'failed' else None,
+            "status": status,
+            "result": result,
+            "error": safe_job_error(job) if status == "failed" else None,
         }
     return response_object, 200
 
+
 # Reports
-blp.route('/reports')(ReportList)
+blp.route("/reports")(ReportList)
 # Report Detail
-blp.route('/reports/<int:report_id>')(ReportDetail)
+blp.route("/reports/<int:report_id>")(ReportDetail)
 # Report File Content
-#blp.route('/reports/<int:report_id>/content')(ReportFileContent) old->api.add_resource(ReportFileContent, '/reports/<int:report_id>/content')
-blp.route('/reports/<int:report_id>/content')(ReportFileContentCustom)
+# blp.route('/reports/<int:report_id>/content')(ReportFileContent) old->api.add_resource(ReportFileContent, '/reports/<int:report_id>/content')
+blp.route("/reports/<int:report_id>/content")(ReportFileContentCustom)
 # Statistic
-blp.route('/reports/statistics')(StatisticDetail)
-blp.route('/reports/statistics/<int:statistic_id>')(StatisticDetail)
-blp.route('/reports/statistics/general/<int:oae_id>')(StatisticGeneral)
+blp.route("/reports/statistics")(StatisticDetail)
+blp.route("/reports/statistics/<int:statistic_id>")(StatisticDetail)
+blp.route("/reports/statistics/general/<int:oae_id>")(StatisticGeneral)
 # Report File Content
-#blp.route('/reports/<int:report_id>/file/content')(ReportFileContentCustom) old->api.add_resource(ReportFileContentCustom, '/reports/<int:report_id>/file/content')
+# blp.route('/reports/<int:report_id>/file/content')(ReportFileContentCustom) old->api.add_resource(ReportFileContentCustom, '/reports/<int:report_id>/file/content')

@@ -5,26 +5,27 @@ Revises: 1e5c744618bc
 Create Date: 2023-10-13 15:08:33.997942
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '412f4d8dbb3a'
-down_revision = '1e5c744618bc'
+revision = "412f4d8dbb3a"
+down_revision = "1e5c744618bc"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
     # alter 'body' column of 'notificaciones_automaticas from varchar(1200) to text
-    op.alter_column('notificaciones_automaticas', 'body', type_=sa.Text, schema='cpat')
+    op.alter_column("notificaciones_automaticas", "body", type_=sa.Text, schema="cpat")
 
     # Delete all records from 'notificaciones_automaticas' table
-    op.execute('DELETE FROM cpat.notificaciones_automaticas WHERE id is not null')
+    op.execute("DELETE FROM cpat.notificaciones_automaticas WHERE id is not null")
 
     # Reset autoincrement id of 'notificaciones_automaticas' table
-    op.execute('ALTER SEQUENCE cpat.notificaciones_automaticas_id_seq RESTART WITH 1')
+    op.execute("ALTER SEQUENCE cpat.notificaciones_automaticas_id_seq RESTART WITH 1")
 
     # insert new records into 'notificaciones_automaticas' table
     op.execute("""
@@ -46,6 +47,5 @@ def upgrade() -> None:
     """)
 
 
-
 def downgrade() -> None:
-    op.alter_column('notificaciones_automaticas', 'body', type_=sa.String(1200), schema='cpat')
+    op.alter_column("notificaciones_automaticas", "body", type_=sa.String(1200), schema="cpat")

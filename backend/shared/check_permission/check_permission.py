@@ -15,6 +15,7 @@ class CheckPermission:
     perfil indicado en la institución indicada, y que ese perfil tenga el
     permiso pedido en el módulo del front desde el que se hace la llamada.
     """
+
     app = None
 
     # Membresía usuario/oae/perfil + permiso del módulo en una sola consulta.
@@ -46,7 +47,7 @@ class CheckPermission:
         if not current_path:
             return None
         path = urlparse(current_path).path
-        return path.strip('/').split('/')[0] or None
+        return path.strip("/").split("/")[0] or None
 
     def check(self, permission, modules, default_module=None, fallback_module=None):
         """
@@ -64,10 +65,10 @@ class CheckPermission:
         permission = PermissionEnum(permission)
         endpoint = f"{request.method} {request.path}"
 
-        profile_id = request.headers.get('Perfil')
-        oae_id = request.headers.get('Oae')
-        user_rut = request.headers.get('Rut')
-        current_path = request.headers.get('Current-path')
+        profile_id = request.headers.get("Perfil")
+        oae_id = request.headers.get("Oae")
+        user_rut = request.headers.get("Rut")
+        current_path = request.headers.get("Current-path")
         logger.info(
             f"check_permission {endpoint}: permiso={permission.value} modulos={sorted(modules)} "
             f"default={default_module} perfil={profile_id} oae={oae_id} rut={user_rut} "
@@ -90,7 +91,9 @@ class CheckPermission:
             if not fallback_module:
                 logger.warning(f"check_permission {endpoint}: denegado, módulo '{module}' no está en {sorted(modules)}")
                 raise Forbidden("Unauthorized")
-            logger.info(f"check_permission {endpoint}: módulo '{module}' no permitido, se valida con '{fallback_module}'")
+            logger.info(
+                f"check_permission {endpoint}: módulo '{module}' no permitido, se valida con '{fallback_module}'"
+            )
             module = fallback_module
         logger.debug(
             f"check_permission {endpoint}: módulo '{module}' "
@@ -99,10 +102,10 @@ class CheckPermission:
 
         query = self.PERMISSION_QUERY.format(column=sql.Identifier(permission.value))
         params = {
-            'rut': user_rut.strip(),
-            'oae_id': oae_id,
-            'perfil_id': profile_id,
-            'url_path': module,
+            "rut": user_rut.strip(),
+            "oae_id": oae_id,
+            "perfil_id": profile_id,
+            "url_path": module,
         }
         try:
             with DbConnector() as cursor:
@@ -118,7 +121,7 @@ class CheckPermission:
                 f"en oae {oae_id} o sin acceso configurado al módulo '{module}'"
             )
             raise Forbidden("Unauthorized")
-        if not record.get('has_access'):
+        if not record.get("has_access"):
             logger.warning(
                 f"check_permission {endpoint}: denegado, perfil {profile_id} tiene "
                 f"{permission.value}={record.get('has_access')} en '{module}'"

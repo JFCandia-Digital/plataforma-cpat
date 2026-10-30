@@ -12,6 +12,7 @@ def logger_decorator(func):
         for key, value in kwargs.items():
             logging.debug(f'Parametro "{key}", valor: "{value}".')
         result = func(*args, **kwargs)
-        logging.debug(f'Valor de retorno: {result}.')
+        logging.debug(f"Valor de retorno: {result}.")
         return result
+
     return wrapper

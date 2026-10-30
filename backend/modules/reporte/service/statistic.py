@@ -16,19 +16,20 @@ from backend.shared.constantes import PermissionEnum, ModuleEnum
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
-#Coneccion con cache
-logger.info(f'Conectando con redis: {os.getenv("REDIS_HOST","cpat-redis")}:{os.getenv("REDIS_PORT",6379)}')
-redis_cache = Cache(os.getenv('REDIS_HOST'),os.getenv('REDIS_PORT'))
+# Coneccion con cache
+logger.info(f"Conectando con redis: {os.getenv('REDIS_HOST', 'cpat-redis')}:{os.getenv('REDIS_PORT', 6379)}")
+redis_cache = Cache(os.getenv("REDIS_HOST"), os.getenv("REDIS_PORT"))
 
 
 class StatisticDetail(MethodView):
     """
     statistics by institution
     """
-    #schema_class = ReportDetailSchema
+
+    # schema_class = ReportDetailSchema
 
     @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.HOME, ModuleEnum.STATISTICS))
-    @use_args(UserScopeHeaders(), location='headers')
+    @use_args(UserScopeHeaders(), location="headers")
     def get(self, headers: dict, statistic_id=None):
 
         # logger.info(f'Getting statistic with id: {statistic_id}')
@@ -42,11 +43,11 @@ class StatisticGeneral(MethodView):
     """
 
     @check_permission(PermissionEnum.READ_ALL, ModuleEnum.STATISTICS)
-    @use_args(UserScopeHeaders(), location='headers')
+    @use_args(UserScopeHeaders(), location="headers")
     def get(self, headers: dict, oae_id=None):
         try:
             result, status = get_statictis_general(oae_id)
             return result, status
         except Exception as e:
-            logger.error(f'error: {e}')
+            logger.error(f"error: {e}")
             return {"message": str(e)}, 500

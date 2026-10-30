@@ -11,7 +11,8 @@ from backend.modules.reporte.utils.statistics_rows import index_or_none, tipo_pa
 
 logger = logging.getLogger(__name__)
 db = DbConnector()
-PA_TYPES = ('PA', 'PT', 'TR')
+PA_TYPES = ("PA", "PT", "TR")
+
 
 def add_where_clause(query: str, conditions: List[str]) -> str:
     """
@@ -24,8 +25,9 @@ def add_where_clause(query: str, conditions: List[str]) -> str:
     if not conditions:
         return query
 
-    where_clause = ' and '.join(conditions)
-    return f'{query} where {where_clause}'
+    where_clause = " and ".join(conditions)
+    return f"{query} where {where_clause}"
+
 
 def get_available_month() -> List[int]:
     query = """
@@ -52,21 +54,23 @@ def get_available_month() -> List[int]:
         result = con.execute(query).fetchall() or []
         return [row for row in result]
 
+
 def get_available_years(report_name: str) -> List[int]:
     """
     Get available years from the CPAT database. The years in which there is
     at least one period created.
     """
-    if report_name == 'Consolidado de transacciones':
+    if report_name == "Consolidado de transacciones":
         query = """select anio as "YEAR" from cpat.transacciones group by anio order by anio asc"""
-    elif report_name == 'Histórico de procedimientos administrativos y tramitaciones':
+    elif report_name == "Histórico de procedimientos administrativos y tramitaciones":
         query = """select anio as "YEAR" from  historico.historicos_procedimientos group by anio order by anio asc"""
     else:
         query = """select distinct EXTRACT(year from p.fecha_inicio)::INTEGER as "YEAR" from cpat.periodos p"""
 
     with db as con:
         result = con.execute(query).fetchall() or []
-        return [row['YEAR'] for row in result]
+        return [row["YEAR"] for row in result]
+
 
 def get_available_periods_brecha() -> List[int]:
     """
@@ -86,7 +90,7 @@ def get_available_periods_brecha() -> List[int]:
 
 def get_available_historic_dates() -> List[str]:
     month_info = get_available_month()
-    month_map  = {m['mes_id']: m['mes'] for m in month_info}
+    month_map = {m["mes_id"]: m["mes"] for m in month_info}
 
     query = """
         SELECT anio AS "YEAR", mes AS "MONTH"
@@ -99,14 +103,10 @@ def get_available_historic_dates() -> List[str]:
         result = con.execute(query).fetchall() or []
         formatted_dates = []
         for row in result:
-            year = row['YEAR']
-            month_name = month_map.get(row['MONTH'])
+            year = row["YEAR"]
+            month_name = month_map.get(row["MONTH"])
             if year and month_name:
-                formatted_dates.append({
-                    "year": year,
-                    "month": row['MONTH'],
-                    "label": month_name
-                })
+                formatted_dates.append({"year": year, "month": row["MONTH"], "label": month_name})
         return formatted_dates
 
 
@@ -124,7 +124,7 @@ def get_alternative_labels(ids: List[int]) -> List[str]:
     query = """select a.labels from cpat.alternativas a where a.id_alternativa = any(%s);"""
     with db as con:
         result = con.execute(query, [ids]).fetchall() or []
-        alternative_labels = [row['labels'] for row in result]
+        alternative_labels = [row["labels"] for row in result]
         return alternative_labels
 
 
@@ -139,10 +139,10 @@ def get_alternative_labels_dict() -> Dict[int, str]:
     query = """select a.id_alternativa, a.labels from cpat.alternativas a;"""
     with db as con:
         result = con.execute(query).fetchall() or []
-        return {row['id_alternativa']: row['labels'] for row in result}
+        return {row["id_alternativa"]: row["labels"] for row in result}
 
 
-def get_dti_institutions(): # -> List[Dict[str, int | str]]:
+def get_dti_institutions():  # -> List[Dict[str, int | str]]:
     """
     Return a list of institutions (OAE) filtered by the digital transformation
     indicator (DTI).
@@ -157,10 +157,11 @@ def get_dti_institutions(): # -> List[Dict[str, int | str]]:
     and i.vigente
     order by i.id asc;
     """
-    with db as con: # don't change this line
+    with db as con:  # don't change this line
         institutions = con.execute(query).fetchall() or []
-        logger.info(f'Found {len(institutions)} DTI institutions')
+        logger.info(f"Found {len(institutions)} DTI institutions")
         return institutions
+
 
 def get_instituciones_por_id(id):
     """
@@ -175,9 +176,10 @@ def get_instituciones_por_id(id):
         institutions = con.execute(query, (id,)).fetchone() or []
         return institutions
 
-def get_institutions_indicador_vigente(): # -> List[Dict[str, int | str]]:
+
+def get_institutions_indicador_vigente():  # -> List[Dict[str, int | str]]:
     """
-        instituciones por indicador de transformacion vigente
+    instituciones por indicador de transformacion vigente
     """
     query = """
     select i.id as "ID", i.descripcion as "NAME", i.codigo_seguimiento as "CODE", i.codigo as "CODIGO"
@@ -191,6 +193,7 @@ def get_institutions_indicador_vigente(): # -> List[Dict[str, int | str]]:
         institutions = con.execute(query).fetchall() or []
         return institutions
 
+
 def get_institutions_counter() -> int:
     """
     Return the total of institutions (OAE) in the CPAT database.
@@ -200,7 +203,7 @@ def get_institutions_counter() -> int:
     query = """select count(*) as "COUNT" from cpat.instituciones;"""
     with db as con:
         result = con.execute(query).fetchone() or {}
-        return result.get('COUNT', 0)
+        return result.get("COUNT", 0)
 
 
 def get_question_ids() -> List[int]:
@@ -214,7 +217,7 @@ def get_question_ids() -> List[int]:
     query = """select q.id_pregunta as "ID" from cpat.preguntas q order by q.secuencia"""
     with db as con:
         result = con.execute(query).fetchall() or []
-        return [row['ID'] for row in result]
+        return [row["ID"] for row in result]
 
 
 def get_total_pa_counter(oae_filter: List[int], year=None) -> Dict[str, int]:
@@ -229,17 +232,18 @@ def get_total_pa_counter(oae_filter: List[int], year=None) -> Dict[str, int]:
     query = """select pa.tipo_procedimiento, count(*) from cpat.procedimiento_administrativo pa """
     where_conditions = []
     if oae_filter:
-        where_conditions.append('pa.id_institucion = any(%s)')
+        where_conditions.append("pa.id_institucion = any(%s)")
     if year is not None:
-        where_conditions.append(f'EXTRACT(year from pa.fecha_creacion) = {year}')
+        where_conditions.append(f"EXTRACT(year from pa.fecha_creacion) = {year}")
 
-    query = add_where_clause(query, where_conditions) + ' group by pa.tipo_procedimiento;'
+    query = add_where_clause(query, where_conditions) + " group by pa.tipo_procedimiento;"
     with db as con:
         result = con.execute(query, [oae_filter]).fetchall() or []
         for counter in result:
-            counters[counter['tipo_procedimiento']] = counter.get('count', 0)
+            counters[counter["tipo_procedimiento"]] = counter.get("count", 0)
 
     return counters
+
 
 def get_institutions_by_profile(rut: int, oae: int, profile: int) -> List[int]:
     """
@@ -270,9 +274,10 @@ def get_institutions_by_profile(rut: int, oae: int, profile: int) -> List[int]:
         with db as con:
             institutions = con.execute(query, query_data).fetchall() or []
             for institution in institutions:
-                oae_list.append(institution['ID'])
+                oae_list.append(institution["ID"])
 
     return oae_list
+
 
 def is_dti_institution(oae: int) -> bool:
     """
@@ -284,12 +289,13 @@ def is_dti_institution(oae: int) -> bool:
     query = """select i.indicador_transformacion_digital as "DTI" from cpat.instituciones i where i.id = %s;"""
     with db as con:
         result = con.execute(query, (oae,)).fetchone() or {}
-        return result.get('DTI', False)
+        return result.get("DTI", False)
+
 
 def resume_institution() -> List[Dict]:
-    '''
+    """
     Consulta que tiene en cuenta las instituciones formalizadas (estado 4)  durante el último periodo
-    '''
+    """
     # logger.info('Getting resume institution...')
 
     query_period = """
@@ -334,24 +340,33 @@ def resume_institution() -> List[Dict]:
     try:
         with db as con:
             result = con.execute(query_period).fetchall() or []
-        # Realizar la transformación de salida
-            esquema = [{
-            "indicators": [{
-                "id": 0,
-                "name": f"Estado de instituciones en período {entry['nombre']}",
-                "value": entry["total_completados"],
-                "percent": (entry["total_completados"] / entry["total_registros"]) * 100 if entry["total_registros"] != 0 else 0,
-                "total": entry["total_registros"],
-            }]
-            } for entry in result]
+            # Realizar la transformación de salida
+            esquema = [
+                {
+                    "indicators": [
+                        {
+                            "id": 0,
+                            "name": f"Estado de instituciones en período {entry['nombre']}",
+                            "value": entry["total_completados"],
+                            "percent": (entry["total_completados"] / entry["total_registros"]) * 100
+                            if entry["total_registros"] != 0
+                            else 0,
+                            "total": entry["total_registros"],
+                        }
+                    ]
+                }
+                for entry in result
+            ]
 
             result2 = con.execute(query_digital).fetchone() or []
             digitalizacion = {
-                "id" : 1,
-                "name" : "Digitalización de Procedimientos Administrativos y Trámites",
-                "value" : result2["total_pa_digital"],
-                "percent" : round(result2["total_pa_digital"] / result2["total_pa"] * 100, 2)  if result2["total_pa"] != 0 else 0,
-                "total" : result2["total_pa"]
+                "id": 1,
+                "name": "Digitalización de Procedimientos Administrativos y Trámites",
+                "value": result2["total_pa_digital"],
+                "percent": round(result2["total_pa_digital"] / result2["total_pa"] * 100, 2)
+                if result2["total_pa"] != 0
+                else 0,
+                "total": result2["total_pa"],
             }
 
             esquema[0]["indicators"].append(digitalizacion)
@@ -359,11 +374,11 @@ def resume_institution() -> List[Dict]:
             # logger.info(f'Retornando esquema: {esquema}')
             return esquema
     except Exception as e:
-        logger.exception(f'error resume_institution {e}')
+        logger.exception(f"error resume_institution {e}")
         return []
 
 
-def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> int:
+def total_pa(oae: int = None, type_pa: list = None, isOptional: bool = False) -> int:
     """
     Se reutiliza function para lo del admin, se pasan a opcional los params para evitar duplicar código, de este modo hará una consulta general o especifica por institución
     """
@@ -418,7 +433,6 @@ def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> in
 
     # logger.info(f'Query to be executed: {query}')
 
-
     with db as con:
         result = None
         if oae:
@@ -427,23 +441,21 @@ def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> in
             result = con.execute(query).fetchall() or {}
 
         # #Filtro por PA
-        resto= filter_by_procedure(result, type_pa)
+        resto = filter_by_procedure(result, type_pa)
 
         # #Filtro nivel 5
-        resto = filter_by_alternativa(result,[88], resto.keys())
+        resto = filter_by_alternativa(result, [88], resto.keys())
 
-           #Filtro No utiliza mecanismo de autenticación  o clave unica, 117 y 118
-        resto = filter_by_alternativa(result,[118,117],resto.keys())
+        # Filtro No utiliza mecanismo de autenticación  o clave unica, 117 y 118
+        resto = filter_by_alternativa(result, [118, 117], resto.keys())
 
-
-        #Filtrar el expediente electronico, debe
+        # Filtrar el expediente electronico, debe
         if not isOptional:
-            resto = filter_by_alternativa(result,[103,104],resto.keys())
+            resto = filter_by_alternativa(result, [103, 104], resto.keys())
             # logger.info(f'Expe. Electronico: {resto}')
 
-
-        #Filtrar los que tienen soporte electronico
-        resto = filter_by_alternativa(result,[181],resto.keys())
+        # Filtrar los que tienen soporte electronico
+        resto = filter_by_alternativa(result, [181], resto.keys())
         # logger.info(f'Soporte electro: {resto}')
         """
         Filtro por si notifico electronicamente. Si no notifico entonces
@@ -452,22 +464,22 @@ def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> in
         El mismo set de PA que llegan en este punto se van en 2 sets.
         * Filtro notificaciones: si = 126 y no = 127
         """
-        #Los que no notifican electronicamente
-        no_notifico =filter_by_alternativa(result,[127],resto.keys())
+        # Los que no notifican electronicamente
+        no_notifico = filter_by_alternativa(result, [127], resto.keys())
         # logger.info(f'No notifico: {no_notifico}')
 
         """
         se validan los controles inicio, instrucción y finalización que cada
         uno de ellos sean las opciones "ambos medios y solo medios electronicos"
         """
-        si_notifico = filter_by_alternativa(result,[ 126], resto.keys() )
+        si_notifico = filter_by_alternativa(result, [126], resto.keys())
         # logger.info(f'Si notifico: {si_notifico}')
         """
         Esquema de id de alternativas, El orden cardinal es:
         pregunta:
         [ is_pregunta, alternativa_ambas, altenativas_solo_medios ]
         """
-        universo = check_opciones_iif(result,si_notifico)
+        universo = check_opciones_iif(result, si_notifico)
 
         no_notifico.update(universo)
         # logger.info(f'Merged: {no_notifico}')
@@ -478,89 +490,106 @@ def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> in
         So se solicita, se debe verificar que interopere electronicamente
         """
 
-        #Opcion no solicito documentos
-        no_solicito =filter_by_alternativa(result,[142],resto.keys())
+        # Opcion no solicito documentos
+        no_solicito = filter_by_alternativa(result, [142], resto.keys())
         # logger.info(f'Datos y Doc, No: {no_solicito}')
-        #Opcion si solicito documentos. Este pasa otros filtros adicionales.
-        si_solicito =filter_by_alternativa(result,[140],resto.keys())
+        # Opcion si solicito documentos. Este pasa otros filtros adicionales.
+        si_solicito = filter_by_alternativa(result, [140], resto.keys())
         # logger.info(f'Datos y Doc, No: {no_solicito}')
         """
         Verificamos que todos los controles son interopero electronicamente. Si no se
         cumplen todas las condiciones el PA no pasa el filtro. Por lo que no se
         harán las siguienes validaciones
         """
-        interop_elect = check_opciones(result,si_solicito)
+        interop_elect = check_opciones(result, si_solicito)
         set_datos = {}
         if len(interop_elect) != 0:
             """
             De los que solicitan documentos validar que sean pisse, y esten llenos los dos
             campos siguientes.
             """
-            usan_pisee =filter_by_alternativa(result,[213],interop_elect.keys()) #213- Utiliza PISEE
+            usan_pisee = filter_by_alternativa(result, [213], interop_elect.keys())  # 213- Utiliza PISEE
             # logger.info(f'Uso Pisse: {usan_pisee}')
             """Verificar que la alternativa 216 contenga datos"""
 
-            inst_pisee = check_seleccione_inst_pisee(result,[215],usan_pisee)  #215 - Usuario completad el dato
+            inst_pisee = check_seleccione_inst_pisee(result, [215], usan_pisee)  # 215 - Usuario completad el dato
             # logger.info(f'Institucion pisse: {inst_pisee}')
 
-            set_datos = check_seleccione_inst_pisee(result,[218],inst_pisee)  #218 - Usuario completad el dato
+            set_datos = check_seleccione_inst_pisee(result, [218], inst_pisee)  # 218 - Usuario completad el dato
             # logger.info(f'set de datos: {inst_pisee}')
 
         no_solicito.update(set_datos)
         # logger.info(f'Merge: {no_solicito}')
         if not isOptional:
-            envio_coms = filter_by_alternativa(result,[ 248,246, 250  ], no_solicito.keys() )   #246 - Doc digital, 248 - Doc propio y Digital . 250 - No considera
+            envio_coms = filter_by_alternativa(
+                result, [248, 246, 250], no_solicito.keys()
+            )  # 246 - Doc digital, 248 - Doc propio y Digital . 250 - No considera
             result = len(envio_coms.keys())
         else:
-            result=  len(no_solicito.keys())
+            result = len(no_solicito.keys())
 
         return result
 
-def filter_by_procedure(data_set, alt : list ,keys: list = None ) -> dict:
-    if keys is None:
-        return { item['id'] : True for item in data_set if item['tipo_procedimiento'] in alt }
-    return { item['id'] : True for item in data_set if item['tipo_procedimiento'] in alt and item['id'] in keys }
 
-def filter_by_alternativa(data_set, alt : list ,keys: list = None ) -> dict:
+def filter_by_procedure(data_set, alt: list, keys: list = None) -> dict:
     if keys is None:
-        return { item['id'] : True for item in data_set if item['id_alternativa'] in alt }
-    return { item['id'] : True for item in data_set if item['id_alternativa'] in alt and item['id'] in keys }
+        return {item["id"]: True for item in data_set if item["tipo_procedimiento"] in alt}
+    return {item["id"]: True for item in data_set if item["tipo_procedimiento"] in alt and item["id"] in keys}
 
-    #TODO: A Revisar
-def check_opciones_iif(result,si_notifico):
+
+def filter_by_alternativa(data_set, alt: list, keys: list = None) -> dict:
+    if keys is None:
+        return {item["id"]: True for item in data_set if item["id_alternativa"] in alt}
+    return {item["id"]: True for item in data_set if item["id_alternativa"] in alt and item["id"] in keys}
+
+    # TODO: A Revisar
+
+
+def check_opciones_iif(result, si_notifico):
     esquema = {
-            "Inicio": [128,132,133],  #128 - Etapa de Inicio, 132 - Solo medios electronicos, 133 - Ambos medios
-            "Instruccion" : [129, 203 ,205 ], #129 - Etapa de Instruccion, 203 - Solo medios electronicos, 205 - Ambos medios
-            "finalizacion" : [130,206,204] #130 - Etapa de finalizacion, 204 - Solo medios electronicos, 206 - Ambos medios
-        }
+        "Inicio": [128, 132, 133],  # 128 - Etapa de Inicio, 132 - Solo medios electronicos, 133 - Ambos medios
+        "Instruccion": [
+            129,
+            203,
+            205,
+        ],  # 129 - Etapa de Instruccion, 203 - Solo medios electronicos, 205 - Ambos medios
+        "finalizacion": [
+            130,
+            206,
+            204,
+        ],  # 130 - Etapa de finalizacion, 204 - Solo medios electronicos, 206 - Ambos medios
+    }
 
-    universo = filter_by_alternativa(result,[128,132,133],si_notifico.keys())
+    universo = filter_by_alternativa(result, [128, 132, 133], si_notifico.keys())
     for label, alt in esquema.items():
-        #Solo seleccionan si inicio, instrucción, o finalización
-        cumplen = filter_by_alternativa(result,[alt[0]],si_notifico.keys())
+        # Solo seleccionan si inicio, instrucción, o finalización
+        cumplen = filter_by_alternativa(result, [alt[0]], si_notifico.keys())
         if len(cumplen.items()) > 0:
-            opciones_ok = filter_by_alternativa(result,alt[1:],si_notifico.keys())
+            opciones_ok = filter_by_alternativa(result, alt[1:], si_notifico.keys())
             # logger.info(f'{label} -> {opciones_ok}')
-            universo = { k:v for k,v in universo.items() if k in opciones_ok.keys()}   # Se eliminan Id que no cumplen
+            universo = {k: v for k, v in universo.items() if k in opciones_ok.keys()}  # Se eliminan Id que no cumplen
             # logger.info(f'Cumplen: {cumplen}')
     return universo
 
-def check_seleccione_inst_pisee(data_set,id_alt,usan_pisee):
+
+def check_seleccione_inst_pisee(data_set, id_alt, usan_pisee):
     # logger.info('check_seleccione_inst_pisee')
     def check_contenido(metadata):
         data = json.loads(metadata)
         # logger.info(data)
-        if 'texto_libre' in data and data['texto_libre']:
+        if "texto_libre" in data and data["texto_libre"]:
             return True
         else:
             return False
 
-    return { item['id'] : True for item in data_set \
-                  if item['id_alternativa'] in id_alt \
-                    and item['id'] in usan_pisee \
-                    and check_contenido(item['metadata']) }
+    return {
+        item["id"]: True
+        for item in data_set
+        if item["id_alternativa"] in id_alt and item["id"] in usan_pisee and check_contenido(item["metadata"])
+    }
 
-#TODO: A Revisar
+
+# TODO: A Revisar
 def check_opciones(data_set, keys):
     """
     #Seleccionar todas las multiples respuestas del primer control: interopero, no interopero o manual.
@@ -569,21 +598,21 @@ def check_opciones(data_set, keys):
     # 144: Manual
     # 143: No interopero
     """
-    eliminar =  { item['id'] : True for item in data_set if item['id_alternativa'] in [144,143] and item['id'] in keys }
+    eliminar = {item["id"]: True for item in data_set if item["id_alternativa"] in [144, 143] and item["id"] in keys}
     # logger.info(f'Eliminar {eliminar}')
-    for k,v in eliminar.items():
-        keys.pop(k) #eliminar keys desde la lista de candidatos
+    for k, v in eliminar.items():
+        keys.pop(k)  # eliminar keys desde la lista de candidatos
     # logger.info(keys)
     return keys
 
 
 class TiposTramites(Enum):
-    PA = 'Procedimientos administrativos'
-    OT = 'Otras tramitaciones'
-    TPA = 'Total de procedimientos administrativos y otras tramitaciones'
-    PAD = 'Procedimientos administrativos digitales'
-    OTD = 'Otras tramitaciones digitales'
-    TPAD = 'Total de procedimientos administrativos y otras tramitaciones digitales'
+    PA = "Procedimientos administrativos"
+    OT = "Otras tramitaciones"
+    TPA = "Total de procedimientos administrativos y otras tramitaciones"
+    PAD = "Procedimientos administrativos digitales"
+    OTD = "Otras tramitaciones digitales"
+    TPAD = "Total de procedimientos administrativos y otras tramitaciones digitales"
 
 
 class TipoMecanismoAD(Enum):
@@ -660,8 +689,11 @@ def get_estadisticas(id_institucion=None):
         items = {}
         for key, value in resultado.items():
             tipo_tramite = key.upper()
-            if tipo_tramite == TiposTramites.PA.name or tipo_tramite == TiposTramites.OT.name or\
-                    tipo_tramite == TiposTramites.TPA.name:
+            if (
+                tipo_tramite == TiposTramites.PA.name
+                or tipo_tramite == TiposTramites.OT.name
+                or tipo_tramite == TiposTramites.TPA.name
+            ):
                 nominas.append({"name": TiposTramites[tipo_tramite].value, "value": value, "percent": None})
                 nominas_values.update({TiposTramites[tipo_tramite].value: value})
             else:
@@ -676,27 +708,29 @@ def get_estadisticas(id_institucion=None):
                 porcentaje = round((item["value"] * 100) / divisor, 2) if valor is not None and valor != 0 else 1
                 item.update({"percent": porcentaje})
 
-        resultado_salida = {"items": [
-            {"id": 1, "name": "Nómina", "view": "general", "indicators": nominas.copy()},
-            {"id": 2, "name": "Digitalización", "view": "general", "indicators": digitales.copy()}
-        ]}
+        resultado_salida = {
+            "items": [
+                {"id": 1, "name": "Nómina", "view": "general", "indicators": nominas.copy()},
+                {"id": 2, "name": "Digitalización", "view": "general", "indicators": digitales.copy()},
+            ]
+        }
     else:
         resultado_salida = {"items": []}
 
     return resultado_salida
 
 
-def get_status_institution(oae=None,profile=None):
+def get_status_institution(oae=None, profile=None):
     query = """select * from cpat.f_estado_institucion(%s, %s);"""
     query_data = (oae, profile)
     with db as con:
         result = con.execute(query, query_data).fetchone()
-        return result.get('f_estado_institucion', False)
+        return result.get("f_estado_institucion", False)
 
 
 def get_statictis_general(oae_id):
 
-    #querys
+    # querys
     querys = querys_statistics()
     query_statistics = querys["query_statistics"]
     query_interop = querys["query_interop"]
@@ -704,16 +738,14 @@ def get_statictis_general(oae_id):
     query_trx_anios = querys["query_trx_anios"]
     query_etapas_notificador = querys["query_etapas_notificador"]
 
-    #lambdas
+    # lambdas
     generar_key = lambda row: "Nulos" if row is None else row
     estructura_base = lambda lista: [0 for i in lista]
-    estructura_barras = lambda lista, cantidad: [{
-        "label": item,
-        "data": [0] * cantidad,
-        "backgroundColor": colores[index]}
-        for index, item in enumerate(lista)]
+    estructura_barras = lambda lista, cantidad: [
+        {"label": item, "data": [0] * cantidad, "backgroundColor": colores[index]} for index, item in enumerate(lista)
+    ]
 
-    #labels
+    # labels
     labels = labels_struct_statistics(oae_id)
     registros_lbl_ = labels["registros_lbl_"]
     registros_lbl = labels["registros_lbl"]
@@ -735,14 +767,26 @@ def get_statictis_general(oae_id):
     etapas_notificador_lbl = labels["etapas_notificador_lbl"]
     expediente_lbl = labels["expediente_lbl"]
 
-    #definiciones
+    # definiciones
     colores = ["#6929C4", "#000070", "#009D9A", "#90F09A", "#90E6F0", "#4CD398", "#984CD3"]
     parametro = ["", str(oae_id), ""]
-    meses = {"1": "Ene", "2": "Feb", "3": "Mar", "4": "Abr", "5": "May", "6": "Jun", "7": "Jul", "8": "Ago", "9": "Sep",
-             "10": "Oct", "11": "Nov", "12": "Dic"}
+    meses = {
+        "1": "Ene",
+        "2": "Feb",
+        "3": "Mar",
+        "4": "Abr",
+        "5": "May",
+        "6": "Jun",
+        "7": "Jul",
+        "8": "Ago",
+        "9": "Sep",
+        "10": "Oct",
+        "11": "Nov",
+        "12": "Dic",
+    }
     cantidad_registros = 0
 
-    #estructuras totales
+    # estructuras totales
     total_registros = estructura_base(registros_lbl_)
     total_avance_dig = estructura_barras(registros_lbl_, len(avance_lbl))
     total_comunicacion = estructura_barras(registros_lbl, len(comunicaciones_lbl))
@@ -770,18 +814,17 @@ def get_statictis_general(oae_id):
                 if index_registros is None:
                     continue
                 index_tipo = index_registros
-                #Cifras Generales - Total registros y avance de difitalizacion
+                # Cifras Generales - Total registros y avance de difitalizacion
                 total_registros[index_registros] += 1
 
-                #avance
+                # avance
                 nivel_digitalizacion = item["nivel_digitalizacion"]
                 if nivel_digitalizacion:
                     index_nivel = index_or_none(avance_lbl, generar_key(nivel_digitalizacion))
                     if index_nivel is not None:
                         total_avance_dig[index_tipo]["data"][index_nivel] += 1
 
-                if not tipo_registro is None and tipo_registro != 'Otra Tramitación':
-
+                if not tipo_registro is None and tipo_registro != "Otra Tramitación":
                     # notificaciones
                     notificaciones = item["notificaciones"]
                     if item["notificaciones"]:
@@ -792,24 +835,26 @@ def get_statictis_general(oae_id):
                     # interop ingreso datos requeridos
                     datos_documentos_en_oae = item["datos_documentos_en_oae"]
                     if datos_documentos_en_oae:
-                        index_datos_requeridos = index_or_none(interop_datos_requeridos_lbl, generar_key(
-                            datos_documentos_en_oae))
+                        index_datos_requeridos = index_or_none(
+                            interop_datos_requeridos_lbl, generar_key(datos_documentos_en_oae)
+                        )
                         if index_datos_requeridos is not None:
                             total_datos_requeridos[index_datos_requeridos] += 1
 
-                        #estado interop
-                        if datos_documentos_en_oae == 'Sí':
+                        # estado interop
+                        if datos_documentos_en_oae == "Sí":
                             # estado interop
                             estado_interop = item["estado_interop"]
                             if estado_interop:
-                                index_estado_interop = index_or_none(interop_estado_interoperabilidad_lbl,
-                                    generar_key(estado_interop))
+                                index_estado_interop = index_or_none(
+                                    interop_estado_interoperabilidad_lbl, generar_key(estado_interop)
+                                )
                                 if index_estado_interop is not None:
                                     total_estado_interoperabilidad_lbl[index_tipo]["data"][index_estado_interop] += 1
 
                     # nivel digitalización
                     # mecanismos
-                    if tipo_registro == 'Procedimiento administrativo de función específica':
+                    if tipo_registro == "Procedimiento administrativo de función específica":
                         cantidad_registros += 1
                         index_tipo_fe = index_or_none(registros_lbl, tipo_pa_label(tipo_registro))
                         if index_tipo_fe is not None:
@@ -846,8 +891,9 @@ def get_statictis_general(oae_id):
                     # comunicación
                     medio_comunicaciones_oficiales_oae = item["medio_comunicaciones_oficiales_oae"]
                     if medio_comunicaciones_oficiales_oae:
-                        index_comunicacion = index_or_none(comunicaciones_lbl,
-                            generar_key(medio_comunicaciones_oficiales_oae))
+                        index_comunicacion = index_or_none(
+                            comunicaciones_lbl, generar_key(medio_comunicaciones_oficiales_oae)
+                        )
                         if index_comunicacion is not None:
                             total_comunicacion[index_tipo]["data"][index_comunicacion] += 1
 
@@ -860,13 +906,18 @@ def get_statictis_general(oae_id):
 
                     if tipo_expediente == "Expediente con documentos en formato electrónico":
                         # expendiente
-                        index_expediente = expediente_lbl.index("Cumple") if (item["exp_elect_digi_doc"]
-                                                                              and item["exp_elect_repo_doc"]
-                                                                              and item["exp_elect_meta_doc"]
-                                                                              and item["exp_elect_meta_exp"]
-                                                                              and item["exp_elect_gestor_exp"]
-                                                                              and item["exp_elect_traza_exp"]
-                                                                              ) else expediente_lbl.index("No Cumple")
+                        index_expediente = (
+                            expediente_lbl.index("Cumple")
+                            if (
+                                item["exp_elect_digi_doc"]
+                                and item["exp_elect_repo_doc"]
+                                and item["exp_elect_meta_doc"]
+                                and item["exp_elect_meta_exp"]
+                                and item["exp_elect_gestor_exp"]
+                                and item["exp_elect_traza_exp"]
+                            )
+                            else expediente_lbl.index("No Cumple")
+                        )
 
                         total_expediente[index_registros]["data"][index_expediente] += 1
 
@@ -895,10 +946,10 @@ def get_statictis_general(oae_id):
             for item_interop in data_interop:
                 tipo_registro_interop = item_interop["tipo_registro"]
 
-                if not tipo_registro_interop is None and tipo_registro_interop != 'Otra Tramitación':
-
-                    index_interop_registro = index_or_none(registros_lbl, generar_key(
-                        tipo_pa_label(item_interop["tipo_registro"])))
+                if not tipo_registro_interop is None and tipo_registro_interop != "Otra Tramitación":
+                    index_interop_registro = index_or_none(
+                        registros_lbl, generar_key(tipo_pa_label(item_interop["tipo_registro"]))
+                    )
                     if index_interop_registro is None:
                         continue
 
@@ -907,32 +958,45 @@ def get_statictis_general(oae_id):
                     if medios:
                         index_interop_datos_doc = index_or_none(interop_datos_documentos_lbl, generar_key(medios))
                         if index_interop_datos_doc is not None:
-                            total_interop_datos_documentos_lbl[index_interop_registro]["data"][index_interop_datos_doc] += 1
+                            total_interop_datos_documentos_lbl[index_interop_registro]["data"][
+                                index_interop_datos_doc
+                            ] += 1
 
                     # medios utilizados interop
                     medio_interop = item_interop["medio_interop"]
                     if medio_interop:
-                        index_interop_medio_interop = index_or_none(interop_medio_interopera_lbl, generar_key(medio_interop))
+                        index_interop_medio_interop = index_or_none(
+                            interop_medio_interopera_lbl, generar_key(medio_interop)
+                        )
                         if index_interop_medio_interop is not None:
                             total_medio_inter_lbl[index_interop_registro]["data"][index_interop_medio_interop] += 1
 
-            #transacciones
+            # transacciones
             total_transacciones = estructura_barras(trx_canales_lbl, len(trx_canales_fecha_lbl))
-            data_transacciones = con.execute(query_trx, (str(oae_id), str(oae_id),)).fetchall() or []
+            data_transacciones = (
+                con.execute(
+                    query_trx,
+                    (
+                        str(oae_id),
+                        str(oae_id),
+                    ),
+                ).fetchall()
+                or []
+            )
 
             for item_transaccion in data_transacciones:
                 mes = item_transaccion.get("mes") if item_transaccion else None
                 mes_nombre = meses.get(str(mes))
                 if not mes_nombre:
                     continue
-                item_mes = f'{mes_nombre} {item_transaccion["anio"]}'
+                item_mes = f"{mes_nombre} {item_transaccion['anio']}"
                 index_canal_fecha = index_or_none(trx_canales_fecha_lbl, item_mes)
                 index_canal = index_or_none(trx_canales_lbl, generar_key(item_transaccion.get("canal")))
                 if index_canal_fecha is None or index_canal is None:
                     continue
                 total_transacciones[index_canal]["data"][index_canal_fecha] += item_transaccion["cantidad"]
 
-            #trx por años
+            # trx por años
             total_transacciones_anio = estructura_barras(trx_canales_lbl, len(trx_anios_lbl))
             trx_anios_instance = con.execute(query_trx_anios, (str(oae_id),)).fetchall() or []
 
@@ -949,11 +1013,11 @@ def get_statictis_general(oae_id):
                     continue
                 total_transacciones_anio[index_trx_canal]["data"][index_trx_anio] += item_trx_anio["cantidad"]
 
-            #etapas_notificador
+            # etapas_notificador
             etapas_notificador_instance = con.execute(query_etapas_notificador, (str(oae_id),)).fetchall() or []
 
             for item_etapa_notificador in etapas_notificador_instance:
-                if item_etapa_notificador["tipo_procedimiento"] != 'Otra Tramitación':
+                if item_etapa_notificador["tipo_procedimiento"] != "Otra Tramitación":
                     index_etapa = index_or_none(etapas_notificador_lbl, item_etapa_notificador["labels"])
                     tipo_etapa = item_etapa_notificador.get("tipo_procedimiento")
                     index_etapa_tipo = index_or_none(
@@ -967,44 +1031,53 @@ def get_statictis_general(oae_id):
         estadisticas_data = {
             "cifras_generales": {
                 "total_registros": format_primitive(registros_lbl_, total_registros, colores, len(registros_lbl)),
-                "avance_digitalizacion": {"labels": avance_lbl, "datasets": total_avance_dig}
+                "avance_digitalizacion": {"labels": avance_lbl, "datasets": total_avance_dig},
             },
             "estandar_ley": {
                 "comunicaciones_oficiales": {"labels": comunicaciones_lbl, "datasets": total_comunicacion},
                 "expediente_administrativo": {
                     "tipo_expediente": {"labels": tipo_expediente_lbl, "datasets": total_tipo_expediente},
-                    "acceso_expediente": {"labels": acceso_expediente_lbl, "datasets": total_acceso_expediente}
+                    "acceso_expediente": {"labels": acceso_expediente_lbl, "datasets": total_acceso_expediente},
                 },
                 "expediente_electronico": {"labels": expediente_lbl, "datasets": total_expediente},
                 "mecanismo_autenticacion_digital": {"labels": mecanismo_auth_lbl, "datasets": total_mecanismos_auth},
                 "notificaciones": {
-                    "requiere_notificaciones": format_primitive(notificaciones_lbl, total_notificaciones, colores,
-                                                                len(notificaciones_lbl)),
-                    "medios_utilizados_en_etapas": {"labels": medios_notificacion_lbl,
-                                                    "datasets": total_medios_notificacion},
-                    "etapas_notificador": {"labels": etapas_notificador_lbl,
-                                           "datasets": total_etapas_notificador}
+                    "requiere_notificaciones": format_primitive(
+                        notificaciones_lbl, total_notificaciones, colores, len(notificaciones_lbl)
+                    ),
+                    "medios_utilizados_en_etapas": {
+                        "labels": medios_notificacion_lbl,
+                        "datasets": total_medios_notificacion,
+                    },
+                    "etapas_notificador": {"labels": etapas_notificador_lbl, "datasets": total_etapas_notificador},
                 },
                 "ingreso_solicitudes": {"labels": solicitudes_lbl, "datasets": total_solicitudes},
                 "interoperabilidad": {
-                    "datos_documentos_requeridos": {"labels": interop_datos_requeridos_lbl,
-                                                    "datasets": total_datos_requeridos},
-                    "estado_interoperabilidad": {"labels": interop_estado_interoperabilidad_lbl,
-                                                 "datasets": total_estado_interoperabilidad_lbl},
-                    "medios_datos_documentos_requeridos": {"labels": interop_datos_documentos_lbl,
-                                                           "datasets": total_interop_datos_documentos_lbl},
-                    "medio_interopera_electronicamente": {"labels": interop_medio_interopera_lbl,
-                                                          "datasets": total_medio_inter_lbl}
-                }
-
+                    "datos_documentos_requeridos": {
+                        "labels": interop_datos_requeridos_lbl,
+                        "datasets": total_datos_requeridos,
+                    },
+                    "estado_interoperabilidad": {
+                        "labels": interop_estado_interoperabilidad_lbl,
+                        "datasets": total_estado_interoperabilidad_lbl,
+                    },
+                    "medios_datos_documentos_requeridos": {
+                        "labels": interop_datos_documentos_lbl,
+                        "datasets": total_interop_datos_documentos_lbl,
+                    },
+                    "medio_interopera_electronicamente": {
+                        "labels": interop_medio_interopera_lbl,
+                        "datasets": total_medio_inter_lbl,
+                    },
+                },
             },
             "transacciones": {
                 "trx_anual": {"labels": trx_canales_fecha_lbl, "datasets": total_transacciones},
-                "trx_mensual": {"labels": trx_anios_lbl, "datasets": total_transacciones_anio}
-            }
+                "trx_mensual": {"labels": trx_anios_lbl, "datasets": total_transacciones_anio},
+            },
         }
     except Exception as e:
-        logger.error(f'error: {e}')
+        logger.error(f"error: {e}")
         return {"message": f"Error {e}"}, 500
     return estadisticas_data, 200
 
@@ -1067,15 +1140,17 @@ def querys_statistics():
         "query_interop": query_interop,
         "query_trx": query_trx,
         "query_trx_anios": query_trx_anios,
-        "query_etapas_notificador": query_etapas_notificador
+        "query_etapas_notificador": query_etapas_notificador,
     }
 
 
 def labels_struct_statistics(oae_id=None):
-    #query
-    query_labels = "select * from cpat.alternativas a " \
-                   "where a.id_pregunta in (23, 101, 28, 29, 33, 35, 107, 42, 43, 91, 36) " \
-                   "order by id_pregunta, labels asc"
+    # query
+    query_labels = (
+        "select * from cpat.alternativas a "
+        "where a.id_pregunta in (23, 101, 28, 29, 33, 35, 107, 42, 43, 91, 36) "
+        "order by id_pregunta, labels asc"
+    )
 
     query_ultima_transaccion = """select MAKE_DATE(anio, mes, 1) as fecha_tr from cpat.transacciones t where oae = %s
         order by t.anio desc, t.mes desc limit 1 """
@@ -1083,7 +1158,7 @@ def labels_struct_statistics(oae_id=None):
     # transacciones
     query_canales = """select * from cpat.canales where id_pregunta = '27'"""
 
-    #labels y colores
+    # labels y colores
     avance_lbl = []
     comunicaciones_lbl = []
     tipo_expediente_lbl = []
@@ -1096,24 +1171,35 @@ def labels_struct_statistics(oae_id=None):
     interop_medio_interopera_lbl = []
     etapas_notificador_lbl = []
 
-    registros_lbl = ["PA de función común",
-                     "PA de función específica"]
-                     #"Otra Tramitación"]
-    registros_lbl_ = ["PA de función común",
-                     "PA de función específica",
-                     "Otra Tramitación"]
+    registros_lbl = ["PA de función común", "PA de función específica"]
+    # "Otra Tramitación"]
+    registros_lbl_ = ["PA de función común", "PA de función específica", "Otra Tramitación"]
 
     medios_notificacion_lbl = ["Medios electrónicos", "Medios físicos"]
-    interop_estado_interoperabilidad_lbl = ["No interopera electrónicamente",
-                                            "Interoperabilidad electrónica parcial",
-                                            "Interopera electrónicamente",
-                                            "Interopera electrónicamente a través de la RIE"]
+    interop_estado_interoperabilidad_lbl = [
+        "No interopera electrónicamente",
+        "Interoperabilidad electrónica parcial",
+        "Interopera electrónicamente",
+        "Interopera electrónicamente a través de la RIE",
+    ]
 
     expediente_lbl = ["Cumple", "No Cumple"]
 
-    #generar labels 12 meses
-    nombres_meses = {"1": "Ene", "2": "Feb", "3": "Mar", "4": "Abr", "5": "May", "6": "Jun", "7": "Jul", "8": "Ago",
-                     "9": "Sep", "10": "Oct", "11": "Nov", "12": "Dic"}
+    # generar labels 12 meses
+    nombres_meses = {
+        "1": "Ene",
+        "2": "Feb",
+        "3": "Mar",
+        "4": "Abr",
+        "5": "May",
+        "6": "Jun",
+        "7": "Jul",
+        "8": "Ago",
+        "9": "Sep",
+        "10": "Oct",
+        "11": "Nov",
+        "12": "Dic",
+    }
 
     with db as con:
         data_labels = con.execute(query_labels).fetchall() or []
@@ -1134,9 +1220,12 @@ def labels_struct_statistics(oae_id=None):
                 acceso_expediente_lbl.append(item_lbl["labels"])
 
             elif id_pregunta == 33:
-                label = item_lbl["labels"].replace(" (este caso sólo aplica cuando se puede realizar digitalmente "
-                                                   "la transacción, pero no es obligatorio que un usuario se "
-                                                   "autentique, como en el caso de algunas denuncias anónimas)", "")
+                label = item_lbl["labels"].replace(
+                    " (este caso sólo aplica cuando se puede realizar digitalmente "
+                    "la transacción, pero no es obligatorio que un usuario se "
+                    "autentique, como en el caso de algunas denuncias anónimas)",
+                    "",
+                )
                 mecanismo_auth_lbl.append(label)
 
             elif id_pregunta == 35:
@@ -1157,11 +1246,11 @@ def labels_struct_statistics(oae_id=None):
             elif id_pregunta == 36:
                 etapas_notificador_lbl.append(item_lbl["labels"])
 
-        #transacciones
-        #trx_meses_
+        # transacciones
+        # trx_meses_
         data_fecha_transacciones = con.execute(query_ultima_transaccion, (str(oae_id),))
         fecha_transaccion_row = data_fecha_transacciones.fetchone()
-        fecha_hoy = fecha_transaccion_row['fecha_tr'] if fecha_transaccion_row else datetime.now()
+        fecha_hoy = fecha_transaccion_row["fecha_tr"] if fecha_transaccion_row else datetime.now()
         mes_actual = fecha_hoy.month
         anio_actual = fecha_hoy.year
         resultados_por_mes = []
@@ -1170,7 +1259,7 @@ def labels_struct_statistics(oae_id=None):
             total_meses = (anio_actual * 12 + (mes_actual - 1)) - i
             anio_n = total_meses // 12
             mes_n = (total_meses % 12) + 1
-            resultados_por_mes.append(f'{nombres_meses[str(mes_n)]} {anio_n}')
+            resultados_por_mes.append(f"{nombres_meses[str(mes_n)]} {anio_n}")
 
         trx_canales_fecha_lbl = resultados_por_mes
         data_canales = con.execute(query_canales).fetchall() or []
@@ -1198,14 +1287,16 @@ def labels_struct_statistics(oae_id=None):
         "trx_canales_lbl": trx_canales_lbl,
         "trx_anios_lbl": trx_anios_lbl,
         "etapas_notificador_lbl": etapas_notificador_lbl,
-        "expediente_lbl": expediente_lbl
+        "expediente_lbl": expediente_lbl,
     }
 
 
 def get_mes_anio_brecha_instituciones(periodo, id):
-    query = ("SELECT COALESCE(TO_CHAR(fecha_creacion, 'MM_YYYY'), 'MM_YYYY') as mes_anio "
-             "from cpat.brechas_instituciones "
-             "where id_periodo = %s and id_institucion = %s")
+    query = (
+        "SELECT COALESCE(TO_CHAR(fecha_creacion, 'MM_YYYY'), 'MM_YYYY') as mes_anio "
+        "from cpat.brechas_instituciones "
+        "where id_periodo = %s and id_institucion = %s"
+    )
     parametro = (int(periodo), int(id))
     data = None
     try:
@@ -1217,4 +1308,4 @@ def get_mes_anio_brecha_instituciones(periodo, id):
     except Exception as e:
         logging.error(e)
 
-    return data or 'EE_EEEE'
+    return data or "EE_EEEE"

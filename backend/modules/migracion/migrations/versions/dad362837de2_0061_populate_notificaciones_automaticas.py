@@ -5,20 +5,21 @@ Revises: 80f93cf8cebb
 Create Date: 2023-08-29 00:59:39.111690
 
 """
+
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = 'dad362837de2'
-down_revision = '80f93cf8cebb'
+revision = "dad362837de2"
+down_revision = "80f93cf8cebb"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
     # alter field 'body' in table 'notificaciones_automaticas' of 'cpat' scheme to be 1200 character long
-    op.alter_column('notificaciones_automaticas', 'body', type_=sa.String(1200), schema='cpat')
+    op.alter_column("notificaciones_automaticas", "body", type_=sa.String(1200), schema="cpat")
 
     # 1
     op.execute(
@@ -76,13 +77,11 @@ def upgrade() -> None:
         ('Período de actualización {mes} del Catálogo de Procedimientos Administrativos y Trámites (CPAT)','A definir',NULL,2,'2023-08-18T10:54:32.243475-04:00','2023-09-10',1,'2023-08-18T10:54:32.243475-04:00',true);
         """
     )
-    
-
 
 
 def downgrade() -> None:
     # revert 'body' column of 'cpat' schemec to its original size
-    op.alter_column('notificaciones_automaticas', 'body', type_=sa.String(length=500), schema='cpat')
+    op.alter_column("notificaciones_automaticas", "body", type_=sa.String(length=500), schema="cpat")
 
     # delete rows of 'notificaciones_automaticas' table
-    op.execute('DELETE FROM cpat.notificaciones_automaticas')
+    op.execute("DELETE FROM cpat.notificaciones_automaticas")
