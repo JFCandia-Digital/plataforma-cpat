@@ -1,0 +1,35 @@
+name: commitlint
+
+# Valida que el título del PR siga Conventional Commits: con squash merge es
+# el mensaje que llega a cert y el que lee release-please.
+on:
+  pull_request:
+    branches:
+      - cert
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+
+  pr-title:
+    runs-on: ubuntu-latest
+    steps:
+
+    - name: checkout
+      uses: actions/checkout@v4
+
+    - name: setup node
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: yarn
+
+    - name: install
+      run: yarn install --frozen-lockfile
+
+    - name: validar título del PR
+      env:
+        PR_TITLE: ${{ github.event.pull_request.title }}
+      run: echo "$PR_TITLE" | yarn --silent commitlint
