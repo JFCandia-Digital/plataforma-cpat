@@ -45,7 +45,7 @@ from werkzeug.datastructures import MultiDict
 from backend.shared.auditoria_service.collector import AuditContext
 from backend.shared.periodos import obtener_estado_periodo
 from backend.modules.caracterizacion.bussines.formulario import verificar_registros
-from backend.modules.administracion.utils.correo_template import *
+from backend.modules.administracion.utils.correo_template import agregar_firma_correos
 from backend.modules.administracion.utils.create_cron_job import (
     agregar_tarea_programada_notificaciones,
     eliminar_tarea_programada_notificaciones,

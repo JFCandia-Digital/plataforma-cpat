@@ -2364,7 +2364,7 @@ class CMNADataProviderCustom(IDataProvider):
 
     def _get_data_from_db(self):
         data_df = []
-        db = DBConnector()
+        db = DbConnector()
         parametro = ["", "", ""]
 
         with db as con:

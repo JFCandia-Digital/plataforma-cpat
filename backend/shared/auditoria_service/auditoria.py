@@ -4,6 +4,10 @@ from pypika import Query, Schema, Table, JoinType, Order, functions as fn
 from psycopg2.errors import UniqueViolation, NotNullViolation, InvalidTextRepresentation
 
 
+class AuditException(Exception):
+    pass
+
+
 class Auditoria:
     def save_audit_register(self, body):
         logging.info(f'Entrando al metodo "save_audit_register" de la clase "{self.__class__.__name__}".')

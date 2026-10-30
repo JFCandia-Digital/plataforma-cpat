@@ -11,7 +11,7 @@ from pypika import Order, Query, Table, Field
 from backend.shared.db_connector.connector import DbConnector
 from backend.modules.administracion.scripts.gestor_codigo import GestorCodigos
 from backend.modules.administracion.scripts.exception import ExceptionProcedure
-from backend.modules.administracion.utils.correo_template import *
+from backend.modules.administracion.utils.correo_template import agregar_firma_correos
 from backend.modules.administracion.notificaciones.notificacion import find_auto_notifications
 from backend.modules.administracion.notificaciones.models import Notification
 from backend.modules.administracion.notificaciones.encryptors import Base64NotificationEncryptor

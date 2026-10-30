@@ -1,6 +1,7 @@
 import logging
 from typing import List
 from backend.modules.reporte.config import db
+from backend.shared.db_connector.connector import DbConnector
 from backend.modules.reporte.models.base import AuditModel
 from backend.modules.reporte.utils.helpers import rejoin_sql_by_clause
 from backend.modules.reporte.utils.queries import (
@@ -66,7 +67,7 @@ class Indicator(AuditModel):
 
         # logger.info(f'Executing query: {sql} with params: {oae}')
         # logger.info(f'query_data: {query_data}')
-        with DBConnector().get_conn() as con:
+        with DbConnector() as con:
             result = None
             try:
                 result = con.execute(sql, query_data).fetchone() or {}

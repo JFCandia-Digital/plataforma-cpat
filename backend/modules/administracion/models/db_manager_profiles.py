@@ -19,6 +19,7 @@ class DBProfilesManager(BaseDBMaganer):
             return ResponseFactory.profile_not_exists(profile_id=kwargs["profile_id"])
         response = []
         index = modulo_id = -1
+        current_id = None
         for profile in profiles:
             if profile["mostrar"]:
                 if not response or current_id != profile["id"]:

@@ -1,6 +1,7 @@
 import logging
 from flask import current_app
 from webargs.flaskparser import use_args
+from backend.modules.reporte.config import db
 from backend.modules.reporte.config.common import BaseConfig
 from backend.modules.reporte.config.extensions import queue
 from backend.modules.reporte.models.report import Report
