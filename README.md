@@ -14,4 +14,4 @@ Los mensajes siguen [Conventional Commits](https://www.conventionalcommits.org/)
   - Al hacer commit: espacios y fin de archivo, YAML/JSON/TOML válidos, conflictos sin resolver, archivos grandes, llaves privadas y secretos (gitleaks), y Ruff (`ruff check --fix` y `ruff format`) sobre el Python.
   - En el mensaje: commitlint rechaza los que no cumplen el formato.
   - Para revisar todo el repo: `poetry run pre-commit run --all-files`.
-- Los PR a `cert` se integran con *squash merge*; el workflow `commitlint` valida que el título del PR cumpla el formato.
+- Los PR a `cert` se integran con *squash merge*; el workflow `commitlint` valida que el título del PR cumpla el formato y, si no cumple, lo reemplaza por el de un commit del PR (prioridad: breaking > `feat` > `fix` > `perf` > el resto).
