@@ -20,7 +20,7 @@ def create_cron_job(date, period_id):
     port = os.getenv('REDIS_PORT', '6379')
     url = os.getenv('URL_GESTOR_CODIGO') + '/admin/codificacion/31/codigo'
     key = os.getenv('KEY_GESTOR_CODIGO')
-    
+
     redis_url = f"redis://{host}:{port}"
     conn = redis.from_url(redis_url)
     queue = Queue('administracion_process', connection=conn)

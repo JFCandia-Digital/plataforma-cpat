@@ -20,6 +20,6 @@ class ReportProfile(AuditModel):
     id_report = db.Column('id_reporte', db.Integer)
     id_profile = db.Column('id_perfil', db.Integer)
     active = db.Column('activo', db.Boolean, default=True)
-   
+
     # def __str__(self):
     #     return self.name

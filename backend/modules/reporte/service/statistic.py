@@ -30,7 +30,7 @@ class StatisticDetail(MethodView):
     @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.HOME, ModuleEnum.STATISTICS))
     @use_args(UserScopeHeaders(), location='headers')
     def get(self, headers: dict, statistic_id=None):
-        
+
         # logger.info(f'Getting statistic with id: {statistic_id}')
         statistics_collection = get_estadisticas(statistic_id)
         return statistics_collection

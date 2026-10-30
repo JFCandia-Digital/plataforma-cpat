@@ -37,7 +37,7 @@ onBeforeMount(() => {
 })
 
 const setFormData = (name, value) => {
-  
+
     if (name == 'rut') {
         formData.value.rut = String(value.split('-')[0] || '').replace(/\./g, '').replace(/\s/g, '')
         formData.value.digito_verificador = String(value.split('-')[1] || '').trim().slice(-1)
@@ -49,8 +49,8 @@ const setFormData = (name, value) => {
 
 const enabledSaveData = ref(false)
 const validateForm = () => {
-   
-   
+
+
     const { rut, digito_verificador, nombres, apellidos, correo } = formData.value
     if (rut == null || rut == '' || rut.length < 7) return (enabledSaveData.value = false)
     if (digito_verificador == null || digito_verificador == '') return (enabledSaveData.value = false)
@@ -79,7 +79,7 @@ const createDataUser = () => {
             text: 'El usuario ha sido creado exitosamente',
         })
     }
-    
+
     const failed = (err) => {
         if (err?.response && err.response?.data) {
             Object.keys(err.response.data).map((obj) => {
@@ -157,7 +157,7 @@ const getOaes = () => {
 const isFoundUser = ref(false)
 const [loadingUserData, callToFetchUserData] = useFetchAndLoad()
 const getUserData = () => {
-    
+
     const fetch = async () => await callToFetchUserData(getUserbyIdService(formData.value.rut))
     const success = (res) => {
         formData.value.correo = res?.correo
@@ -176,11 +176,11 @@ const getUserData = () => {
 }
 
 const Validatecorreo = (correo) => {
-   
+
     if (!(/^\S+@\S+\.\S+$/.test(correo))){
         return ["El correo electrónico ingresado no es válido"]
     }else return []
-   
+
 }
 </script>
 
@@ -202,7 +202,7 @@ const Validatecorreo = (correo) => {
                                             :name="'rut'"
                                             :label="'Rut'"
                                             :event="setFormData"
-                                           
+
                                             :value="null"
                                         ></InputsNumberRut>
                                     </v-col>

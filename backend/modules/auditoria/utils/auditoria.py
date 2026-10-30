@@ -18,9 +18,9 @@ class AuditException(Exception):
     pass
 
 class Auditoria:
-    def __init__(self):      
+    def __init__(self):
         self.cpat = Schema('cpat')
-        self.audit_table = self.cpat.auditoria  
+        self.audit_table = self.cpat.auditoria
         self.users_table = self.cpat.usuarios
         self.institutions_table = self.cpat.instituciones
         self.periods_table = self.cpat.periodos
@@ -53,7 +53,7 @@ class Auditoria:
             )\
             .join(self.institutions_table, JoinType.left).on(self.audit_table.institucion_id == self.institutions_table.id)\
             .join(self.procedimientos_table, JoinType.left).on(self.audit_table.registro_afectado == self.procedimientos_table.id)
-        
+
 
         # Set default order if invalid values are provided
         if order_dir.lower() not in ['asc', 'desc']:
@@ -85,15 +85,15 @@ class Auditoria:
         with DbConnector() as cursor:
             try:
                 # Cantidad de registros
-                count_query = Query.from_(query_select).select(fn.Count("*").as_("cantidad_registros"))                                                                                                  
+                count_query = Query.from_(query_select).select(fn.Count("*").as_("cantidad_registros"))
                 cursor.execute(count_query.get_sql())
                 count_result_query = cursor.fetchall()
-                count_register = [dict(row) for row in count_result_query]  
+                count_register = [dict(row) for row in count_result_query]
                 count = count_register[0]
                 # Si la cantidad de registros es menor o igual a 5, se deja el offset en 0
                 if count['cantidad_registros'] <= 5:
                     offset = 0
-                # Query de paginacion - limit corresponde a la cantidad de registros a consultar 
+                # Query de paginacion - limit corresponde a la cantidad de registros a consultar
                 # Offset especifica desde qué fila se deben comenzar a recuperar los resultados
                 query_final = (
                     query_select
@@ -140,7 +140,7 @@ class Auditoria:
         """
 
         # ------------------------------------------------------------
-        # Detalle para registro de: 
+        # Detalle para registro de:
         # - caracterizacion/registro/actualizar
         # - reporte/usuarios/crear
         # - reporte/periodos/modificar
@@ -173,7 +173,7 @@ class Auditoria:
 
             elif query_result is not None and query_result['seccion'] == 'reporte/usuarios/actualizar':
                 new_detail = _build_admin_create_user_detail(registro_id)
-            
+
             elif query_result is not None and query_result['seccion'] == 'reporte/periodos/actualizar':
                 new_detail = _build_admin_periods_create_detail(registro_id)
 
@@ -202,7 +202,7 @@ class Auditoria:
             .join(self.periods_table, JoinType.left).on(self.audit_table.periodo_id == self.periods_table.id)\
             .join(self.procedimientos_table, JoinType.left).on(self.audit_table.registro_afectado == self.procedimientos_table.id)\
             .where(self.audit_table.id == registro_id)
-                
+
         with DbConnector() as cursor:
             try:
                 cursor.execute(query_select.get_sql())
@@ -220,11 +220,11 @@ class Auditoria:
     def filter_section(self):
         """
         Metodo para obtener los diferentes datos de secciones
-        """        
+        """
         query_select = Query.from_(self.audit_table)\
             .select(self.audit_table.seccion).distinct()\
             .orderby(self.audit_table.seccion, order=Order.asc)
-            
+
         with DbConnector() as cursor:
             try:
                 cursor.execute(query_select.get_sql())
@@ -236,10 +236,10 @@ class Auditoria:
 
     def filter_query(self, query_select, filtro):
         """
-        Este método obtiene los filtros que serán añadidos a la query mediante WHERE 
+        Este método obtiene los filtros que serán añadidos a la query mediante WHERE
         y para BETWEEN en caso de que se proporcionen los valores fecha_inicio o fecha_fin
         """
-        
+
         for key in filtro:
             val = filtro[key]
             if key == 'fecha_inicio':
@@ -247,30 +247,30 @@ class Auditoria:
                 continue
             if key == 'fecha_fin':
                 fecha_fin = val
-                continue           
+                continue
             if val is not None: #Solo las variables que tienen valor.
-                #Si el campo no esta en la variable FIELDS_MAP entonces se deja 
+                #Si el campo no esta en la variable FIELDS_MAP entonces se deja
                 # el nombre de la variable como esta, sino se deja la del mapping
                 field = self.FIELDS_MAP[key] if key in self.FIELDS_MAP else key
                 query_select = query_select.where( self.audit_table.field(field) == val)
 
         query = self.date_function(query_select, fecha_inicio, fecha_fin)
-        
-        return query     
+
+        return query
 
 
 
     def date_function(self, query_select, fecha_inicio, fecha_fin):
-        
+
         if fecha_inicio and fecha_fin is None:
             fecha_fin = increase_date(fecha_inicio)
-            query_select = query_select.where(self.audit_table.fecha_creacion.between(fecha_inicio, fecha_fin))  
-        
+            query_select = query_select.where(self.audit_table.fecha_creacion.between(fecha_inicio, fecha_fin))
+
         if fecha_inicio is None and fecha_fin:
             fecha_inicio = decrease_date(fecha_fin)
             query_select = query_select.where(self.audit_table.fecha_creacion.between(fecha_inicio, fecha_fin))
 
         if fecha_inicio and fecha_fin:
             query_select = query_select.where(self.audit_table.fecha_creacion.between(fecha_inicio, fecha_fin))
-        
+
         return query_select

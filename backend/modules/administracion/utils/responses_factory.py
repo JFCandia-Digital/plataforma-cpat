@@ -8,7 +8,7 @@ class ResponseFactory:
     not_found_code = 404
     forbidden_code = 403
     not_allowed_code = 401
-    
+
     @classmethod
     @logger_decorator
     def not_allowed(cls, key, message):
@@ -18,7 +18,7 @@ class ResponseFactory:
     @logger_decorator
     def not_found(cls, key: str, message: str):
         return {key: [message]}, cls.not_found_code
-    
+
     @classmethod
     @logger_decorator
     def forbidden(cls, key: str, message: str):
@@ -32,7 +32,7 @@ class ResponseFactory:
             f'{" para la oae " + str(oae_id) if oae_id else ""}' + \
             f'{" con el perfil " + str(profile_id) if profile_id else ""}.']}
         return response, cls.not_found_code
-    
+
     @classmethod
     @logger_decorator
     def user_exists(cls, rut: int, oae_id: int = None, profile_id: int = None):
@@ -40,14 +40,14 @@ class ResponseFactory:
             f'{" para la oae " + str(oae_id) if oae_id else ""}' + \
             f'{" con el perfil " + str(profile_id) if profile_id else ""}.']}
         return response, cls.forbidden_code
-    
+
     # PROFILES
     @classmethod
     @logger_decorator
     def profile_not_exists(cls, profile_id: int = None):
         response = {'perfil': [f'No existe el perfil con el id {profile_id}.']}
         return response, cls.not_found_code
-    
+
     @classmethod
     @logger_decorator
     def module_not_exists(cls, modulo_id: int = None):
@@ -59,7 +59,7 @@ class ResponseFactory:
     def profile_not_exists(cls, profile_id: int = None):
         response = {'perfil_id': [f'No existe el perfil con el id {profile_id}.']}
         return response, cls.not_found_code
-    
+
     @classmethod
     @logger_decorator
     def profile_limitation(cls, oae_id: int = None, profile_id: int = None):

@@ -48,7 +48,7 @@ class DbConnector(object):
         logger.debug(f'Parametros de conexion: {self.__dict__}')
 
     def __enter__(self):
-        
+
         try:
             if self._connection is None:
 
@@ -90,7 +90,7 @@ class DbConnector(object):
 def execute_query(query ,many=False):
     if query is None or type(query) is str:
         raise DBConnectorException(f'La debe ser un objeto Pypika, no un {type(query)}')
-    
+
     with DbConnector(return_cursor=False) as conn:
         with conn.cursor() as cursor:
             error = False
@@ -133,14 +133,14 @@ def cache(cache : Cache, key , data_type = str ,  invalidate=False):
                     cache_result = cache.get_list(kwargs[key])
                 else:
                     raise CacheDecoratorException(f'Tipo de dato invalido: {data_type}. Solo se permite: str, dict o list ')
-                
+
             if cache_result is not None:
                 logger.debug('Cache hit')
                 return cache_result
             r = func(*args,**kwargs)
             if invalidate:
                 return r
-            
+
             if type(r) != data_type:
                 raise CacheDecoratorException(f'Tipo de dato invalido: {type(r)}, se ha especificado {data_type} ')
             if data_type == str:

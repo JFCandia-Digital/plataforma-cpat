@@ -16,10 +16,10 @@ class ExcelManagerUsers(ExcelManager):
         errors = {'errores': {}}
         if len(self.df.columns) > len(self.columns_types):
             self.df = self.df.iloc[:, :-1]
-        
+
         for column in (set(self.df.columns) - set(self.columns_types.keys())):
             errors['errores'].setdefault(column, []).append('No debe pasar la columna.')
-        
+
         for column in (set(self.columns_types.keys()) - set(self.df.columns)):
             errors['errores'].setdefault(column, []).append('Falta pasar la columna.')
 
@@ -29,7 +29,7 @@ class ExcelManagerUsers(ExcelManager):
         for column, data_type in self.df.dtypes.items():
             if column in self.columns_types and data_type not in self.columns_types[column]:
                 errors['errores'].setdefault(column, []).append(f'La columna {column} tiene un tipo de dato incorrecto, debe ser {self.columns_types[column]}.')
-        
+
         check_rut_len = [f'Corregir el rut {rut}, debe tener 8 digitos.' for rut in self.df['rut'] if 999999 > rut < 100000000]
         if check_rut_len:
             errors['errores'].setdefault('rut', []).extend(check_rut_len)
@@ -49,7 +49,7 @@ class ExcelManagerUsers(ExcelManager):
             return errors, 400
 
         return {}, 200
-    
+
     def _check_duplicated_rut(self, errors):
         '''
         Checks duplicated rut in the dataframe

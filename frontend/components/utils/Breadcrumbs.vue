@@ -18,7 +18,7 @@ const getItems = () => {
     const items = []
     for (let i in props.items) {
         const path = menuItems.find((obj) => obj.label == props.items[i])
-   
+
         if (!path || props.items[i] == 'Gestión') {
             items.push({
                 title: props.items[i],

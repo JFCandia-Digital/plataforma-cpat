@@ -17,10 +17,10 @@ export const getReportsUrlService = (id, params = {}) => {
     let queries = Object.keys(params)
         .map((key) => encodeURIComponent(key) + '=' + encodeURIComponent(params[key]))
         .join('&')
-   
-   
+
+
         queries = '?' + queries
-   
+
     let url = API_BASE + '/reports/' + id + '/content' + queries
 
     const config = {

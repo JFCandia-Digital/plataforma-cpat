@@ -17,27 +17,27 @@ const props = defineProps({
 
 const text = ref(props.value)
 
-const updateText = () => {    
+const updateText = () => {
     if (text.value) {
         const textValue = text.value.replace(/(\r\n|\n|\r)/gm, " ")
         props.event(props.name, textValue)
         return
     }
-    props.event(props.name, '')   
+    props.event(props.name, '')
 }
 </script>
 
 <template>
       <p class="label-question mb-2" :style="'var(--darkText)'">{{ label }}</p>
       <p class="label-description mb-2" :style="'var(--darkText)'">{{ hint }}</p>
-      
-    <v-textarea v-bind:aria-label="props.label" 
-     class="text-area" 
-     :value="text" 
-     :style="props.style" 
-     variant="outlined" 
+
+    <v-textarea v-bind:aria-label="props.label"
+     class="text-area"
+     :value="text"
+     :style="props.style"
+     variant="outlined"
      :disabled="!props.disabled"
-     :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'" 
+     :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
      v-model="text"
      @update:modelValue="updateText" :clearable="props.clereable" clear-icon="mdi:mdi-close"></v-textarea>
 </template>

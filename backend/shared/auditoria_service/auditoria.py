@@ -15,22 +15,22 @@ class Auditoria:
 
         query = Query.into(Table('auditoria','cpat')) \
             .columns('usuario_id',
-                    'institucion_id', 
-                    'seccion', 
+                    'institucion_id',
+                    'seccion',
                     'periodo_id',
-                    'registro_afectado', 
-                    'detalle', 
-                    'direccion_ip', 
+                    'registro_afectado',
+                    'detalle',
+                    'direccion_ip',
                     'fecha_creacion') \
-            .insert(body['usuario_id'], 
-                    body['institucion_id'], 
-                    body['seccion'], 
+            .insert(body['usuario_id'],
+                    body['institucion_id'],
+                    body['seccion'],
                     body['periodo_id'],
                     body['registro_afectado'],
                     body['detalle'],
-                    body['direccion_ip'], 
+                    body['direccion_ip'],
                     body['fecha_creacion'])
-                
+
         logging.info(query.get_sql())
         with DbConnector() as cursor:
             try:
@@ -44,7 +44,7 @@ class Auditoria:
                 raise AuditException('Registro contiene valores nulos')
             except InvalidTextRepresentation:
                 logging.error('Error de representación de texto inválido')
-                raise AuditException('Error de representación de texto inválido')       
+                raise AuditException('Error de representación de texto inválido')
             except Exception as e:
                 logging.exception(f'Error al almacenar el registro de auditoria en la base de datos, {e}')
                 raise AuditException('Error al almacenar el registro en la base de datos')

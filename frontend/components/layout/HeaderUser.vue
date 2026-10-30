@@ -50,7 +50,7 @@ const getTeamCount = () => {
         const count = formatData.filter((obj) => obj.perfil_id===3 ||  obj.perfil_id===4||  obj.perfil_id===8).length
         sessionStore.setPeriodActive({ ...sessionStore.period, teamCount: count })
         sessionStore.setTeamOae({ ...sessionStore.team, teamOae: formatData })
-  
+
     }
     const failed = (err) => {
         throw 'ERROR: No se han podido obtener registros de equipos de trabajo:: ' + err
@@ -234,9 +234,9 @@ const onExit = () => {
 
 img.chrome {
     width: 85%;
-} 
+}
 
 img.safari {
     width: 70%;
-} 
+}
 </style>

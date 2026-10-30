@@ -53,25 +53,25 @@ def get_oae_list():
                       .where(procedimiento_administrativo.codigo_procedimiento.isnull()) \
                       .where(procedimiento_administrativo.activo == True)\
                       .groupby(instituciones.id)).get_sql()
-    
+
     with DbConnector() as cursor:
         cursor.execute(query_oae_list)
         oae_list = cursor.fetchall()
-    
+
     id_values = []
     for id in oae_list:
         id_values.append(id['id'])
     logger.info(f'Lista de instituciones {id_values}, {type(id_values)}')
     return id_values
-    
+
 
 def get_last_pa_code_and_null(oae_id):
     '''
-    Obtiene el ultimo codigo de PA de cada OAE y los registros que 
+    Obtiene el ultimo codigo de PA de cada OAE y los registros que
     no tienen codigo de PA
     '''
-    # Change-log: 
-    # 19-ene-2024: Se cambia a nombre_proceso_administrativo en lugar 
+    # Change-log:
+    # 19-ene-2024: Se cambia a nombre_proceso_administrativo en lugar
     # de la descripcion de la institucion
 
     last_pa_code_query = f"SELECT * from cpat.f_max_correlativo_pa(%s)"
@@ -96,9 +96,9 @@ def get_last_pa_code_and_null(oae_id):
         .get_sql()
     )
     '''
-        
+
     logger.info(f'Ejecutando query {last_pa_code_query}')
-    
+
     null_pa_codes_query = (
             Query.from_(procedimiento_administrativo).select(
                 procedimiento_administrativo.tipo_procedimiento,
@@ -114,9 +114,9 @@ def get_last_pa_code_and_null(oae_id):
             .on(procedimiento_administrativo.id_institucion == instituciones.id)
             .orderby(procedimiento_administrativo.id)
         ).get_sql()
-    
+
     logger.info(f'Ejecutando query {null_pa_codes_query}')
-    
+
     with DbConnector() as cursor:
         '''
         cursor.execute(last_pa_code_query)
@@ -127,7 +127,7 @@ def get_last_pa_code_and_null(oae_id):
         cursor.execute(null_pa_codes_query)
         null_pa_codes = cursor.fetchall()
 
-    logger.info(f'Ultimos codigos {last_pa_code}')    
+    logger.info(f'Ultimos codigos {last_pa_code}')
     logger.info(f'PA sin codigos {null_pa_codes}')
     if last_pa_code[0]['f_max_correlativo_pa'] is None:
         logger.info(f'Ocurrio un error en la función que obtiene ultimo correlativo y esta retorno null')
@@ -151,7 +151,7 @@ def insert_pa_codes_into_db(update_processes: list):
             )
             logger.info(f'Generando query para insertar Codigo {update_query}')
             cursor.execute(update_query.get_sql())
-            
+
 def close_period(period_id):
     with DbConnector() as cursor:
         cursor.execute(Query.update(periods).set(periods.habilitado, False).where(periods.id==period_id).get_sql())
@@ -197,7 +197,7 @@ def create_code_generator_data(procedimiento: dict, cod_number: str) -> dict:
     '''
     Crea el diccionario que se envia al servicio Gestor de Codigos
     '''
-    prepare_data = { 
+    prepare_data = {
         "tipo_registro" : str(procedimiento['tipo_procedimiento']),
         "codigo_oae" : str(procedimiento['codigo']),
         "numero_oae" : str(oae_code_generator(procedimiento['codigo'])),
@@ -212,7 +212,7 @@ def create_code_generator_data(procedimiento: dict, cod_number: str) -> dict:
 
 def iterate_insertion_codes(period_id, date, url, key):
     """
-    Esta funcion invoca la creacion de codigos 
+    Esta funcion invoca la creacion de codigos
     por cada institucion
     """
     logger.info("iterate_insertion_codes")
@@ -223,11 +223,11 @@ def iterate_insertion_codes(period_id, date, url, key):
 
 def set_pa_code_per_oae(oae_id, period_id, date, url, key):
     """
-    Crea e inserta el codigo de PA para cada OAE en la columna codigo_procedimiento de la 
+    Crea e inserta el codigo de PA para cada OAE en la columna codigo_procedimiento de la
     tabla procedimiento_administrativo
     Sigue la regla: https://arkho.atlassian.net/browse/CP-430
     """
-    
+
     last_pa_code, null_pa_codes = get_last_pa_code_and_null(oae_id)
 
     update_processes = []
@@ -266,7 +266,7 @@ def set_pa_code_per_oae(oae_id, period_id, date, url, key):
 
         insert_pa_codes_into_db(update_processes)
         return update_processes
-    
+
     logger.info(f'La fecha de fin se modificó, porque no existe el periodo con id {period_id} y fecha de fin {date}.')
     return []
 
@@ -457,7 +457,7 @@ def sincronizar_registros_decodificador(url=None, key=None):
 
                         procesado = True
                         contador += 1
-                        
+
 
                     elif estado_registro.lower() == 'no vigente' and estado_modificacion_registro is True \
                             and not codigo_registro is None and not id_codificador is None:
@@ -768,4 +768,3 @@ def persist_api_result(cursor, pa_insert, audit_insert, pa_update):
             query_auditoria = ("INSERT INTO cpat.auditoria_integracion_cod (pa_id, detalle, codigo_estado, fecha_creacion) "
                                "values %s")
             execute_values(raw_cursor, query_auditoria, audit_insert)
-

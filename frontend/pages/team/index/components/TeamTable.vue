@@ -46,7 +46,7 @@ const getData = () => {
         refresh.value++
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {  
+        if (err?.response && err.response?.data) {
             Object.keys(err.response.data).map((obj) => {
                 alertsStore.setAlert({
                     type: 'failed',

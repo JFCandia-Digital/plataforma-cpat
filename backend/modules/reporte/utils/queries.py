@@ -45,7 +45,7 @@ def get_available_month() -> List[int]:
         when mes = 12 then 'Diciembre'
         else 'indefinido'
     end as mes
-    from  historico.historicos_procedimientos 
+    from  historico.historicos_procedimientos
     group by mes order by mes asc
     """
     with db as con:
@@ -108,8 +108,8 @@ def get_available_historic_dates() -> List[str]:
                     "label": month_name
                 })
         return formatted_dates
-    
-    
+
+
 def get_alternative_labels(ids: List[int]) -> List[str]:
     """
     Get a single alternative labels from the CPAT database.
@@ -152,9 +152,9 @@ def get_dti_institutions(): # -> List[Dict[str, int | str]]:
     # logger.info('Getting DTI institutions')
     query = """
     select i.id as "ID", i.descripcion as "NAME", i.codigo_seguimiento as "CODE"
-    from cpat.instituciones i 
-    where i.indicador_transformacion_digital 
-    and i.vigente 
+    from cpat.instituciones i
+    where i.indicador_transformacion_digital
+    and i.vigente
     order by i.id asc;
     """
     with db as con: # don't change this line
@@ -168,7 +168,7 @@ def get_instituciones_por_id(id):
     """
     query = """
             select i.id as "ID", i.descripcion as "NAME", i.codigo_seguimiento as "CODE", i.codigo as "CODIGO"
-            from cpat.instituciones i 
+            from cpat.instituciones i
             where i.id = %s;
             """
     with db as con:
@@ -181,9 +181,9 @@ def get_institutions_indicador_vigente(): # -> List[Dict[str, int | str]]:
     """
     query = """
     select i.id as "ID", i.descripcion as "NAME", i.codigo_seguimiento as "CODE", i.codigo as "CODIGO"
-    from cpat.instituciones i 
-    where i.indicador_transformacion_digital 
-    and i.vigente 
+    from cpat.instituciones i
+    where i.indicador_transformacion_digital
+    and i.vigente
     order by i.id asc;
     """
 
@@ -254,16 +254,16 @@ def get_institutions_by_profile(rut: int, oae: int, profile: int) -> List[int]:
         # logger.info('Obteniendo instituciones')
         query = """
         select i.id as "ID"
-        from cpat.instituciones i 
-        join cpat.usuarios_instituciones_perfiles uip on uip.oae_id = i.id 
+        from cpat.instituciones i
+        join cpat.usuarios_instituciones_perfiles uip on uip.oae_id = i.id
         where uip.rut = %s and uip.oae_id = %s;
         """
         query_data = (rut, oae)
         if profile in {1, 7}:  # Ministerial guest / Administrator
             query = """
-            select i.id as "ID" 
-            from cpat.instituciones i 
-            join cpat.usuarios_instituciones_perfiles uip on uip.oae_id = i.id or uip.oae_id = i.padre 
+            select i.id as "ID"
+            from cpat.instituciones i
+            join cpat.usuarios_instituciones_perfiles uip on uip.oae_id = i.id or uip.oae_id = i.padre
             where uip.rut = %s and uip.oae_id = %s;
             """
 
@@ -295,19 +295,19 @@ def resume_institution() -> List[Dict]:
     query_period = """
             select p1.periodo_id, p2.nombre,
                 (
-                    select count(*) 
+                    select count(*)
                     from cpat.periodos_instituciones p3
                     join cpat.periodos p4 on p3.periodo_id = p4.id
                     where p3.periodo_id = (select max(id) from cpat.periodos)
                 ) as total_registros,
                 (
-                    select count(*) 
+                    select count(*)
                     from cpat.periodos_instituciones p5
                     join cpat.periodos p6 on p5.periodo_id = p6.id
                     where p5.estado in (4,5,7) and p5.periodo_id = (select max(id) from cpat.periodos)
                 ) as total_completados
             from cpat.periodos_instituciones p1
-            join cpat.periodos p2 on p1.periodo_id = p2.id 
+            join cpat.periodos p2 on p1.periodo_id = p2.id
             where p1.periodo_id = (select max(id) from cpat.periodos)
             limit 1;
     """
@@ -315,25 +315,25 @@ def resume_institution() -> List[Dict]:
     # Consulta que tiene en cuenta los tramites que cumplen según condiciones por las instituciónes
     query_digital = """
         select
-            SUM ( 
-                CASE 
-                    WHEN pa.digital = true THEN 1 
-                    ELSE 0 
-                END 
+            SUM (
+                CASE
+                    WHEN pa.digital = true THEN 1
+                    ELSE 0
+                END
             ) as total_pa_digital,
-            SUM ( 
-                CASE 
-                    WHEN pa.id is not null THEN 1 
-                    ELSE 0 
-                END 
+            SUM (
+                CASE
+                    WHEN pa.id is not null THEN 1
+                    ELSE 0
+                END
             ) as total_pa
-        from cpat.procedimiento_administrativo pa 
+        from cpat.procedimiento_administrativo pa
         where pa.activo = true AND pa.estado in ('Completado','Pendiente');
     """
 
     try:
         with db as con:
-            result = con.execute(query_period).fetchall() or []        
+            result = con.execute(query_period).fetchall() or []
         # Realizar la transformación de salida
             esquema = [{
             "indicators": [{
@@ -355,7 +355,7 @@ def resume_institution() -> List[Dict]:
             }
 
             esquema[0]["indicators"].append(digitalizacion)
-            
+
             # logger.info(f'Retornando esquema: {esquema}')
             return esquema
     except Exception as e:
@@ -376,24 +376,24 @@ def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> in
 
     query = """
         select pa.id_institucion , pa.id,r.id_pregunta , r.indice , r.id_alternativa, r.metadata, pa.tipo_procedimiento
-            from cpat.respuestas r 
-        inner join cpat.procedimiento_administrativo pa 
+            from cpat.respuestas r
+        inner join cpat.procedimiento_administrativo pa
         on pa.id = r.id_procedimiento
         """
 
     query += f"""
-        where 
+        where
             r.id_alternativa in (88,  -- Nivel 5
             118, -- Identidad digital: Clave única
             117, -- Identidad digital: No utiliza mecanismo de autenticación
             140, -- Solicita datos documentos, pregunta 42, alernativa 140 (si)
             142, -- Solicita datos documentos, pregunta 42, alernativa 142 (No).  Pasa directo
             -- Expediente electrónico
-            103, -- (pregunta id 28): alternativa 103 Expediente electronico 
+            103, -- (pregunta id 28): alternativa 103 Expediente electronico
             104, -- (pregunta id 28): alternativa 104 Ambos
             -- Soporte electrónico
             181, -- alternativa Todas las etapas
-            -- Indique en que forma se solicita la informacion (Pregunta id 43) 145, 
+            -- Indique en que forma se solicita la informacion (Pregunta id 43) 145,
             145,144,143, -- alternativa 145: Interopero electronicamente
             -- Si inreropero que medio utilizo ? (pregunta id 91)
             213, -- Utiliza pisse, alternativa 213
@@ -406,7 +406,7 @@ def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> in
             203, 205,      -- Pregunta 73 Depende de la alternativa 129 Medios electronicos, ambos medios Intruccion
             206,204,	  -- Pregunta 74 Depende de la alternativa 130 Medios electronicos, ambos medios Finalización
             --Datos y Documentos
-            215, 218, 
+            215, 218,
             248,246, 250
         ) and -- Debe haber seleccionado clave unica y/o Clave tributaria
         pa.estado in ('Pendiente','Completado')
@@ -425,18 +425,18 @@ def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> in
             result = con.execute(query, [oae]).fetchall() or {}
         else:
             result = con.execute(query).fetchall() or {}
- 
+
         # #Filtro por PA
         resto= filter_by_procedure(result, type_pa)
-        
+
         # #Filtro nivel 5
         resto = filter_by_alternativa(result,[88], resto.keys())
-     
-           #Filtro No utiliza mecanismo de autenticación  o clave unica, 117 y 118
-        resto = filter_by_alternativa(result,[118,117],resto.keys()) 
 
-       
-        #Filtrar el expediente electronico, debe 
+           #Filtro No utiliza mecanismo de autenticación  o clave unica, 117 y 118
+        resto = filter_by_alternativa(result,[118,117],resto.keys())
+
+
+        #Filtrar el expediente electronico, debe
         if not isOptional:
             resto = filter_by_alternativa(result,[103,104],resto.keys())
             # logger.info(f'Expe. Electronico: {resto}')
@@ -455,12 +455,12 @@ def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> in
         #Los que no notifican electronicamente
         no_notifico =filter_by_alternativa(result,[127],resto.keys())
         # logger.info(f'No notifico: {no_notifico}')
-    
+
         """
         se validan los controles inicio, instrucción y finalización que cada
         uno de ellos sean las opciones "ambos medios y solo medios electronicos"
         """
-        si_notifico = filter_by_alternativa(result,[ 126], resto.keys() ) 
+        si_notifico = filter_by_alternativa(result,[ 126], resto.keys() )
         # logger.info(f'Si notifico: {si_notifico}')
         """
         Esquema de id de alternativas, El orden cardinal es:
@@ -486,7 +486,7 @@ def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> in
         # logger.info(f'Datos y Doc, No: {no_solicito}')
         """
         Verificamos que todos los controles son interopero electronicamente. Si no se
-        cumplen todas las condiciones el PA no pasa el filtro. Por lo que no se 
+        cumplen todas las condiciones el PA no pasa el filtro. Por lo que no se
         harán las siguienes validaciones
         """
         interop_elect = check_opciones(result,si_solicito)
@@ -495,7 +495,7 @@ def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> in
             """
             De los que solicitan documentos validar que sean pisse, y esten llenos los dos
             campos siguientes.
-            """            
+            """
             usan_pisee =filter_by_alternativa(result,[213],interop_elect.keys()) #213- Utiliza PISEE
             # logger.info(f'Uso Pisse: {usan_pisee}')
             """Verificar que la alternativa 216 contenga datos"""
@@ -505,7 +505,7 @@ def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> in
 
             set_datos = check_seleccione_inst_pisee(result,[218],inst_pisee)  #218 - Usuario completad el dato
             # logger.info(f'set de datos: {inst_pisee}')
-            
+
         no_solicito.update(set_datos)
         # logger.info(f'Merge: {no_solicito}')
         if not isOptional:
@@ -515,7 +515,7 @@ def total_pa(oae: int = None, type_pa: list = None, isOptional:bool=False) -> in
             result=  len(no_solicito.keys())
 
         return result
-    
+
 def filter_by_procedure(data_set, alt : list ,keys: list = None ) -> dict:
     if keys is None:
         return { item['id'] : True for item in data_set if item['tipo_procedimiento'] in alt }
@@ -525,15 +525,15 @@ def filter_by_alternativa(data_set, alt : list ,keys: list = None ) -> dict:
     if keys is None:
         return { item['id'] : True for item in data_set if item['id_alternativa'] in alt }
     return { item['id'] : True for item in data_set if item['id_alternativa'] in alt and item['id'] in keys }
-    
+
     #TODO: A Revisar
 def check_opciones_iif(result,si_notifico):
     esquema = {
-            "Inicio": [128,132,133],  #128 - Etapa de Inicio, 132 - Solo medios electronicos, 133 - Ambos medios 
-            "Instruccion" : [129, 203 ,205 ], #129 - Etapa de Instruccion, 203 - Solo medios electronicos, 205 - Ambos medios 
-            "finalizacion" : [130,206,204] #130 - Etapa de finalizacion, 204 - Solo medios electronicos, 206 - Ambos medios 
+            "Inicio": [128,132,133],  #128 - Etapa de Inicio, 132 - Solo medios electronicos, 133 - Ambos medios
+            "Instruccion" : [129, 203 ,205 ], #129 - Etapa de Instruccion, 203 - Solo medios electronicos, 205 - Ambos medios
+            "finalizacion" : [130,206,204] #130 - Etapa de finalizacion, 204 - Solo medios electronicos, 206 - Ambos medios
         }
- 
+
     universo = filter_by_alternativa(result,[128,132,133],si_notifico.keys())
     for label, alt in esquema.items():
         #Solo seleccionan si inicio, instrucción, o finalización
@@ -544,7 +544,7 @@ def check_opciones_iif(result,si_notifico):
             universo = { k:v for k,v in universo.items() if k in opciones_ok.keys()}   # Se eliminan Id que no cumplen
             # logger.info(f'Cumplen: {cumplen}')
     return universo
-    
+
 def check_seleccione_inst_pisee(data_set,id_alt,usan_pisee):
     # logger.info('check_seleccione_inst_pisee')
     def check_contenido(metadata):
@@ -554,7 +554,7 @@ def check_seleccione_inst_pisee(data_set,id_alt,usan_pisee):
             return True
         else:
             return False
-        
+
     return { item['id'] : True for item in data_set \
                   if item['id_alternativa'] in id_alt \
                     and item['id'] in usan_pisee \
@@ -606,43 +606,43 @@ def get_estadisticas(id_institucion=None):
     query_data = id_institucion if id_institucion is not None else None
     query = """
     select
-        SUM ( 
-            CASE 
-                WHEN pa.tipo_procedimiento in ('PA','PT') THEN 1 
-                ELSE 0 
-            END 
+        SUM (
+            CASE
+                WHEN pa.tipo_procedimiento in ('PA','PT') THEN 1
+                ELSE 0
+            END
         ) as PA,
-        SUM ( 
-            CASE 
-                WHEN pa.tipo_procedimiento in ('TR')THEN 1 
-                ELSE 0 
-            END 
+        SUM (
+            CASE
+                WHEN pa.tipo_procedimiento in ('TR')THEN 1
+                ELSE 0
+            END
         ) as OT,
-        SUM ( 
-            CASE 
-                WHEN pa.tipo_procedimiento in ('PA','PT','TR') THEN 1 
-                ELSE 0 
-            END 
+        SUM (
+            CASE
+                WHEN pa.tipo_procedimiento in ('PA','PT','TR') THEN 1
+                ELSE 0
+            END
         ) as TPA,
-        SUM ( 
-            CASE 
-                WHEN (pa.tipo_procedimiento in ('PA','PT')) and (pa.digital = true) THEN 1 
-                ELSE 0 
-            END 
+        SUM (
+            CASE
+                WHEN (pa.tipo_procedimiento in ('PA','PT')) and (pa.digital = true) THEN 1
+                ELSE 0
+            END
         ) as PAD,
-        SUM ( 
-            CASE 
-                WHEN (pa.tipo_procedimiento in ('TR')) and (pa.digital = true) THEN 1 
-                ELSE 0 
-            END 
+        SUM (
+            CASE
+                WHEN (pa.tipo_procedimiento in ('TR')) and (pa.digital = true) THEN 1
+                ELSE 0
+            END
         ) as OTD,
-        SUM ( 
-            CASE 
-                WHEN (pa.tipo_procedimiento in ('PA','PT','TR')) and (pa.digital = true) THEN 1 
-                ELSE 0 
-            END 
+        SUM (
+            CASE
+                WHEN (pa.tipo_procedimiento in ('PA','PT','TR')) and (pa.digital = true) THEN 1
+                ELSE 0
+            END
         ) as TPAD
-    from cpat.procedimiento_administrativo pa 
+    from cpat.procedimiento_administrativo pa
     where pa.activo = true AND pa.estado in ('Completado','Pendiente')
     """
     if query_data is not None:
@@ -1014,21 +1014,21 @@ def format_primitive(labels, data, colors, index):
 
 
 def querys_statistics():
-    query_statistics = """select * from cpat.f_nomina_pa(%s) where activo = true 
+    query_statistics = """select * from cpat.f_nomina_pa(%s) where activo = true
         and estado_registro in ('Completado','Pendiente')"""
 
     query_interop = "select * from cpat.f_documentos_requeridos(%s);"
 
     query_trx = """
-        select anio, 
-            mes, 
-            c.canal, 
+        select anio,
+            mes,
+            c.canal,
             MAKE_DATE(anio, mes, 1),
-            SUM(CASE WHEN (cantidad > 0) THEN t.cantidad ELSE 0 END) as cantidad 
+            SUM(CASE WHEN (cantidad > 0) THEN t.cantidad ELSE 0 END) as cantidad
         from cpat.transacciones t join cpat.canales c on t.canal = c.id
-        where oae = %s 
-        and (MAKE_DATE(anio, mes, 1)) >= ((select MAKE_DATE(anio, mes, 1) as fecha_tr from cpat.transacciones t 
-                                        where oae = %s 
+        where oae = %s
+        and (MAKE_DATE(anio, mes, 1)) >= ((select MAKE_DATE(anio, mes, 1) as fecha_tr from cpat.transacciones t
+                                        where oae = %s
                                         order by t.anio desc, t.mes desc limit 1) - INTERVAL '11 months')
         group by t.anio, t.mes, c.canal
         order by t.anio, t.mes, c.canal
@@ -1036,7 +1036,7 @@ def querys_statistics():
 
     query_trx_anios = """
         select anio, c.canal,
-        SUM(CASE WHEN (cantidad > 0) THEN t.cantidad ELSE 0 END) as cantidad 
+        SUM(CASE WHEN (cantidad > 0) THEN t.cantidad ELSE 0 END) as cantidad
         from cpat.transacciones t
         join cpat.canales c on t.canal = c.id
         where oae = %s
@@ -1045,18 +1045,18 @@ def querys_statistics():
     """
 
     query_etapas_notificador = """
-        select 
+        select
         CASE
             WHEN pa.tipo_procedimiento::text = 'PA'::text THEN 'Procedimiento administrativo de función común'::text
             WHEN pa.tipo_procedimiento::text = 'PT'::text THEN 'Procedimiento administrativo de función específica'::text
             WHEN pa.tipo_procedimiento::text = 'TR'::text THEN 'Otra Tramitación'::text
             ELSE NULL::text
-        END AS tipo_procedimiento, 
-        a.labels, 
-        count(1) 
+        END AS tipo_procedimiento,
+        a.labels,
+        count(1)
         from cpat.procedimientos_integraciones pi
         join cpat.procedimiento_administrativo pa on pi.id_procedimiento = pa.id
-        join cpat.alternativas a on a.id_alternativa = pi.id_alternativa::int 
+        join cpat.alternativas a on a.id_alternativa = pi.id_alternativa::int
         where pa.id_institucion = %s
         and pi.activo = true
         group by pa.tipo_procedimiento, a.id_alternativa
@@ -1077,7 +1077,7 @@ def labels_struct_statistics(oae_id=None):
                    "where a.id_pregunta in (23, 101, 28, 29, 33, 35, 107, 42, 43, 91, 36) " \
                    "order by id_pregunta, labels asc"
 
-    query_ultima_transaccion = """select MAKE_DATE(anio, mes, 1) as fecha_tr from cpat.transacciones t where oae = %s 
+    query_ultima_transaccion = """select MAKE_DATE(anio, mes, 1) as fecha_tr from cpat.transacciones t where oae = %s
         order by t.anio desc, t.mes desc limit 1 """
 
     # transacciones

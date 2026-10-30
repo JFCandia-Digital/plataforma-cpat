@@ -24,7 +24,7 @@ class ExcelManager:
         else:
             logging.info('Se carga el dataframe con los datos del excel.')
             return self._validate_df(**kwargs)
-    
+
     @abstractclassmethod
     def _validate_df(self, **kwargs) -> tuple:
         pass

@@ -61,7 +61,7 @@ const getPeriodData = (new_oae_id) => {
     const fetch = async () =>
         await callToFetchPeriodData(getPeriodsStatusService(sessionStore.profile.oae_id, sessionStore.user.rut, new_oae_id))
     const success = (res) => {
-      
+
         oae_state.value = getPeriodStateAdapter(res)
     }
     const failed = (err) => {
@@ -118,7 +118,7 @@ const getPeriodData = (new_oae_id) => {
             </v-col>
             <v-col cols="auto"></v-col>
         </v-row>
-   
+
         <v-row v-show="sessionStore.period?.habilitado" v-if="Object.keys(oae_state).length">
             <v-col>
                 <div class="alert-success mt-2 inline-flex items-center">

@@ -3,12 +3,12 @@ import { loadAbort } from '~~/utils/loadAbort.utility'
 import { useSessionStore } from '~~/stores/session.store'
 
 export const getTransactionsService = () => {
-    
+
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.transactionfilter
     const profile = sessionStore.profile.oae_id
-    const profile_id= sessionStore.profile?.profile?.profile_id       
+    const profile_id= sessionStore.profile?.profile?.profile_id
 
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
@@ -20,7 +20,7 @@ export const getTransactionsService = () => {
             'Content-Type': 'application/json',
             'oae': `${profile}`,
             'rut': `${rut}`,
-            'perfil':`${profile_id}` ,           
+            'perfil':`${profile_id}` ,
             'Authorization': 'Bearer ' + token,
         },
     }

@@ -57,9 +57,9 @@ const loadNotificadorEtapas = () => {
 
 const getStatusEtapas = () => {
     const fetch = async () => await callToFetchDownloadRnt(getEtapasStatusService(sessionStore.profile.oae_id, sessionStore.user.rut, sessionStore.profile?.profile?.profile_id, task_id.value))
-    const success = (data) => {      
+    const success = (data) => {
         if (data.estado == 'Finalizado') {
-            isdisabled.value = false;          
+            isdisabled.value = false;
             processingEtapaUpload.value = 100
             alertsStore.setAlert({
                 type: 'success',
@@ -69,7 +69,7 @@ const getStatusEtapas = () => {
             processingEtapaUpload.value = data.avance
             setTimeout(() =>{
                 getStatusEtapas()
-            }, 2000)  
+            }, 2000)
         }
     }
     const failed = (err) => {

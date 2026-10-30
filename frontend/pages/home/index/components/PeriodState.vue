@@ -157,7 +157,7 @@ const showMessage = () => {
                     <!-- Profile: {{ sessionStore.profile?.profile?.profile_id }} -->
                     <TextsTextSection v-show="PeriodObject?.habilitado" class="mt-5"> Fecha del periodo </TextsTextSection>
                     <TextsBigTextSection v-show="PeriodObject?.habilitado" class="mt-0">{{
-                        customMoment.utc(PeriodObject?.fecha_inicio).format('DD/MM/YYYY HH:mm') 
+                        customMoment.utc(PeriodObject?.fecha_inicio).format('DD/MM/YYYY HH:mm')
                         + ' al ' +
                         customMoment.utc(PeriodObject?.fecha_fin).format('DD/MM/YYYY HH:mm')
                     }}</TextsBigTextSection>
@@ -202,13 +202,13 @@ const showMessage = () => {
                             <div v-if="sessionStore.profile?.profile?.profile_id == 2">
                                 <InputsBtnPrimary
                                     v-if="
-                                        (PeriodObject?.transacciones == true) ? 
-                                        (PeriodObject?.caracterizacion_completado == true && PeriodObject?.transacciones_completado == true && [1,3].includes(PeriodObject?.estado_id)) : 
+                                        (PeriodObject?.transacciones == true) ?
+                                        (PeriodObject?.caracterizacion_completado == true && PeriodObject?.transacciones_completado == true && [1,3].includes(PeriodObject?.estado_id)) :
                                         (PeriodObject?.caracterizacion_completado == true && [1,3].includes(PeriodObject?.estado_id))
                                     "
                                     :event="
-                                        (PeriodObject?.perfil_cierre == 2) ? 
-                                        () => setPeriodState('Enviado por el CTD') : 
+                                        (PeriodObject?.perfil_cierre == 2) ?
+                                        () => setPeriodState('Enviado por el CTD') :
                                         () => setPeriodState('En validación por la autoridad')
                                     "
                                 >
@@ -225,8 +225,8 @@ const showMessage = () => {
                             <div v-if="sessionStore.profile?.profile?.profile_id == 3 && PeriodObject?.perfil_cierre == 3">
                                 <InputsBtnPrimary
                                     v-if="
-                                        (PeriodObject?.transacciones == true) ? 
-                                        (PeriodObject?.caracterizacion_completado == true && PeriodObject?.transacciones_completado == true && PeriodObject?.estado_id == 2) : 
+                                        (PeriodObject?.transacciones == true) ?
+                                        (PeriodObject?.caracterizacion_completado == true && PeriodObject?.transacciones_completado == true && PeriodObject?.estado_id == 2) :
                                         (PeriodObject?.caracterizacion_completado == true && PeriodObject?.estado_id == 2)
                                     "
                                     :event="() => setPeriodState('Rechazado por la autoridad')"
@@ -239,8 +239,8 @@ const showMessage = () => {
                                 </InputsBtnPrimaryDisabled>
                                 <InputsBtnPrimary
                                     v-if="
-                                        (PeriodObject?.transacciones == true) ? 
-                                        (PeriodObject?.caracterizacion_completado == true && PeriodObject?.transacciones_completado == true && PeriodObject?.estado_id == 2) : 
+                                        (PeriodObject?.transacciones == true) ?
+                                        (PeriodObject?.caracterizacion_completado == true && PeriodObject?.transacciones_completado == true && PeriodObject?.estado_id == 2) :
                                         (PeriodObject?.caracterizacion_completado == true && PeriodObject?.estado_id == 2)
                                     "
                                     :event="() => setPeriodState('Aprobado por la autoridad')"

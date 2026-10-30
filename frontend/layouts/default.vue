@@ -77,7 +77,7 @@ onBeforeMount(() => {
                 </clipPath>
                 </defs>
                 </svg>
-                
+
     </div>
     </template>
 </template>

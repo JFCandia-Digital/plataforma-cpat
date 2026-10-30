@@ -263,15 +263,15 @@ def before_request_func():
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.RECORDS)
 def list_all_forms(headers, oae_id, ca_id):
     """
-    Lista todos los registros de procedimientos registrados en CPAT. Solo a nivel de vista, 
-    no contiene información de las preguntas y respuestas. Este servicio esta asociado 
+    Lista todos los registros de procedimientos registrados en CPAT. Solo a nivel de vista,
+    no contiene información de las preguntas y respuestas. Este servicio esta asociado
     con el catalogo de procedimientos.
     """
     # logger.info("Inciando en proxy - /caracterizacion/  Lectura get all")
     # Leer el formulario especificado
 
     result = read_procedimiento(
-        oae_id=oae_id, 
+        oae_id=oae_id,
         id_procedimiento=ca_id,
         perfil_id=headers['perfil'])
     if result:
@@ -368,7 +368,7 @@ def pa_type_patch(data, headers, oae_id, pa_id):
         return make_response(jsonify({"message": "El periodo de actualización ha cerrado, no puede seguir editando"}), 409)
     elif check_envio == 500:
         return make_response(jsonify({"message": "Ocurrió un error al crear el registro. Intente nuevamente"}), 409)
-    
+
     tipo_procedimiento = data.get('tipo_procedimiento')
     update_procedimiento_tipo_registro(id_procedimiento=pa_id, tipo_registro=tipo_procedimiento)
     return make_response(jsonify({"message": "Se actualizó el tipo de registro correctamente"}), 200)
@@ -618,7 +618,7 @@ def handle_respuestas_put(formulario, headers, pa_id):
     """
     Actualizar los valores de la alternativa:
     * Primer elemento de la lista de alterantivas va is_alternativa
-    * So lista vacia entonces establecer en 0 
+    * So lista vacia entonces establecer en 0
     * Si la metadata no existe poner en cer
     """
     # logger.info(f'Procesando [PUT] /caracterizacion/formulario/respuesta/{pa_id}')
@@ -874,4 +874,3 @@ def integracion_notificador_etapa_status(headers, tarea_id):
         return {"estado": "No disponible"}, 503
     except NoSuchJobError:
         return {'estado': f'Error: {tarea_id} no se encuentra registrada.', "avance": 0, "resultado": {}}, 404
-

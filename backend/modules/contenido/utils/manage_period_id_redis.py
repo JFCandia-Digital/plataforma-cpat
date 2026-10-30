@@ -34,4 +34,3 @@ def get_period_id_redis():
     logging.info(f'Retriving period_id in redis {value}')
 
     return value
-

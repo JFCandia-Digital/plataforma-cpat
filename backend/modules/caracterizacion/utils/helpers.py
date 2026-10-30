@@ -29,11 +29,11 @@ def is_allowed_by_access(perfil: int, accesos_table: Table, db_connector: DbConn
                     accesos_table.editar)
             .where(
                 (accesos_table.modulo_id == modulo)
-                & 
+                &
                 (accesos_table.perfil_id == perfil)
                 )
         )
-    
+
     logger.info(f'Query para is_allowed_by_access: {query.get_sql()}')
 
     try:
@@ -44,7 +44,7 @@ def is_allowed_by_access(perfil: int, accesos_table: Table, db_connector: DbConn
                 # return result[3]
                 return result["editar"]
             return False
-        
+
     except Exception as e:
         logger.exception(f'Error al consultar los accesos del perfil {str(e)}')
         return False

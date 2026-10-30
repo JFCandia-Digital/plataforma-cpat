@@ -23,7 +23,7 @@ HELP_DOC_KEY_NAME = os.getenv('HELP_DOC_KEY_NAME','id')
 
 
 TIME_ZONE = os.getenv('TIME_ZONE','America/Santiago')
-santiagoTz = pytz.timezone(TIME_ZONE) 
+santiagoTz = pytz.timezone(TIME_ZONE)
 
 cpat = Schema('cpat')
 docs = cpat.doc_ayuda
@@ -82,20 +82,20 @@ def upsert_help_doc(sec_info, document, update=False):
 
     query = create_update(sec_info,document) if update \
             else create_insert(document, sec_info)
-    
+
     logger.info('Ejecutando query de consulta a BD')
     logger.debug(query.get_sql())
 
     try:
         with DbConnector() as cursor:
             cursor.execute(query.get_sql())
-            retval = cursor.fetchone() 
+            retval = cursor.fetchone()
             if retval is not None:
                 id_doc = retval[HELP_DOC_KEY_NAME]
                 for key in cache.r.scan_iter("help_doc_*"):
                     cache.remove(key)
                 return id_doc
-            return None 
+            return None
     except UniqueViolation as e:
         logger.error(f'Error del tipo UniqueViolation: {str(e)}')
         raise Duplicated(e)
@@ -122,14 +122,14 @@ def delete_help_doc(id_doc):
 
 
 def create_insert(document, sec_info=None):
-    
+
     dt = datetime.now(santiagoTz)
     sec_info = sec_info or {}
     updated_by = document.get('updated_by')
     if updated_by is None:
         rut = sec_info.get('rut')
         updated_by = int(rut) if rut not in (None, '') else None
-    
+
     query = Query.into(docs).columns(
         docs.module,
         docs.section,

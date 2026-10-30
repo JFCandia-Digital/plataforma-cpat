@@ -29,12 +29,12 @@ def backup_to_s3(backup, bucket_name, prefix):
 
     # Guardar el respaldo JSON en S3
     put_s3_object(backup_json_bytes, bucket_name, prefix, file_name, region_name)
-    
+
     # Obtener la URL prefirmada del objeto S3
     url = get_s3_url('get_object', bucket_name, prefix, file_name, region_name)
 
     return url
-                
+
 def create_backup():
     logger.info('Iniciando backup de PA hacia S3')
     try:
@@ -67,7 +67,7 @@ def create_dump_structs():
                 resp.rut_creador,
                 resp.fecha_creacion.as_('p_fecha_creacion'),
                 resp.fecha_actualizacion.as_('p_fecha_actualizacion'))
-    
+
     logger.debug(query_pa.get_sql())
     with DbConnector(return_cursor=True) as cursor:
         cursor.execute(query_pa.get_sql())
@@ -102,4 +102,3 @@ def create_dump_structs():
             )
 
     return result
-

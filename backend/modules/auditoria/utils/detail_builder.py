@@ -263,10 +263,9 @@ def _build_admin_periods_create_detail(audit_record_id: int):
 
         logger.info(f'Detalle de creacion de periodos: {detail}')
         detail.append(detail_dict)
-    
+
     except Exception as e:
         logger.error(f'Error al construir detalle de creacion de periodos: {e}')
         detail = []
 
     return detail
-

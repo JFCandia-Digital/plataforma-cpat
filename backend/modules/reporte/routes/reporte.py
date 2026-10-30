@@ -54,8 +54,3 @@ blp.route('/reports/statistics/<int:statistic_id>')(StatisticDetail)
 blp.route('/reports/statistics/general/<int:oae_id>')(StatisticGeneral)
 # Report File Content
 #blp.route('/reports/<int:report_id>/file/content')(ReportFileContentCustom) old->api.add_resource(ReportFileContentCustom, '/reports/<int:report_id>/file/content')
-
-
-
-
-

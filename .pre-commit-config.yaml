@@ -1,4 +1,5 @@
 default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
 # Archivos generados: los escriben yarn, Poetry y release-please.
 exclude: ^(frontend/yarn\.lock|yarn\.lock|poetry\.lock|CHANGELOG\.md)$
 
@@ -6,8 +7,12 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
+      # Migraciones: los CSV y el SQL en strings son datos; no se tocan.
       - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+        exclude: ^backend/modules/migracion/migrations/
       - id: end-of-file-fixer
+        exclude: ^backend/modules/migracion/migrations/
       - id: check-yaml
         args: [--allow-multiple-documents]
       - id: check-json

@@ -18,7 +18,7 @@ HELP_DOC_KEY_NAME = os.getenv('HELP_DOC_KEY_NAME','id')
 
 
 TIME_ZONE = os.getenv('TIME_ZONE','America/Santiago')
-santiagoTz = pytz.timezone(TIME_ZONE) 
+santiagoTz = pytz.timezone(TIME_ZONE)
 
 cpat = Schema('cpat')
 docs = cpat.faq
@@ -60,11 +60,11 @@ def insertar_faq(**fields) -> dict:
     """
     try:
         orden_faq = (Query.from_(docs).select(fn.Max(docs.orden).as_('orden_faq')))
-                    
+
         with DbConnector() as cursor:
             cursor.execute(orden_faq.get_sql())
             order_faq = cursor.fetchall()
-        
+
         last_order_faq = (order_faq[0]['orden_faq'] + 1)
         """
         query = Query.into(docs).columns(*fields.keys()).insert(*fields.values()).returning(docs.id)
@@ -80,7 +80,7 @@ def insertar_faq(**fields) -> dict:
             fields['is_active'],
             last_order_faq
         ).returning(docs.id)
-    
+
         with DbConnector() as cursor:
             cursor.execute(query.get_sql())
             faqrow = cursor.fetchone()

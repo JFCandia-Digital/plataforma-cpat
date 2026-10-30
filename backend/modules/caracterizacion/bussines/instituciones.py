@@ -55,7 +55,7 @@ def load_rnt_data(limit: int = None):
 
     TOKEN = rnt_login(RNT_LOGIN_URL, RNT_LOGIN, RNT_PASSWORD)
     logger.debug(f"El token es {isinstance(TOKEN, dict)}")
-    
+
     counting_tramites = 0
     counting_oaes_rnt = 0
     avance_job = 0
@@ -68,10 +68,10 @@ def load_rnt_data(limit: int = None):
     datos_por_organizacion = []
     oaes_sin_tramites = []
 
-    
+
     datos_por_organizacion = pull_tramites_from_rnt(URL_RNT, oaes_codes, TOKEN['access_token']
     )
-    
+
     logger.info(f'Cantidad de organizaciones de RNT: {len(datos_por_organizacion)}')
 
     for registros_oae in datos_por_organizacion:
@@ -133,7 +133,7 @@ def process_tramites(tramites: dict, institution_code: Union[str, None]) -> list
     Parámetros:
     - tramites (dict): Un diccionario que contiene información sobre trámites.
     - institution_code (Union[str, None]): Código de la institución a la que pertenecen los trámites.
-    
+
     Retorna:
     - Una lista de objetos que representan los trámites procesados.
 
@@ -155,12 +155,12 @@ def process_tramites(tramites: dict, institution_code: Union[str, None]) -> list
     """
     if institution_code is None:
         raise RNTUpdateException('No se pudo obtener el codigo de la institucion desde RNT')
-    
+
     records = []
     for tramite_rnt in tramites:
         logger.debug(f"Procesando tramite: {tramite_rnt.get('codigo_tramite', '')}")
         try:
-            
+
             record =  {
                 'codigo_rnt' : tramite_rnt.get('codigo_tramite', None),
                 'nombre_proceso_administrativo': tramite_rnt.get('nombre', None),
@@ -172,9 +172,9 @@ def process_tramites(tramites: dict, institution_code: Union[str, None]) -> list
             if schema_errors:
                 logger.error(schema_errors)
                 raise ValidationError(schema_errors)
-            
+
             logger.debug(f'Procesando record\n{record}')
-        except ValidationError as e:    
+        except ValidationError as e:
             logger.warning(f'Tramite {tramite_rnt["codigo_tramite"]} con campos invalidos: {str(e)}')
             logger.info(tramite_rnt)
         else:
@@ -249,7 +249,7 @@ def __upsert_tramites(registro, id_institucion: int) -> None:
 
     Si el registro ya existe, se actualiza en base a codigo_rnt.
     """
-    
+
     #### Tabla procedimiento_administrativo ####
 
     query = (
@@ -273,7 +273,7 @@ def __upsert_tramites(registro, id_institucion: int) -> None:
     query = query.do_update("descripcion", registro.get('descripcion'))
     query = query.do_update("nombre_proceso_administrativo", registro.get('nombre_proceso_administrativo'))
     query = query.returning('id')
-    
+
     # Agregar los campos obligatorios a respuestas
     fecha = datetime.now(santiagoTz).strftime(TIME_FORMAT)
     nombre_pa_metadata = metadata_template_nombre
@@ -297,9 +297,9 @@ def __upsert_tramites(registro, id_institucion: int) -> None:
                     raise RNTUpdateException('El registo no ha retornado un ID.')
 
                 pa_id = result['id'] # ID del registro insertado
-                
+
                 ## Tabla respuestas
-            
+
                 query_respuestas_nombre = query_respuestas_descripcion = Query.into(
                     respuestas).columns(
                         "id_procedimiento",
@@ -326,7 +326,7 @@ def __upsert_tramites(registro, id_institucion: int) -> None:
                 # Insert for 'nombre'
                 query_respuestas_nombre = insert_into_respuestas(
                     base_query, pa_id, 2, nombre_pa_metadata, rut_creador, fecha, 262)
-                
+
                 cursor.execute(query_respuestas_nombre.get_sql())
 
                 # Insert for 'descripcion'
@@ -334,7 +334,7 @@ def __upsert_tramites(registro, id_institucion: int) -> None:
                     base_query, pa_id, 3, descripcion_metadata, rut_creador, fecha, 263)
 
                 cursor.execute(query_respuestas_descripcion.get_sql())
-                
+
                 cursor.connection.commit()
             except Exception as e:
                 logger.warning(f"Registro {codigo_tramite} no ha podido ser actualizado: {e}")
@@ -393,7 +393,7 @@ def get_institucion_tipo(oae_id: int = None):
             if result is not None:
                 return result['tipo']
             return None
-       
+
     except Exception as e:
         logger.exception(f'Error al consultar el tipo de institucion: {str(e)}')
 
@@ -406,17 +406,17 @@ def get_instituciones_code_and_name(limit=None, oae_id: int = None):
     - Instituciones de tipo Ministerio si el tipo de instuticion no es Ministerio.
     '''
     logger.info("Ingresando a la funcion 'get_instituciones_code_and_name'")
-    
+
     try:
-        
+
         cache_key = f'instituciones_{limit}'
         logger.debug(f'Buscando en cache: {cache_key}')
         cached_data = cache.get_dict(cache_key)
-        
+
         if cached_data:
             logger.info("Cache hit")
             return cached_data
-        
+
         institucion_tipo = get_institucion_tipo(oae_id)
 
         filter_instituciones = (
@@ -429,7 +429,7 @@ def get_instituciones_code_and_name(limit=None, oae_id: int = None):
             .where(filter_instituciones) if filter_instituciones else None
         )
         query = query.orderby('descripcion', order=Order.asc)
-        
+
         if limit:
             query = query.limit(limit)
 
@@ -442,7 +442,7 @@ def get_instituciones_code_and_name(limit=None, oae_id: int = None):
             logger.info("Retornando el resultado de la consulta")
             cache.set_dict(cache_key, retval)
             return retval
-            
+
     except Exception as e:
         logger.exception(f'Error en el proceso de insercion de tramites: {e}')
         return []
@@ -467,7 +467,7 @@ def get_pas_filter(perfil_id: int, rut: int, oae_id: int) -> dict:
     cache_key = f'pas_filter_{rut}_{oae_id}'
     logger.debug(f'Buscando en cache: {cache_key}')
     cached_data = cache.get_dict(cache_key)
-    
+
     if cached_data:
         logger.debug("Cache Hit. Obteniendo datos de la caché")
         return cached_data
@@ -485,7 +485,7 @@ def get_pas_filter(perfil_id: int, rut: int, oae_id: int) -> dict:
     else:
         logger.info("El RUT no es admin, invitado general o invitado Ministerial")
         raise NotAdminError()
-    
+
     # order query by descripcion asc
     query = (
         Query.from_(instituciones).select('id','descripcion')
@@ -505,10 +505,10 @@ def get_pas_filter(perfil_id: int, rut: int, oae_id: int) -> dict:
 
                 retval = { row['id']: row['descripcion'] for row in result }
 
-                logger.info("Retornando el resultado de la consulta")               
+                logger.info("Retornando el resultado de la consulta")
                 cache.set_dict(cache_key, retval)
                 return retval
-        
+
         except Exception as e:
             logger.exception(f'Error en el proceso de get_pas_filter {e}')
             return {}
@@ -627,6 +627,3 @@ def carga_ctd_data(rut: str = None):
     fin = datetime.now(santiagoTz)
     logger.info(f"carga_ctd_data: fin {fin.strftime('%Y-%m-%d %H:%M:%S %Z')} - duración: {fin - inicio}")
     return instituciones_procesadas
-
-
-

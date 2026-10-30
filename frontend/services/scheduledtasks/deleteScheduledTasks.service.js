@@ -4,18 +4,18 @@ import { useSessionStore } from '~~/stores/session.store'
 /**
  *
  * Eliminar tareas programadas
- * 
+ *
  *
  */
 export const deleteScheduledTasksService = (id) => {
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const id_institution = sessionStore.profile.oae_id
-    const profile_id= sessionStore.profile?.profile?.profile_id       
+    const profile_id= sessionStore.profile?.profile?.profile_id
     const rut = sessionStore.user.rut
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/tareas-programadas/tareas/'+id
-    
+
     const config = {
         headers: {
             'Content-Type': 'application/json',

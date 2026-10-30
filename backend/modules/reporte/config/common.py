@@ -14,4 +14,3 @@ class BaseConfig:
     S3_REPORTS_BUCKET = os.getenv('S3_REPORTS_BUCKET')
     ALLOWED_HOSTS = str(config('ALLOWED_HOSTS', default='*')).split(',')
     TIME_ZONE = os.getenv('TIME_ZONE')
-

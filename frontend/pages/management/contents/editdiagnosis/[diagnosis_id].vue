@@ -131,16 +131,16 @@ const discard = () => {
                                 <div>
                                     <v-row class="my-2">
                                         <v-col cols="auto" sm="12" md="12">
-                                            <v-text-field class="text" 
-                                                label="Estandar" 
+                                            <v-text-field class="text"
+                                                label="Estandar"
                                                 variant="outlined"
                                                 :density="!sessionStore.size
                                                     ? 'compact'
                                                     : sessionStore.size == 2
                                                         ? 'comfortable'
                                                         : 'default'
-                                                    " 
-                                                v-model="form.estandar" 
+                                                    "
+                                                v-model="form.estandar"
                                                 clear-icon="mdi:mdi-close"
                                                 hide-details
                                             ></v-text-field>
@@ -158,7 +158,7 @@ const discard = () => {
                                                     : sessionStore.size == 2
                                                         ? 'comfortable'
                                                         : 'default'
-                                                    " 
+                                                    "
                                                 auto-grow
                                                 v-model="form.recomendacion"
                                                 maxlength="3000"

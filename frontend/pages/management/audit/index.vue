@@ -16,7 +16,7 @@ const fecha_inicio = ref(null)
 const fecha_fin = ref(null)
 const formData = ref({})
 const params = ref({
-    regs_pagina: 10, 
+    regs_pagina: 10,
     ultimo_reg : 0,
     order_by: 'id',
     order_dir: 'desc'
@@ -30,7 +30,7 @@ const registro = ref()
 
 
 onMounted(async () => {
-      
+
     await geListInstitutions()
     await geListSeccion()
     !!sessionStore.auditfilter?.fecha_inicio?  fecha_inicio.value = sessionStore.auditfilter?.fecha_inicio : fecha_inicio.value = ''
@@ -43,26 +43,26 @@ onMounted(async () => {
 })
 
 const setFormData = (name, value) => {
-  
+
     if (name == 'fecha_inicio') {
-       
+
         params.value.fecha_inicio = value
     } else if (name == 'fecha_fin') {
         params.value.fecha_fin = value
     } else {
         params.value[name] = value
     }
-  
+
 }
 
 const geListInstitutions = () => {
     const fetch = async () => await callToFetchData(getNoInstitutionsService())
     const success = (res) => {
-       
+
         const data = res.Items
         institutionsList.value = data.map(({ descripcion, id }) => ({ name: descripcion, value: id }))
 
-       
+
     }
 
     const failed = (err) => {
@@ -112,7 +112,7 @@ const geListSeccion = () => {
 
 
 const handleItems = () => {
-  
+
     params.value.oae_id = filterInstitution.value?.value ? filterInstitution.value  : ''
     params.value.fecha_inicio =  fecha_inicio.value? fecha_inicio.value  : ''
     params.value.fecha_fin =  fecha_fin.value? fecha_fin.value : ''
@@ -148,9 +148,9 @@ const handleItems = () => {
         menu-icon="mdi:mdi-chevron-down"
         clear-icon="mdi:mdi-close"
         :loading="loadingData"
-        no-data-text="No hay datos disponibles"    
-        clearable="true"                        
-      /> 
+        no-data-text="No hay datos disponibles"
+        clearable="true"
+      />
     </v-col>
 
     <v-col cols="6" class="py-0">
@@ -167,11 +167,11 @@ const handleItems = () => {
         menu-icon="mdi:mdi-chevron-down"
         clear-icon="mdi:mdi-close"
         :loading="loadingData"
-        no-data-text="No hay datos disponibles"  
-        clearable="true"                         
-      /> 
-    
-    </v-col> 
+        no-data-text="No hay datos disponibles"
+        clearable="true"
+      />
+
+    </v-col>
     <v-col cols="6" class="py-0">
         <v-text-field
                                             class="text"
@@ -209,7 +209,7 @@ const handleItems = () => {
                                             v-model="fecha_inicio"
                                             clearable="true"
                                             clear-icon="mdi:mdi-close"
-                                        
+
                                             hide-details
                                         ></v-text-field>
     </v-col>
@@ -230,11 +230,11 @@ const handleItems = () => {
                                             v-model="fecha_fin"
                                             clearable="true"
                                             clear-icon="mdi:mdi-close"
-                                        
+
                                             hide-details
                                         ></v-text-field>
     </v-col>
-    
+
     <v-col cols="6" class="py-4">
       <InputsBtnPrimary
         :event="handleItems"
@@ -250,7 +250,7 @@ const handleItems = () => {
                             <v-col cols="12" class="py-0">
                                 <v-progress-circular style="position: relative; left:50%;transform:translateX(-50%); height: 300px; " indeterminate color="c_primary"></v-progress-circular>
                             </v-col> </v-row>
-                       
+
                     </v-col>
                 </v-row>
             </TransitionsSlideX>

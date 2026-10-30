@@ -17,7 +17,7 @@ docs = cpat.documentos
 cache = Cache(os.getenv('REDIS_HOST'),os.getenv('REDIS_PORT'),ttl=180,bd=10)
 
 timezone = os.getenv('TIME_ZONE',"America/Santiago")
-santiagoTz = pytz.timezone(timezone) 
+santiagoTz = pytz.timezone(timezone)
 
 DOC_KEY_NAME = os.getenv('DOC_KEY_NAME','id')
 CACHE_DOC_KEY_PREFIX = os.getenv('CACHE_DOC_KEY_PREFIX','documents_')
@@ -146,7 +146,7 @@ def find_documents(**fields):
         query = query.where(docs.id==fields[DOC_KEY_NAME])
 
     logger.debug(query.get_sql())
-    
+
     with DbConnector() as cursor:
         cursor.execute(query.get_sql())
         response = cursor.fetchall()
@@ -167,7 +167,7 @@ def update_document(document):
     logger.info('***********************************************************************')
     logger.info('***********************************************************************')
     logger.info('************** Accediendo a la funcion update_document() **************')
-    
+
     if DOC_KEY_NAME not in document:
         raise IdNeeded('No se proporciono el id del documento')
 
@@ -278,7 +278,7 @@ def create_document(document):
             raise Duplicated('Registro duplicado')
         response = cursor.fetchone()
         id_doc = response[DOC_KEY_NAME]
-        
+
         for key in cache.r.scan_iter(f"{CACHE_DOC_KEY_PREFIX}*"):
             if key is not None:
                 cache.remove(key)
@@ -291,7 +291,7 @@ def delete_document(id):
     Elimina un registro de documento
     '''
     logger.info("Ingresando a la funcion delete_document()")
-    
+
     try:
         query_select = Query.from_(docs).select(docs.doc_type, docs.document_type).where(docs.id == id)
         query = Query.from_(docs) \
@@ -328,9 +328,9 @@ def eliminar_archivo_documento(documento_id, tipo_documento):
                                                  bucket_name=os.getenv('S3_BUCKET_NAME'),
                                                  prefix=os.getenv('S3_BUCKET_PREFIX'),
                                                  file_name=key)
-        
+
         logger.info(f"ELIMINAR: {url_eliminacion}")
-        
+
         if url_eliminacion is None:
             logger.info("No se pudo obtener la url prefirmada para eliminar el archivo.")
             return flag

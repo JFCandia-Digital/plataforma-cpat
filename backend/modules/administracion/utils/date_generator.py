@@ -4,7 +4,7 @@ import pytz
 
 def month_number():
     """
-    Esta funcion calcula la cantidad de meses que 
+    Esta funcion calcula la cantidad de meses que
     debe tener un archivo en base al mes actual.
     """
     month = datetime.now(pytz.timezone('Chile/Continental')).month

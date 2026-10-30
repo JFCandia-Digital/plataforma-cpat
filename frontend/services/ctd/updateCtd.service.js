@@ -45,5 +45,3 @@ export const updateEtapasService = (oae_id, rut, profile_id) => {
         controller,
     }
 }
-
-

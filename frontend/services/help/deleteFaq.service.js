@@ -4,7 +4,7 @@ import { useSessionStore } from '~~/stores/session.store'
 /**
  *
  * Solicitud de datos de notificaciones
- * 
+ *
  *
  */
 export const deleteFaqService = (id) => {

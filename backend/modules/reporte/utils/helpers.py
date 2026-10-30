@@ -312,11 +312,11 @@ def reorder_procedures_columns(dictionary):
         for key, value in dictionary.items():
             if isinstance(value, dict):
                 ordered_dict[key] = reorder_procedures_columns(value)
-            
+
     except TypeError as e:
         logger.exception(f'Error while reordering procedures columns: {e}')
         return None
-    
+
     except Exception as e:
         logger.exception(f'Error while reordering procedures columns: {e}')
         return None
@@ -335,4 +335,3 @@ def ruta_archivo_zip(nombre: str, fmt: str) -> str:
     #anio = date_now.year
     filepath = f'reports/{nombre}.{fmt}'
     return sanitize_filename(filepath)
-

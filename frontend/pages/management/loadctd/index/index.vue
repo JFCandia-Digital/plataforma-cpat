@@ -57,9 +57,9 @@ const loadSupertSet = () => {
 
 const getStatus = () => {
     const fetch = async () => await callToFetchDownloadRnt(getCtdStatusService(sessionStore.profile.oae_id, sessionStore.user.rut, sessionStore.profile?.profile?.profile_id, task_id.value))
-    const success = (data) => {      
+    const success = (data) => {
         if (data.estado == 'Finalizado') {
-            isdisabled.value = false;          
+            isdisabled.value = false;
             processingUpload.value = 100
             alertsStore.setAlert({
                 type: 'success',
@@ -69,7 +69,7 @@ const getStatus = () => {
             processingUpload.value = data.avance
             setTimeout(() =>{
                 getStatus()
-            }, 2000)  
+            }, 2000)
         }
     }
     const failed = (err) => {

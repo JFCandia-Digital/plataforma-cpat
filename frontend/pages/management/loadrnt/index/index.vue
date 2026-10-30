@@ -31,7 +31,7 @@ onBeforeMount(() => {
 })
 
 onMounted(() => {
-   
+
     (!!sessionStore.idrnt && sessionStore.idrnt !== '') && getStatus()
 })
 
@@ -39,14 +39,14 @@ const [loadingDownloadRnt, callToFetchDownloadRnt] = useFetchAndLoad()
 const downloadRnt = () => {
     const fetch = async () => await callToFetchDownloadRnt(downloadRntService(sessionStore.profile.oae_id, sessionStore.user.rut, sessionStore.profile?.profile?.profile_id))
     const success = (data) => {
-        
+
         sessionStore.setIdRnt(data.task_id)
         id_rnt.value = data.task_id
         let loading = true
-       
+
         getStatus()
       /*  while (loading) {
-         
+
             getStatus()
             if (processingUpload.value == 100 || processingUpload.value == null) {
                 loading = false
@@ -70,13 +70,13 @@ const downloadRnt = () => {
 
 
 const getStatus =  () => {
-   
+
     const fetch = async () =>
         await callToFetchDownloadRnt(getRntStatusService(sessionStore.profile.oae_id, sessionStore.user.rut, sessionStore.profile?.profile?.profile_id, id_rnt.value))
     const success = (data) => {
-      
+
         if (data.estado == 'Finished') {
-           
+
             processingUpload.value = 100
             sessionStore.setIdRnt('')
             alertsStore.setAlert({
@@ -85,12 +85,12 @@ const getStatus =  () => {
         })
             return
         } else {
-         
+
             processingUpload.value = data.avance
             setTimeout(() =>{
                 getStatus()
             }, 2000)
-           
+
         }
     }
     const failed = (err) => {
@@ -102,14 +102,14 @@ const getStatus =  () => {
 
         throw 'ERROR: Error al obtener status RNT:: ' + err
     }
-   
-      
+
+
 
          if (sessionStore.idrnt !== '') {
             id_rnt.value = sessionStore.idrnt
          }
         useAsync(fetch, success, failed, () => {})
-   
+
 }
 </script>
 

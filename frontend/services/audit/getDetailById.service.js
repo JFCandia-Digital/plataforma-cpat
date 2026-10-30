@@ -4,7 +4,7 @@ import { useSessionStore } from '~~/stores/session.store'
 /**
  *
  * Solicitud de datos de notificaciones
- * 
+ *
  *
  */
 export const getDetailByIdService = (id) => {
@@ -15,7 +15,7 @@ export const getDetailByIdService = (id) => {
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/auditoria/registros/detalle?registro_id='+id
-    
+
     const config = {
         headers: {
             'Content-Type': 'application/json',

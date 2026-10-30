@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 from itertools import groupby
 from typing import Dict, FrozenSet, List, Tuple
 from collections import OrderedDict
-from backend.modules.reporte.config.common import BaseConfig 
+from backend.modules.reporte.config.common import BaseConfig
 from backend.modules.reporte.service.constants import OAE_NAME, PA_CODE, MUNICIPALITY
 from backend.shared.db_connector.connector import DbConnector
 from backend.modules.reporte.utils.helpers import (
@@ -89,7 +89,7 @@ class CAPFDataProvider(IDataProvider):
         Tables used:
         - cpat.procedimiento_administrativo pa
         - cpat.instituciones i
-        
+
         Columns selected from the database:
             - pa.id as "ID"
             - pa.codigo_procedimiento as "Código del registro"
@@ -112,7 +112,7 @@ class CAPFDataProvider(IDataProvider):
         select pa.id as "ID"
             , pa.codigo_procedimiento as "Código del registro"
             , pa.nombre_proceso_administrativo as "Nombre del registro"
-            ,CASE 
+            ,CASE
                 WHEN pa.tipo_procedimiento = 'PA' THEN 'Procedimiento FC'
                 WHEN pa.tipo_procedimiento = 'PT' THEN 'Procedimiento FE'
                 WHEN pa.tipo_procedimiento = 'TR' THEN 'Otras tramitaciones'
@@ -120,8 +120,8 @@ class CAPFDataProvider(IDataProvider):
             END as "Tipo de registro"
             , pa.estado as "Estado"
             , i.descripcion as "Nombre del OAE"
-        from cpat.procedimiento_administrativo pa 
-        join cpat.instituciones i on pa.id_institucion = i.id 
+        from cpat.procedimiento_administrativo pa
+        join cpat.instituciones i on pa.id_institucion = i.id
         """
         where_conditions = []
         # sql_data = ()
@@ -167,11 +167,11 @@ class CAPFDataProvider(IDataProvider):
         # logger.info("procedures_query:")
         # logger.info({procedures_query % tuple(sql_data)})
         procedure_form_answers_query = """
-            select r.id_procedimiento as "ID", r.id_pregunta, r.id_alternativa, r.metadata 
-            from cpat.respuestas r 
-            join cpat.procedimiento_administrativo pa on r.id_procedimiento = pa.id 
-            join cpat.preguntas pr on r.id_pregunta = pr.id_pregunta  
-            where pa.id = any(%s) and r.id_pregunta = any(%s) 
+            select r.id_procedimiento as "ID", r.id_pregunta, r.id_alternativa, r.metadata
+            from cpat.respuestas r
+            join cpat.procedimiento_administrativo pa on r.id_procedimiento = pa.id
+            join cpat.preguntas pr on r.id_pregunta = pr.id_pregunta
+            where pa.id = any(%s) and r.id_pregunta = any(%s)
             order by r.id_procedimiento asc, pr.secuencia asc;
         """
         with db as con:
@@ -179,12 +179,12 @@ class CAPFDataProvider(IDataProvider):
             # Get a list of question IDs excluding those less than or equal to 1
             question_ids = list(filter(lambda qid: qid > 1, get_question_ids()))
             # logger.info(f"question_ids: {question_ids}")
-            
+
             # Procedures has the data from the PA and not the answers
             # procedures = con.execute(procedures_query, sql_data).fetchall()
             procedures = con.execute(procedures_query, tuple(sql_data)).fetchall()
             # logger.info(f"procedures quantity: {len(procedures)}")
-            
+
             # Procedure_forms has the answers from the PA
             procedure_forms = con.execute(
                 procedure_form_answers_query,
@@ -281,7 +281,7 @@ class CAPFDataProvider(IDataProvider):
             109: 'Programa social relacionado',
             # soporte electronico
             23: 'Nivel de digitalización', 24: 'Fecha de digitalización',
-            107: 'Inicio de solicitud', 
+            107: 'Inicio de solicitud',
             26: 'Canal(es) disponible(s) de atención',
             27: 'Canal(es) transaccional(es)', 28: 'Tipo de expediente', 29: 'Acceso al expediente electrónico por parte de los(as) interesados(as)',
             30: 'Número de plataformas electrónicas que intervienen en el soporte electrónico',
@@ -324,11 +324,11 @@ class CAPFDataProvider(IDataProvider):
         # columns: ('Código del registro', 'Tipo de registro', 'Nombre del Ministerio', 'Nombre del OAE', 'El OAE cuenta con el Indicador de Transformación Digital',...)
         # else:
         #     columns = self.columns[2:]
-        
+
         # logger.info(f"columns: {columns}")
         # delete keys from question_ids_label that are not in columns
         # question_ids_label = {key: question_ids_label[key] for key in question_ids_label.keys() & columns}
-            
+
         return question_ids_label
 
 
@@ -367,12 +367,12 @@ class CTDataProvider(IDataProvider):
 
         # SQL
         transactions_query = """
-        select i.ministerio_seguimiento as "Ministerio", i.descripcion as "Nombre del OAE", tr.codigo_procedimiento as "Código del registro", tr.nombre_procedimiento as "Nombre del registro", pa.tipo_procedimiento as "Tipo del registro", pa.estado as "Estado del registro", c.canal as "Canal", cal.mes, tr.cantidad 
-        from cpat.transacciones tr 
-        join cpat.procedimiento_administrativo pa on tr.codigo_procedimiento = pa.codigo_procedimiento 
-        join cpat.instituciones i on tr.oae = i.id 
-        join cpat.calendario cal on tr.mes = cal.id 
-        join cpat.canales c on tr.canal = c.id 
+        select i.ministerio_seguimiento as "Ministerio", i.descripcion as "Nombre del OAE", tr.codigo_procedimiento as "Código del registro", tr.nombre_procedimiento as "Nombre del registro", pa.tipo_procedimiento as "Tipo del registro", pa.estado as "Estado del registro", c.canal as "Canal", cal.mes, tr.cantidad
+        from cpat.transacciones tr
+        join cpat.procedimiento_administrativo pa on tr.codigo_procedimiento = pa.codigo_procedimiento
+        join cpat.instituciones i on tr.oae = i.id
+        join cpat.calendario cal on tr.mes = cal.id
+        join cpat.canales c on tr.canal = c.id
         """
         where_conditions = []
         sql_data = []
@@ -457,13 +457,13 @@ class PSDataProvider(IDataProvider):
 
         # SQL
         institutions_query = """
-        select i.id as "OAE", i.codigo as "Código OAE", i.ministerio_seguimiento as "Ministerio OAE", i.descripcion as "Nombre del OAE", ep.estado as "Estado del envío del período", to_char(p.fecha_fin, 'YYYY/MM/DD HH:MM:SS') as "Fecha de envío", pf.etiqueta as "Responsable del envío", 
-        case when p.transacciones = true then 'Sí' else 'No' end as "Informa transacciones" 
-        from cpat.periodos_instituciones pi 
-        join cpat.instituciones i on pi.oae_id = i.id 
-        join cpat.periodos p on p.id = pi.periodo_id 
-        join cpat.perfiles pf on pf.id = p.perfil_cierre 
-        join cpat.estado_periodos ep on pi.estado = ep.id 
+        select i.id as "OAE", i.codigo as "Código OAE", i.ministerio_seguimiento as "Ministerio OAE", i.descripcion as "Nombre del OAE", ep.estado as "Estado del envío del período", to_char(p.fecha_fin, 'YYYY/MM/DD HH:MM:SS') as "Fecha de envío", pf.etiqueta as "Responsable del envío",
+        case when p.transacciones = true then 'Sí' else 'No' end as "Informa transacciones"
+        from cpat.periodos_instituciones pi
+        join cpat.instituciones i on pi.oae_id = i.id
+        join cpat.periodos p on p.id = pi.periodo_id
+        join cpat.perfiles pf on pf.id = p.perfil_cierre
+        join cpat.estado_periodos ep on pi.estado = ep.id
         """
         where_clauses = []
         sql_data = []
@@ -496,7 +496,7 @@ class PSDataProvider(IDataProvider):
         from cpat.procedimiento_administrativo pa
         join cpat.periodos_instituciones pi on pa.id_institucion = pi.oae_id
         where pi.oae_id = any(%s)
-        group by pa.id_institucion, pa.tipo_procedimiento 
+        group by pa.id_institucion, pa.tipo_procedimiento
         order by pa.id_institucion, pa.tipo_procedimiento;
         """
         with db as con:
@@ -592,8 +592,8 @@ class DTIDataProvider(IDataProvider):
             86: 'Nombre del dato, documento (certificado) y/o expediente que solicita a los usuarios'
         }
         return question_ids_label
-    
-    
+
+
     def _get_payroll_sheet_data(self, db) -> Dict:
         """
         Performs the necessary queries to the database to get the information.
@@ -613,8 +613,8 @@ class DTIDataProvider(IDataProvider):
         # Change-log:
         # 26/12: se agregan Tipo de registro y Estado del PA para el reporte
         procedures_query = """
-        select pa.id as "ID", 
-            CASE 
+        select pa.id as "ID",
+            CASE
                 WHEN pa.tipo_procedimiento = 'PA' THEN 'Procedimiento FC'
                 WHEN pa.tipo_procedimiento = 'PT' THEN 'Procedimiento FE'
                 WHEN pa.tipo_procedimiento = 'TR' THEN 'Otras tramitaciones'
@@ -622,16 +622,16 @@ class DTIDataProvider(IDataProvider):
             END as "P.1 \nTipo de registro",
 		pa.estado as "Estado",
         pa.codigo_procedimiento as "P.0 \nCódigo del registro"
-        from cpat.procedimiento_administrativo pa 
-        join cpat.instituciones i on pa.id_institucion = i.id 
-        where i.id = %s 
+        from cpat.procedimiento_administrativo pa
+        join cpat.instituciones i on pa.id_institucion = i.id
+        where i.id = %s
         order by pa.id asc;
         """
         procedure_form_answers_query = """
-        select r.id_procedimiento as "ID", r.id_pregunta, r.id_alternativa, r.metadata 
-        from cpat.respuestas r 
-        join cpat.procedimiento_administrativo pa on r.id_procedimiento = pa.id 
-        join cpat.preguntas pr on r.id_pregunta = pr.id_pregunta 
+        select r.id_procedimiento as "ID", r.id_pregunta, r.id_alternativa, r.metadata
+        from cpat.respuestas r
+        join cpat.procedimiento_administrativo pa on r.id_procedimiento = pa.id
+        join cpat.preguntas pr on r.id_pregunta = pr.id_pregunta
         where pa.id = any(%s)
         order by r.id_procedimiento asc, pr.secuencia  asc;
         """
@@ -670,7 +670,7 @@ class DTIDataProvider(IDataProvider):
                 84, 85, 86                          # flujo se solicita a sus usuarios(as)
                 ]
              # _________________________________________________________________ #
-            
+
             sanitized_procedure_forms = sanitize_procedure_form(
                 grouped_procedures=grouped_procedure_forms,
                 questions_labels=matching,
@@ -703,13 +703,13 @@ class DTIDataProvider(IDataProvider):
         # Change-log:
         # 20/12: se agrega tipo de procedimiento PT (funcion especifica) a digital_procedures_query
         institutions_query = """
-        select i.id as "ID", i.ministerio_seguimiento, i.descripcion 
-        from cpat.instituciones i 
+        select i.id as "ID", i.ministerio_seguimiento, i.descripcion
+        from cpat.instituciones i
         where i.id = %s
         """
         profile_query = """
-        select u.nombres, u.apellidos from cpat.usuarios u 
-        join cpat.usuarios_instituciones_perfiles uip on u.rut = uip.rut 
+        select u.nombres, u.apellidos from cpat.usuarios u
+        join cpat.usuarios_instituciones_perfiles uip on u.rut = uip.rut
         join cpat.perfiles p on uip.perfil_id = p.id
         where uip.oae_id = %s and p.id = 3
         """
@@ -1498,7 +1498,7 @@ class CBDataProviderCustom(IDataProvider):
                 "estilo": {'align': 'center', 'bold': True}},
             {"id_nombre_celda": None, "celda": "B40:D40", "indices": "38,1",
                 "estilo": {'align': 'center', 'bold': True}}],
-                
+
     estilo_por_rango_celdas": [
             {"rango": "A12:E18", "estilo": {"bg_color": "#b7e1cd"}},
             {"rango": "A21:E22", "estilo": {"bg_color": "#b7e1cd"}},
@@ -1695,7 +1695,7 @@ class CBDataProviderCustom(IDataProvider):
                                                 None))
 
         dt_brecha.append(self.formatea_fila_rpt(self.__ttl_fe[2], f'{data["fe_porcentaje"]}%'))
-        
+
 
         dt_brecha.append(self.formatea_fila_rpt())
         dt_brecha.append(self.formatea_fila_rpt())
@@ -1973,7 +1973,7 @@ class HAPFDataProviderCustom(IDataProvider):
                             if item_marco:
                                 data_marco.append(item_marco)
 
-                    """  
+                    """
                     if item["pago"]:
                         data_nomina.append(item["pago"])
                     """

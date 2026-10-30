@@ -34,7 +34,7 @@ loggers:
 
   tests:
     level: INFO
-    handlers: 
+    handlers:
     - console
     formatter: consolex
     propagate: no

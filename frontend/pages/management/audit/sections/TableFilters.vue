@@ -33,7 +33,7 @@ const getData = () => {
 
     const fetch = async () => await callToFetchData(getRegistersService(props.params))
     const success = (res) => {
-     
+
        totalregs.value = res.cantidad.cantidad_registros
        items.value= res.data;
        refresh.value++
@@ -83,8 +83,8 @@ const headers = [
 
 
 onMounted(() => {
-  
-  getData()  
+
+  getData()
 
 
    // handleItems()
@@ -96,7 +96,7 @@ const paginationChangeHandler = (input) => {
 
   getData()
   pagdata.value=input
- 
+
 }
 
 const handleSort = (isSort , order , column) => {
@@ -105,18 +105,18 @@ const handleSort = (isSort , order , column) => {
         props.params.order_dir = order == '$sortAsc' ? 'asc' : 'desc';
     } else {
 
-       !!props.params.order_by && delete props.params.order_by 
+       !!props.params.order_by && delete props.params.order_by
        !!delete props.params.order_dir && delete props.params.order_dir
 
     }
-   
+
     getData()
 
 }
 </script>
 
 <template>
-  
+
 
   <v-row >
         <v-col class="px-3 py-0">
@@ -141,7 +141,7 @@ const handleSort = (isSort , order , column) => {
                                     @click="() => {toggleSort(column);handleSort(isSorted(column) , getSortIcon(column),column.key) }"
                                 >
                                     {{ column.title }}
-                                   
+
                                 </span>
                                 <template v-if="isSorted(column)">
                                     <Icon icon="mi:sort"></Icon>
@@ -151,17 +151,17 @@ const handleSort = (isSort , order , column) => {
                     </tr>
                 </template>
 
-                
+
                 <template v-slot:item.fecha_creacion="{ item }">
                     <div>
                       {{moment.utc(item.columns.fecha_creacion).format('DD-MM-YYYY HH:mm')}}
-                     
+
                     </div>
                 </template>
 
 
                 <template v-slot:item.actions="{ item }">
-                  <InputsBtnTerciaryIcon 
+                  <InputsBtnTerciaryIcon
                     v-if="hasPermissionViewAudit"
                     icon="mdi:text-box-search-outline"
                     :event="() => viewAudit(item)"
@@ -184,8 +184,8 @@ const handleSort = (isSort , order , column) => {
                                 menu-icon="mdi:mdi-chevron-down"
                                 @update:model-value=";(itemsPerPage = parseInt($event, 10)), (numPage = 1), props.params.regs_pagina=itemsPerPage,getData()"
                             ></v-select>
-                            
-                            
+
+
                             <v-pagination
                             @update:model-value="(input) => paginationChangeHandler(input)"
                             :model-value="pagdata"
@@ -193,19 +193,19 @@ const handleSort = (isSort , order , column) => {
         :length="Math.floor(totalregs/itemsPerPage)"
         :total-visible="6"
         circle
-                             
+
                              ></v-pagination>
-                  
-                         
+
+
                         </v-col>
                     </v-row>
                 </template>
             </v-data-table>
 
-            
+
         </v-col>
     </v-row>
-   
+
 </template>
 
 <style lang="scss">

@@ -19,7 +19,7 @@ const options = {
         privacy:{ cookies_enabled:true },
         ajax:{ deny_list:[ env.public.NR_DENY_LIST ] }
     }, // NREUM.init
-    info: { 
+    info: {
         beacon: env.public.NR_DENY_LIST,
         errorBeacon: env.public.NR_DENY_LIST,
         licenseKey: env.public.NR_LICENSE_KEY,

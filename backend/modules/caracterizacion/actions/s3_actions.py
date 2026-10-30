@@ -11,16 +11,16 @@ def get_s3_url(action:str, bucket_name:str, prefix:str, file_name:str, region_na
     logging.debug(f'Param "bucket_name" value: {bucket_name}')
     logging.debug(f'Param "prefix" value: {prefix}')
     logging.debug(f'Param "file_name" value: {file_name}')
-    s3 = boto3.client('s3', 
+    s3 = boto3.client('s3',
                       config=Config(signature_version='s3v4'),
                       region_name=region_name)
-    try: 
+    try:
         url = s3.generate_presigned_url(
                 ClientMethod=action,
                 Params={
                     'Bucket': bucket_name,
                     'Key': f'{prefix}/{file_name}'
-                }, 
+                },
                 ExpiresIn = 3600
             )
     except ClientError:
@@ -33,13 +33,12 @@ def get_s3_url(action:str, bucket_name:str, prefix:str, file_name:str, region_na
 def put_s3_object(json_data:b'bytes' ,bucket_name:str, prefix:str,file_name:str, region_name:str):
     logging.info('Entering "put_s3_object" function.')
     logging.debug(f'Param "bucket_name" value: {bucket_name}')
-    logging.debug(f'Param "prefix" value: {prefix}')    
+    logging.debug(f'Param "prefix" value: {prefix}')
     logging.debug(f'Param "file_name" value: {file_name}')
     client = boto3.client('s3', region_name=region_name)
     response = client.put_object(
         Body=json_data,
-        Bucket=bucket_name, 
+        Bucket=bucket_name,
         Key=f'{prefix}/{file_name}'
     )
     return response
-

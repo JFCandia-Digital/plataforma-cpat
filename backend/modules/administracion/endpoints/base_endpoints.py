@@ -21,7 +21,7 @@ class BaseEndpoints():
         with DbConnector() as cursor:
             response, status_code = self.db_mapping[method](cursor, **kwargs)
         return response, status_code
-    
+
     @logger_decorator
     def get(self, **kwargs):
         """
@@ -34,19 +34,19 @@ class BaseEndpoints():
         Metodo para eliminar un objeto de la base de datos
         """
         return self._db_conn(method='DELETE', **kwargs)
-    
+
     def post(self, **kwargs) -> tuple:
         """
         Metodo para crear un objeto en la base de datos
         """
         return self._db_conn(method='POST', **kwargs)
-    
+
     def patch(self, **kwargs) -> tuple:
         """
         Metodo para modificar un objeto en la base de datos
         """
         return self._db_conn(method='PATCH', **kwargs)
-    
+
     def put(self, **kwargs) -> tuple:
         """
         Metodo para modificar un objeto en la base de datos

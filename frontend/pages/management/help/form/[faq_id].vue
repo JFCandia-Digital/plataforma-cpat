@@ -73,7 +73,7 @@ const updateResource = () => {
         answer: answer.value,
         is_active: true,
     }
-    
+
     const fetch = async () => await callToFetchCreateUser(patchFAQService(body_))
     const success = (res) => {
         router.push('/management/contents')

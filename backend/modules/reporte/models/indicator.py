@@ -71,7 +71,7 @@ class Indicator(AuditModel):
                 logger.exception(f'Params {query_data}')
                 logger.exception('Error al ejecutar consulta')
                 raise
-            value['value'] =  result.get('count', '0') if result else '0' 
+            value['value'] =  result.get('count', '0') if result else '0'
             value['percent'] = 0
             if self.kind in ('percentage', 'process_code'):
                 try:
@@ -79,13 +79,13 @@ class Indicator(AuditModel):
                     pa = self.get_pa(self.id)
 
                     value['value'] = total_pa(oae, pa )
-               
+
                     #Calcular el porcentaje
                     if value['value'] == 0:
                         value['percent'] = 0
                     else:
                         result2 = con.execute( self.query_percent, query_data ).fetchone() or {}
-                        
+
                         total = result2.get('percent', '0' )
                         value['percent'] = round(100 * value['value'] / total, 2)
                 except Exception:
@@ -95,17 +95,17 @@ class Indicator(AuditModel):
 
 
     def get_query_resume(self) -> dict:
-        
+
         try:
             resume = resume_institution()
             data = {
                 "name": "Resumen de instituciones",
-                "indicators": resume[0]["indicators"] 
+                "indicators": resume[0]["indicators"]
                 }
             # logger.info(f"Retornando resumen de instituciones: {data}")
             return data
 
-        except Exception as e:        
+        except Exception as e:
             logger.exception(f'error get_query_resume {e}')
             return {
                 "name": "Resumen de instituciones",

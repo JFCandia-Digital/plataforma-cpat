@@ -62,7 +62,7 @@ const getUsers = () => {
     const fetch = async () => await callToFetchDeleteUser(getUsersService())
     const success = (res) => {
         users.value = res.Items
-    
+
         getNotification()
     }
     const failed = (err) => {
@@ -75,7 +75,7 @@ const getProfiles = () => {
     const fetch = async () => await callToFetchDeleteUser(getProfilesService())
     const success = (res) => {
         profiles.value = res.Items
-      
+
         getUsers()
     }
     const failed = (err) => {

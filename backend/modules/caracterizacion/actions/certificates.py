@@ -7,7 +7,7 @@ from werkzeug.exceptions import UnprocessableEntity
 
 logger = logging.getLogger(__name__)
 
-######  TABLES  ###### 
+######  TABLES  ######
 schema = 'cpat'
 certicados = Table('certificados', schema=schema)
 instituciones = Table('instituciones', schema=schema)
@@ -28,10 +28,10 @@ def get_certificados(cod_institucion: Union[str, None] = None) -> dict:
     """
     logger.info("Ingresando a get_certificados()")
     logger.info(f"institucion_code tiene codigo: {isinstance(cod_institucion, str)}")
-    
+
     cache_key = f'certificados_{cod_institucion}'
     cached_data = cache.get_dict(cache_key)
-    
+
     if cached_data:
         logger.info("Cache Hit")
         return cached_data
@@ -67,17 +67,17 @@ def get_certificados(cod_institucion: Union[str, None] = None) -> dict:
 
     logger.info("Restornando el resultado de la consulta")
     cache.set_dict(cache_key, retval)
-    
+
     return retval
 
 
 def get_procedimientos(id_institucion: Union[int, None] = None, id_procedimiento_actual: Union[int, None] = None, institucion_code: Union[int, None] = None) -> dict:
     '''
     Retorna el nombre del o los PAs de una OAE en base al
-    ID alfanumerico de la institucion. 
+    ID alfanumerico de la institucion.
 
     - Si el id_institucion viene vacio, retorno sin PAs.
-    - Si id_procedimiento viene vacio, trae todos los PAs de todas las instituciones 
+    - Si id_procedimiento viene vacio, trae todos los PAs de todas las instituciones
     menos la seleccionada
     - Excluye el procedimiento que recibe por parámetros.
     '''
@@ -95,8 +95,8 @@ def get_procedimientos(id_institucion: Union[int, None] = None, id_procedimiento
         logger.info('Cache hit get_procedimiento')
         numeric_keys = { int(key): value for key, value in result.items() }
         return numeric_keys
-    
-    
+
+
     if id_institucion:
         # Traer los registros actuales de la institucion actual por id. Pregunta 64.
         query = (
@@ -118,7 +118,7 @@ def get_procedimientos(id_institucion: Union[int, None] = None, id_procedimiento
             .where( instituciones.codigo == institucion_code )
             .where( procedimientos_administrativos.estado.isin(['Pendiente', 'Completado']) )
         )
-    
+
     query = query.orderby(procedimientos_administrativos.nombre_proceso_administrativo)
 
     try:
@@ -127,14 +127,14 @@ def get_procedimientos(id_institucion: Union[int, None] = None, id_procedimiento
 
         if len(result) == 0:
             logger.info('No se han encontrado PAs para la OAE.')
-        
+
         retval = { row['id'] : row['nombre_proceso_administrativo'] for row in result }
         logger.debug(f'Retval:\n{retval}')
 
         cache.set_dict(cache_key, retval)
 
         logger.info(f'Retornando resultados encontrados')
-        return retval 
+        return retval
     except Exception as e:
         logger.exception(f'Error al obtener procedimientos: {e}')
         return default_dict
@@ -150,9 +150,9 @@ def get_instituciones_organismo(id_institucion: int, option_proveedor: str = Non
 
     query = Query.from_(instituciones).select(
         instituciones.codigo
-        ).where( 
+        ).where(
             instituciones.id == id_institucion )
-    
+
     result = execute_query(query)
 
     if not result:
@@ -174,7 +174,7 @@ def get_instituciones_organismo(id_institucion: int, option_proveedor: str = Non
     if response.status_code != 200:
         logger.error(f"Error al solicitar los datos al servicio RNT PISEE. <{response.status_code}>: {response.content}")
         return []
-    
+
     response_dict = json.loads(response.content)
     logger.info(f"____ Response dict get_instituciones_organismo: {response_dict}")
 
@@ -212,8 +212,8 @@ def normalized_data_option(input_data: dict, option_proveedor: str = None) -> li
         )
 
     if option_proveedor:
-        normalized_data = [ 
-                    {  
+        normalized_data = [
+                    {
                     'key' : servicio['servicioNombre'],
                     'value': servicio['servicioDescripcion']
                  } for servicio in providers_dict[option_proveedor]["servicios"]
@@ -222,11 +222,11 @@ def normalized_data_option(input_data: dict, option_proveedor: str = None) -> li
         return normalized_data
 
 
-    normalized_data = [ 
-                    {  
+    normalized_data = [
+                    {
                     'key' : providers_dict[item]['provedorId'] ,
-                    'value': providers_dict[item]['provedorNombre'] 
-                 } for item in providers_dict 
+                    'value': providers_dict[item]['provedorNombre']
+                 } for item in providers_dict
                 ]
 
     return normalized_data

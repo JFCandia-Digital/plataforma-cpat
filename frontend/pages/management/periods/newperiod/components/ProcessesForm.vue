@@ -46,7 +46,7 @@ const setFormData = (name, value) => {
         validateForm()
     } catch (error) {
         validForm.value = false
-    } 
+    }
 }
 
 const setDisabledQuestions = (disabledQuestions) => {
@@ -123,23 +123,23 @@ const validateForm = () => {
 <template>
     <v-row>
         <v-col>
-            <InputsText 
-                :name="'nombre'" 
-                :label="'Nombre del periodo'" 
-                :event="setFormData" 
+            <InputsText
+                :name="'nombre'"
+                :label="'Nombre del periodo'"
+                :event="setFormData"
                 :value="''"
                 style="font-weight: 400;"
             ></InputsText>
-            <ProcessesDialog 
-                :setTotalQuestions="setTotalQuestions" 
+            <ProcessesDialog
+                :setTotalQuestions="setTotalQuestions"
                 :setDisabledQuestions="setDisabledQuestions"
-                :formData="formData" 
+                :formData="formData"
             />
-            <v-switch 
-                v-model="formData.transacciones" 
-                class="switch mt-6" 
+            <v-switch
+                v-model="formData.transacciones"
+                class="switch mt-6"
                 label="Mostrar módulo de transacciones"
-                color="#007805" inset 
+                color="#007805" inset
                 style="opacity: 1 !important"
             ></v-switch>
         </v-col>
@@ -155,21 +155,21 @@ const validateForm = () => {
 
     <v-row>
         <v-col sm="6">
-            <InputCustomDate 
-                :type="'date'"  
-                :name="'fecha_inicio'" 
-                :label="'Fecha de inicio'" 
+            <InputCustomDate
+                :type="'date'"
+                :name="'fecha_inicio'"
+                :label="'Fecha de inicio'"
                 :event="setFormData"
                 :value="formData?.fecha_inicio"
             ></InputCustomDate>
         </v-col>
         <v-col sm="6">
-            <InputCustomDate 
-                :enabled="formData?.fecha_inicio" 
-                :name="'hora_inicio'" 
+            <InputCustomDate
+                :enabled="formData?.fecha_inicio"
+                :name="'hora_inicio'"
                 :label="'Hora de inicio'"
-                :event="setFormData" 
-                :value="formData?.hora_inicio" 
+                :event="setFormData"
+                :value="formData?.hora_inicio"
                 :type="'time'"
             ></InputCustomDate>
         </v-col>
@@ -177,25 +177,25 @@ const validateForm = () => {
 
     <v-row>
         <v-col sm="6">
-            <InputCustomDate  
-                :type="'date'" 
-                :enabled="formData?.hora_inicio" 
-                :name="'fecha_fin'" 
+            <InputCustomDate
+                :type="'date'"
+                :enabled="formData?.hora_inicio"
+                :name="'fecha_fin'"
                 :label="'Fecha de término'"
-                :start="formData?.fecha_inicio" 
-                :event="setFormData" 
+                :start="formData?.fecha_inicio"
+                :event="setFormData"
                 :value="formData?.fecha_fin"
             ></InputCustomDate>
         </v-col>
         <v-col sm="6">
-            <InputCustomDate 
-                :start="`${formData.fecha_inicio}T${formData.hora_inicio}`"  
-                :enabled="formData?.fecha_fin" 
-                :name="'hora_fin'" 
+            <InputCustomDate
+                :start="`${formData.fecha_inicio}T${formData.hora_inicio}`"
+                :enabled="formData?.fecha_fin"
+                :name="'hora_fin'"
                 :label="'Hora de término'"
-                :event="setFormData" 
-                :value="formData?.hora_fin" 
-                :type="'time'" 
+                :event="setFormData"
+                :value="formData?.hora_fin"
+                :type="'time'"
                 :initial-date="formData.fecha_fin"
             ></InputCustomDate>
         </v-col>
@@ -210,12 +210,12 @@ const validateForm = () => {
     </v-row>
     <v-row>
         <v-col>
-            <InputsSelect 
-                :name="'perfil_cierre'" 
-                :columnName="'id'" 
-                :columnValue="'name'" 
+            <InputsSelect
+                :name="'perfil_cierre'"
+                :columnName="'id'"
+                :columnValue="'name'"
                 :items="dataProfiles"
-                :label="'Selecciona responsable'" 
+                :label="'Selecciona responsable'"
                 :event="setFormData"
                 :value="dataProfiles.find((obj) => obj.id == formData?.perfil_cierre)?.name"
             ></InputsSelect>
@@ -230,12 +230,12 @@ const validateForm = () => {
     </v-row>
     <v-row>
         <v-col>
-            <InputsSelect 
-                :name="'nivel_notificacion'" 
-                :columnName="'id'" 
-                :columnValue="'name'" 
+            <InputsSelect
+                :name="'nivel_notificacion'"
+                :columnName="'id'"
+                :columnValue="'name'"
                 :items="notificationType"
-                :label="'Instituciones a notificar'" 
+                :label="'Instituciones a notificar'"
                 :event="setFormData"
                 :value="notificationType.find((obj) => obj.id == formData?.nivel_notificacion)?.name"
             ></InputsSelect>

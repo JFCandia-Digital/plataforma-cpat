@@ -40,7 +40,7 @@ class DBPeriodsManager(BaseDBMaganer):
                 ))
                 response = cursor.fetchone()
             if not response:
-                return ResponseFactory.not_found(key='periodo_id', 
+                return ResponseFactory.not_found(key='periodo_id',
                     message=f'No existe el periodo con id {kwargs["period_id"]}.')
         else:
             cursor.execute(self.queries.select_query(
@@ -74,8 +74,8 @@ class DBPeriodsManager(BaseDBMaganer):
         cursor.execute(self.queries.insert_query(
             table=self.queries.periods,
             columns=('nombre', 'fecha_inicio', 'fecha_fin', 'habilitado', 'transacciones', 'creador', 'excepcion', 'descripcion', 'perfil_cierre','nivel_notificacion'),
-            values=(kwargs['body']['nombre'], kwargs['body']['fecha_inicio'], kwargs['body']['fecha_fin'], 
-                True, kwargs['body']['transacciones'], kwargs['headers']['rut'], kwargs['body']['excepcion'], 
+            values=(kwargs['body']['nombre'], kwargs['body']['fecha_inicio'], kwargs['body']['fecha_fin'],
+                True, kwargs['body']['transacciones'], kwargs['headers']['rut'], kwargs['body']['excepcion'],
                 kwargs['body'].get('descripcion'), kwargs['body'].get('perfil_cierre'), kwargs['body'].get('nivel_notificacion')),
             returning=True
         ))
@@ -177,7 +177,7 @@ class DBPeriodsManager(BaseDBMaganer):
             period_id=kwargs['period_id']
         )
         return cursor.fetchone(), status_code
-    
+
     def _check_open_period(self, cursor:object) -> tuple:
         today = datetime.now(pytz.timezone(self.tzone)).strftime(self.dateformat_specific)
         cursor.execute(self.queries.select_query(
@@ -230,7 +230,7 @@ class DBPeriodsManager(BaseDBMaganer):
     @logger_decorator
     def _check_oae(self, cursor, oae_id, period_id):
         cursor.execute(self.queries.select_query(
-            table=self.queries.oaes, 
+            table=self.queries.oaes,
             where=[self.queries.oaes.id==oae_id]
         ))
         if not cursor.fetchone():
@@ -242,10 +242,10 @@ class DBPeriodsManager(BaseDBMaganer):
         ))
         status = cursor.fetchone()
         if not status:
-            return ResponseFactory.not_found(key='oae_id', 
+            return ResponseFactory.not_found(key='oae_id',
                 message=f'No existe la institucion con el id {oae_id} dentro del periodo {period_id}.')
         return status, 200
-        
+
     @logger_decorator
     def _get_user_profile(self, cursor, headers):
         cursor.execute(self.queries.select_query(
@@ -336,7 +336,7 @@ class DBPeriodsManager(BaseDBMaganer):
         ))
         response, status_code = cursor.fetchone(), 200
         if not response:
-            return ResponseFactory.not_found(key='periodo_id', 
+            return ResponseFactory.not_found(key='periodo_id',
                 message=f'No existe el periodo con id {period_id}.')
         return response, status_code
 
@@ -367,7 +367,7 @@ class DBPeriodsManager(BaseDBMaganer):
                 message=overlap_forbidden_message(periods)
             )
         return {}, 200
-    
+
     @logger_decorator
     def _is_oae_with_all_PA_complete(self, cursor, oae_id: int) -> bool:
         """
@@ -393,11 +393,11 @@ class DBPeriodsManager(BaseDBMaganer):
             result_total = cursor.fetchall()
             logging.info(f'Count - PA completados: {result_completos[0]["count"]}')
             logging.info(f'Count - PA completados y pendientes: {result_total[0]["count"]}')
-            
+
             if result_total[0]['count'] == 0:
                 logging.info('count de PA - No existen PA asociados a la institucion')
                 return False
-            
+
             return result_total[0]['count'] == result_completos[0]['count']
         except Exception:
             logging.exception('Error al consultar procedimientos administrativos')

@@ -69,7 +69,7 @@ def handle_duplicated(e):
     Response.content_type="application/json"
     return  response, 409
 """
-Para las entidades que no corresponden con lo que se esperan o 
+Para las entidades que no corresponden con lo que se esperan o
 no cumplen con la estructura definidas en las entradas.
 """
 @app.errorhandler(UnprocessableEntity)
@@ -81,7 +81,7 @@ def handle_exceptione(e):
     return response, 422
 
 """
-Para estandarizar los errores internos. 
+Para estandarizar los errores internos.
 """
 @app.errorhandler(InternalServerError)
 def handle_internal_error(e):
@@ -118,7 +118,7 @@ def handle_send_notification_schema(e):
 def handle_presigned_url_schema(e):
     logger.error(e)
     return {
-        "message" : f"Error en el servicio de generación de la presigned url: {e}" 
+        "message" : f"Error en el servicio de generación de la presigned url: {e}"
         }, 500
 
 
@@ -161,7 +161,7 @@ def before_request_func():
     Gets the current period ID from the Redis cache. If it is not found,
     it gets it from the Admin Module. Then it saves it in the Redis cache.
     Finally, it sets the Period ID in the app context for the Audit module.
-    
+
     '''
     # for rule in app.url_map.iter_rules():
     #     logger.info(f"{rule.endpoint}: {rule.methods} {rule.rule}")
@@ -223,11 +223,11 @@ def get_upload_signed_url():
         # Generar presigned url
         key = doc_id + "." + document_type  # document key for saving the file in S3
         signed_url = generate_presigned_url(
-            action='put_object', 
-            bucket_name=os.getenv('S3_BUCKET_NAME'), 
+            action='put_object',
+            bucket_name=os.getenv('S3_BUCKET_NAME'),
             prefix=os.getenv('S3_BUCKET_PREFIX'), file_name=key
         )
-        
+
         return {'url': signed_url}, 200
     # exception for cant concatenate str to NoneType
     except Exception as e:
@@ -255,13 +255,13 @@ def get_download_signed_url(qry_string):
     try:
         key = doc_id + "." + document_type  # document key for searching the file in S3
         signed_url = generate_presigned_url(
-            action='get_object', 
-            bucket_name=os.getenv('S3_BUCKET_NAME'), 
+            action='get_object',
+            bucket_name=os.getenv('S3_BUCKET_NAME'),
             prefix=os.getenv('S3_BUCKET_PREFIX'), file_name=key,
             file_alias=f'{qry_string.get("doc_title")}.{document_type}'
         )
         return {'url': signed_url}, 200
-    
+
     except TypeError:
         logger.exception('Error al obtener URL signed: Campos faltantes')
         return {"message" : "Error al obtener URL: Campos faltantes"}, 422
@@ -309,7 +309,7 @@ def eliminar_documento(id_doc):
     """
     Servicio eliminar el registro de metadata de un documento.
     """
-    
+
     logger.info("Eliminando documento")
     delete_document(id_doc)
     bust_tables('documentos')
@@ -341,7 +341,7 @@ def listar_documentos():
     # }
     # body, status_code = table_get('documentos', headers, params, loader)
     # return body, status_code
- 
+
 
 
 @app.route('/contenidos/documentos', methods=['POST'])
@@ -361,7 +361,7 @@ def crear_registro_documento(data):
     try:
         if 'id' not in data:
             logger.info(f"Creando id para post document")
-            
+
             data.update({ 'id' : str(uuid.uuid4())})
         id_doc = create_document(data)
     except Duplicated:
@@ -427,7 +427,7 @@ def create_doc_ayuda(document):
             response.status_code = 409  # Código de estado HTTP 409 (Conflict)
             return response
         return { "message": "Registro creado exitosamente", "id": id_doc}, 201
-    
+
     elif request.method == 'PATCH':
         id_doc = upsert_help_doc(headers,document,update=True)
 
@@ -436,7 +436,7 @@ def create_doc_ayuda(document):
     logger.info(id_doc)
     if id_doc is None:
         return { "message": "Sin modificación o no encontrado" }, 304
-    else: 
+    else:
         return { "message": f"{id_doc} Actualizado"}, 200
 
 
@@ -460,7 +460,7 @@ def get_all_docs_ayuda():
 @audit.web_audit(seccion='/contenidos/ayuda/<id>')
 def delete_doc_ayuda(id):
     """
-    Elimina un documento de ayuda y sus paginas.  Los errores son 
+    Elimina un documento de ayuda y sus paginas.  Los errores son
     controlados por el handler declarado arriba.
     """
     logger.info(f'Eliminando registro : {id}')
@@ -486,7 +486,7 @@ def get_doc_ayuda(id):
 
 ################################
 
-# Servicio: 
+# Servicio:
 #     '/contenidos/notifications': Manejo de los datos de las notificaciones
 
 #     Metodos:
@@ -513,7 +513,7 @@ def get_all_notifications():
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 def get_notification_by_id(template_id):
     logger.info(f"Obteniendo notificaciones por id:{template_id}")
-    
+
     params = { 'id' : template_id }
     response = find_notifications(**params)
     return { 'items' : response}, 200
@@ -672,7 +672,7 @@ def delete_automatic_notification_proxy():
 @use_args(SendAutomaticNotificationSchema(), location="json")
 @audit.web_audit(seccion='/contenidos/automatic_notification')
 def send_auto_notification(send_notification_data):
-    
+
     #API to interact with the automatic notification service.
 
     logger.info("Enviando notificacion automatica")
@@ -723,7 +723,7 @@ def get_all_faq():
 
     if 'id' in request.args:
         params.update({ 'id' : request.args['id']})
-    
+
     response = get_faq(**params)
     return { 'items' : response }, 200
 
@@ -738,7 +738,7 @@ def get_all_manuals():
 
     if 'id' in request.args:
         params.update({ 'id' : request.args['id']})
-    
+
     response = get_manuals(**params)
     return { 'items' : response }, 200
 
@@ -756,7 +756,7 @@ def get_all_help_docs():
 
 def create_app():
     """
-    Esta función se usa solo para entorno productivo. No eliminar por que 
+    Esta función se usa solo para entorno productivo. No eliminar por que
     es llamada por el servicio waitress.
     """
     return app

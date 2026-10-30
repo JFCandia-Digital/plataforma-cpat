@@ -5,4 +5,3 @@ REPORT_FILE_FORMATS = {
     'ZIP': 'zip',
     'PDF': 'pdf'
 }
-

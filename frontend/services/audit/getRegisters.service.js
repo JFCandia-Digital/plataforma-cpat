@@ -4,7 +4,7 @@ import { useSessionStore } from '~~/stores/session.store'
 /**
  *
  * Solicitud de datos de notificaciones
- * 
+ *
  *
  */
 export const getRegistersService = (params = {}) => {
@@ -12,25 +12,25 @@ export const getRegistersService = (params = {}) => {
     const sessionStore = useSessionStore()
     const rut = sessionStore.user.rut
     const id_institution = sessionStore.profile.oae_id
-    
+
     let query_param = {...params}
 
-    if (!!params.oae_id) {query_param.oae_id = params.oae_id.value} 
+    if (!!params.oae_id) {query_param.oae_id = params.oae_id.value}
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    
+
     Object.keys(query_param || {}).forEach((k) => (query_param[k] == null|| query_param[k] == '') && delete query_param[k]);
 
     let queries = Object.keys(query_param)
         .map((key) => encodeURIComponent(key) + '=' + encodeURIComponent(query_param[key]))
         .join('&')
-   
-   
+
+
         queries = '?' + queries
-   
-    
+
+
     let url = API_BASE + '/auditoria/registros' + queries
-    
+
     const config = {
         headers: {
             'Content-Type': 'application/json',

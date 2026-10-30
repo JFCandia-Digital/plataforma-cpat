@@ -4,7 +4,7 @@ import pytz
 
 class BaseDBMaganer(ABC):
     """
-    Clase abstracta que define los servicios contra 
+    Clase abstracta que define los servicios contra
     la base de datos
     """
     @property
@@ -25,26 +25,26 @@ class BaseDBMaganer(ABC):
             where=[queries.profiles.id==profile_id]
         ))
         return cursor.fetchone()
-    
+
     def get_profile_mails(self, cursor: object, queries:object, profile_id: int, oae_id: int):
          cursor.execute(queries.get_profile_mails_query(profile_id, oae_id))
          return cursor.fetchall()
 
     def get(self, cursor: object, **kwargs) -> tuple:
         """
-        Metodo abstracto para realizar operaciones de listar 
+        Metodo abstracto para realizar operaciones de listar
         en la base de datos
         """
 
     def delete(self, cursor: object, **kwargs) -> tuple:
         """
-        Metodo abstracto para realizar operaciones de eliminar 
+        Metodo abstracto para realizar operaciones de eliminar
         en la base de datos
         """
 
     def post(self, cursor: object, **kwargs) -> tuple:
         """
-        Metodo abstracto para realizar operaciones de crear 
+        Metodo abstracto para realizar operaciones de crear
         en la base de datos
         """
 

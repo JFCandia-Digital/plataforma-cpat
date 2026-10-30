@@ -184,7 +184,7 @@ const configPeriodState = [
                     : 'El CTD puede enviar el registro de procedimientos administrativos y tramitaciones a la autoridad institucional',
                 textRender:() => !(sessionStore.period?.completedRecords && sessionStore.period?.completedTransactions)
                 ? 'Puedes ingresar la información de tus procedimientos administrativos y otras tramitaciones'
-                : 'El CTD puede enviar el registro de procedimientos administrativos y tramitaciones a la autoridad institucional',    
+                : 'El CTD puede enviar el registro de procedimientos administrativos y tramitaciones a la autoridad institucional',
             },
             {
                 state: 'En validación por la autoridad',
@@ -230,7 +230,7 @@ const configPeriodState = [
                 textSecondaryBtn: 'Rechazar registro CPAT',
                 text: 'La autoridad institucional ha rechazado el registro, el CTD podrá enviarte nuevamente el registro',
                 textRender:() => '',
-            },           
+            },
             {
                 state: 'Cerrado por la DGD',
                 stateLabelHome: 'Registro formalizado',
@@ -1434,8 +1434,8 @@ const selectPeriodUseCase = () => {
     let PeriodState
     for (const i in configPeriodState) {
         if(
-            configPeriodState[i].profile.includes(userProfile) && 
-            configPeriodState[i].transactions.includes(sessionStore.period?.transacciones) && 
+            configPeriodState[i].profile.includes(userProfile) &&
+            configPeriodState[i].transactions.includes(sessionStore.period?.transacciones) &&
             configPeriodState[i].case.includes(userProfileCase)
         ){
             PeriodState = configPeriodState[i]

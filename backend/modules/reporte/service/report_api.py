@@ -25,7 +25,7 @@ def _process_indicators(indicators: List[Indicator], oae_collection: List[int]) 
     processed_indicators = []
     for indicator in indicators:
         try:
-            
+
             retval =  indicator.get_query_result(oae=oae_collection)
             processed_indicators.append({
                 'name': indicator.name,
@@ -113,13 +113,13 @@ class ReportList(MethodView):
             return documents
         except Exception as e:
             logger.error(e)
-    
+
     @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.REPORTS, ModuleEnum.HOME))
     @use_args(ReportAPIQueryParameters(), location='query')
     def get(self, query_params: dict):
         oae      = request.headers.get('oae')
-        rut      = request.headers.get('rut') 
-        profile  = request.headers.get('perfil') 
+        rut      = request.headers.get('rut')
+        profile  = request.headers.get('perfil')
         document = 'doc' if 'is_document' in query_params else 'items'
         cache_key = f"{oae}-{rut}-{profile}-{document}"
         filter_oae= oae
@@ -131,7 +131,7 @@ class ReportList(MethodView):
         if 'oaeId' in query_params and profile==1:
             # logger.info('Entre a condición')
             filter_oae = query_params['oaeId']
-        
+
         if 'isAdmin' in query_params and profile==1:
             isResume= query_params['isAdmin']
 
@@ -191,12 +191,12 @@ class ReportList(MethodView):
                     "institucion": tipo}, 200
 
             # return {'items': dumped_reports }, 200
-        
+
         reports_stmt = reports_stmt.where(Report.indicators.any())
 
         # logger.info(f'reports_stmt final --> {reports_stmt}' )
         reports = []
-        for report in db.session.scalars(reports_stmt).all(): 
+        for report in db.session.scalars(reports_stmt).all():
             reports.append({
                 'id': report.id,
                 'name': report.name,

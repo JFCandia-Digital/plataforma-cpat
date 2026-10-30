@@ -33,7 +33,7 @@ const getTeamCount = () => {
         const formatData = getTeamAdapter(data.Items)
         const count = formatData.filter((obj) => obj.perfil_id===3 ||  obj.perfil_id===4||  obj.perfil_id===8).length
         sessionStore.setPeriodActive({ ...sessionStore.period, teamCount: count })
-      
+
         sessionStore.setTeamOae({ ...sessionStore.team, teamOae: formatData })
     }
     const failed = (err) => {
@@ -57,7 +57,7 @@ const getTeamCount = () => {
 
 
 const deleteRecord = () => {
-   
+
     const fetch = async () =>
         await callToFetchGetUsers(deleteTeamService(sessionStore.profile.oae_id, sessionStore.user.rut, props.item.rut, props.item.perfil_id))
     const success = (res) => {
@@ -101,7 +101,7 @@ const editUser = () => {
             <div class="inline-flex items-center" >
                 <InputsBtnTerciaryIcon v-if="sessionStore.profile.profile.policies.includes('edit_team') || sessionStore.profile.profile.policies.includes('view_team')"
                     :icon="sessionStore.profile.profile.policies.includes('edit_team') ?'mdi:pencil-outline' : 'mdi:text-box-search-outline'"
-                    :disabled="props.disabled " 
+                    :disabled="props.disabled "
                     :event="editUser"
                     :size="'x-small'"
                 />

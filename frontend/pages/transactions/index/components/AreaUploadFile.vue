@@ -230,9 +230,9 @@ export default {
                 let now = moment().tz("America/Santiago").format('YYYY-MM-DD HH:mm')
                 this.fecha_actual = now
 
-                this.fecha_cierre = (sessionStore?.period?.fecha_fin) ? 
-                moment.utc(sessionStore?.period?.fecha_fin).format('YYYY-MM-DD HH:mm') 
-                : now;                
+                this.fecha_cierre = (sessionStore?.period?.fecha_fin) ?
+                moment.utc(sessionStore?.period?.fecha_fin).format('YYYY-MM-DD HH:mm')
+                : now;
 
                 if (res.message.nombre_original) {
                     this.processingUpload = 100
@@ -371,7 +371,7 @@ export default {
     </div>
     <div v-show="!loading_upload" class="inline-flex items-center w-full">
         <div class="box-download" v-if="outPeriod">
-            
+
             <div class="inline-flex gap-5" v-if="fecha_actual > fecha_cierre || fecha_actual == fecha_cierre">
                 <div style="width: auto">
                     <TextsTextSection style="font-weight: 700; color: #373737">
@@ -393,7 +393,7 @@ export default {
                         </TextsTextSection>
                     </div>
                 </div>
-            </div>            
+            </div>
         </div>
 
         <div v-if="!outPeriod" class="inline-flex items-center w-full">

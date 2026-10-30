@@ -24,7 +24,7 @@ class Queries(Tables):
 
         logger.info(f'String query: {query.get_sql()}')
         return query.get_sql()
-    
+
     @logger_decorator
     def insert_query(self, table: Table, columns: tuple, values: tuple, returning: bool = False) -> str:
         """
@@ -33,7 +33,7 @@ class Queries(Tables):
         query = Query.into(table).columns(columns).insert(values)
         query = self._add_clauses(query=query, returning=returning)
         return query.get_sql()
-    
+
     @logger_decorator
     def insert_many_query(self, table: Table, columns: tuple, values: list[tuple]) -> str:
         """
@@ -117,7 +117,7 @@ class Queries(Tables):
         if module_id:
             query = query.where(self.access.modulo_id==module_id)
         return query.get_sql()
-    
+
     @logger_decorator
     def get_rut_profile(self, rut, oae):
         return Query.from_(self.users_inst_prof)\
@@ -140,23 +140,23 @@ class Queries(Tables):
             .orderby(self.users.rut).orderby(self.oaes.descripcion).orderby(self.profiles.id)
         if rut:
             query = query.select(self.users.rut, self.users.digito_verificador,
-                self.users.nombres, self.users.apellidos, 
+                self.users.nombres, self.users.apellidos,
                 self.users.correo, self.users.estado,
-                self.users_inst_prof.primer_ingreso, 
-                self.users.fecha_creacion, self.users.fecha_actualizacion, 
-                self.oaes.descripcion.as_('oae'), self.oaes.id.as_('oae_id'), 
-                self.profiles.nombre.as_('perfil'), self.profiles.id.as_('perfil_id'), 
+                self.users_inst_prof.primer_ingreso,
+                self.users.fecha_creacion, self.users.fecha_actualizacion,
+                self.oaes.descripcion.as_('oae'), self.oaes.id.as_('oae_id'),
+                self.profiles.nombre.as_('perfil'), self.profiles.id.as_('perfil_id'),
                 self.profiles.etiqueta.as_('perfil_etiqueta'), self.access.ver.as_('r'),
                 self.access.agregar.as_('w'), self.access.editar.as_('p'),
                 self.access.borrar.as_('d'), self.access.eliminar.as_('e'),
-                self.access.validar_enviar.as_('ve'), self.access.descargar.as_('de'), 
+                self.access.validar_enviar.as_('ve'), self.access.descargar.as_('de'),
                 self.routes.politicas)\
                 .left_join(self.access).on(self.profiles.id==self.access.perfil_id)\
                 .left_join(self.modules).on(self.access.modulo_id == self.modules.id)\
                 .left_join(self.routes).on(self.modules.id == self.routes.modulo_id)\
                 .where(self.users.rut == rut)
         else:
-            query = query.select(self.users.rut, self.users.nombres, self.users.apellidos, self.users.correo, 
+            query = query.select(self.users.rut, self.users.nombres, self.users.apellidos, self.users.correo,
                 self.users.estado, self.users.fecha_creacion, self.users.fecha_actualizacion,
                 self.oaes.descripcion.as_('oae'), self.oaes.id.as_('oae_id'), self.profiles.etiqueta.as_('perfil_etiqueta'),
                 self.profiles.nombre.as_('perfil'), self.profiles.id.as_('perfil_id'))
@@ -165,7 +165,7 @@ class Queries(Tables):
         if params.get('perfil_id'):
             query = query.where(self.profiles.id == params['perfil_id'])
         return query.get_sql()
-    
+
     # CORREOS
     @logger_decorator
     def get_profile_mails_query(self, profile_id: int, oae_id: int) -> str:
@@ -184,11 +184,11 @@ class Queries(Tables):
     def get_period(self, date: str) -> str :
         return Query.from_(self.periods)\
             .select(self.periods.id.as_('periodo_id'), self.periods.nombre.as_('nombre_periodo'),
-            self.periods.fecha_inicio, self.periods.fecha_fin, 
+            self.periods.fecha_inicio, self.periods.fecha_fin,
             self.periods.habilitado.as_('periodo_abierto'),
-            self.periods.excepcion, 
-            self.periods.creador, 
-            self.periods.descripcion, 
+            self.periods.excepcion,
+            self.periods.creador,
+            self.periods.descripcion,
             self.periods.perfil_cierre,
             self.periods.transacciones)\
             .where(self.periods.fecha_inicio<date)\
@@ -201,7 +201,7 @@ class Queries(Tables):
             .select(self.periods.id.as_('periodo_id'), self.periods.nombre.as_('nombre_periodo'), \
                 self.oaes.id.as_('oae_id'), self.oaes.descripcion.as_('oae'), \
                 self.oaes.ministerio_seguimiento.as_('ministerio'), \
-                self.periods_state.estado, self.periods_state.id.as_('estado_id'), 
+                self.periods_state.estado, self.periods_state.id.as_('estado_id'),
                 self.periods_oaes.habilitado)\
             .join(self.periods).on(self.periods.id==self.periods_oaes.periodo_id)\
             .join(self.oaes).on(self.oaes.id==self.periods_oaes.oae_id)\
@@ -211,7 +211,7 @@ class Queries(Tables):
     def get_period_oae_status(self, period_id: int, oae_id: int) -> str:
         return Query.from_(self.periods_oaes)\
             .select(self.periods_oaes.oae_id, self.oaes.descripcion.as_('oae'),
-                self.periods_oaes.habilitado, 
+                self.periods_oaes.habilitado,
                 self.periods_state.estado, self.periods_state.id.as_('estado_id'))\
             .join(self.periods_state).on(self.periods_state.id==self.periods_oaes.estado)\
             .join(self.oaes).on(self.oaes.id==self.periods_oaes.oae_id)\
@@ -225,7 +225,7 @@ class Queries(Tables):
             .on((self.questions.id_pregunta==self.disabled_questions.pregunta_id) & (self.disabled_questions.periodo_id==period_id))\
             .where(self.disabled_questions.pregunta_id.isnull())\
             .orderby(self.questions.id_pregunta).get_sql()
-    
+
     # INSTITUCIONES
     @logger_decorator
     def upsert_oaes_query(self, values: dict) -> str:
@@ -297,7 +297,7 @@ class Queries(Tables):
     @logger_decorator
     def get_users_groups(self, oae_id: int, rut: int = None) -> str:
         if oae_id:
-            query = Query.from_(self.groups).select(self.users.rut, self.users.nombres, 
+            query = Query.from_(self.groups).select(self.users.rut, self.users.nombres,
                 self.users.apellidos, self.users.correo, self.users.estado,
                 self.oaes.descripcion.as_('oae'), self.oaes.id.as_('oae_id'), self.profiles.etiqueta.as_('perfil_etiqueta'),
                 self.profiles.nombre.as_('perfil'), self.profiles.id.as_('perfil_id'))\
@@ -311,12 +311,12 @@ class Queries(Tables):
                 query = query.where(self.groups.rut==rut)
             return query.get_sql()
         return Query.from_(self.groups).select(self.groups.oae_id).distinct().get_sql()
-            
+
     # CARGA MASAIVA
     def get_carga_masiva(self) -> str:
         return Query.from_(self.bulk_load).select(self.bulk_load.id, self.bulk_load.archivo,
             self.users.usuario, self.bulk_load.modulo, self.bulk_load.fecha)
-    
+
     # PREGUNTAS
     def get_questions_alternatives(self) -> str:
         return Query.from_(self.questions)\
@@ -337,18 +337,18 @@ class Queries(Tables):
             .where(self.oaes.vigente == True)\
             .where(self.users.estado == True)\
             .where(~self.users.correo.isnull())\
-            
+
         if body['nivel_notificacion'] == 0:
             query = query.where(~fn.Lower(self.oaes.tipo).isin(['mun', 'municipalidad']))
         elif body['nivel_notificacion'] == 1:
             query = query.where(fn.Lower(self.oaes.tipo).isin(['mun', 'municipalidad']))
 
         query = query.groupby(self.users.rut, self.users.nombres, self.users.correo)
-        
+
         sql_query = query.get_sql()
 
         return sql_query
-    
+
     @logger_decorator
     def get_compliance_status(self, oae_id: int) -> str:
         return Query.from_(self.periods_oaes)\

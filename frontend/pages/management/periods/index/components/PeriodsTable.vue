@@ -71,7 +71,7 @@ const filterTable = (column, value) => {
     } else {
         index == -1 ? selectFilters.value.push({ column, value }) : (selectFilters.value[index].value = value)
     }
-  
+
     handleItems.value = onFilterTable(items.value, { textFilter: textFilter.value, selectFilters: selectFilters.value })
 }
 </script>

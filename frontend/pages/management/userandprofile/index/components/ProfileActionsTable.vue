@@ -65,7 +65,7 @@ const editProfile = () => {
                             <div class="item">Editar</div>
                             <div class="item">Borrar</div>
                             <div class="item">Eliminar</div>
-                           
+
                             <div class="item">Descargar</div>
                         </div>
                         <div class="body-dialog">
@@ -112,7 +112,7 @@ const editProfile = () => {
                                         hide-details
                                     ></v-checkbox>
                                     <div style="width: 79px" v-show="item.delete === null"></div>
-                                   
+
                                     <v-checkbox
                                         v-show="item.download !== null"
                                         class="item"

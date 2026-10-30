@@ -30,8 +30,8 @@ const newProfile = ref(null)
 onBeforeMount(() => {
     setTimeout(() => {
         getData()
-       
-       
+
+
     }, 500)
 })
 
@@ -45,7 +45,7 @@ const [loadingGetUser, callToFetchGetUser] = useFetchAndLoad()
 const getData= () => {
     const fetch = async () => await callToFetchGetUser(getResourcesByIdService(resource_id.value))
     const success = (res) => {
-        
+
         formData.value = res.items[0]
         filename.value = res.items[0].doc_title
         profile_id.value = res.profile_id
@@ -60,7 +60,7 @@ const getData= () => {
 }
 
 const discard = () => {
-  
+
     router.push('/resources')
     sessionStore.setRoute('/resources')
 }
@@ -70,7 +70,7 @@ onBeforeMount(() => {
 })
 
 const downloadFile = (id , name) => {
-    
+
     const fetch = async () => await callToFetchGetUser(getResourceDownloadService(id, name,type.value))
     const success = (res) => {
         if (res.url) {
@@ -95,18 +95,18 @@ const downloadFile = (id , name) => {
                     <v-col sm="12">
                         <v-form>
                             <TextsTitleSection>{{formData.title}}</TextsTitleSection>
-                           
+
                         </v-form>
                         <v-row v-if="Object.keys(formData).length">
                             <v-col style="margin-top:16px">
 
                                 <div v-html="safeRichText(formData.doc_description)">
-                                  
+
                                 </div>
-     
-    
-                               
-                               
+
+
+
+
                             </v-col>
                         </v-row>
                         <v-row v-if="!Object.keys(formData).length">

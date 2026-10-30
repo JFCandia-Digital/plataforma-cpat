@@ -10,7 +10,7 @@ export const getArchivosService = () => {
     const profile = sessionStore.profile.oae_id
     const url = API_BASE + '/transacciones/archivo'
     const param = '?oae_id='+id_institution
-    const profile_id= sessionStore.profile?.profile?.profile_id       
+    const profile_id= sessionStore.profile?.profile?.profile_id
 
     const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     const config = {

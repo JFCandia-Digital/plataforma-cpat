@@ -41,7 +41,7 @@ def put_s3_object(csv_data:'bytes' ,bucket_name:str, prefix:str,file_name:str):
     client = _s3_client()
     response = client.put_object(
         Body=csv_data,
-        Bucket=bucket_name, 
+        Bucket=bucket_name,
         Key=f'{prefix}/{file_name}'
     )
     return response

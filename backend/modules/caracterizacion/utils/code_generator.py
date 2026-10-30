@@ -49,7 +49,7 @@ def procesar_preguntas(data):
 
         except Exception:
             logger.exception('Error en el proceso')
-        
+
     return data
 
 class CodeGenerationException(Exception):

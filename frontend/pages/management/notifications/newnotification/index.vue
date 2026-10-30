@@ -183,8 +183,8 @@ const validateForm = () => {
         let profiles = selectedProfiles.value.length
         let bodyRich = (body.value == null) ? 0 : body.value.length
         if (profiles == 0) validForm.value = false
-        if (!Number.isInteger(formData.value.nivel_notificacion)) validForm.value = false  
-        if (!formData.value.subject) validForm.value = false        
+        if (!Number.isInteger(formData.value.nivel_notificacion)) validForm.value = false
+        if (!formData.value.subject) validForm.value = false
         if (!body.value) validForm.value = false
         if (bodyRich < 5) validForm.value = false
     }, 50)
@@ -218,12 +218,12 @@ const validateForm = () => {
 
                             <v-row class="my-0">
                                 <v-col cols="auto" sm="12" md="12">
-                                    <InputsSelect 
-                                        :name="'nivel_notificacion'" 
-                                        :columnName="'id'" 
-                                        :columnValue="'name'" 
+                                    <InputsSelect
+                                        :name="'nivel_notificacion'"
+                                        :columnName="'id'"
+                                        :columnValue="'name'"
                                         :items="notificationType"
-                                        :label="'Instituciones a notificar'" 
+                                        :label="'Instituciones a notificar'"
                                         :event="setFormData"
                                         :value="notificationType.find((obj) => obj.id == formData?.nivel_notificacion)?.name"
                                     ></InputsSelect>
@@ -366,7 +366,7 @@ const validateForm = () => {
                                             padding: 8px;
                                         "
                                     >
-                                    
+
                                     </div>
                                 </v-row>
                             </div>

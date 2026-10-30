@@ -37,6 +37,3 @@ worker = Worker(queues, connection=conn)
 worker.work(with_scheduler=True)
 
 logger.info(f'Worker: {worker}')
-
- 
- 

@@ -70,13 +70,13 @@ class DBInstitutionsManager(BaseDBMaganer):
             return ResponseFactory.not_found(key='oae_id', message=f'No existe la institucion con el id {kwargs["oae_id"]}.')
         cursor.execute(self.queries.update_query(
             table=self.queries.oaes,
-            values=[(self.queries.oaes.descripcion, kwargs['body']['descripcion']), 
+            values=[(self.queries.oaes.descripcion, kwargs['body']['descripcion']),
                 (self.queries.oaes.indicador_transformacion_digital, kwargs['body']['indicador_transformacion_digital'])],
             where=[self.queries.oaes.id==kwargs['oae_id']],
             returning=True
         ))
         return cursor.fetchone(), 200
-    
+
     def _get_institutions_from_api(self):
         endpoint=os.getenv("URL_GESTOR_CODIGO") + '/codigos/1'
         # logger.info(f"URL_GESTOR_CODIGO: {endpoint}")

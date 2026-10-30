@@ -17,7 +17,7 @@ const defaultCards = [{
         value: '0',
         percent: '0',
         total: '0',
-        
+
     },
     {
         id:1,
@@ -25,7 +25,7 @@ const defaultCards = [{
         value: '0',
         percent: '0',
         total: '0',
-        
+
     }]
 }]
 const cards = ref(defaultCards)
@@ -58,7 +58,7 @@ const getData = () => {
 
 }
 const getLabel = (id, index) => {
-    
+
     switch (id) {
         case 0:
             switch (index) {
@@ -67,9 +67,9 @@ const getLabel = (id, index) => {
                 case 1:
                     return '-Instituciones pendientes';
                 default:
-                    break; 
+                    break;
             }
-    
+
         default:
             break;
     }
@@ -77,7 +77,7 @@ const getLabel = (id, index) => {
 
 }
 //TODO: Preguntar si el labeld e descripción varía según los registros a tomar en cuenta
-const getText=(id, value, quantity,)=> id<1 ? `${value} de ${quantity} </br>instituciones`:  `${value} digitales de</br> ${quantity} registros` 
+const getText=(id, value, quantity,)=> id<1 ? `${value} de ${quantity} </br>instituciones`:  `${value} digitales de</br> ${quantity} registros`
 
 </script>
 

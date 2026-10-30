@@ -87,10 +87,9 @@ def audit_register_detail(headers,args):
 @use_args(SecurityHeaders(),location="headers")
 def audit_filter_section(headers):
     """
-    Servicio que retorna las secciones para utilizar 
+    Servicio que retorna las secciones para utilizar
     en los filtros del modulo de auditoría
     """
     auditoria = Auditoria()
     resultado = auditoria.filter_section()
     return resultado
-

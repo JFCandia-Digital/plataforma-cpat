@@ -43,14 +43,14 @@ def generate_excel_file_with_data(file, df, msg):
             worksheet.cell(row=1, column=1).value = msg
             cell = worksheet['A1']
             cell.alignment = Alignment(wrap_text=True)
-            
+
             lines = msg.split('\n')
             max_len = max(len(line) for line in lines)
             width = worksheet.column_dimensions[get_column_letter(cell.column)].width
             cell_height = int(max_len / width * 7)
             worksheet.row_dimensions[cell.row].height = cell_height
             worksheet.row_dimensions[1].height = cell_height
-            
+
             max_with_col_b = 0
             for celda in worksheet['B']:
                 if len(str(celda.value)) > max_with_col_b:
@@ -81,7 +81,7 @@ def generate_excel_file_with_data(file, df, msg):
         logger.error(f'Error al generar el archivo excel: {e}')
         raise TransactionException(e)
 
-def validate_delete_file(oae_id, rut):        
+def validate_delete_file(oae_id, rut):
     """
     Esta funcion compara el periodo activo de una OAE versus el archivo que se encuentre registrado
     en la tabla archivo_transacciones, según el resultado puede eliminarse el archivo.
@@ -93,11 +93,11 @@ def validate_delete_file(oae_id, rut):
     if periodo_id_archivo is None or periodo_id_actual is None:
         logger.info('Se mantiene el registro del archivo transaccion para la OAE')
         return 'Sin acciones'
-    
+
     elif periodo_id_archivo == periodo_id_actual:
         logger.info('Se mantiene el registro del archivo transaccion para la OAE, ya que están dentro del mismo periodo')
         return 'Sin acciones'
-    
+
     elif periodo_id_actual != periodo_id_archivo:
         logger.info(f'El archivo de transacciones de la {oae_id} ha cambiado de periodo, se eliminará el archivo asociado')
         nombre_archivo = transactions.select_transaction_register(oae_id)
@@ -107,11 +107,11 @@ def validate_delete_file(oae_id, rut):
 
 def delete_archivo_transaccion(oae_id:int, rut: int, nombre_archivo):
     EXTENSION_XLSX = '.xlsx'
-    PREFIX_CARGAS = 'transacciones/cargas/' 
+    PREFIX_CARGAS = 'transacciones/cargas/'
     transactions = Transactions()
-    
+
     logger.info(f'El nombre del archivo a eliminar es: {nombre_archivo}')
-    
+
     try:
         transactions.delete_transaction_register(oae_id, rut)
 
@@ -122,12 +122,12 @@ def delete_archivo_transaccion(oae_id:int, rut: int, nombre_archivo):
     except Exception:
         logger.exception(f"Error al eliminar el archivo")
 
-    
+
 class Transactions:
-    
-    def __init__(self):        
+
+    def __init__(self):
         self.cpat = Schema('cpat')
-        self.file_transactions_table = self.cpat.archivo_transacciones     
+        self.file_transactions_table = self.cpat.archivo_transacciones
         self.transactions_table = self.cpat.transacciones
         self.channels_table = self.cpat.canales
         self.procedures_table = self.cpat.procedimiento_administrativo
@@ -153,7 +153,7 @@ class Transactions:
         """
         logger.debug(f'Entrando al metodo "_db_conn" de la clase "{self.__class__.__name__}".')
         logger.debug(f'Valor del parametro "query": {queries}')
-        response = None    
+        response = None
         with DbConnector() as cursor:
             logger.debug('Se establece conexion con la base de datos')
             for query in queries:
@@ -173,8 +173,8 @@ class Transactions:
         """
         Metodo para insertar datos en la base de datos de forma masiva.
         """
-        logger.debug(f'Entrando al metodo "_db_conn_insert_bulk" de la clase "{self.__class__.__name__}".')  
-        
+        logger.debug(f'Entrando al metodo "_db_conn_insert_bulk" de la clase "{self.__class__.__name__}".')
+
         try:
             with DbConnector(return_cursor=True) as cursor:
                 psycopg2.extras.execute_values(cursor, insert_query, records.itertuples(index=False, name=None), page_size=10)
@@ -194,21 +194,21 @@ class Transactions:
             if len(result) > 0:
                 logger.error('Existe un registro duplicado')
                 return False
-  
+
             logger.info(f'No hay registro previo para la oae : {oae}')
             logger.info(f'Se ha generado un nuevo registro de transacción para la oae: {oae} con la siguiente informacion: {body}')
             query = Query.into(self.file_transactions_table).columns(('nombre_archivo', 'nombre_original', 'rut', 'oae', 'fecha_subida', 'periodo_id'))\
                 .insert((body['nombre_archivo'], body['nombre_original'], body['rut'], body['oae'], str(self.hora_stgo_format), body['periodo_id']))
             query_select = Query.from_(self.file_transactions_table).select('*').where(self.file_transactions_table.nombre_archivo == body['nombre_archivo'])
             result = self._db_conn(queries=[query.get_sql(), query_select.get_sql()])
-                     
+
         except Exception as e:
             logger.exception(self.error_sql % str(e))
             raise TransactionException(self.error_sql % str(e))
-        
+
         #ToDo
         #enqueue_data(body['rut'], body['oae'], 'transacciones/subir', 1, 'periodo_1', body['nombre_archivo'], 'detalle', '200.54.22.11', '2023-10-28 19:04')
-        
+
         return True
 
 
@@ -217,13 +217,13 @@ class Transactions:
         Metodo para guardar transacciones en la base de datos
         """
         logger.info(f'Entrando al metodo "save_transactions_detail" de la clase "{self.__class__.__name__}".')
-        
+
         logger.info(f'Recibiendo content {content_df} del tipo {type(content_df)}')
-        
+
         # Si el mes es enero, las transacciones son del año anterior, sino del año en curso
         #year = generals.generate_date()
         #logger.debug(f'El año utilizado para las transacciones es: {year}')
-    
+
         # Añadir las columnas al dataframe
         #content_df['id'] = str(nombre_archivo)
         #content_df['oae'] = oae_id
@@ -238,27 +238,27 @@ class Transactions:
         consulta_sql = Query.from_(self.procedures_table)\
             .select(self.procedures_table.codigo_procedimiento, self.procedures_table.id )\
             .where(self.procedures_table.codigo_procedimiento.isin(ids_a_buscar))
- 
+
         resultado_ids_pa = self._db_conn(queries=[consulta_sql.get_sql()])
         ids_pa_df = pd.DataFrame(resultado_ids_pa)
-        
+
         df_final = content_df.merge(ids_pa_df, on='codigo_procedimiento', how='left')
         logger.info('El dataframe a insertar en la tabla de transacciones es:')
-        
+
         logger.debug(tabulate(df_final, headers='keys', tablefmt='psql'))
-  
+
         insert_query = """
             INSERT INTO cpat.transacciones ("codigo_procedimiento", "nombre_procedimiento", "canal", "mes", "cantidad", "id", "oae", "anio", "fecha_creacion", "fecha_actualizacion", "id_procedimiento") VALUES %s
-            on conflict ("codigo_procedimiento", "oae", "canal", "mes", "anio") do update 
+            on conflict ("codigo_procedimiento", "oae", "canal", "mes", "anio") do update
             SET id = EXCLUDED.id, cantidad = EXCLUDED.cantidad, fecha_actualizacion = EXCLUDED.fecha_actualizacion;
             """
-    
+
         response = self._db_conn_insert_bulk(insert_query, df_final)
-        
+
         if response != True:
             return False
 
-        logger.info(f'El usuario rut: {rut} ha cargado transacciones para la oae: {oae_id}')    
+        logger.info(f'El usuario rut: {rut} ha cargado transacciones para la oae: {oae_id}')
         return True
 
 
@@ -274,12 +274,12 @@ class Transactions:
         fecha_termino = int(anios[11].split('_')[1]) * 100 + int(anios[11].split('_')[0])
         anio_mes = self.transactions_table.anio * 100 + self.transactions_table.mes
         pregunta = self.select_question_trx()
-        
-        logger.info(f'ID PREGUNTA: {pregunta} TIPO {type(pregunta)}')    
-                
+
+        logger.info(f'ID PREGUNTA: {pregunta} TIPO {type(pregunta)}')
+
         # "Canal digital": ID 1, Q27-A98 | "Canal presencial": ID 2, Q27-A99 |
         # "Canal telefónico": ID 3, Q27-A100 | "Módulos de autoatención": ID 4, Q27-A101
-                
+
         query_select = Query.from_(self.transactions_table)\
             .select(self.transactions_table.codigo_procedimiento,
                     self.transactions_table.oae,
@@ -305,7 +305,7 @@ class Transactions:
         logger.info(f'Query Test: {query_test}')
         data = self._db_conn(queries=[query_test])
         return {"datasets": data, "labels": labels}
-                           
+
     def generate_transactions_file(self, oae: int, rut:int):
         """
         Metodo para obtener todas las transacciones de una OAE y almacenarlas en S3 para el template de transacciones.
@@ -317,20 +317,20 @@ class Transactions:
         columnas_labels = ['codigo_procedimiento', 'nombre_procedimiento', 'canal']
         columnas_data = ['codigo_procedimiento', 'mes', 'cantidad', 'canal']
 
-        # Primero debo consultar si hay datos en PA para esta institución      
+        # Primero debo consultar si hay datos en PA para esta institución
         transactions = Transactions()
         cantidad_pa = transactions.count_procedures(oae)
-        
+
         if cantidad_pa == 0:
-            logger.debug('No hay Procedimientos administrativos registrados para esta institución.')  
-            return False  
+            logger.debug('No hay Procedimientos administrativos registrados para esta institución.')
+            return False
 
         query_labels, query = transactions.transactions_data(oae)
         df_a = pd.DataFrame(query_labels) if query_labels else pd.DataFrame(columns=columnas_labels)
         df_b = pd.DataFrame(query) if query else pd.DataFrame(columns=columnas_data)
         df_all_transactions = pd.merge(df_a, df_b, on=['codigo_procedimiento','canal'], how='left')
         #df_all_transactions = pd.DataFrame(query)
-        
+
         # Traer filas con NaN en B y C
         df_pa_sin_cantidades = df_all_transactions[df_all_transactions[['mes', 'cantidad']].isna().any(axis=1)]
 
@@ -346,7 +346,7 @@ class Transactions:
         # Unir de vuelta a all_transaccions antes de pivotar
         df_all_transactions = pd.concat([df_all_transactions, df_pa_sin_cantidades])
         df_all_transactions = df_all_transactions.reset_index()
-        
+
         cols_report = ['codigo_procedimiento', 'nombre_procedimiento', 'canal']
         df_all_transactions['cantidad'] = df_all_transactions['cantidad'].astype(int)
         df_reporte = df_all_transactions.pivot_table(index=cols_report, columns='mes', values='cantidad', aggfunc='sum')
@@ -369,13 +369,13 @@ class Transactions:
         valor_reemplazar = 'Sin información'
         df_reporte.replace(valor_buscar, valor_reemplazar, inplace=True)
         df_reporte = df_reporte.rename(columns=nuevas_columnas)
-        msg = ''' 
-            Consideraciones para completar la planilla de transacciones: 
+        msg = '''
+            Consideraciones para completar la planilla de transacciones:
             * Una transacción corresponde a un procedimiento administrativo u otra tramitación finalizada, es decir, que concluyó con una respuesta resolutiva favorable o desfavorable.
             * Cada transacción debe ser informada por mes y canal de atención, según lo declarado en CPAT.
             * Esta planilla no debe ser modificada. No puede agregarse ni eliminarse canales (filas) ni meses (columnas).
             * Todos los campos deben estar completados, es decir, no deben existir celdas en blanco. Si durante un período (mes) no hubo transacciones, debe informarse con "0".
-            * En el caso de que no cuente con un registro de información de transacciones, se debe indicar "Sin información".			    
+            * En el caso de que no cuente con un registro de información de transacciones, se debe indicar "Sin información".
         '''
 
         generate_excel_file_with_data(self.excel_file, df_reporte, msg)
@@ -385,22 +385,22 @@ class Transactions:
         logger.debug(f'Data a subir a S3 : tipo {type(data)}')
         s3_actions.put_s3_object(data, os.getenv('S3_BUCKET_NAME'), 'transacciones/descargas/' + str(oae), self.excel_file)
         return True
-    
+
 
     def count_procedures(self, oae: int):
         """
         Metodo para consultar la cantidad de PA y sus canales asociados para una Institucion en la base de datos
         """
         logger.info(f'Entrando al metodo "count_procedures" de la clase "{self.__class__.__name__}".')
-        
+
         pregunta = self.select_question_trx()
-        
+
         logger.debug(f'Valor del parametro "oae": {oae} "id_pregunta: {pregunta}"')
 
         try:
             query_select = Query.from_(self.procedures_table).select(
                                         self.procedures_table.codigo_procedimiento,
-                                        self.procedures_table.nombre_proceso_administrativo.as_("nombre_procedimiento"), 
+                                        self.procedures_table.nombre_proceso_administrativo.as_("nombre_procedimiento"),
                                         self.alternatives_table.labels).distinct()\
                                         .join(self.responses_table).on(self.procedures_table.id == self.responses_table.id_procedimiento)\
                                         .join(self.alternatives_table).on(self.responses_table.id_alternativa == self.alternatives_table.id_alternativa)\
@@ -409,11 +409,11 @@ class Transactions:
                                         (self.responses_table.id_pregunta == pregunta) &
                                         (self.procedures_table.estado.isin(['Pendiente', 'Completado'])) &
                                         (self.procedures_table.codigo_procedimiento.isnotnull())
-                                    )                                                            
+                                    )
             # Subconsulta para el count
-            count_query = Query.from_(query_select).select(fn.Count("*").as_("total_procedimientos"))                                                                                                  
+            count_query = Query.from_(query_select).select(fn.Count("*").as_("total_procedimientos"))
             response = self._db_conn(queries=[count_query.get_sql()])
-            result_list = [dict(row) for row in response]  
+            result_list = [dict(row) for row in response]
             row = result_list[0]
             if response:
                 logger.debug(f'El total de procedimientos para la oae {oae} es {row["total_procedimientos"]}')
@@ -429,14 +429,14 @@ class Transactions:
         """
         logger.info(f'Entrando al metodo "find_procedures" de la clase "{self.__class__.__name__}".')
         logger.info(f'Valor del parametro "oae": {oae}')
-        
+
         pregunta = self.select_question_trx()
-        
+
         try:
             query_select = Query.from_(self.procedures_table).select(
                 self.procedures_table.codigo_procedimiento,
                 self.procedures_table.nombre_proceso_administrativo.as_('nombre_procedimiento'),
-                Case()      
+                Case()
                     .when(self.alternatives_table.id_alternativa == 98, 'Canal digital')
                     .when(self.alternatives_table.id_alternativa == 99, 'Canal presencial')
                     .when(self.alternatives_table.id_alternativa == 100, 'Canal telefónico')
@@ -467,7 +467,7 @@ class Transactions:
         except Exception as e:
             logger.exception(self.error_sql % str(e))
             raise TransactionException(self.error_query, 500)
-    
+
     def transactions_data(self, oae:int):
         logger.info(f'********* transactions_data')
         fecha_actual = datetime.now(pytz.timezone('Chile/Continental'))
@@ -479,7 +479,7 @@ class Transactions:
             year = [anio_actual - 1, anio_actual]
 
         pregunta = self.select_question_trx()
-        
+
         try:
             query_select_labels = Query.from_(self.responses_table).select(
                 self.procedures_table.codigo_procedimiento,
@@ -536,8 +536,8 @@ class Transactions:
         """
         Verificar el archivo de transacciones. Simpre debe haber un solo archivo.
         """
-        logger.info(f'Entrando al metodo "verify_file_exists" de la clase "{self.__class__.__name__}".')  
-        
+        logger.info(f'Entrando al metodo "verify_file_exists" de la clase "{self.__class__.__name__}".')
+
         try:
             logger.debug('Preparando datos')
             table = self.file_transactions_table
@@ -548,8 +548,8 @@ class Transactions:
             nombre_original_table = table.nombre_original
             logger.debug('Preparando query para buscar archivo de transacciones')
             query_select = Query.from_(table).select(nombre_original_table,
-                                                     fecha_subida_table, 
-                                                     rut_table, 
+                                                     fecha_subida_table,
+                                                     rut_table,
                                                      nombre_archivo_table).where(oae_table == int(oae) )
 
             logger.debug(query_select.get_sql())
@@ -569,26 +569,26 @@ class Transactions:
         except Exception as e:
             logger.exception("Error al ejecutar la consulta SQL: " + str(e))
             raise TransactionException("Error al ejecutar consulta de archivo: %s", str(e))
-        
-        
+
+
     def delete_transaction_register(self, oae: int, rut:int):
         """
         Funcion para eliminar el registro de un archivo de transaccion.
         """
         logger.info(f'Entrando al metodo "delete_transaction_register" de la clase "{self.__class__.__name__}".')
 
-               
+
         logger.info(f'{self.hora_stgo_format} El usuario: {rut} ha solicitado eliminar el archivo de transacciones de la oae: {oae}')
-        
-        
+
+
         try:
             query_delete = Query.from_(self.file_transactions_table).delete()\
             .where((self.file_transactions_table.oae == oae))
             query = self._db_conn(queries=[query_delete.get_sql()])
             logger.debug(f'Query {query}')
             logger.info(f'{self.hora_stgo_format} El usuario: {rut} ha eliminado el archivo de transacciones de la oae: {oae}')
-        
-        except psycopg2.ProgrammingError: 
+
+        except psycopg2.ProgrammingError:
             logger.debug(f"Error en la base de datos.")
         except Exception as e:
             logger.exception(F"Error al eliminar las transacciones: {str(e)}")
@@ -598,8 +598,8 @@ class Transactions:
         """
         Funcion para obtener el nombre de un archivo de registro transaccion.
         """
-        logger.info(f'Entrando al metodo "select_transaction_register" de la clase "{self.__class__.__name__}".')  
-        try:           
+        logger.info(f'Entrando al metodo "select_transaction_register" de la clase "{self.__class__.__name__}".')
+        try:
             query_select = Query.from_(self.file_transactions_table).select(self.file_transactions_table.nombre_archivo)\
             .where((self.file_transactions_table.oae == oae))
             query = self._db_conn(queries=[query_select.get_sql()])
@@ -620,8 +620,8 @@ class Transactions:
         Funcion para obtener el id de la pregunta de transacciones de la base de datos.
         Retorna el ID de la pregunta.
         """
-        logger.info(f'Entrando al metodo "select_question_trx" de la clase "{self.__class__.__name__}".')  
-        try:           
+        logger.info(f'Entrando al metodo "select_question_trx" de la clase "{self.__class__.__name__}".')
+        try:
             query_select = Query.from_(self.questions_table).select(self.questions_table.id_pregunta)\
             .where((self.questions_table.acciones == 'DROP_TRANSACCIONES') | (self.questions_table.acciones == '{ "trigger": "DROP_TRANSACCIONES"}'))
             query = self._db_conn(queries=[query_select.get_sql()])
@@ -634,14 +634,14 @@ class Transactions:
             logger.exception(F"Error al obtener el id de la pregunta transacciones: {str(e)}")
             raise TransactionException(self.error_sql % str(e))
 
-        
+
     def query_periodo(self, oae):
         """
         Funcion para obtener el periodo actual.
         Retorna el ID del periodo.
         """
         logger.info(f'Entrando al metodo "query_periodo" de la clase "{self.__class__.__name__}".')
-        
+
         try:
             query_select = Query.from_(self.period_table).select(self.period_table.id)\
                 .join(self.period_institutions_table, JoinType.left).on(self.period_table.id ==
@@ -670,29 +670,29 @@ class Transactions:
                 .where((self.file_transactions_table.oae == oae))
             query = self._db_conn(queries=[query_select.get_sql()])
             logger.debug(f'Query a ejecutar: {query_select.get_sql()}')
-            if query: 
+            if query:
                 periodo_id = query[0]['periodo_id']
                 #logger.info(f'El periodo registrado para el archivo de transacciones actual es: {id}')
                 return periodo_id
         except Exception as e:
             logger.exception(F"Error al obtener el periodo: {str(e)}")
-            raise TransactionException(self.error_sql % str(e))       
-        
+            raise TransactionException(self.error_sql % str(e))
+
     def query_cantidad_pa_transacciones(self, oae):
         """
         Funcion para comparar si la cantidad de Procedimientos administrativos en transacciones
         """
         logger.info(f'Entrando al metodo "query_cantidad_pa_transacciones" de la clase "{self.__class__.__name__}".')
         year = generals.generate_date()
-        
+
         try:
             query_select = Query.from_(self.transactions_table).select(self.transactions_table.codigo_procedimiento).distinct()\
-                .where((self.transactions_table.oae == oae) & 
+                .where((self.transactions_table.oae == oae) &
                        (self.transactions_table.anio == year))
-            count_query = Query.from_(query_select).select(fn.Count("*").as_("cantidad_procedimientos"))                                                                                                 
-            response = self._db_conn(queries=[count_query.get_sql()])    
-            
-            if response: 
+            count_query = Query.from_(query_select).select(fn.Count("*").as_("cantidad_procedimientos"))
+            response = self._db_conn(queries=[count_query.get_sql()])
+
+            if response:
                 cantidad_pa = response[0]['cantidad_procedimientos']
                 return cantidad_pa
         except Exception as e:
@@ -704,14 +704,14 @@ class Transactions:
         Funcion para obtener todas las OAE del sistema CPAT, excepcion Invitado Ministerial la cual tiene filtro
         """
         logger.info(f'Entrando al metodo "query_all_institutions" de la clase "{self.__class__.__name__}".')
-        
+
         try:
             query_select = Query.from_(self.institutions_table).select(self.institutions_table.id, self.institutions_table.descripcion).orderby(self.institutions_table.descripcion, order=Order.asc)\
                 .where(self.institutions_table.tipo != 'Ministerio')
             if perfil_id == 7:
                 query_select = query_select.where(self.institutions_table.padre == oae)
-                                                                                          
-            query_data = self._db_conn(queries=[query_select.get_sql()])  
+
+            query_data = self._db_conn(queries=[query_select.get_sql()])
             json_data = [{'id': item['id'], 'descripcion': item['descripcion']} for item in query_data]
             json_string = json.dumps(json_data, indent=4)
             return json_string
@@ -752,10 +752,10 @@ class Transactions:
         Funcion para validar los permisos que tiene un perfil sobre los distintos
         servicios de transacciones. El ID del modulo es 5.
         """
-        modulo = 5 
+        modulo = 5
         logger.info(f'Entrando al metodo "valida permisos" de la clase "{self.__class__.__name__}".')
         try:
-            query_select= Query.from_(self.access_table).select(self.access_table.perfil_id, 
+            query_select= Query.from_(self.access_table).select(self.access_table.perfil_id,
                                                                 self.access_table.modulo_id,
                                                                 self.access_table.ver,
                                                                 self.access_table.agregar,
@@ -769,9 +769,9 @@ class Transactions:
 
             data = [dict(row) for row in query]
             data_diccionario = data[0]
-            
+
             return json.dumps(data_diccionario)
-            
+
         except Exception as e:
             logger.exception(F"Error al obtener el perfil id del usuario: {str(e)}")
             raise TransactionException(self.error_sql % str(e))
@@ -794,7 +794,7 @@ class Transactions:
 
         return meses_ordenados[::-1]
 
-    ''' 
+    '''
     def valida_eliminacion_trx(self, oae):
 
         query_max_periodo = Query.from_(self.period_table).select(fn.Max(self.period_table.id))
@@ -822,6 +822,3 @@ class Transactions:
             logger.exception(F"Error al validar: {str(e)}")
             return -1
     '''
-
-
-

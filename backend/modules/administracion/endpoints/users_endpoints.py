@@ -31,7 +31,7 @@ class UsersEndpoints(BaseEndpoints):
         if rut and status_code == 200:
             return self._build_users(db_data=db_response)
         return db_response if rut else {'Items': db_response}, status_code
-    
+
     @logger_decorator
     def _build_users(self, db_data):
         response = {'roles': []}
@@ -47,7 +47,7 @@ class UsersEndpoints(BaseEndpoints):
                 except AttributeError:
                     logging.info(f'El usuario {data["rut"]} no tiene perfiles')
             if not response.get('rut'):
-                user_data = {key: value for key, value in data.items() if key in 
+                user_data = {key: value for key, value in data.items() if key in
                     ['rut', 'digito_verificador', 'nombres', 'apellidos', 'correo', 'fecha_creacion', 'fecha_actualizacion', 'estado']}
                 response.update(user_data)
             if data['oae_id'] != oae_id:
@@ -72,7 +72,7 @@ class UsersEndpoints(BaseEndpoints):
             'perfil_etiqueta': data['perfil_etiqueta'],
             'politicas': {f'{self.rules[rule]}{view}' for view in data['politicas'].split(',') for rule in ['r', 'w', 'p', 'd'] if data[rule]}
         }
-    
+
     @logger_decorator
     def _add_profile(self, profile_id: int, profile: dict, response: dict, index: int, primer_ingreso: bool) -> None:
         try:
@@ -102,7 +102,7 @@ class UsersEndpoints(BaseEndpoints):
         """
         body['fecha_actualizacion'] = self._get_time()
         return self._db_conn(method='PUT', rut=rut, body=body)
-    
+
     @logger_decorator
     def patch(self, rut: int, body: dict, headers: dict) -> tuple:
         """
@@ -110,8 +110,7 @@ class UsersEndpoints(BaseEndpoints):
         """
         body['fecha_actualizacion'] = self._get_time()
         return self._db_conn(method='PATCH', rut=rut, body=body, headers=headers)
-    
+
     @logger_decorator
     def _get_time(self):
         return datetime.now(pytz.timezone('Chile/Continental')).strftime("%Y-%m-%d %H:%M:%S")
-    

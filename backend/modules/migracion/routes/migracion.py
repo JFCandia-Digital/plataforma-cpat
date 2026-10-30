@@ -9,6 +9,6 @@ blp = Blueprint("Migracion", __name__, description="Migracion")
 class Migracion(MethodView):
     def get(self):
         try:
-            return jsonify('Servicio de Migración!'), 200            
+            return jsonify('Servicio de Migración!'), 200
         except Exception as e:
             return jsonify({"error": str(e)}), 500

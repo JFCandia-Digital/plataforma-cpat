@@ -179,17 +179,17 @@ const getUserData = () => {
                                             style="font-weight: 400"></v-select>
                                     </v-col>
                                     <v-col cols="auto" sm="12" md="6">
-                                        <v-autocomplete 
-                                            v-model="oae_id" 
+                                        <v-autocomplete
+                                            v-model="oae_id"
                                             @update:modelValue="validateForm"
-                                            class="filter-select" 
-                                            :items="oaes_list" 
-                                            density="compact" 
+                                            class="filter-select"
+                                            :items="oaes_list"
+                                            density="compact"
                                             hide-detail
-                                            label="Selecciona Institución" 
+                                            label="Selecciona Institución"
                                             variant="outlined"
-                                            no-data-text="No hay registros" 
-                                            menu-icon="mdi:mdi-chevron-down" 
+                                            no-data-text="No hay registros"
+                                            menu-icon="mdi:mdi-chevron-down"
                                             clearable
                                             clear-icon="mdi:mdi-close"
                                         ></v-autocomplete>

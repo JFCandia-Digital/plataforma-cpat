@@ -138,7 +138,7 @@ const config = ref({
     <!-- <text-main style="text-align: center; padding: 24px" v-show="outPeriod">
         Fuera de periodo definido
     </text-main> -->
-  
+
     <div class="flex flex-col items-center justify-center content-center justify-items-center" v-show="loadingChart">
         <div style="width: 70px">
             <svg

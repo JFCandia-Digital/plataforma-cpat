@@ -41,15 +41,15 @@ class HelpDoc(Schema):
             out['section'] = str(out['pagina'])
         out.setdefault('module', 'ayuda')
         return out
- 
+
 
 class SecurityCredentials(Schema):
     rut = fields.Int(required=True,
             error_messages={ "required": "El campo es obligatorio dentro del request header" })
     oae = fields.Int(required=True,
-            error_messages={ "required": "El header que identifica al usuario es obligatorio" })            
+            error_messages={ "required": "El header que identifica al usuario es obligatorio" })
     perfil = fields.Int(required=True,
-            error_messages={ "required": "El header que identifica el perfil del usuario es obligatorio" })      
+            error_messages={ "required": "El header que identifica el perfil del usuario es obligatorio" })
 
 #'document_type',
 DOCUMENT_REQUIERED_FIELDS = ['doc_description', 'publication_date']

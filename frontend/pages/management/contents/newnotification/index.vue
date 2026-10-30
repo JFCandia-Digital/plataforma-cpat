@@ -40,7 +40,7 @@ const enabledSaveData = ref(false)
 const validateForm = () => {
 
     const { titulo, button_link, button_title , pagina} = formData.value
-   
+
     if (titulo == null || titulo == '') return (enabledSaveData.value = false)
     if (pagina == null || pagina == '') return (enabledSaveData.value = false)
     if (body.value == null || body.value == '' || body.value == '\n') return (enabledSaveData.value = false)
@@ -67,13 +67,13 @@ const createResource = () => {
     }
     const fetch = async () => await callToFetchCreateUser(postInstructionsService(body_))
     const success = (res) => {
-        
+
         router.push('/management/contents')
         alertsStore.setAlert({
             type: 'success',
             text: 'Instrucción creada exitosamente',
         })
-     
+
     }
     const failed = (err) => {
         throw 'ERROR: No se han podido crear el recurso:: ' + err
@@ -115,7 +115,7 @@ const clearFileInput = () => {
                                         ></InputsText>
                                     </v-col>
                                 </v-row>
-                
+
                                 <v-row style="margin-bottom: 24px;">
                                     <v-col>
                                         <TextsTextSection style="font-weight: bold" class="mt-0">
@@ -150,7 +150,7 @@ const clearFileInput = () => {
       ></v-radio>
     </v-radio-group>
                                     </v-col>
-                                </v-row> 
+                                </v-row>
                                 <v-row justify="end">
                                     <v-col cols="auto" style="display: flex; gap: 8px; margin: 24px 0px 0px 0px">
                                         <InputsBtnSecondary :event="discard"> Descartar </InputsBtnSecondary>

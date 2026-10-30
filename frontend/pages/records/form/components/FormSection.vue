@@ -58,10 +58,10 @@ const setNivel = (d) => {
                                 {{ description[recordStore.currentSection?.label]}}
                             </TextsTextSection>
                             <div v-for="(question, index) of recordStore.questions" :key="index">
-                                <form-question 
-                                    v-if="showQuestion(question)" 
-                                    :question="question"  
-                                    :code-institutions="props.code_institution" 
+                                <form-question
+                                    v-if="showQuestion(question)"
+                                    :question="question"
+                                    :code-institutions="props.code_institution"
                                     :nivel_digitalizacion="NivelDigitalizacion"
                                     @setNivel="setNivel"
                                 />

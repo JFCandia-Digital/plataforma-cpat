@@ -92,13 +92,13 @@ const profileName = ref([
                                                 {{
                                                     sessionStore.user.name +
                                                     ' ' +
-                                                    sessionStore.user.last_name + 
+                                                    sessionStore.user.last_name +
                                                     ' te damos la bienvenida al CPAT'
                                                 }}
                                             </h2>
                                             <v-chip color="c_primary" variant="outlined">
                                                 {{ profileName.find((obj) => obj.id == sessionStore.profile?.profile?.profile_id)?.name }}
-                                                - 
+                                                -
                                                 {{ sessionStore.profile.oae }}
                                             </v-chip>
                                         </v-col>

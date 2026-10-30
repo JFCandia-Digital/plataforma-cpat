@@ -68,10 +68,10 @@ class ReportFileContent(MethodView):
             data_provider_filters['oae'] = oae
         # else:
             # Caso Admin o IM y IG, vemos los datos de todas las OAE
-    
+
         # Filtro Municipios o Nivel Central
         data_provider_filters['institutions'] = filter_by
-        
+
         # logger.info(f'Report.id para la generacion : {report.id}')
         # logger.info(f'File format para la generacion : {file_format}')
         # logger.info(f'Filtros para la generacion: {data_provider_filters}')

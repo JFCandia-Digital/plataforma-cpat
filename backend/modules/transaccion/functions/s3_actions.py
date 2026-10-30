@@ -41,13 +41,13 @@ def get_s3_url(action:str, bucket_name:str, prefix:str, file_name:str):
     logger.info(f'Param "prefix" value: {prefix}')
     logger.info(f'Param "file_name" value: {file_name}')
     s3 = _s3_client()
-    try: 
+    try:
         url = s3.generate_presigned_url(
                 ClientMethod=action,
                 Params={
                     'Bucket': bucket_name,
                     'Key': f'{prefix}/{file_name}'
-                }, 
+                },
                 ExpiresIn = 3600
             )
     except ClientError:
@@ -60,12 +60,12 @@ def get_s3_url(action:str, bucket_name:str, prefix:str, file_name:str):
 def put_s3_object(csv_data:b'bytes' ,bucket_name:str, prefix:str,file_name:str):
     logger.info(f'Entering "put_s3_object" function.')
     logger.info(f'Param "bucket_name" value: {bucket_name}')
-    logger.info(f'Param "prefix" value: {prefix}')    
+    logger.info(f'Param "prefix" value: {prefix}')
     logger.info(f'Param "file_name" value: {file_name}')
     client = _s3_client()
     response = client.put_object(
         Body=csv_data,
-        Bucket=bucket_name, 
+        Bucket=bucket_name,
         Key=f'{prefix}/{file_name}'
     )
     return response
@@ -73,15 +73,15 @@ def put_s3_object(csv_data:b'bytes' ,bucket_name:str, prefix:str,file_name:str):
 def read_s3_object(bucket_name:str, prefix:str,file_name:str):
     logger.info('Ingresando a la funcion que lee el archivo xlsx de S3')
     logger.info(f'Variables recibidas: {bucket_name} {prefix} {file_name}')
-    
+
     s3 = _s3_client()
     file_extension = f'{prefix}/{file_name}'
-    
-    try:    
+
+    try:
         response = s3.get_object(Bucket=bucket_name, Key=file_extension)
         content_type = response['ContentType']
         logger.info(f"Tipo de archivo: {response['ContentType']}")
-        
+
         if content_type == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' or file_name.lower().endswith('.xlsx'):
             logger.info('El objeto existe en S3 y tiene formato xlsx')
             excel = response['Body'].read()
@@ -98,7 +98,7 @@ def read_s3_object(bucket_name:str, prefix:str,file_name:str):
 def delete_s3_object(bucket_name, prefix, file_name):
     logger.info('Ingresando a la funcion que elimina un archivo xlsx de S3')
     logger.info(f'Variables recibidas: {bucket_name} {prefix} {file_name}')
-    try: 
+    try:
         client = _s3_client()
         client.delete_object(
             Bucket=bucket_name,
@@ -109,7 +109,7 @@ def delete_s3_object(bucket_name, prefix, file_name):
         raise S3ActionsException(e)
 
 def extract_transactions_file(archivo_excel):
-    
+
     logger.info(f'Ingresando a la función que modifica el dataframe para poder almacenarlo en BD')
     df = pd.read_excel(io.BytesIO(archivo_excel),engine='openpyxl',skiprows=[0])
     data_df = df.copy()
@@ -118,12 +118,12 @@ def extract_transactions_file(archivo_excel):
 
     # Modificacion de la estructura del dataframe
     data_df = data_df.melt(
-        id_vars=['codigo_procedimiento', 'nombre_procedimiento', 'canal'], 
+        id_vars=['codigo_procedimiento', 'nombre_procedimiento', 'canal'],
         value_vars=meses_ordenados,
         var_name='mes', value_name='cantidad')
 
     data_df[['mes', 'anio']] = data_df['mes'].str.split('_', expand=True)
-  
+
     meses = {
         "enero": 1,
         "febrero": 2,
@@ -138,20 +138,20 @@ def extract_transactions_file(archivo_excel):
         "noviembre": 11,
         "diciembre": 12
     }
-    
+
     canales = {
         "Canal digital": 1,             # 27-98
         "Canal presencial": 2,          # 27-99
         "Canal telefónico": 3,          # 27-100
         "Módulos de autoatención": 4,   # 27-101
     }
-  
+
     # -1 es equivalente a sin información
     logger.info(f'Reemplazando datos sin informacion:')
     data_df = generals.replace_sin_info(data_df)
-      
+
     logger.info(f'Reemplazando los meses:')
     data_df['mes'] = data_df['mes'].replace(meses, regex=True)
     data_df['canal'] = data_df['canal'].replace(canales, regex=True)
-    
+
     return data_df

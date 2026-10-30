@@ -14,7 +14,7 @@ onMounted(() => {
 const getData = () => {
     const fetch = async () => await callToFetchCreateUser(getMailService())
     const success = (res) => {
-      
+
        data.value=res.items
     }
     const failed = (err) => {
@@ -36,7 +36,7 @@ const getData = () => {
 
     <div class="mt-5 mx-0 px-0" v-if="loadingCreateUser">
             <v-skeleton-loader type="article"></v-skeleton-loader>
-                                  
+
     </div>
 </template>
 

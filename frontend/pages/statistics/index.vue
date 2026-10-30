@@ -152,8 +152,8 @@
                                 Estándares de la ley de Transformación Digital asociados a procedimientos administrativos
                             </TextsTitleSection>
                             <p class="my-2">
-                                Los siguientes gráficos entregan la información de caracterización asociada a los estándares de la Ley 
-                                de Transformación Digital informados en el CPAT. Las estadísticas consideran sólo los registros 
+                                Los siguientes gráficos entregan la información de caracterización asociada a los estándares de la Ley
+                                de Transformación Digital informados en el CPAT. Las estadísticas consideran sólo los registros
                                 clasificados como procedimientos administrativos en la nómina institucional.
                             </p>
                         </v-col>
@@ -174,10 +174,10 @@
                                         <v-row class="ma-5" justify="space-between">
                                             <TextsSubtitleSection>Mecanismo de autenticación digital</TextsSubtitleSection>
                                             <h5 class="my-2 text-body-1">
-                                                El cumplimiento del estándar sólo considera a los procedimientos administrativos de función 
-                                                específica y se consideran validas las alternativas que indican la utilización de "ClaveÚnica", 
-                                                "Clave Tributaria", "Mecanismo de autenticación propio aprobado por SGD" y la opción 
-                                                "No se requiere autenticar digitalmente al usuario". 
+                                                El cumplimiento del estándar sólo considera a los procedimientos administrativos de función
+                                                específica y se consideran validas las alternativas que indican la utilización de "ClaveÚnica",
+                                                "Clave Tributaria", "Mecanismo de autenticación propio aprobado por SGD" y la opción
+                                                "No se requiere autenticar digitalmente al usuario".
                                             </h5>
                                             <v-col cols="12" class="my-5 pa-0">
                                                 <div class="chart-wrapper my-5">
@@ -201,8 +201,8 @@
                                                 <TextsSubtitleSection>Ingreso de solicitudes</TextsSubtitleSection>
 
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera a los procedimientos 
-                                                    administrativos cuyo ingreso de las solicitudes se realiza por "medios electrónicos" 
+                                                    El cumplimiento del estándar considera a los procedimientos
+                                                    administrativos cuyo ingreso de las solicitudes se realiza por "medios electrónicos"
                                                     y la opción "No aplica porque no considera ingreso de solicitudes".
                                                 </h5>
 
@@ -227,9 +227,9 @@
                                                 <TextsSubtitleSection> Comunicaciones oficiales </TextsSubtitleSection>
 
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera a los procedimientos administrativos 
-                                                    cuyo envío de comunicaciones oficiales se "realiza por medio de la 
-                                                    plataforma Doc Digital" y/o  "deja trazabilidad en la plataforma Doc Digital" 
+                                                    El cumplimiento del estándar considera a los procedimientos administrativos
+                                                    cuyo envío de comunicaciones oficiales se "realiza por medio de la
+                                                    plataforma Doc Digital" y/o  "deja trazabilidad en la plataforma Doc Digital"
                                                     y la opción "No considera comunicaciones oficiales".
                                                 </h5>
 
@@ -270,8 +270,8 @@
 
                                             <v-col cols="12" lg="7" class="pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    La gráfica muestra el medio utilizado para notificar, 
-                                                    se consideran el envío por medios electrónicos cuando 
+                                                    La gráfica muestra el medio utilizado para notificar,
+                                                    se consideran el envío por medios electrónicos cuando
                                                     todas las etapas envían por este medio.
                                                 </h5>
                                                 <div class="chart-wrapper my-5">
@@ -287,8 +287,8 @@
 
                                             <v-col cols="12" lg="7" class="pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera a los procedimientos administrativos que 
-                                                    notifican para todas las etapas declaradas a través de la plataforma del 
+                                                    El cumplimiento del estándar considera a los procedimientos administrativos que
+                                                    notifican para todas las etapas declaradas a través de la plataforma del
                                                     notificador SGD o informan su trazabilidad.
                                                 </h5>
                                                 <div class="chart-wrapper my-5">
@@ -314,7 +314,7 @@
 
                                             <v-col cols="12" lg="6" class="my-2 pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera a los procedimientos administrativos que 
+                                                    El cumplimiento del estándar considera a los procedimientos administrativos que
                                                     declaran requerir datos y/o documentos de otros órganos de la administración del Estado.
                                                 </h5>
                                                 <div class="chart-wrapper my-5" style="max-width: 350px; margin: 0 auto">
@@ -328,8 +328,8 @@
 
                                             <v-col cols="12" lg="6" class="my-2 pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera que todos los datos informados se encuentran 
-                                                    interoperando a través de la Red de Interoperabilidad del Estado o informan su 
+                                                    El cumplimiento del estándar considera que todos los datos informados se encuentran
+                                                    interoperando a través de la Red de Interoperabilidad del Estado o informan su
                                                     trazabilidad. Esta gráfica entrega un estado por procedimiento administrativo.
                                                 </h5>
                                                 <div class="chart-wrapper my-5">
@@ -345,8 +345,8 @@
 
                                             <!-- <v-col cols="12" lg="6" class="my-2 pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera que los datos de los procedimientos 
-                                                    administrativos se intercambien a través de interoperabilidad electrónica. 
+                                                    El cumplimiento del estándar considera que los datos de los procedimientos
+                                                    administrativos se intercambien a través de interoperabilidad electrónica.
                                                     Esta gráfica entrega el detalle de los datos informados.
                                                 </h5>
                                                 <div class="chart-wrapper my-5">
@@ -362,8 +362,8 @@
 
                                             <v-col cols="12" lg="6" class="my-2 pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera que los datos de los procedimientos administrativos se 
-                                                    intercambien a través de interoperabilidad electrónica mediante la Red de Interoperabilidad del 
+                                                    El cumplimiento del estándar considera que los datos de los procedimientos administrativos se
+                                                    intercambien a través de interoperabilidad electrónica mediante la Red de Interoperabilidad del
                                                     Estado o informen su trazabilidad. Esta gráfica entrega el detalle de los datos informados.
                                                 </h5>
                                                 <div class="chart-wrapper my-5">
@@ -390,7 +390,7 @@
 
                                             <v-col cols="12" lg="12" class="pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera a los procedimientos 
+                                                    El cumplimiento del estándar considera a los procedimientos
                                                     administrativos que indican contar con un "expediente electrónico".
                                                 </h5>
 
@@ -407,7 +407,7 @@
 
                                             <v-col cols="12" lg="12" class="pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera a los procedimientos administrativos 
+                                                    El cumplimiento del estándar considera a los procedimientos administrativos
                                                     que brindan acceso a los interesados al expediente electrónico.
                                                 </h5>
 
@@ -424,8 +424,8 @@
 
                                             <v-col cols="12" lg="12" class="pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera a los procedimientos administrativos 
-                                                    que cuentan con los criterios mínimos del expediente electrónico en base a 
+                                                    El cumplimiento del estándar considera a los procedimientos administrativos
+                                                    que cuentan con los criterios mínimos del expediente electrónico en base a
                                                     la norma y guía técnica.
                                                 </h5>
 

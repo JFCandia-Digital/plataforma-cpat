@@ -43,14 +43,14 @@ class GestorCodigos(object):
         signature = signing_key.sign(message_digest)
         logging.debug(signature.hex())
         return signature.hex()
-    
+
     def _prepare_response(self, data):
         return data
-    
+
     def pull_nuevo_codigo(self,data):
         headers = self.__create_header(data)
         return self.__send(headers,data)
-    
+
     def __create_header(self,body):
         return {
             "x-dgd-id": self._id,

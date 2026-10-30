@@ -31,7 +31,7 @@ onBeforeMount(async () => {
                 <v-col sm="12" md="7" lg="9">
                     <CardsSection>
                         <TextsTitleSection>{{ content.title }} </TextsTitleSection>
-                        <TextsTextSection class="mt-2"> 
+                        <TextsTextSection class="mt-2">
                             <!-- {{ content.content }} -->
                             <div v-html="safeRichText(content.content)"></div>
                         </TextsTextSection>

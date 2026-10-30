@@ -36,5 +36,3 @@ def get_period_id_redis():
     except Exception as e:
         logging.error(f'Error al obtener period_id desde redis: {e}')
         return None
-
-

@@ -17,7 +17,7 @@ def generate_body(nombre_archivo, nombre_original, oae_id, rut, periodo_id ):
     Funcion para generar un body para crear una transaccion
     """
     body = {
-        'nombre_archivo' : nombre_archivo, 
+        'nombre_archivo' : nombre_archivo,
         'nombre_original': nombre_original,
         'rut': rut,
         'oae' : oae_id,
@@ -51,7 +51,7 @@ def number_months():
         return today.month -1
 
 
-def generate_columns():   
+def generate_columns():
     """
     Esta funcion genera las columnas que debe tener el archivo
     """
@@ -64,33 +64,33 @@ def generate_columns():
     meses_ordenados_nombre = transacciones.genera_meses_ordenados_transacciones(tipo='nombre')
     meses_ordenados = {item: int for item in meses_ordenados_nombre}
     all_columnas = {'codigo_procedimiento': str, 'nombre_procedimiento': str, 'canal': str} | meses_ordenados
-    
+
     for clave, valor in all_columnas.items():
         if contador == dynamic_value:
-            break    
+            break
         # Realizar operaciones con la clave y el valor
         logger.info(f"Clave: {clave}, Valor: {valor}")
         columnas[clave] = valor
         contador = contador + 1
     return columnas
 
-def generate_months():   
+def generate_months():
     """
     Esta funcion genera los meses que debe tener el archivo
-    """ 
+    """
     dynamic_value = number_months()
     logger.info(f'Cantidad de meses : {dynamic_value}')
     contador = 0
     meses = {}
     all_meses = {
     'enero': int, 'febrero': int, 'marzo': int,
-    'abril': int, 'mayo': int, 'junio': int, 
-    'julio':  int, 'agosto': int, 'septiembre': int, 
-    'octubre': int, 'noviembre': int, 'diciembre': int } 
-    
+    'abril': int, 'mayo': int, 'junio': int,
+    'julio':  int, 'agosto': int, 'septiembre': int,
+    'octubre': int, 'noviembre': int, 'diciembre': int }
+
     for clave, valor in all_meses.items():
         if contador == dynamic_value:
-            break    
+            break
         # Realizar operaciones con la clave y el valor
         logger.info(f"Clave: {clave}, Valor: {valor}")
         meses[clave] = valor
@@ -101,13 +101,13 @@ def generate_months():
 def generate_date():
     # Obtener la fecha y hora actual
     fecha_actual = datetime.now(pytz.timezone('Chile/Continental'))
-    
+
     #   Obtener el año actual
     current_year = fecha_actual.year
-    
+
     # Obtener el mes actual
     current_month = fecha_actual.month
-    
+
     if current_month == 1:
         year = current_year - 1
         return year
@@ -130,12 +130,12 @@ def validate_nulls(logs, modal, valor, indice, columna, BANDERA_BUSQUEDA_NULL):
         logger.debug(f'Valor nulo en la fila {indice + 1} para columna {columna}.')
         logs.append((f'Valor nulo en la fila {indice + 1} para columna {columna}.'))
         modal.append('Campos en blanco')
-       
+
     else:
         logger.debug(f'Valor {valor} no permitido en la fila {indice + 1} para columna {columna}.')
         logs.append((f'Valor {valor} no permitido en la fila {indice + 1} para columna {columna}.'))
         modal.append('Campos no permitidos')
-    
+
     if columna == 'codigo_procedimiento' and pd.isna(valor):
         logger.debug(f'Codigo de procedimiento no encontrado en la fila: {indice + 1}.')
         logs.append((f'Codigo de procedimiento no encontrado en la fila: {indice + 1}.'))
@@ -149,7 +149,7 @@ def validate_added_columns(logs, modal, campo, errores, headers):
             logs.append(str(f'Se agregó la columna {campo} la cual no está permitida.'))
             modal.append('Se añadieron columnas o filas')
             errores = errores + 1
-    
+
     return logs, modal, errores
 
 def validate_row_quantity(logs, modal, errores, cantidad_pa, df, oae_id):
@@ -162,12 +162,12 @@ def validate_row_quantity(logs, modal, errores, cantidad_pa, df, oae_id):
         if not left.empty:
             modal.append(f'Se eliminaron columnas o filas')
             for value in left['codigo_procedimiento']:
-                logs.append(f'Se eliminó o modificó el siguiente procedimiento administrativo del archivo: {value}')  
-            errores = errores + 1                                    
+                logs.append(f'Se eliminó o modificó el siguiente procedimiento administrativo del archivo: {value}')
+            errores = errores + 1
         if not right.empty:
             modal.append('Se añadieron columnas o filas')
             for value in right['codigo_procedimiento']:
-                logs.append(f'Se añadió el siguiente procedimiento administrativo al archivo: {value}') 
+                logs.append(f'Se añadió el siguiente procedimiento administrativo al archivo: {value}')
             errores = errores + 1
     else:
         modal.append('Se modificaron columnas o filas')
@@ -179,17 +179,17 @@ def validate_rows(df, oae_id:int):
     Función que valida las filas entre la bd y el archivo excel
     """
     logger.info('Funcion que compara las filas')
-    
+
     transactions = Transactions()
-        
+
     columns_bd = transactions.find_procedures(oae_id)
     columns_df = df[['codigo_procedimiento', 'nombre_procedimiento', 'canal']]
     logger.info('Comparando base datos')
     logger.info(tabulate(columns_bd, headers='keys', tablefmt='psql'))
-    
+
     logger.info('Contra el dataframe')
     logger.info(tabulate(columns_df, headers='keys', tablefmt='psql'))
-    
+
     try:
         merged = columns_bd.merge(columns_df, indicator=True, how='outer')
         logger.info(f'Merged: {merged}' )
@@ -198,23 +198,23 @@ def validate_rows(df, oae_id:int):
         logger.info(f'Base de datos: {left_only}')
         logger.info(f'Excel : {right_only}')
         # Verificar si hay filas que esten solo en la bd(left) y no en el excel(right)
-    
+
         if not left_only.empty:
             left_only = left_only.drop(columns='_merge')
-            logger.info("Se eliminaron filas al archivo excel.") 
+            logger.info("Se eliminaron filas al archivo excel.")
             left = left_only
         else:
-            left = pd.DataFrame    
-    
+            left = pd.DataFrame
+
         if not right_only.empty:
             right_only = right_only.drop(columns='_merge')
             logger.info("Se añadieron filas al archivo excel.")
             logger.info(right_only)
             right = right_only
         else:
-            right = pd.DataFrame 
-    except Exception as e:  
-        logger.info(f'Error al realizar cruce de datos, {e}')   
+            right = pd.DataFrame
+    except Exception as e:
+        logger.info(f'Error al realizar cruce de datos, {e}')
         raise
-    
+
     return left, right

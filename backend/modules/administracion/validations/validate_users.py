@@ -36,7 +36,7 @@ class ValidateCreateUsers(Schema):
 
 class ValidateModUsers(Schema):
     """
-    Clase para validar las columnas y los tipos de datos del body 
+    Clase para validar las columnas y los tipos de datos del body
     cuando el metodo es PUT
     """
     nombres = fields.Str(required=True)
@@ -48,7 +48,7 @@ class ValidateModUsers(Schema):
 
 class ValidateModUserProfile(Schema):
     """
-    Clase para validar las columnas y los tipos de datos del body 
+    Clase para validar las columnas y los tipos de datos del body
     cuando el metodo es PATCH
     """
     oae_id = fields.Int(required=True)
@@ -57,7 +57,7 @@ class ValidateModUserProfile(Schema):
 
 class ValidateDeleteUser(Schema):
     """
-    Clase para validar que se envie en query string params la 
+    Clase para validar que se envie en query string params la
     institucion y el perfil cuando el metodo es DELETE
     """
     oae_id = fields.Int(required=True)

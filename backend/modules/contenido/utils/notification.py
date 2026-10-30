@@ -42,7 +42,7 @@ def create_notification(notification, audit=None):
             ).insert(
                 list(notification.values())
             ).returning(NOTI_KEY_NAME)
-    
+
     logger.info(query.get_sql())
     with DbConnector() as cursor:
         try:
@@ -50,22 +50,22 @@ def create_notification(notification, audit=None):
         except psycopg2.errors.UniqueViolation:
             logger.error('Duplicado')
             raise Duplicated('Registro duplicado')
-        
+
         response = cursor.fetchone()
         notification_id = response[NOTI_KEY_NAME]
 
-    if recipients: 
+    if recipients:
         recipient_insert_queries = []
-        
+
         for recipient in recipients:
             recipientInsert = {}
             recipientInsert['notification_id'] = notification_id
             recipientInsert['rut'] = recipient['rut']
-            
+
             recipient_insert_query = Query.into(recipients_table).columns(
                 list(recipientInsert.keys())).insert(list(recipientInsert.values()))
             recipient_insert_queries.append(recipient_insert_query)
-        
+
         with DbConnector() as cursor:
             for recipient_insert_query in recipient_insert_queries:
                 try:
@@ -86,7 +86,7 @@ def create_notification(notification, audit=None):
         except Exception as e:
             logger.error(f'Error al enviar notificacion: {str(e)}')
             envio_correo = 500; detalle = str(e)
-            
+
         notification['status'] = envio_correo
         notification['notification_msg'] = detalle
         return response[NOTI_KEY_NAME]
@@ -100,13 +100,13 @@ def update_notification(notification):
     """
     Actualiza un registro de documento usando el modelo Masrhmallow: notification
     """
-    
+
     dt = datetime.now(santiagoTz)
     notification.update({'updated_date': dt})
     logger.info(f'Actualizando notification con id {notification[NOTI_KEY_NAME]}')
 
     recipients = notification.pop('recipients')
-    
+
     query = Query.update(notifications_table)
     # update the fields
     for fname, value in notification.items():
@@ -117,7 +117,7 @@ def update_notification(notification):
             logger.warn(f'Ignorando campo de update "{fname}" en {__name__}')
             continue
         query = query.set(fname, value)
-    
+
     logger.info(f'Query: {query.get_sql()}')
 
     logger.info(query.get_sql())
@@ -128,7 +128,7 @@ def update_notification(notification):
             logger.info(f'Filas afectadas: {affected_rows}')
             if affected_rows <= 0:
                 raise IdNotFound('El id del notification no fue encontrado')
-        
+
         except psycopg2.errors.UniqueViolation as e:
             """Se arroja si un valor unico """
             logger.exception("Error de valores dunplicados")
@@ -348,11 +348,11 @@ def upsert_automatic_notifications(notificacion, sec_info, update=False):
     try:
         with DbConnector() as cursor:
             cursor.execute(query.get_sql())
-            retval = cursor.fetchone() 
+            retval = cursor.fetchone()
             if retval is not None:
                 id_doc = retval['id']
                 return id_doc
-            return None 
+            return None
     except UniqueViolation as e:
         logger.error(f'Error del tipo UniqueViolation: {str(e)}')
         raise Duplicated(e)

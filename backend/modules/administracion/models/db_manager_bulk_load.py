@@ -62,10 +62,10 @@ class DBBulkLoadUsers(DBBulkLoad):
         users_data = users_data.drop_duplicates(subset='rut')
         try:
             psycopg2.extras.execute_values(cursor, """
-                insert into cpat.usuarios("rut", "digito_verificador", "nombres", "apellidos", "correo", "fecha_creacion", "fecha_actualizacion", "estado") 
-                    values %s 
-                    on conflict ("rut") do update set 
-                    "digito_verificador"=excluded."digito_verificador", "nombres"=excluded."nombres", "apellidos"=excluded."apellidos", 
+                insert into cpat.usuarios("rut", "digito_verificador", "nombres", "apellidos", "correo", "fecha_creacion", "fecha_actualizacion", "estado")
+                    values %s
+                    on conflict ("rut") do update set
+                    "digito_verificador"=excluded."digito_verificador", "nombres"=excluded."nombres", "apellidos"=excluded."apellidos",
                     "correo"=excluded."correo", "fecha_actualizacion"=excluded."fecha_actualizacion", "estado"=excluded."estado";
                 """, users_data.itertuples(index=False, name=None), page_size=1000)
         except psycopg2.errors.CardinalityViolation:
@@ -97,7 +97,7 @@ class DBBulkLoadUsers(DBBulkLoad):
         oaes_id = {oae['codigo']: oae['id'] for oae in oaes}
         df['oae'] = df['codigo_oae'].map(oaes_id)
         return {}, 200
-    
+
     def _check_profile_exist(self, cursor, df):
         cursor.execute(self.queries.select_query(
             table=self.queries.profiles
@@ -113,7 +113,7 @@ class DBBulkLoadUsers(DBBulkLoad):
         profiles_id = {profile['etiqueta']: profile['id'] for profile in profiles}
         df['perfil_id'] = df['perfil'].map(profiles_id)
         return {}, 200
-    
+
     def _save_users_profiles_and_groups(self, cursor, df):
         users_inst_prof_data = df[['rut', 'oae', 'perfil_id']]
         users_inst_prof_data = users_inst_prof_data.drop_duplicates()
@@ -150,22 +150,22 @@ class DBBulkLoadPA(DBBulkLoad):
             return response, status_code
         creation_date = self.get_creation_date()
         ids_procedimientos = self._load_pa(
-            cursor=cursor, 
-            df=excel_manager.df, 
-            oae=kwargs['body']['oae_id'], 
+            cursor=cursor,
+            df=excel_manager.df,
+            oae=kwargs['body']['oae_id'],
             creation_date=creation_date
         )
         self._load_answers(
-            cursor=cursor, 
-            df=excel_manager.df, 
-            ids_procedimientos=ids_procedimientos, 
-            db_questions=db_questions, 
-            rut=kwargs['headers']['rut'], 
+            cursor=cursor,
+            df=excel_manager.df,
+            ids_procedimientos=ids_procedimientos,
+            db_questions=db_questions,
+            rut=kwargs['headers']['rut'],
             creation_date=creation_date
         )
         self._save_data_in_table(cursor=cursor, rut=kwargs['headers']['rut'], file_name=kwargs['body']['archivo'], module='caracterizacion', date=creation_date)
         return {'mensaje': ['Se cargo toda la informacion exitosamente.']}, 200
-    
+
     def _get_procedure_names(self, cursor, oae) -> list:
         cursor.execute(self.queries.select_query(
             table=self.queries.admin_procedures,
@@ -173,20 +173,20 @@ class DBBulkLoadPA(DBBulkLoad):
             where=[(self.queries.admin_procedures.id_institucion==oae)]
         ))
         return [procedure_name['nombre_proceso_administrativo'] for procedure_name in cursor.fetchall()]
-    
+
     def _get_db_questions(self, cursor) -> tuple :
         cursor.execute("""
-            select p.secuencia, p.etiqueta_pregunta, p.pregunta, p.id_pregunta, p.tipo_respuesta_render, a.labels , a.id_alternativa 
-            from cpat.preguntas p left join cpat.alternativas a on p.id_pregunta = a.id_pregunta 
-            where p.carga_masiva = true  
-            order by secuencia asc; 
+            select p.secuencia, p.etiqueta_pregunta, p.pregunta, p.id_pregunta, p.tipo_respuesta_render, a.labels , a.id_alternativa
+            from cpat.preguntas p left join cpat.alternativas a on p.id_pregunta = a.id_pregunta
+            where p.carga_masiva = true
+            order by secuencia asc;
         """)
         db_questions = cursor.fetchall()
         question_types = {}
         [question_types.setdefault(question['pregunta'], []).append(question['labels']) for question in db_questions]
         question_types['Tipo de registro'] = ['TR', 'PA', 'PT']
         return db_questions, question_types
-    
+
     def _load_pa(self, cursor, df, oae, creation_date):
         df_pa = df[['Nombre', 'Tipo de registro']]
         df.drop(columns=['Tipo de registro'], inplace=True)
@@ -200,7 +200,7 @@ class DBBulkLoadPA(DBBulkLoad):
                 values %s returning id ;
         """, df_pa.itertuples(index=False, name=None), page_size=1000, fetch=True)
         return ids_procedimientos
-    
+
     def _load_answers(self, cursor, df, ids_procedimientos, db_questions, rut, creation_date):
         answers_df = []
         index_id_procedimiento = 0

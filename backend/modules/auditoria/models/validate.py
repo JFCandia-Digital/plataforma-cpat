@@ -3,9 +3,9 @@ from marshmallow import Schema, fields, validate
 
 class SecurityHeaders(Schema):
     """
-    Clase para validar los parametros que 
+    Clase para validar los parametros que
     se envian en los headers"""
-    
+
     oae = fields.Int(required=True,error_messages={
         "required" : "Debe especificar el ID de institución",
         "null": "Este campo no puede ser nulo"
@@ -83,7 +83,3 @@ class ValidateQueryStringDetail(Schema):
         "required": "El ID del registro debe ser proporcionado, es obligatorio",
         "null":  "No se ha enviado valor en el campo registro_id"
     })
-
-
-    
-    

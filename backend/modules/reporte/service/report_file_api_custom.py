@@ -41,7 +41,7 @@ class ReportFileContentCustom(MethodView):
     def get(self, query_params: dict, report_id: int):
         report = db.get_or_404(Report, report_id)
         oae      = request.headers.get('oae')
-        profile  = request.headers.get('perfil') 
+        profile  = request.headers.get('perfil')
         file_format = str(query_params.get('_format', 'csv')).upper()
         filter_by = query_params.get('filters', '')
         year = query_params.get('year', get_current_year())

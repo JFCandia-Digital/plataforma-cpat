@@ -29,7 +29,7 @@ class DBProfilesManager(BaseDBMaganer):
                     response.append(partial_profile)
                 if ( 'ver' or 'agregar' or 'editar' or 'borrar' or 'eliminar' or 'validar_enviar' or 'descargar' ) in profile.keys() and modulo_id != profile['modulo_id']:
                     modulo_id = profile['modulo_id']
-                    permissions = {key: value for key, value in profile.items() if key in 
+                    permissions = {key: value for key, value in profile.items() if key in
                         ['modulo_id', 'modulo', 'ruta', 'politicas', 'ver', 'agregar', 'editar', 'borrar', 'eliminar', 'validar_enviar', 'descargar']}
                     response[index]['permisos'].append(permissions)
                 current_id = profile['id']
@@ -47,21 +47,21 @@ class DBProfilesManager(BaseDBMaganer):
             if not profile_exists or not profile_exists['mostrar']:
                 return ResponseFactory.profile_not_exists(profile_id=kwargs['profile_id'])
             cursor.execute(self.queries.select_query(
-                table=self.queries.access, 
-                where= [self.queries.access.modulo_id==profile['modulo_id'], 
+                table=self.queries.access,
+                where= [self.queries.access.modulo_id==profile['modulo_id'],
                         self.queries.access.perfil_id==kwargs['profile_id']]))
             if not cursor.fetchone():
                 return ResponseFactory.module_not_exists(modulo_id=profile['modulo_id'])
             cursor.execute(self.queries.update_query(
-                table=self.queries.access, 
-                values=[(self.queries.access.ver, profile['ver']), 
+                table=self.queries.access,
+                values=[(self.queries.access.ver, profile['ver']),
                     (self.queries.access.agregar, profile['agregar']),
-                    (self.queries.access.editar, profile['editar']), 
+                    (self.queries.access.editar, profile['editar']),
                     (self.queries.access.borrar, profile['borrar']),
                     (self.queries.access.eliminar, profile['eliminar']),
-                    (self.queries.access.validar_enviar, profile['validar_enviar']), 
+                    (self.queries.access.validar_enviar, profile['validar_enviar']),
                     (self.queries.access.descargar, profile['descargar'])],
-                where=[self.queries.access.perfil_id==kwargs['profile_id'], 
+                where=[self.queries.access.perfil_id==kwargs['profile_id'],
                     self.queries.access.modulo_id==profile['modulo_id']]
             ))
             cursor.execute(self.queries.get_profiles_query(

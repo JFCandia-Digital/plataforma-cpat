@@ -20,7 +20,7 @@ class DBGroupsManager(BaseDBMaganer):
         cursor.execute(self.queries.get_users_groups(oae_id=kwargs['headers']['oae']))
         groups_data = cursor.fetchall()
         return {'Items': groups_data}, 200
-    
+
     @logger_decorator
     def delete(self, cursor: object, **kwargs) -> tuple:
         """
@@ -30,7 +30,7 @@ class DBGroupsManager(BaseDBMaganer):
         if not cursor.fetchone():
             return ResponseFactory.not_found(key='rut', message=f'No existe el usuario con rut {kwargs["rut"]} en este grupo.')
         cursor.execute(self.queries.select_query(
-            table=self.queries.users_inst_prof, 
+            table=self.queries.users_inst_prof,
             where=[self.queries.users_inst_prof.rut==kwargs["rut"],
                     self.queries.users_inst_prof.oae_id==kwargs['headers']['oae'],
                     self.queries.users_inst_prof.perfil_id==kwargs['perfil_id']]
@@ -42,9 +42,9 @@ class DBGroupsManager(BaseDBMaganer):
 
         self._delete_user_from_group(cursor=cursor, rut=kwargs["rut"], oae_id=kwargs['headers']['oae'])
         cursor.execute(self.queries.delete_query(
-            table=self.queries.users_inst_prof, 
-            where= [self.queries.users_inst_prof.rut==kwargs['rut'], 
-                    self.queries.users_inst_prof.oae_id==kwargs['headers']['oae'], 
+            table=self.queries.users_inst_prof,
+            where= [self.queries.users_inst_prof.rut==kwargs['rut'],
+                    self.queries.users_inst_prof.oae_id==kwargs['headers']['oae'],
                     self.queries.users_inst_prof.perfil_id==kwargs['perfil_id']]
         ))
         self.user_data = self.get_user_data(cursor=cursor, queries=self.queries, rut=kwargs['rut'])
@@ -56,18 +56,18 @@ class DBGroupsManager(BaseDBMaganer):
         groups_data = cursor.fetchall()
         if len(groups_data) == 1:
             cursor.execute(self.queries.update_query(
-                table=self.queries.users_inst_prof, 
+                table=self.queries.users_inst_prof,
                 values=[(self.queries.users_inst_prof.primer_ingreso, True)],
                 where=[self.queries.users_inst_prof.rut==groups_data[0]['rut'],
                     self.queries.users_inst_prof.oae_id==groups_data[0]["oae_id"],
                     self.queries.users_inst_prof.perfil_id==2]
             ))
         return [], 204
-    
+
     @logger_decorator
     def _check_user_still_exists(self, cursor:object, rut:int):
         cursor.execute(self.queries.select_query(
-            table=self.queries.users_inst_prof, 
+            table=self.queries.users_inst_prof,
             where=[self.queries.users_inst_prof.rut==rut]
         ))
         if not cursor.fetchone():
@@ -85,7 +85,7 @@ class DBGroupsManager(BaseDBMaganer):
     @logger_decorator
     def _delete_user_from_group(self, cursor:object, rut:int, oae_id:int):
         cursor.execute(self.queries.select_query(
-            table=self.queries.users_inst_prof, 
+            table=self.queries.users_inst_prof,
             where=[self.queries.users_inst_prof.rut==rut,
                     self.queries.users_inst_prof.oae_id==oae_id]
         ))
@@ -106,7 +106,7 @@ class DBGroupsManager(BaseDBMaganer):
         Metodo para agregar un usuario a un grupo en la BD
         """
         cursor.execute(self.queries.select_query(
-            table=self.queries.oaes, 
+            table=self.queries.oaes,
             where=[self.queries.oaes.id==kwargs['headers']['oae']]
         ))
         if not cursor.fetchone():

@@ -76,19 +76,19 @@ def query_integracion_notificador():
     query_upsert = """
             INSERT INTO cpat.procedimientos_integraciones (id_procedimiento, integracion, id_alternativa,
                         anio, cantidad_trx, activo, fecha_creacion)
-            SELECT 
-                pa.id, 
+            SELECT
+                pa.id,
                 'notificador' as integracion,
-                alt.id_alternativa, 
-                tmp.anio, 
-                tmp.cantidad_trx, 
-                tmp.activo, 
+                alt.id_alternativa,
+                tmp.anio,
+                tmp.cantidad_trx,
+                tmp.activo,
                 NOW()
             FROM cpat.tmp_procedimientos_integraciones tmp
             JOIN cpat.procedimiento_administrativo pa ON tmp.id_pa_cpat = pa.codigo_procedimiento
             JOIN cpat.alternativas alt ON LOWER(tmp.etapa) = LOWER(alt.labels) AND alt.id_pregunta = 36
-            ON CONFLICT (id_procedimiento, integracion, id_alternativa, anio) 
-            DO UPDATE SET 
+            ON CONFLICT (id_procedimiento, integracion, id_alternativa, anio)
+            DO UPDATE SET
                 cantidad_trx = EXCLUDED.cantidad_trx,
                 activo = EXCLUDED.activo,
                 fecha_actualizacion = NOW();

@@ -98,8 +98,8 @@ def simple_notification_connector(notification_data: SendNotificationSchema, id_
 
         try:
             record = audit._create_record(
-                request, 
-                seccion='administracion/notificaciones', 
+                request,
+                seccion='administracion/notificaciones',
                 request_method='POST',
                 data_detalle={
                     'id_record': id_registro,

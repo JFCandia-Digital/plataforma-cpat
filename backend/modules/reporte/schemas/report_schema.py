@@ -17,14 +17,14 @@ class ReportDetailSchema(Schema):
 '''
 'id': 6,
 'name': 'Consolidado de procedimientos administrativos y trámites',
-'description': 'Contiene el detalle de lo informado por todas las instituciones que forman parte del CPAT, en el módulo registro.', 
+'description': 'Contiene el detalle de lo informado por todas las instituciones que forman parte del CPAT, en el módulo registro.',
 'filters': '{"Seleccione tipo de reporte": {"options": ["Municipios","Nivel central"], "required": true}}',
-{'_sa_instance_state': <sqlalchemy.orm.state.InstanceState object at 0x7fcc7d2a48f0>, 
-'supported_formats': '["csv", "xlsx"]', 
-'view': None, 
+{'_sa_instance_state': <sqlalchemy.orm.state.InstanceState object at 0x7fcc7d2a48f0>,
+'supported_formats': '["csv", "xlsx"]',
+'view': None,
 'only_admin': True,
-'order': 1, 'updated_at': '2023-08-18 09:33:12.000', 
-'is_document': True, 
+'order': 1, 'updated_at': '2023-08-18 09:33:12.000',
+'is_document': True,
 'acronym': 'CAPF',
 'created_at': '2023-08-18 09:33:11.000'}
 '''

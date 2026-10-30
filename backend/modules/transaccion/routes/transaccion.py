@@ -537,4 +537,3 @@ def delete_transaction_file(headers, querystr):
     )
     logger.info(f'Resultado de eliminar archivo de transacciones: {status_code} {response}')
     return response, status_code
-

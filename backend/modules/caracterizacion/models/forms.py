@@ -136,9 +136,9 @@ class SchemaPreguntas(Schema):
             fields.Dict(keys=fields.String(),values=fields.List(
                 fields.Nested(Pregunta))))
     edicion_tipo_pa_habilitada = fields.Boolean()
-    
+
 """
-Esta es la respuesta a consultas por pregunta en 
+Esta es la respuesta a consultas por pregunta en
 la cuál  no se le ingresan datos como oae o tipo de pa
 """
 class SchemaPreguntasGeneral(Schema):

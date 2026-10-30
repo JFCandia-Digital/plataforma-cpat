@@ -79,4 +79,3 @@ Validar: `python3 -m unittest tests.test_libs_alignment`.
 ### Nueva estructura (sin simular los MS)
 
 El código de cada módulo está en `backend/modules/`. Un host, puerto **8000**. No se publican 8001–8007 ni alias `cpat-administracion`: hay que apuntar el front a este API. Postgres Docker, cuando se usa, escucha en el host en **5433** y sale vacía.
-

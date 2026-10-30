@@ -68,7 +68,7 @@ class CSVReportGenerator(IReportGenerator):
 
     #     df = pd.DataFrame.from_dict(provider_data, orient='index')
     #     logger.info(f'Preparing DataFrame: {df}')
-        
+
     #     df.to_csv(f'{TMP_DIR}/{output_file}', index=False)
 
     def generate_report(self, output_file: str, data_provider: IDataProvider):
@@ -111,7 +111,7 @@ class XLSXReportGenerator(IReportGenerator):
             df = pd.DataFrame.from_dict(data_from_provider, orient='index')
         else:
             raise ValueError(f'Invalid data provider type: must be a list or a dictionary. Found: {type(data_provider)}.')
-        
+
         df.to_excel(f'{TMP_DIR}/{output_file}', index=False)
 
 
@@ -357,23 +357,23 @@ class PDFCustom(IReportGenerator):
                         font-family: sans-serif;
                         margin: 5px;
                     }
-                    
+
                     /* CONFIGURACIÓN DE PÁGINA */
                     @page {
                         size: A4;
                     }
-                    
+
                     /* Tu configuración horizontal con márgenes de hoja reducidos */
                     @page horizontal_section {
-                        size: A4 landscape; 
+                        size: A4 landscape;
                         margin-top: 1.0cm;  /* Reducido al mínimo para ganar espacio en el cuerpo */
                         margin-bottom: 1.0cm;
                         margin-left: 1.0cm;
                         margin-right: 1.0cm;
                     }
-                    
-                    /* EL NUEVO DIV CABECERA: 
-                       Al estar en el cuerpo del HTML, WeasyPrint lo pinta primero de forma nativa 
+
+                    /* EL NUEVO DIV CABECERA:
+                       Al estar en el cuerpo del HTML, WeasyPrint lo pinta primero de forma nativa
                     */
                     .cabecera-bloque {
                         display: flex !important;
@@ -383,48 +383,48 @@ class PDFCustom(IReportGenerator):
                         width: 100% !important;
                         margin-bottom: 20px !important;    /* Despega la cabecera de la tabla */
                     }
-                    
+
                     /* Estilo para el logo izquierdo (Gobierno) */
                     .cabecera-bloque .logo-izq {
                         height: 40px !important;
                         width: auto !important;
                     }
-                    
+
                     /* Estilo para el logo derecho (Tu nueva imagen) */
                     .cabecera-bloque .logo-der {
                         height: 40px !important; /* Puedes ajustar el alto que quieras para este logo */
                         width: auto !important;
                     }
-                    
+
                     /* Clase contenedora horizontal: apila todo de arriba hacia abajo */
                     .pagina-horizontal {
                         page: horizontal_section;
-                        break-before: page; 
-                        display: block !important; 
-                        width: 100%;          
+                        break-before: page;
+                        display: block !important;
+                        width: 100%;
                     }
-                
+
                     /* Estilos generales para ambas tablas al 100% de ancho */
                     table {
                         border-collapse: collapse;
-                        margin-bottom: 25px; 
+                        margin-bottom: 25px;
                         width: 100% !important;
                     }
-                    
+
                     th, td {
                         border: 1px solid #000;
                         padding: 8px 12px;
-                        text-align: left; 
+                        text-align: left;
                         vertical-align: middle;
                     }
-                    
+
                     /* Tu clase existente configurada como bloque al 100% */
                     .tabla-izquierda {
                         width: 100% !important;
                         margin-bottom: 25px !important;
                         display: transparent; /* Permite que la tabla interna maneje el flujo */
                     }
-                    
+
                     /* Forzamos a la tabla a comportarse como una tabla de bloque al 100% del ancho de la hoja */
                     .tabla-izquierda table {
                         display: table !important;
@@ -432,29 +432,29 @@ class PDFCustom(IReportGenerator):
                         max-width: 100% !important;
                         table-layout: auto; /* Cambiamos a auto para que WeasyPrint estire las celdas de margen a margen */
                     }
-                    
+
                     /* Estilos específicos para la segunda tabla con fondo azul claro */
                     .tabla-azul {
-                        background-color: #e6f2ff; 
+                        background-color: #e6f2ff;
                         width: 100% !important;
                     }
-                
+
                     .tabla-azul th {
-                        background-color: #b3d7ff; 
+                        background-color: #b3d7ff;
                     }
-                
+
                     .fila-expandida {
                         background-color: #f0f0f0;
                         font-weight: bold;
                     }
-                
+
                     th {
-                        font-size: 10px; 
+                        font-size: 10px;
                     }
                     td {
-                        font-size: 9px; 
+                        font-size: 9px;
                     }
-                    
+
                     .clear {
                         display: block;
                         clear: both;
@@ -462,7 +462,7 @@ class PDFCustom(IReportGenerator):
                 </style>
             </head>
             <body>
-            
+
             <div class="pagina-horizontal">
                 <div class="cabecera-bloque">
                     <img class="logo-izq" src="cpat.png" alt="">
@@ -493,8 +493,8 @@ class PDFCustom(IReportGenerator):
                             <td>{{td4}}</td>
                         </tr>
                         <tr>
-                            <td>Total de procedimientos administrativos de función específica con tipo de usuario 
-                            persona natural y jurídica (se excluyen los procedimientos administrativos dirigidos 
+                            <td>Total de procedimientos administrativos de función específica con tipo de usuario
+                            persona natural y jurídica (se excluyen los procedimientos administrativos dirigidos
                             exclusivamente a órganos de la administración del Estado)</td>
                             <td>{{td5}}</td>
                         </tr>

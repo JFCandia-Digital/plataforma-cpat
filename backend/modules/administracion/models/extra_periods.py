@@ -10,7 +10,7 @@ class Transactions:
     error_query = 'Error al ejecutar la query'
 
     def __init__(self, cursor):
-        self.cpat = Schema('cpat') 
+        self.cpat = Schema('cpat')
         self.transactions_table = self.cpat.transacciones
         self.procedures_table = self.cpat.procedimiento_administrativo
         self.responses_table = self.cpat.respuestas
@@ -36,7 +36,7 @@ class Transactions:
             count_query = Query.from_(query_select).select(fn.Count("*").as_("total_procedimientos")).get_sql()
             self.cursor.execute(count_query)
             response = self.cursor.fetchall()
-            result_list = [dict(row) for row in response]  
+            result_list = [dict(row) for row in response]
             row = result_list[0]
             if response:
                 logging.debug(f'El total de procedimientos para la oae {oae} es {row["total_procedimientos"]}')
@@ -44,7 +44,7 @@ class Transactions:
         except Exception as e:
             logging.exception(self.error_query % str(e))
             return self.error_query
-        
+
     @logger_decorator
     def count_transactions(self, oae: int):
         """
@@ -95,12 +95,12 @@ class Transactions:
                                         (self.procedures_table.id_institucion == oae) &
                                         (self.procedures_table.estado.isin(['Pendiente'])) &
                                         (self.procedures_table.codigo_procedimiento.isnotnull())
-                                    )                                                            
-            count_query = Query.from_(query_select).select(fn.Count("*").as_("procedimientos_pendientes")).get_sql()                                                                                                  
+                                    )
+            count_query = Query.from_(query_select).select(fn.Count("*").as_("procedimientos_pendientes")).get_sql()
             self.cursor.execute(count_query)
             response = self.cursor.fetchall()
-            
-            logging.info(response)        
+
+            logging.info(response)
             pa_pendientes = response[0]['procedimientos_pendientes']
             if response:
                 logging.debug(f'Existen {pa_pendientes} PA pendientes para la institucion {oae}')
@@ -112,7 +112,7 @@ class Transactions:
     @logger_decorator
     def validate_trx_file(self, oae: int):
         """
-        Metodo para consultar si el archivo de transacciones para una oae se encuentra cargado 
+        Metodo para consultar si el archivo de transacciones para una oae se encuentra cargado
         """
 
         try:
@@ -120,13 +120,13 @@ class Transactions:
                                         self.transactions_file.oae)\
                                         .where(
                                         (self.transactions_file.oae == oae)
-                                    )                                                            
-            count_query = Query.from_(query_select).select(fn.Count("*").as_("file_trx")).get_sql()                                                                                                  
+                                    )
+            count_query = Query.from_(query_select).select(fn.Count("*").as_("file_trx")).get_sql()
             self.cursor.execute(count_query)
             response = self.cursor.fetchall()
             result = response[0]['file_trx']
             return result
-        
+
         except Exception:
             logging.exception(self.error_query)
-            return self.error_query, 500        
+            return self.error_query, 500

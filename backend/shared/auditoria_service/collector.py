@@ -28,8 +28,8 @@ def register_record(queue,record):
     try:
         task = queue.enqueue(
             auditoria.save_audit_register,
-            record, 
-            job_timeout=os.getenv('JOB_TIME_OUT',1800), 
+            record,
+            job_timeout=os.getenv('JOB_TIME_OUT',1800),
             result_ttl=os.environ.get('JOB_TTL_TIME', 5000)
         )
         logging.debug(task.id)
@@ -81,7 +81,7 @@ class AuditContext(object):
             if data_detalle:
                 periodo_id_calculated = data_detalle.get('current_cpat_period')
                 periodo_id_calculated = int(periodo_id_calculated) if periodo_id_calculated else None
-                id_record = data_detalle.get('id_record') 
+                id_record = data_detalle.get('id_record')
                 for key in ('status', 'notification_msg'):
                     if key in data_detalle:
                         detalle_dict_record[key] = data_detalle[key]
@@ -109,7 +109,7 @@ class AuditContext(object):
             "detalle": detalle_record_json_str,
             "direccion_ip": self._get_client_ip(request),
             "fecha_creacion": datetime.now(santiagoTz).strftime(TIME_FORMAT)
-        } 
+        }
         return record
 
 
@@ -119,7 +119,7 @@ class AuditContext(object):
 
         :param seccion: Identifica la seccion en la cual se implementa.
         :param method_to_filter: Lista de métodos que no se ejecutan. Por defecto es una lista vacía.
-        :param check_http_codes_per_path (opcional): 
+        :param check_http_codes_per_path (opcional):
             Diccionario con el path y los códigos HTTP que deben retornar para ejecutar la auditoría.
             Sirve para ejecutar el path antes de la view function. Así poder acceder a los datos globales
             de Flask
@@ -145,9 +145,9 @@ class AuditContext(object):
 
                 # Sin Authorization: el token no debe quedar en los logs
                 logging.debug(f'Headers: { {k: v for k, v in request.headers.items() if k.lower() != "authorization"} }')
-    
+
                 if audit_after:
-                    response = func(*args, **kwargs) 
+                    response = func(*args, **kwargs)
                     data_detalle = getattr(g, 'data', {})
                     record = self._create_record(
                         request,
@@ -215,6 +215,6 @@ class AuditContext(object):
                     if not flag_http_method_exclude and record:
                         logging.info('Adding to queue')
                         register_record(self._queue, record)
-            
+
             return wrapper
-        return decorator 
+        return decorator

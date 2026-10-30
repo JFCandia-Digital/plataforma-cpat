@@ -15,7 +15,7 @@ class BulkLoadEndpointsUsers(BaseEndpoints):
         if status_code == 200:
             response, status_code = self._db_conn(method='POST', df=excel_manager.df, body=body, rut=rut, oae=oae)
         return response, status_code
-    
+
 
 @logger_decorator
 class BulkLoadEndpointsPA(BaseEndpoints):

@@ -37,7 +37,6 @@ class SecurityHeaders(Schema):
         "required": "El perfil debe venir como header, es obligatorio",
         "null":  "No se ha enviado valor en el campo perfil"
     })
-    
+
 class ValidateInstitutionInPathParams(Schema):
     oae_id = fields.Integer(required=True)
-    

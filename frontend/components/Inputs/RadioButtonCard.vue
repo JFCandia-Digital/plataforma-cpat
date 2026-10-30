@@ -31,7 +31,7 @@ const onClickCard = (item) => {
 <template v-if="outerLabel">
         <p class="label-question mb-2" :style="'var(--darkText)'">{{ label }}</p>
         <p class="label-description mb-2" :style="'var(--darkText)'">{{ hint }}</p>
-        
+
         <v-radio-group
         class="radio_button_card"
         inline
@@ -46,14 +46,14 @@ const onClickCard = (item) => {
                 @click="() => onClickCard(item)"
                 class="border pa-2  mr-2 mb-2 cursor-pointer"
                 :class="((props.value == 210 ||props.value == 211 )&& props.name !== '88') ? selected == item['id_alternativa_selected'] ? 'selected-radio radio_card ' : 'radio_card' : selected == item[props.columnValue] ? 'selected-radio radio_card ' : 'radio_card'"
-                
+
             >
                 <v-radio
                     :label="item[props.columnName]"
                     class="mr-10 align_radio"
                           :color="'c_primary'"
                     :value="((props.value == 210 ||props.value == 211 )&& props.name !== '88') ?item['id_alternativa_selected'] : item[props.columnValue]"
-                  
+
                 ></v-radio>
                 <v-card-text class="desc py-0 pl-10 pr-2 ma-0">{{ item[props.columnDesc] }}</v-card-text>
             </div>
@@ -77,14 +77,14 @@ const onClickCard = (item) => {
                 @click="() => onClickCard(item)"
                 class="border pa-2  mr-2 mb-2 cursor-pointer"
                 :class="selected == item[props.columnValue] ? 'selected-radio radio_card ' : 'radio_card'"
-               
+
             >
                 <v-radio
                     :label="item[props.columnName]"
                     class="mr-10 align_radio"
                     :color="'c_primary'"
                     :value="item[props.columnValue]"
-                  
+
                 ></v-radio>
                 <v-card-text class="desc py-0 pl-10 pr-2 ma-0">{{ item[props.columnDesc] }}</v-card-text>
             </div>
@@ -111,7 +111,7 @@ const onClickCard = (item) => {
     padding-left: 13px;
     opacity: 0.9;
     font-weight: 500;
- 
+
 }
 
 .desc {
@@ -134,7 +134,7 @@ const onClickCard = (item) => {
     label{
         margin-top:4px;
     }
-   
+
 }
 
 .radio_card{
