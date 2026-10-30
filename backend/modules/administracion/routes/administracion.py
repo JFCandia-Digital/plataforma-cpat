@@ -536,6 +536,7 @@ def get_groups(headers):
 @use_args(security_validations.SecurityValidations(), location='headers')
 @jwt_required()
 @check_permission(PermissionEnum.DELETE, ModuleEnum.TEAM)
+@audit.web_audit(seccion='administracion/notificacion/automatica', method_to_filter=['GET'], audit_after=True)
 @logger_decorator
 def delete_group_member(headers):
     """
@@ -547,12 +548,16 @@ def delete_group_member(headers):
     endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
     response, status_code = endpoints.delete(rut=request.args['rut'], perfil_id=request.args['perfil_id'], headers=headers)
     if status_code == 204:
-        send_data_to_notificator(
+         status, response = send_data_to_notificator(
             status_code=200,
             notification_id=2,
             subject_parameters={},
             correo=endpoints.db_manager.user_data.get('correo')
         )
+        g.data = {
+            'status': status,
+            'notification_msg': response if status!=200 else ''
+        }
     return build_response(response, status_code)
 
 
@@ -572,9 +577,6 @@ def update_group(headers):
     endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
     response, status_code = endpoints.patch(body=body, headers=headers)
     return build_response(response, status_code)
-
-
-
 
 
 @logger_decorator
