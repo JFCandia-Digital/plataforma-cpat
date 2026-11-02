@@ -108,6 +108,22 @@ def validar_edicion_usuario(
     return None
 
 
+def validar_quitar_perfil(oae_id, perfil_id, perfil_header, oae_header) -> tuple | None:
+    """
+    Reglas de DELETE /usuarios/<user_id>?oae_id=&perfil_id=. El Administrador quita cualquier perfil;
+    el resto, solo perfiles de su institución (header oae, validado por el hook de app.py) y nunca
+    el perfil Administrador.
+    """
+    if _entero(perfil_header) == PERFIL_ADMINISTRADOR:
+        return None
+    if _entero(perfil_id) == PERFIL_ADMINISTRADOR:
+        return ResponseFactory.forbidden("perfil_id", "Solo un Administrador puede quitar el perfil Administrador.")
+    oae = _entero(oae_header)
+    if oae is None or oae != _entero(oae_id):
+        return ResponseFactory.forbidden("oae_id", "Solo puedes quitar perfiles de tu institución.")
+    return None
+
+
 def _entero(valor) -> int | None:
     try:
         return int(valor)

@@ -504,6 +504,11 @@ def delete_user(headers, user_id):
     errors = validate_users.ValidateDeleteUser().validate(request.args)
     if errors:
         return build_response(errors, 400)
+    rechazo = validate_users.validar_quitar_perfil(
+        request.args["oae_id"], request.args["perfil_id"], request.headers.get("perfil"), request.headers.get("oae")
+    )
+    if rechazo:
+        return build_response(*rechazo)
     response, status_code = endpoints.delete(
         rut=user_id, oae_id=request.args["oae_id"], profile_id=request.args["perfil_id"]
     )
