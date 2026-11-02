@@ -1,5 +1,7 @@
 from marshmallow import Schema, fields, validate, ValidationError
 
+from backend.modules.administracion.utils.responses_factory import ResponseFactory
+
 
 class RutLenValidator(validate.Validator):
     """
@@ -59,6 +61,27 @@ class ValidateModUserProfile(Schema):
     oae_id = fields.Int(required=True)
     perfil_id = fields.Int(required=True)
     a_perfil_id = fields.Int(required=True)
+
+
+PERFIL_ADMINISTRADOR = 1
+
+
+def validar_cambio_perfil(body: dict, oae_header) -> tuple | None:
+    """
+    Reglas de PATCH /usuarios/<user_id>. Devuelve (errores, status) o None si pasa.
+    Nadie asigna el perfil Administrador, tampoco a sí mismo; otros cambios de perfil, incluido el propio, sí.
+    El oae del header ya lo valida el hook de app.py contra las asignaciones de quien llama
+    (el administrador puede indicar cualquiera), así que basta exigir que el body use ese mismo.
+    """
+    if body["a_perfil_id"] == PERFIL_ADMINISTRADOR:
+        return ResponseFactory.forbidden("a_perfil_id", "El perfil Administrador no se puede asignar.")
+    try:
+        oae = int(oae_header)
+    except (TypeError, ValueError):
+        oae = None
+    if oae is None or oae != body["oae_id"]:
+        return ResponseFactory.forbidden("oae_id", "Solo puedes gestionar perfiles de tu institución.")
+    return None
 
 
 class ValidateDeleteUser(Schema):

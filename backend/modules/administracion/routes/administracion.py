@@ -480,6 +480,9 @@ def update_user_profile(headers, user_id):
     errors = validate_users.ValidateModUserProfile().validate(body)
     if errors:
         return build_response(errors, 400)
+    rechazo = validate_users.validar_cambio_perfil(body, headers["oae"])
+    if rechazo:
+        return build_response(*rechazo)
     response, status_code = endpoints.patch(rut=user_id, body=body, headers=headers)
     return build_response(response, status_code)
 

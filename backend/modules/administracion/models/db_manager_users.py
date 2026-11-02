@@ -168,8 +168,12 @@ class DBUsersManager(BaseDBMaganer):
             )
         )
 
+        profile = cursor.fetchone()
+        if not profile:
+            return ResponseFactory.profile_not_exists(profile_id=kwargs["body"]["a_perfil_id"])
+
         response, status_code = self._check_profile_restrictions(
-            cursor=cursor, oae=kwargs["body"]["oae_id"], profile=cursor.fetchone()
+            cursor=cursor, oae=kwargs["body"]["oae_id"], profile=profile
         )
 
         if status_code == 200:
