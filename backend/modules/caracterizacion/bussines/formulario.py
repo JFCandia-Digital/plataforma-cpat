@@ -434,13 +434,23 @@ def update_procedimiento_tipo_registro(id_procedimiento, tipo_registro):
 
 
 @cache(cache=redis_cache, key="id_procedimiento", invalidate=True)
-def remove_procedimiento(id_procedimiento: int, fecha_actualizacion: datetime, rut: int, oae_id: int, perfil_id: int):
+def remove_procedimiento(
+    id_procedimiento: int,
+    fecha_actualizacion: datetime,
+    rut: int,
+    oae_id: int,
+    perfil_id: int,
+    oae_pa: int | None = None,
+):
     """
     Pasa el campo 'estado' a Eliminado.
     Pasa el campo 'activo' a False de un PA si el usuario es Admin y el PA se encuentra Eliminado
 
     :param id_procedimiento: el identificador numérico del PA
     :param fecha_actualizacion: fecha en la cual se realizó la petición
+    :param oae_id: institución de quien elimina (path); con ella se verifica si es Admin
+    :param oae_pa: institución del PA. El Admin puede eliminar PAs de otra institución:
+        la purga de transacciones debe ir a la del PA, no a la de su sesión.
     """
 
     query = (
@@ -456,7 +466,8 @@ def remove_procedimiento(id_procedimiento: int, fecha_actualizacion: datetime, r
         cursor.execute(query.get_sql())
         # result = cursor.fetchone()
 
-    _search_transactional_channels(oae_id, rut, perfil_id, id_procedimiento)
+    oae_purga = oae_pa if oae_pa is not None and int(perfil_id) == PERFIL_ADMIN_ID else oae_id
+    _search_transactional_channels(oae_purga, rut, perfil_id, id_procedimiento)
     rut_is_admin = is_rut_a_profile_id(rut, oae_id)
     pa_is_deleted = check_pa_is_deleted(id_procedimiento)
     if rut_is_admin and pa_is_deleted:

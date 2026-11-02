@@ -365,6 +365,7 @@ def listone_delete_update(headers, oae_id, pa_id):
         rut=headers["rut"],
         oae_id=oae_id,
         perfil_id=headers["perfil"],
+        oae_pa=institucion["id_institucion"],
     )
     if not error:
         modificar_codigo_codificador(pa_id)

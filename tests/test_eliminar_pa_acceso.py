@@ -1,5 +1,7 @@
 import unittest
+from unittest.mock import MagicMock, patch
 
+from backend.modules.caracterizacion.bussines import formulario
 from backend.modules.caracterizacion.bussines.formulario import puede_eliminar_pa
 
 # PA de la institución 30
@@ -25,6 +27,37 @@ class PuedeEliminarPaTest(unittest.TestCase):
 
     def test_sin_oae(self):
         self.assertFalse(puede_eliminar_pa(2, None, 30, PA))
+
+
+class PurgaTransaccionesTest(unittest.TestCase):
+    """remove_procedimiento: a qué institución va la purga de transacciones."""
+
+    def purga(self, perfil, oae_path, oae_pa):
+        with (
+            patch.object(formulario, "DbConnector", MagicMock()),
+            patch.object(formulario, "is_rut_a_profile_id", return_value=False) as es_admin,
+            patch.object(formulario, "check_pa_is_deleted", return_value=False),
+            patch.object(formulario, "_search_transactional_channels") as buscar,
+        ):
+            formulario.remove_procedimiento(
+                id_procedimiento=5,
+                fecha_actualizacion="2026-11-02 10:00:00",
+                rut=11111111,
+                oae_id=oae_path,
+                perfil_id=perfil,
+                oae_pa=oae_pa,
+            )
+        return buscar.call_args[0][0], es_admin.call_args[0][1]
+
+    def test_admin_purga_en_la_institucion_del_pa(self):
+        # admin con sesión en la 10 elimina un PA de la 30: purga la 30, verifica admin en la 10
+        self.assertEqual(self.purga(1, oae_path=10, oae_pa=30), (30, 10))
+
+    def test_otros_perfiles_purgan_en_el_path(self):
+        self.assertEqual(self.purga(2, oae_path=30, oae_pa=30), (30, 30))
+
+    def test_sin_oae_pa_usa_el_path(self):
+        self.assertEqual(self.purga(1, oae_path=10, oae_pa=None), (10, 10))
 
 
 if __name__ == "__main__":
