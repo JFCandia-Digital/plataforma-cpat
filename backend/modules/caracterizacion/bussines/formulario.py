@@ -52,6 +52,8 @@ PERFIL_ADMIN_ID = int(os.getenv("PERFIL_ADMIN_ID") or 1)
 PERFIL_CTD_ID = int(os.getenv("PERFIL_CTD_ID") or 2)
 PERFIL_EDITOR_ID = int(os.getenv("PERFIL_EDITOR_ID") or 4)
 PERFIL_AI_ID = int(os.getenv("PERFIL_AI_ID") or 3)
+PERFIL_INVITADO_GENERAL_ID = int(os.getenv("PERFIL_INVITADO_GENERAL_ID") or 6)
+PERFIL_INVITADO_MINISTERIAL_ID = int(os.getenv("PERFIL_INVITADO_MINISTERIAL_ID") or 7)
 
 # Definimos las tablas
 schema = "cpat"
@@ -1342,6 +1344,37 @@ def obtener_institucionid_por_pa(pa_id):
         resultado = cursor.fetchone()
         # logger.info(f'Institucion id: {resultado}')
     return resultado["id_institucion"]
+
+
+def institucion_de_pa(id_procedimiento: int) -> dict | None:
+    """
+    Institución del PA y su padre (el ministerio): {id_institucion, padre}, o None si el PA no existe.
+    """
+    query = (
+        Query.from_(procedimientos)
+        .join(instituciones)
+        .on(instituciones.id == procedimientos.id_institucion)
+        .select(procedimientos.id_institucion, instituciones.padre)
+        .where(procedimientos.id == id_procedimiento)
+    )
+    with DbConnector(return_cursor=True) as cursor:
+        cursor.execute(query.get_sql())
+        return cursor.fetchone()
+
+
+def puede_ver_pa(perfil: int | None, oae: int | None, institucion: dict) -> bool:
+    """
+    Administrador e Invitado General ven cualquier institución; el Invitado Ministerial, su ministerio
+    (oae) y las instituciones hijas (padre == oae); el resto, solo su institución.
+    perfil y oae vienen de los headers, que el hook de app.py valida contra las asignaciones de quien llama.
+    """
+    if perfil in (PERFIL_ADMIN_ID, PERFIL_INVITADO_GENERAL_ID):
+        return True
+    if oae is None:
+        return False
+    if perfil == PERFIL_INVITADO_MINISTERIAL_ID:
+        return oae in (institucion["id_institucion"], institucion["padre"])
+    return institucion["id_institucion"] == oae
 
 
 def get_result_respuestas(id_procedimiento: int) -> list:

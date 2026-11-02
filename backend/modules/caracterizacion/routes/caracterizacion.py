@@ -42,6 +42,8 @@ from backend.modules.caracterizacion.bussines.formulario import (
     chequear_periodo_institucion,
     verificar_existencia_pa,
     obtener_institucionid_por_pa,
+    institucion_de_pa,
+    puede_ver_pa,
     crear_codigo_codificador,
     modificar_codigo_codificador,
     eliminar_codigo_codificador,
@@ -603,6 +605,12 @@ def get_pregunta_by_pa(headers_args, args, cod_pa):
     return result, 200
 
 
+def _header_int(nombre):
+    # Igual que en app.py (no se importa de ahí: app.py importa este módulo)
+    valor = (request.headers.get(nombre) or "").strip()
+    return int(valor) if valor.isdigit() else None
+
+
 @blp.route("/caracterizacion/formulario/respuesta/<pa_id>", methods=["GET"])
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.RECORDS)
@@ -611,6 +619,15 @@ def handle_respuestas_get(pa_id):
     Obtener todas las respuestas por tipo de caracterización
     """
     try:
+        try:
+            pa = int(pa_id)
+        except ValueError:
+            return [], 404
+        institucion = institucion_de_pa(pa)
+        if institucion is None:
+            return [], 404
+        if not puede_ver_pa(_header_int("perfil"), _header_int("oae"), institucion):
+            return make_response(jsonify({"error": "No tienes acceso a los registros de esa institución."}), 403)
         if request.method == "GET":
             result = get_all_respuestas(id_procedimiento=pa_id)
             if result:
