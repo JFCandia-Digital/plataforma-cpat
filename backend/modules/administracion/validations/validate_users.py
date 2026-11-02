@@ -75,13 +75,44 @@ def validar_cambio_perfil(body: dict, oae_header) -> tuple | None:
     """
     if body["a_perfil_id"] == PERFIL_ADMINISTRADOR:
         return ResponseFactory.forbidden("a_perfil_id", "El perfil Administrador no se puede asignar.")
-    try:
-        oae = int(oae_header)
-    except (TypeError, ValueError):
-        oae = None
+    oae = _entero(oae_header)
     if oae is None or oae != body["oae_id"]:
         return ResponseFactory.forbidden("oae_id", "Solo puedes gestionar perfiles de tu institución.")
     return None
+
+
+def validar_edicion_usuario(
+    asignaciones: list, rut_objetivo, rut_solicitante, perfil_header, oae_header, estado
+) -> tuple | None:
+    """
+    Reglas de PUT /usuarios/<user_id>. `asignaciones` son las filas {oae_id, perfil_id} del usuario editado.
+    El Administrador edita a cualquiera y cada uno edita sus propios datos. El resto, solo usuarios de su
+    institución que no sean Administrador, y sin desactivar (estado es global) a quien está en otras.
+    Los headers perfil y oae ya los valida el hook de app.py contra las asignaciones de quien llama.
+    """
+    if _entero(perfil_header) == PERFIL_ADMINISTRADOR:
+        return None
+    if str(rut_objetivo) == str(rut_solicitante):
+        return None
+    oae = _entero(oae_header)
+    if oae is None:
+        return ResponseFactory.forbidden("oae_id", "Solo puedes modificar usuarios de tu institución.")
+    if any(a["perfil_id"] == PERFIL_ADMINISTRADOR for a in asignaciones):
+        return ResponseFactory.forbidden("rut", "No puedes modificar a un Administrador.")
+    if not any(a["oae_id"] == oae for a in asignaciones):
+        return ResponseFactory.forbidden("oae_id", "Solo puedes modificar usuarios de tu institución.")
+    if estado is False and any(a["oae_id"] != oae for a in asignaciones):
+        return ResponseFactory.forbidden(
+            "estado", "El usuario pertenece a otras instituciones: quítale el perfil de la tuya en vez de desactivarlo."
+        )
+    return None
+
+
+def _entero(valor) -> int | None:
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        return None
 
 
 class ValidateDeleteUser(Schema):

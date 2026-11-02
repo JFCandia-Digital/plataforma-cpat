@@ -459,7 +459,9 @@ def update_user(headers, user_id):
     errors = validate_users.ValidateModUsers().validate(body)
     if errors:
         return build_response(errors, 400)
-    response, status_code = endpoints.put(rut=user_id, body=body)
+    headers["perfil"] = request.headers.get("perfil")
+    headers["oae"] = request.headers.get("oae")
+    response, status_code = endpoints.put(rut=user_id, body=body, headers=headers)
     return build_response(response, status_code)
 
 

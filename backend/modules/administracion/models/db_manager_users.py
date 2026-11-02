@@ -7,6 +7,7 @@ from backend.modules.administracion.utils.logger import logger_decorator
 from backend.modules.administracion.models.base_db_manager import BaseDBMaganer
 from backend.modules.administracion.utils.responses_factory import ResponseFactory
 from backend.modules.administracion.utils.queries import Queries
+from backend.modules.administracion.validations.validate_users import validar_edicion_usuario
 
 
 logger = logging.getLogger(__name__)
@@ -112,6 +113,22 @@ class DBUsersManager(BaseDBMaganer):
         response, status_code = self._user_exists(cursor=cursor, rut=kwargs["rut"])
         if status_code != 200:
             return response, status_code
+        cursor.execute(
+            self.queries.select_query(
+                table=self.queries.users_inst_prof, where=[self.queries.users_inst_prof.rut == kwargs["rut"]]
+            )
+        )
+        headers = kwargs["headers"]
+        rechazo = validar_edicion_usuario(
+            asignaciones=cursor.fetchall(),
+            rut_objetivo=kwargs["rut"],
+            rut_solicitante=headers["rut"],
+            perfil_header=headers.get("perfil"),
+            oae_header=headers.get("oae"),
+            estado=kwargs["body"]["estado"],
+        )
+        if rechazo:
+            return rechazo
         cursor.execute(
             self.queries.update_query(
                 table=self.queries.users,
