@@ -1377,6 +1377,18 @@ def puede_ver_pa(perfil: int | None, oae: int | None, institucion: dict) -> bool
     return institucion["id_institucion"] == oae
 
 
+def puede_eliminar_pa(perfil: int | None, oae: int | None, oae_path: int, institucion: dict) -> bool:
+    """
+    El Administrador elimina en cualquier institución; el resto, solo PAs de su institución (header oae),
+    y el oae del path debe ser el mismo: remove_procedimiento lo usa para purgar transacciones.
+    """
+    if perfil == PERFIL_ADMIN_ID:
+        return True
+    if oae is None:
+        return False
+    return institucion["id_institucion"] == oae and oae_path == oae
+
+
 def get_result_respuestas(id_procedimiento: int) -> list:
     query_respuestas = Query.from_(respuestas).select(*COLS_SELECT_RESPUESTAS)
     query_respuestas = query_respuestas.where(respuestas.id_procedimiento == id_procedimiento)

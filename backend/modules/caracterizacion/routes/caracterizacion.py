@@ -43,6 +43,7 @@ from backend.modules.caracterizacion.bussines.formulario import (
     verificar_existencia_pa,
     obtener_institucionid_por_pa,
     institucion_de_pa,
+    puede_eliminar_pa,
     puede_ver_pa,
     crear_codigo_codificador,
     modificar_codigo_codificador,
@@ -353,6 +354,11 @@ def listone_delete_update(headers, oae_id, pa_id):
     """
     Cambia el estado de un PA a Eliminado.
     """
+    institucion = institucion_de_pa(int(pa_id)) if pa_id.isdigit() else None
+    if institucion is None:
+        return make_response(jsonify({"error": "No existe el registro."}), 404)
+    if not puede_eliminar_pa(headers["perfil"], headers["oae"], oae_id, institucion):
+        return make_response(jsonify({"error": "Solo puedes eliminar registros de tu institución."}), 403)
     error, codigo = remove_procedimiento(
         id_procedimiento=pa_id,
         fecha_actualizacion=datetime.now(santiagoTz).strftime(TIME_FORMAT),
