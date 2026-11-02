@@ -408,6 +408,10 @@ def get_user(headers, user_id):
     if errors:
         return errors, 400
     response, status_code = endpoints.get(rut=user_id, params=request.args)
+    if status_code == 200:
+        response = validate_users.filtrar_usuario_visible(
+            response, user_id, headers["rut"], request.headers.get("perfil"), request.headers.get("oae")
+        )
     return build_response(response, status_code)
 
 

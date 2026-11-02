@@ -124,6 +124,25 @@ def validar_quitar_perfil(oae_id, perfil_id, perfil_header, oae_header) -> tuple
     return None
 
 
+DATOS_BASICOS_USUARIO = ("rut", "digito_verificador", "nombres", "apellidos", "correo")
+
+
+def filtrar_usuario_visible(usuario: dict, rut_objetivo, rut_solicitante, perfil_header, oae_header) -> dict:
+    """
+    Respuesta de GET /usuarios/<user_id> según quién consulta. El Administrador y el propio usuario
+    ven todo. El resto ve al usuario con solo los roles de su institución (header oae, validado por el
+    hook de app.py); si no pertenece a ella, solo los datos básicos, que Equipo → Nuevo usuario usa
+    para precargar el formulario al sumar a alguien que ya existe en otra institución.
+    """
+    if _entero(perfil_header) == PERFIL_ADMINISTRADOR or str(rut_objetivo) == str(rut_solicitante):
+        return usuario
+    oae = _entero(oae_header)
+    roles = [rol for rol in usuario.get("roles", []) if oae is not None and rol["oae_id"] == oae]
+    if roles:
+        return {**usuario, "roles": roles}
+    return {clave: usuario[clave] for clave in DATOS_BASICOS_USUARIO if clave in usuario}
+
+
 def _entero(valor) -> int | None:
     try:
         return int(valor)
