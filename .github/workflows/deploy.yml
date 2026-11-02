@@ -1,0 +1,38 @@
+name: deploy
+
+# Solo pre-staging. Los workflows de cert no se tocan y siguen filtrando esa rama.
+on:
+  push:
+    branches: [pre-staging]
+  workflow_dispatch:
+
+jobs:
+  api:
+    uses: digital-gob-cl/infra-ctw-github-actions/.github/workflows/helm-deploy.yml@v3
+    with:
+      # Contexto en la raíz: backend/Dockerfile copia pyproject.toml y backend/.
+      working-directory: .
+      config-file: backend/deploy.yaml
+      environment: staging
+    secrets: inherit
+
+  front:
+    uses: digital-gob-cl/infra-ctw-github-actions/.github/workflows/helm-deploy.yml@v3
+    with:
+      working-directory: frontend
+      config-file: frontend/deploy.yaml
+      environment: staging
+    secrets: inherit
+
+  workers:
+    needs: api
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [administracion, auditoria, caracterizacion, reporte]
+    uses: digital-gob-cl/infra-ctw-github-actions/.github/workflows/helm-deploy.yml@v3
+    with:
+      working-directory: .
+      config-file: backend/deploy/workers/${{ matrix.worker }}.yaml
+      environment: staging
+    secrets: inherit

@@ -1,0 +1,58 @@
+name: release-deploy
+
+# Promueve una imagen que staging ya construyó. No vuelve a buildear.
+# Release-please de cert versiona el repo entero, sin tag por componente,
+# así que este paso se corre a mano con el servicio y el SHA corto.
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: 'cpat-api, cpat-front o cpat-worker-<modulo>'
+        required: true
+        type: string
+      image-tag:
+        description: 'SHA corto de la imagen que staging ya tiene en ECR'
+        required: true
+        type: string
+
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    outputs:
+      working-directory: ${{ steps.pick.outputs.working-directory }}
+      config-file: ${{ steps.pick.outputs.config-file }}
+    steps:
+      - id: pick
+        env:
+          SERVICE: ${{ inputs.service }}
+        run: |
+          set -euo pipefail
+          case "$SERVICE" in
+            cpat-api)
+              echo "working-directory=." >> "$GITHUB_OUTPUT"
+              echo "config-file=backend/deploy.yaml" >> "$GITHUB_OUTPUT"
+              ;;
+            cpat-front)
+              echo "working-directory=frontend" >> "$GITHUB_OUTPUT"
+              echo "config-file=frontend/deploy.yaml" >> "$GITHUB_OUTPUT"
+              ;;
+            cpat-worker-administracion|cpat-worker-auditoria|cpat-worker-caracterizacion|cpat-worker-reporte)
+              name="${SERVICE#cpat-worker-}"
+              echo "working-directory=." >> "$GITHUB_OUTPUT"
+              echo "config-file=backend/deploy/workers/${name}.yaml" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Servicio no reconocido: $SERVICE"
+              exit 1
+              ;;
+          esac
+
+  deploy:
+    needs: resolve
+    uses: digital-gob-cl/infra-ctw-github-actions/.github/workflows/helm-deploy.yml@v3
+    with:
+      working-directory: ${{ needs.resolve.outputs.working-directory }}
+      config-file: ${{ needs.resolve.outputs.config-file }}
+      environment: production
+      image-tag: ${{ inputs.image-tag }}
+    secrets: inherit
