@@ -11,6 +11,24 @@ migrations := "/opt/cpat/backend/modules/migracion/migrations"
 default:
     @just --list
 
+# Levanta todo: API, Redis, workers y el front (Ctrl+C detiene el front; `just down` el resto)
+[group('docker')]
+dev: up-workers wait-api
+    @[ -d frontend/node_modules ] || just front-install
+    just front-dev
+
+# Espera a que el API responda en /health (máx. 60 s)
+[private]
+wait-api timeout="60":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for _ in $(seq {{ timeout }}); do
+      curl -fsS localhost:8000/health >/dev/null 2>&1 && { echo "API lista en http://localhost:8000"; exit 0; }
+      sleep 1
+    done
+    echo "El API no respondió en {{ timeout }} s; revisa: just logs" >&2
+    exit 1
+
 # Levanta API y Redis
 [group('docker')]
 up:

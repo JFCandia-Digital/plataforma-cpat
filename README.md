@@ -10,6 +10,7 @@ El front vive en `frontend/`, misma rama.
 
 Los comandos frecuentes están en el `justfile`. Instala [just](https://just.systems/) (`brew install just`) y corre `just` para ver la lista.
 
+- `just dev`: levanta todo (API, Redis, workers y front) contra la base del `.env`. Ctrl+C detiene el front; `just down`, el resto.
 - `just setup`: dependencias de Poetry y yarn, y los hooks de pre-commit.
 - `just up` / `just up-workers` / `just up-postgres`: levanta el compose (con workers, o contra el Postgres local en 5433). `just down` lo baja.
 - `just test`, `just lint`, `just check`: tests, Ruff y todos los hooks.
