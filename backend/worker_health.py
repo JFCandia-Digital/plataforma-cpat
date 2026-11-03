@@ -12,11 +12,16 @@ import sys
 from datetime import datetime, timezone
 
 from rq import Worker
+from rq.defaults import DEFAULT_WORKER_TTL
 
 from backend.shared.redis_client import get_redis
 
-# El worker escribe heartbeat cada pocos segundos. 90 s cubre un ciclo lento.
-VENTANA_SEGUNDOS = 90
+# RQ 1.15, en idle, hace heartbeat y después BLPOP de worker_ttl - 15
+# (405 s con el default de 420). Recién al volver escribe last_heartbeat.
+# 90 s lo declara muerto en ese primer ciclo y el liveness manda SIGTERM:
+# el log dice "warm shut down requested" y el contenedor sale con código 0.
+# La ventana tiene que cubrir ese BLPOP, más un margen.
+VENTANA_SEGUNDOS = DEFAULT_WORKER_TTL + 60
 
 
 def _reciente(momento: datetime | None) -> bool:
