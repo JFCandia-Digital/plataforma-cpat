@@ -1,12 +1,13 @@
 name: commitlint
 
 # Valida que el título del PR siga Conventional Commits: con squash merge es
-# el mensaje que llega a cert y el que lee release-please. Si no cumple, se
+# el mensaje que llega a la rama y el que lee release-please. Si no cumple, se
 # reemplaza por el de un commit del PR (.github/scripts/pr-title.sh).
 on:
   pull_request:
     branches:
       - cert
+      - pre-staging
     types: [opened, edited, synchronize, reopened]
 
 permissions:
