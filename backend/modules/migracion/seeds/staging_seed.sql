@@ -118,10 +118,10 @@ DECLARE
 BEGIN
   seq := pg_get_serial_sequence('cpat.instituciones', 'id');
   IF seq IS NOT NULL THEN
-    PERFORM setval(seq, GREATEST((SELECT MAX(id) FROM cpat.instituciones), 1));
+    PERFORM setval(seq::regclass, GREATEST((SELECT MAX(id) FROM cpat.instituciones), 1)::bigint);
   END IF;
   seq := pg_get_serial_sequence('cpat.periodos', 'id');
   IF seq IS NOT NULL THEN
-    PERFORM setval(seq, GREATEST((SELECT MAX(id) FROM cpat.periodos), 1));
+    PERFORM setval(seq::regclass, GREATEST((SELECT MAX(id) FROM cpat.periodos), 1)::bigint);
   END IF;
 END $$;
