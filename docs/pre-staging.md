@@ -18,7 +18,7 @@ con el nombre del servicio y el SHA corto. No recompila.
 - No hay `dependabot.yml` ni plantilla de pull request.
 - OpenTelemetry queda apagado hasta que el agente esté instalado en el clúster.
 - El checkout de `infra-ctw-cpat` en el deploy usa `CTW_INFRA_GITHUB_ACTIONS_TOKEN`. Si ese token no ve el repo, Helm no llega a correr.
-- Los values de Helm de cert (`infra/helm/*-cert.yaml`) siguen en el árbol porque el código salió de esa rama. El deploy de staging no los lee.
+- Los values de Helm de cert (`infra/helm/*-cert.yaml`) no están en esta rama. Siguen en `cert`. Staging lee `infra-ctw-cpat`, `staging/us-west-2/helm/`.
 
 ## Deuda frente al §2.2 de los Lineamientos
 
