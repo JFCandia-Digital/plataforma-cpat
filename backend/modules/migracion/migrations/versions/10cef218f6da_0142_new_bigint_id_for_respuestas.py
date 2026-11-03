@@ -49,7 +49,13 @@ def upgrade() -> None:
     op.execute("ALTER SEQUENCE cpat.respuestas_id_seq OWNED BY cpat.respuestas.id;")
 
     # step 10: set the start value of the sequence following the max value of the existing ids
-    op.execute("SELECT setval('cpat.respuestas_id_seq', COALESCE((SELECT MAX(id) FROM cpat.respuestas), 0));")
+    # En una base vacía MAX(id) es null. setval no acepta 0. is_called queda
+    # en false solo en ese caso, para que el próximo id sea 1.
+    op.execute(
+        "SELECT setval('cpat.respuestas_id_seq', "
+        "GREATEST(COALESCE((SELECT MAX(id) FROM cpat.respuestas), 1), 1), "
+        "(SELECT MAX(id) FROM cpat.respuestas) IS NOT NULL);"
+    )
 
 
 def downgrade() -> None:

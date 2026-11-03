@@ -18,6 +18,15 @@ depends_on = None
 
 
 def upgrade():
+    # El id 11 no está en los CSV. En cert ya existía. Sin esta fila el
+    # permiso de estadísticas no tiene módulo al que apuntar.
+    op.execute(
+        """
+        INSERT INTO cpat.modulos (id, modulo, mostrar, url_path)
+        SELECT 11, 'Estadísticas', true, 'statistics'
+        WHERE NOT EXISTS (SELECT 1 FROM cpat.modulos WHERE id = 11);
+        """
+    )
     op.execute(""" UPDATE cpat.modulos SET url_path='home' WHERE id=1; """)
     op.execute(""" UPDATE cpat.modulos SET url_path='team' WHERE id=2; """)
     op.execute(""" UPDATE cpat.modulos SET url_path='management' WHERE id=3; """)

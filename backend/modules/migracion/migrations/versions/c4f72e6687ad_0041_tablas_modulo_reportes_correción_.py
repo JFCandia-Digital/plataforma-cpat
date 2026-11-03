@@ -23,6 +23,13 @@ def upgrade():
     # op.drop_table('indicadores')
     # op.drop_table('reportes')
 
+    # 0039 ya crea estas tablas. Con search_path "$user", public y un usuario
+    # llamado cpat, caen en cpat y este create las duplica en una base vacía.
+    # Cert ya pasó esta revisión, así que el cambio no se reejecuta ahí.
+    ya_esta = op.get_bind().execute(sa.text("SELECT to_regclass('cpat.reportes')")).scalar()
+    if ya_esta:
+        return
+
     op.create_table(
         "reportes",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
