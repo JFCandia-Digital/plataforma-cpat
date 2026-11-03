@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import backend.shared.log_connector.log_connector  # formato CPAT + hora Chile (devel 897e6b2)
+import logging
 import os
 from datetime import timedelta
 
@@ -166,6 +167,16 @@ def create_app():
 
     @app.get("/ready")
     def ready():
+        # Solo readiness. La liveness sigue en /health, que no depende de la base ni de Valkey.
+        try:
+            with DbConnector() as cursor:
+                cursor.execute("SELECT 1")
+            from backend.shared.redis_client import get_redis
+
+            get_redis().ping()
+        except Exception as exc:
+            logging.getLogger(__name__).warning("ready no disponible: %s", type(exc).__name__)
+            return jsonify(status="not-ready", app="cpat-api"), 503
         return jsonify(status="ready", app="cpat-api"), 200
 
     return app
