@@ -1,32 +1,74 @@
-# pre-staging
+# Excepción: rama `pre-staging`
 
-Esta rama despliega a staging con `helm-deploy` de `infra-ctw-github-actions` en `@v3`.
-No trae `cpat-api-cert.yaml` ni `cpat-front-cert.yaml`. Esos workflows siguen en la rama `cert`, que es la que los ejecuta.
+Registro de la excepción de esta rama, con los campos del [§21](https://github.com/digital-gob-cl/dev-handbook/blob/main/docs/21-excepciones.md) de la guía técnica. El estándar de ramas es el [§2.2 de los lineamientos](https://github.com/digital-gob-cl/wiki-sgd/blob/main/lineamientos-sgd-2026.md). No es el flujo de `main`.
 
-## Qué corre
+## Estándar que no se cumple
 
-Un push a `pre-staging` construye `cpat/api` y `cpat/front` y los instala en staging.
-Los cuatro workers usan la imagen del API ya construida.
+- Lineamientos §2.2: `main` es la única rama permanente. Todo cambio entra por pull request, con CI verde, al menos una aprobación humana y protección de rama.
+- Lineamientos §2.3: el repositorio debe aceptar solo merge commits.
+- Lineamientos §4.2: el despliegue de un monorepo corre solo sobre el artefacto que cambió.
+- Guía §14: el despliegue es reproducible desde el commit, con rollback. Guía §23: la excepción tiene que estar aprobada antes de production.
 
-Para llevar esa misma imagen a production, correr el workflow `release-deploy`
-con el nombre del servicio y el SHA corto. No recompila.
+## Alcance y motivo
 
-## Qué queda fuera a propósito
+La rama `pre-staging` despliega el monorepo a staging para ver el ambiente, mientras `cert` sigue atendiendo con el flujo anterior. El motivo es no mezclar ese despliegue con la rama que hoy sirve cert.
 
-- No hay CI de calidad en el pipeline. Cert tampoco lo corre.
-- `CODEOWNERS` sigue comentado: faltan los equipos reales.
-- No hay `dependabot.yml` ni plantilla de pull request.
-- OpenTelemetry queda apagado hasta que el agente esté instalado en el clúster.
-- El checkout de `infra-ctw-cpat` en el deploy usa `CTW_INFRA_GITHUB_ACTIONS_TOKEN`. Si ese token no ve el repo, Helm no llega a correr.
-- Los values de Helm de cert (`infra/helm/*-cert.yaml`) siguen en el árbol porque el código salió de esa rama. El deploy de staging no los lee.
+## Riesgo
 
-## Deuda frente al §2.2 de los Lineamientos
+Un push directo publica en staging sin revisión ni CI. La rama puede divergir de `cert`. El repositorio todavía permite squash y rebase. El deploy no filtra paths: cualquier push reconstruye API y front.
 
-El §2.2 pide una sola rama permanente (`main`), pull request, CI verde, una aprobación humana y protección de rama (sin push directo ni force-push). Esta rama no cumple eso:
+## Controles
 
-- `pre-staging` es una segunda rama permanente y el deploy sale con un push directo, sin pull request ni aprobación.
-- No hay un check de CI exigido antes de ese push.
-- Release-please de `pre-staging` abre un PR, pero el deploy no lo espera.
-- La protección de rama del §2.2 está descrita para `main`. Aquí no está aplicada a `pre-staging`.
+- Cert no se despliega desde aquí. Su rama sigue siendo la por defecto y conserva sus workflows y sus values.
+- Production no se publica sola. `release-deploy.yml` promueve una imagen que staging ya construyó y pide el Environment `production`.
+- Los values de Helm no están en este repo. El job `deploy` de `helm-deploy.yml@v3` los clona de `digital-gob-cl/infra-ctw-cpat`, `staging/us-west-2/helm/`, con `CTW_INFRA_GITHUB_ACTIONS_TOKEN`.
 
-Es una excepción de esta noche para ver staging. No es el flujo que el lineamiento pide para `main`.
+## Responsable y aprobación
+
+Responsable del levantamiento: Esteban. La guía §21 pide la aprobación de Plataforma para una excepción de despliegue. Esa aprobación no está registrada.
+
+## Vencimiento
+
+2026-12-03, la misma fecha en que vence el PAT temporal del Environment `staging`. Ahí se cierra, se renueva o se convierte en un cambio del estándar.
+
+## Plan para volver al estándar
+
+1. `deploy.yml` pasa a dispararse en `main`, como en `ra-backend`.
+2. Se elimina `pre-staging`.
+3. Cert deja `cpat-api-cert.yaml` y `cpat-front-cert.yaml` cuando pase a `helm-deploy@v3`.
+4. El repositorio deja solo el merge commit.
+5. El deploy filtra por artefacto (`detect-artifacts`, lineamientos §4.2).
+6. `CODEOWNERS` nombra equipos reales (lineamientos §4.3). Hoy está comentado.
+7. El PAT temporal se borra cuando el token común, o una GitHub App de la org, pueda leer `infra-ctw-cpat`.
+
+## Qué hay en esta rama
+
+| Se queda | Por qué |
+|---|---|
+| `deploy.yml` | Llama a `helm-deploy.yml@v3`. |
+| `release-deploy.yml` | Promueve a production sin reconstruir. |
+| `release-please.yaml`, `commitlint.yaml` | Versión y título del PR. |
+| `backend/deploy.yaml`, `frontend/deploy.yaml`, `backend/deploy/workers/*.yaml` | El contrato que lee el workflow. |
+| `justfile` | Lo pide el lineamiento §4.1. |
+
+| No está, y sigue en `cert` | Por qué no va aquí |
+|---|---|
+| `cpat-api-cert.yaml`, `cpat-front-cert.yaml` | Despliegue viejo. Un push a `cert` lee el archivo de esa rama. |
+| `infra/helm/values-cpat-*-cert.yaml` | Esos workflows los copian al instalar. Staging no los lee. |
+| `frontend/.env.cert` | Tokens del build viejo del front. `dotenv.config()` no lo carga solo. |
+| `docs/NOTAS-CERT.md` | Bitácora del empaque de cert. |
+
+Se revisó el árbol y no se borró código de dominio que solo contiene la palabra cert: `backend/modules/caracterizacion/actions/certificates.py`, el CSV de certificados y las migraciones. Tampoco `release-please-config.json` ni `.release-please-manifest.json`: el workflow todavía elige el archivo según la rama, y en `pre-staging` usa los archivos `*-pre-staging`.
+
+## Qué repetir al levantar production
+
+Nada de esto se parcheó en el clúster. Lo que no está en git hay que hacerlo de nuevo, con valores de production:
+
+1. Environment `production` en el repo de la app, con `AWS_ACCOUNT_ID`, `RUNNER_LABELS`, `CLUSTER_NAMES`, `INFRA_REPO` y `NAMESPACE`.
+2. Lectura de `infra-ctw-cpat`. Hoy el Environment `staging` tiene un PAT fine-grained temporal (solo ese repo, Contents y Metadata en lectura, vence el 2026-12-03) que tapa al secreto de la org. El de la org no incluye este repo. Production, si no tiene el suyo, vuelve a recibir 404 en el checkout. Salida: friveroscl suma el repo al token común, o una GitHub App de la org. Después, `gh secret delete CTW_INFRA_GITHUB_ACTIONS_TOKEN --env staging --repo digital-gob-cl/cpat-ms-backend-api` y revocar el PAT.
+3. GitHub App de ARC en el secreto que crea `03_arc`. El primer id de la app de staging respondió 404 y se reemplazó.
+4. Certificado ACM del hostname. En staging está emitido y el CNAME de validación está en la zona. Terraform no lo crea. Firma lo declara en `30_apps/certs.tf`. El ARN sí va en los values.
+5. Valores de `claveunica`, `email`, `gestor` y `rnt`, y un JWT nuevo. Terraform crea el secreto. No se copian los de staging.
+6. Delegación NS de la zona en el padre `digital.gob.cl`. La zona sí está en `00_eks_foundation`. El padre no está en este repo.
+
+El alias del nombre `cpat.staging.digital.gob.cl` ya está en `main` de `infra-ctw-cpat`. Es un alias A, no un CNAME: el nombre es el ápice de la zona y Route 53 ya tiene NS y SOA.
