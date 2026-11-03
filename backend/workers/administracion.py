@@ -1,7 +1,9 @@
 import os
 import logging
 from dotenv import load_dotenv
-from rq import Worker, Queue
+from rq import Queue
+
+from backend.workers.sin_client_list import Worker
 
 from backend.shared.redis_client import get_redis
 
@@ -23,7 +25,9 @@ for _nombre in ("backend.modules.caracterizacion.bussines", "backend.modules.adm
 load_dotenv()
 
 listen = [os.getenv("QUEUE_NAME", "administracion_process")]
-conn = get_redis()
+# RQ guarda el cuerpo del job en pickle. decode_responses decodifica eso como
+# texto y el primer HGETALL revienta. La API puede seguir con el default.
+conn = get_redis(decode_responses=False)
 
 # Pasamos la conexión explícitamente a cada Queue
 queues = [Queue(q_name, connection=conn) for q_name in listen]
