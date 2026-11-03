@@ -90,29 +90,47 @@ def _get_pg_pool(connector):
     return pool
 
 
+def _redis_ssl():
+    return os.getenv("REDIS_SSL", "").strip().lower() in {"1", "true", "yes"}
+
+
 def get_redis_client(host, port, bd=1):
-    """Un ConnectionPool por (host, port, db) en el proceso."""
-    host = host or REDIS_HOST
+    """Un ConnectionPool por (host, port, db, usuario, tls) en el proceso.
+
+    Valkey exige usuario y TLS. La forma es la de firma: el secreto trae
+    username/password y el values prende REDIS_SSL (ra-backend-values.yaml L59, L95-100).
+    """
+    host = host or os.getenv("REDIS_HOST") or REDIS_HOST
     try:
-        port = int(port if port is not None else REDIS_PORT)
+        port = int(port if port is not None else os.getenv("REDIS_PORT") or REDIS_PORT)
     except (TypeError, ValueError):
         port = 6379
     try:
         bd = int(bd)
     except (TypeError, ValueError):
         bd = 1
-    key = (str(host), port, bd)
+    username = (os.getenv("REDIS_USERNAME") or "").strip() or None
+    password = os.getenv("REDIS_PASSWORD") or None
+    use_ssl = _redis_ssl()
+    key = (str(host), port, bd, username or "", use_ssl)
     pool = _redis_pools.get(key)
     if pool is None:
-        pool = redis.ConnectionPool(
-            host=host,
-            port=port,
-            db=bd,
-            decode_responses=True,
-            max_connections=_env_int("REDIS_POOL_MAX", 32),
-            socket_connect_timeout=_env_int("REDIS_CONNECT_TIMEOUT", 2),
-            socket_timeout=_env_int("REDIS_SOCKET_TIMEOUT", 2),
-        )
+        kwargs = {
+            "host": host,
+            "port": port,
+            "db": bd,
+            "username": username,
+            "password": password,
+            "decode_responses": True,
+            "max_connections": _env_int("REDIS_POOL_MAX", 32),
+            "socket_connect_timeout": _env_int("REDIS_CONNECT_TIMEOUT", 2),
+            "socket_timeout": _env_int("REDIS_SOCKET_TIMEOUT", 2),
+        }
+        if use_ssl:
+            from redis.connection import SSLConnection
+
+            kwargs["connection_class"] = SSLConnection
+        pool = redis.ConnectionPool(**kwargs)
         _redis_pools[key] = pool
     return redis.Redis(connection_pool=pool)
 

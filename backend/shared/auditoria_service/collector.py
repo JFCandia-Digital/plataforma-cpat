@@ -7,8 +7,9 @@ from typing import Union
 from backend.shared.auditoria_service.auditoria import Auditoria
 from flask import request, g
 from datetime import datetime
-import redis
 import re
+
+from backend.shared.redis_client import get_redis
 from functools import wraps
 
 
@@ -44,8 +45,8 @@ def register_record(queue, record):
 class AuditContext(object):
     def __init__(self, queue_name, redis_host=REDIS_HOST, redis_port=REDIS_PORT):
         self.queue_name = queue_name
-        logging.info(f"Conectando a redis {REDIS_HOST}:{REDIS_PORT}")
-        conn = redis.Redis(host=REDIS_HOST, port=REDIS_PORT)
+        logging.info("Conectando a redis")
+        conn = get_redis()
         # Cola de tareas (tasks)
         self._queue = Queue(queue_name, connection=conn)
 

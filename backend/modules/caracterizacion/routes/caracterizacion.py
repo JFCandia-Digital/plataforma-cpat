@@ -69,7 +69,7 @@ from backend.modules.caracterizacion.bussines.instituciones import (
 )
 from backend.modules.caracterizacion.bussines.procedimientos_integracion import actualiza_procedimientos_integraciones
 from backend.modules.administracion.scripts.code_generator import actualizar_codigos_decodificador
-from redis import Redis
+from backend.shared.redis_client import get_redis
 from flask_jwt_extended import jwt_required
 from backend.shared.jwt_connector.connector import verificar_token_en_before_request
 from backend.shared.check_permission import check_permission
@@ -81,12 +81,7 @@ audit = AuditContext(queue_name=os.getenv("QUEUE_NAME_AUDIT", "auditoria"))
 
 blp = Blueprint("Caracterizacion", __name__, description="Operaciones de reporte")
 
-redis = Redis(
-    host=os.getenv("REDIS_HOST", "localhost"), port=os.getenv("REDIS_PORT", 6379), db="RNT", decode_responses=True
-)
-
-redis_url = f"redis://{os.getenv('REDIS_HOST')}:{os.getenv('REDIS_PORT')}"
-conn = redis.from_url(redis_url)
+conn = get_redis()
 queue = Queue(os.getenv("QUEUE_NAME", "rnt_integracion"), connection=conn)
 
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -461,7 +456,7 @@ def integracion_rnt():
 def remove_job(task_id):
     try:
         # logger.info(f'Cancelando job: {task_id}')
-        conn = redis.from_url(redis_url)
+        conn = get_redis()
         job = Job.fetch(task_id, connection=conn)
         job.cancel()
         # logger.info('Job Cancelado')

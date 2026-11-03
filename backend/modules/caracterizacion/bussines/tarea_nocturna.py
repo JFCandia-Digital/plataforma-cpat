@@ -3,8 +3,9 @@ import os
 from datetime import datetime, timedelta, time
 
 import pytz
-import redis
 from rq import Queue, get_current_job
+
+from backend.shared.redis_client import get_redis
 from rq.job import Job
 from rq.registry import ScheduledJobRegistry
 
@@ -21,9 +22,7 @@ santiagoTz = pytz.timezone(TIME_ZONE)
 
 
 def _obtener_cola():
-    redis_url = f"redis://{os.getenv('REDIS_HOST', 'redis')}:{os.getenv('REDIS_PORT', '6379')}"
-    conn = redis.from_url(redis_url)
-    return Queue(TAREA_NOCTURNA_QUEUE, connection=conn)
+    return Queue(TAREA_NOCTURNA_QUEUE, connection=get_redis())
 
 
 def _nombre_funcion():

@@ -1,9 +1,9 @@
 import os
-import sys
-import redis
 import logging
 from dotenv import load_dotenv
 from rq import Worker, Queue, Connection
+
+from backend.shared.redis_client import get_redis
 
 logger = logging.getLogger(__name__)
 
@@ -12,12 +12,7 @@ logger = logging.getLogger(__name__)
 load_dotenv()
 
 listen = [os.getenv("QUEUE_NAME", "auditoria")]
-host = os.getenv("REDIS_HOST", "cpat-redis")
-port = os.getenv("REDIS_PORT", 6379)
-
-redis_url = f"redis://{host}:{port}"
-
-conn = redis.from_url(redis_url)
+conn = get_redis()
 
 if __name__ == "__main__":
     logger.info("Iniciando Worker")

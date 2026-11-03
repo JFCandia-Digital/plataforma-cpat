@@ -2,8 +2,9 @@ from datetime import timedelta
 import datetime
 import logging
 import os
-import redis
 from rq import Queue
+
+from backend.shared.redis_client import get_redis
 import pytz
 from backend.modules.administracion.scripts.code_generator import (
     iterate_insertion_codes,
@@ -21,13 +22,10 @@ JOB_GESTOR_CODIGO_TIMEOUT = os.getenv("JOB_GESTOR_CODIGO_TIMEOUT", 3600)
 
 @logger_decorator
 def create_cron_job(date, period_id):
-    host = os.getenv("REDIS_HOST", "redis")
-    port = os.getenv("REDIS_PORT", "6379")
     url = os.getenv("URL_GESTOR_CODIGO") + "/admin/codificacion/31/codigo"
     key = os.getenv("KEY_GESTOR_CODIGO")
 
-    redis_url = f"redis://{host}:{port}"
-    conn = redis.from_url(redis_url)
+    conn = get_redis()
     queue = Queue("administracion_process", connection=conn)
     logging.info("Creando un job")
     TIME_ZONE = os.getenv("TIME_ZONE", "Chile/Continental")
@@ -55,8 +53,7 @@ def agregar_tarea_programada_notificaciones(notificacion_id, fecha, mes, nivel_n
 
     logging.info(f"La tarea fue programada para las Fecha {fecha}")
     logging.info(f"La fecha date es {date}")
-    redis_url = f"redis://{os.getenv('REDIS_HOST', 'redis')}:{os.getenv('REDIS_PORT', '6379')}"
-    conn = redis.from_url(redis_url)
+    conn = get_redis()
     queue = Queue("administracion_process", connection=conn)
     job = queue.enqueue_at(
         fecha,
@@ -72,8 +69,7 @@ def agregar_tarea_programada_notificaciones(notificacion_id, fecha, mes, nivel_n
 
 def eliminar_tarea_programada_notificaciones(job_id):
     try:
-        redis_url = f"redis://{os.getenv('REDIS_HOST', 'redis')}:{os.getenv('REDIS_PORT', '6379')}"
-        conn = redis.from_url(redis_url)
+        conn = get_redis()
         queue = Queue("administracion_process", connection=conn)
         job = queue.fetch_job(job_id)
         if job:
@@ -87,8 +83,7 @@ def eliminar_tarea_programada_notificaciones(job_id):
 
 def ejecucion_primera_vez_historico():
     fecha_actual = datetime.datetime.now()
-    redis_url = f"redis://{os.getenv('REDIS_HOST', 'redis')}:{os.getenv('REDIS_PORT', '6379')}"
-    conn = redis.from_url(redis_url)
+    conn = get_redis()
     queue = Queue("administracion_process", connection=conn)
     job = queue.enqueue(tarea_programada_historico, job_timeout=JOB_GESTOR_CODIGO_TIMEOUT)
     logging.info(f"****************************")
@@ -100,8 +95,7 @@ def agregar_tarea_programada_historico():
     fecha_actual = datetime.datetime.now()
     fecha_dia_siguiente = obtener_fecha_dia_siguiente()
 
-    redis_url = f"redis://{os.getenv('REDIS_HOST', 'redis')}:{os.getenv('REDIS_PORT', '6379')}"
-    conn = redis.from_url(redis_url)
+    conn = get_redis()
     queue = Queue("administracion_process", connection=conn)
     job = queue.enqueue_at(fecha_dia_siguiente, tarea_programada_historico, job_timeout=JOB_GESTOR_CODIGO_TIMEOUT)
     logging.info(f"****************************")
@@ -159,8 +153,7 @@ def formatear_fecha(valor):
 
 
 def mostrar_tareas_programadas():
-    redis_url = f"redis://{os.getenv('REDIS_HOST', 'redis')}:{os.getenv('REDIS_PORT', '6379')}"
-    conn = redis.from_url(redis_url)
+    conn = get_redis()
     cola = Queue("administracion_process", connection=conn)
     nombre_script = {
         "backend.modules.administracion.scripts.code_generator.tarea_programada_historico": "Tarea Histórico",
@@ -222,8 +215,7 @@ def mostrar_tareas_programadas():
 
 
 def eliminar_tarea_programada_por_id(id):
-    redis_url = f"redis://{os.getenv('REDIS_HOST', 'redis')}:{os.getenv('REDIS_PORT', '6379')}"
-    conn = redis.from_url(redis_url)
+    conn = get_redis()
     cola = Queue("administracion_process", connection=conn)
 
     tarea = cola.fetch_job(id)
@@ -239,8 +231,7 @@ def obtener_estado_tarea_programada_historico():
     from rq.job import Job
 
     try:
-        redis_url = f"redis://{os.getenv('REDIS_HOST', 'redis')}:{os.getenv('REDIS_PORT', '6379')}"
-        conn = redis.from_url(redis_url)
+        conn = get_redis()
         cola = Queue("administracion_process", connection=conn)
         nombre_script = "backend.modules.administracion.scripts.code_generator.tarea_programada_historico"
 
