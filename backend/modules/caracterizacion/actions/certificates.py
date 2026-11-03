@@ -13,7 +13,7 @@ certicados = Table("certificados", schema=schema)
 instituciones = Table("instituciones", schema=schema)
 procedimientos_administrativos = Table("procedimiento_administrativo", schema=schema)
 
-TIMEOUT = os.getenv("RNT_TIMEOUT", 15)
+TIMEOUT = float(os.getenv("RNT_TIMEOUT") or 15)
 
 cache = Cache(os.getenv("REDIS_HOST"), os.getenv("REDIS_PORT"), ttl=180, bd=10)
 
@@ -161,7 +161,7 @@ def get_instituciones_organismo(id_institucion: int, option_proveedor: str = Non
     url_services = os.getenv("ORG_CERTIFICATES_INTEGRATION_ENDPOINT")
     querystring = {"organismo": codigo_institucion}
 
-    response = requests.get(url_services, params=querystring)
+    response = requests.get(url_services, params=querystring, timeout=TIMEOUT)
     logger.info(f"Status Response apidatos: {response.status_code}")
 
     if response.status_code != 200:

@@ -408,6 +408,10 @@ def get_user(headers, user_id):
     if errors:
         return errors, 400
     response, status_code = endpoints.get(rut=user_id, params=request.args)
+    if status_code == 200:
+        response = validate_users.filtrar_usuario_visible(
+            response, user_id, headers["rut"], request.headers.get("perfil"), request.headers.get("oae")
+        )
     return build_response(response, status_code)
 
 
@@ -459,7 +463,9 @@ def update_user(headers, user_id):
     errors = validate_users.ValidateModUsers().validate(body)
     if errors:
         return build_response(errors, 400)
-    response, status_code = endpoints.put(rut=user_id, body=body)
+    headers["perfil"] = request.headers.get("perfil")
+    headers["oae"] = request.headers.get("oae")
+    response, status_code = endpoints.put(rut=user_id, body=body, headers=headers)
     return build_response(response, status_code)
 
 
@@ -480,6 +486,9 @@ def update_user_profile(headers, user_id):
     errors = validate_users.ValidateModUserProfile().validate(body)
     if errors:
         return build_response(errors, 400)
+    rechazo = validate_users.validar_cambio_perfil(body, headers["oae"])
+    if rechazo:
+        return build_response(*rechazo)
     response, status_code = endpoints.patch(rut=user_id, body=body, headers=headers)
     return build_response(response, status_code)
 
@@ -499,6 +508,11 @@ def delete_user(headers, user_id):
     errors = validate_users.ValidateDeleteUser().validate(request.args)
     if errors:
         return build_response(errors, 400)
+    rechazo = validate_users.validar_quitar_perfil(
+        request.args["oae_id"], request.args["perfil_id"], request.headers.get("perfil"), request.headers.get("oae")
+    )
+    if rechazo:
+        return build_response(*rechazo)
     response, status_code = endpoints.delete(
         rut=user_id, oae_id=request.args["oae_id"], profile_id=request.args["perfil_id"]
     )

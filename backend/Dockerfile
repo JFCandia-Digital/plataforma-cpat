@@ -20,21 +20,15 @@ RUN python3 -m venv $POETRY_VENV \
 ENV PATH="${PATH}:${POETRY_VENV}/bin"
 
 WORKDIR $PYSETUP_PATH
-COPY pyproject.toml ./
+COPY pyproject.toml poetry.lock ./
+# Exactamente el lock (poetry aborta si no corresponde a pyproject.toml), sin el grupo dev.
 # Solo dependencias de terceros: backend/shared llega con COPY backend (PYTHONPATH=/opt/cpat).
-RUN poetry install --no-root --no-ansi
+RUN poetry install --no-root --no-ansi --only main
 
-# OpenTelemetry (trazas OTLP → Alloy → Tempo). Logs: stdout → Alloy → Loki.
-# El bootstrap instala lo que detecta (Flask, requests, SQLAlchemy, Redis, boto).
+# OpenTelemetry (trazas OTLP → Alloy → Tempo) viene en el lock. Logs: stdout → Alloy → Loki.
 # En el notebook OTEL_SDK_DISABLED=true; cert lo prende en Helm.
-# pip del venv al día: la versión que trae la imagen base suele tener CVEs (pip-audit los reporta)
-RUN . /opt/pysetup/.venv/bin/activate \
-    && pip install --no-cache-dir -U pip \
-    && pip install --no-cache-dir \
-         opentelemetry-distro \
-         opentelemetry-exporter-otlp-proto-http \
-    && opentelemetry-bootstrap -a install \
-    && pip install --no-cache-dir 'wrapt>=1.10,<2'
+# pip del venv fijo: el que trae la imagen base suele tener CVEs (pip-audit los reporta).
+RUN /opt/pysetup/.venv/bin/pip install --no-cache-dir pip==26.2.2
 ENV OTEL_SDK_DISABLED=true
 
 COPY backend/docker-entrypoint.sh /docker-entrypoint.sh

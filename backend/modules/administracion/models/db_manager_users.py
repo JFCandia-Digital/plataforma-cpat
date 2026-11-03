@@ -7,6 +7,7 @@ from backend.modules.administracion.utils.logger import logger_decorator
 from backend.modules.administracion.models.base_db_manager import BaseDBMaganer
 from backend.modules.administracion.utils.responses_factory import ResponseFactory
 from backend.modules.administracion.utils.queries import Queries
+from backend.modules.administracion.validations.validate_users import validar_edicion_usuario
 
 
 logger = logging.getLogger(__name__)
@@ -113,6 +114,22 @@ class DBUsersManager(BaseDBMaganer):
         if status_code != 200:
             return response, status_code
         cursor.execute(
+            self.queries.select_query(
+                table=self.queries.users_inst_prof, where=[self.queries.users_inst_prof.rut == kwargs["rut"]]
+            )
+        )
+        headers = kwargs["headers"]
+        rechazo = validar_edicion_usuario(
+            asignaciones=cursor.fetchall(),
+            rut_objetivo=kwargs["rut"],
+            rut_solicitante=headers["rut"],
+            perfil_header=headers.get("perfil"),
+            oae_header=headers.get("oae"),
+            estado=kwargs["body"]["estado"],
+        )
+        if rechazo:
+            return rechazo
+        cursor.execute(
             self.queries.update_query(
                 table=self.queries.users,
                 values=[
@@ -168,8 +185,12 @@ class DBUsersManager(BaseDBMaganer):
             )
         )
 
+        profile = cursor.fetchone()
+        if not profile:
+            return ResponseFactory.profile_not_exists(profile_id=kwargs["body"]["a_perfil_id"])
+
         response, status_code = self._check_profile_restrictions(
-            cursor=cursor, oae=kwargs["body"]["oae_id"], profile=cursor.fetchone()
+            cursor=cursor, oae=kwargs["body"]["oae_id"], profile=profile
         )
 
         if status_code == 200:
@@ -305,17 +326,15 @@ class DBUsersManager(BaseDBMaganer):
         response, status_code = self._check_profile_restrictions(cursor=cursor, oae=oae_id, profile=response)
         if status_code != 200:
             return response, status_code
-        cursor.execute(
-            self.queries.select_query(
-                table=self.queries.users_inst_prof,
-                where=[self.queries.users_inst_prof.rut == rut_creator, self.queries.users_inst_prof.oae_id == oae_id],
-            )
-        )
+        # Perfil del creador en su oae (header, validado por el hook de app.py contra sus asignaciones)
         cursor.execute(self.queries.get_rut_profile(rut=rut_creator, oae=oae_creator))
         creator_profile = cursor.fetchone()
         message = ""
         if not creator_profile:
             message = "Los datos enviados del usuario creador no pertenecen a la plataforma."
+        elif creator_profile["descripcion"] == "CTD" and int(oae_id) != int(oae_creator):
+            # Solo el Admin tiene alcance sobre otras instituciones
+            return ResponseFactory.forbidden(key="oae_id", message="Solo puedes crear usuarios en tu institución.")
         elif creator_profile["descripcion"] == "CTD" and profile["descripcion"] not in ["AI", "E", "II"]:
             message = 'El perfil del usuario creador no esta habilitado para crear un usuario con un perfil diferente a "Autoridad Institucional", "Editor" o "Invitado Institucional".'
         elif creator_profile["descripcion"] not in ["Admin", "CTD"]:

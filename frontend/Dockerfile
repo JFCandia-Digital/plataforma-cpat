@@ -1,6 +1,6 @@
 # Contexto de build: frontend/. nginx.conf vive en esta misma carpeta.
-# Nuxt 4.6 + Vuetify 3.3: Node 20.19+ (mínimo que exige Nuxt 4).
-FROM node:20.19-alpine AS builder
+# Nuxt 4.6 + Vuetify 3.3: Nuxt 4.6 exige Node ^22.22.3, ^24.15.0 o >=26.
+FROM node:24.22-alpine AS builder
 
 WORKDIR /app
 

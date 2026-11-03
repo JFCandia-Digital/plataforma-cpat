@@ -337,7 +337,7 @@ def eliminar_archivo_documento(documento_id, tipo_documento):
 
         logger.info(f"URL de eliminación {url_eliminacion}")
 
-        response = requests.delete(url_eliminacion)
+        response = requests.delete(url_eliminacion, timeout=10)
 
         logger.info(f"RESPONSE de eliminación {response}")
 
