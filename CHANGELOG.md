@@ -1,6 +1,6 @@
 # Changelog
 
-## [4.1.0](https://github.com/digital-gob-cl/cpat-ms-backend-api/compare/v4.0.15...v4.1.0) (2026-11-02)
+## [4.1.0](https://github.com/digital-gob-cl/cpat-ms-backend-api/compare/v4.0.15...v4.1.0) (2026-11-03)
 
 
 ### Nuevas Funcionalidades
@@ -28,7 +28,17 @@
 
 ### Correcciones de Errores
 
+* **administracion:** el ctd solo crea usuarios en su institución ([41cf1e1](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/41cf1e18bb67796ea132bcac29c308b820dcd2ad))
+* **administracion:** limita delete /usuarios/&lt;user_id&gt; a la institución propia ([a80a877](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/a80a877138024a3f5c98b1cdf0fbdeab61277f9f))
+* **administracion:** limita los datos de get /usuarios/&lt;user_id&gt; a la institución propia ([8c4e58f](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/8c4e58f8dac9e033416f1d6121a13cbb3f7bd862))
+* **administracion:** limita put /usuarios/&lt;user_id&gt; a la institución propia ([e8478ae](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/e8478ae457b40d406dee138d1321e7eaa1833f0d))
+* **administracion:** valida el cambio de perfil en patch /usuarios/&lt;user_id&gt; ([e41bf42](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/e41bf4247e86fbf00e56c73ec4e26627148fd3f4))
+* agrega timeout a las llamadas http y avisa al codificador por rq ([bde15de](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/bde15de2e96a7fd8306fe8f75beded7447b9cd0c))
 * arranque local del monolito (LOG_CONFIG, compose y /auth/local) ([a470542](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/a47054253c735b415d038c06ec9491242c30697c))
+* **caracterizacion:** limita delete de registros a la institución propia ([b5540cd](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/b5540cdd6290563add122b2dab459c19d85137e1))
+* **caracterizacion:** purga transacciones en la institución del pa al eliminar como admin ([e806bdb](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/e806bdb926ee8b106f9ff943c187454d7255e44c))
+* **caracterizacion:** purga transacciones solo después del commit de save_respuestas ([67a7e83](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/67a7e8315466bee9118d32b200c8c04d3c6b8ecb))
+* **caracterizacion:** valida la institución en get de respuestas del formulario ([8b54a5b](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/8b54a5b0a528ce97334bd8fabb8e66f415f0ca32))
 * **cert:** /refresh no valida el header rut como token de acceso ([0a00310](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/0a00310cc707c3fdc153717b361906ccc7cc0622))
 * **cert:** abrir el formulario del registro y no mandar perfil nulo ([11b8652](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/11b8652a53beab42dfc8e2a1b1a906aeeccd13a8))
 * **cert:** Alembic conecta con psycopg2-binary ([2ad3331](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/2ad3331db5210948586ea2bb6591f13f0109399b))
@@ -106,6 +116,8 @@
 * **cert:** YAML válido en el paso de workers ([4fd6f22](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/4fd6f222b6622b81d37d51ea993af48a8e674be6))
 * **cert:** yarn install del front no exige Node 24.15 ([87ba366](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/87ba366687d2061b8ae87ab40164389853f26298))
 * corrige nombres no definidos detectados por ruff ([8c75670](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/8c7567042f8756544b87877fe0188b63fe6c6935))
+* **deps:** construye la imagen desde poetry.lock y fija opentelemetry ([967861b](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/967861b950d6c43e8fee2374fdce9953e7736c15))
+* **deps:** construye la imagen desde poetry.lock y fija opentelemetry ([ae757d0](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/ae757d028fe145df4d86fa31eb551094f4cb4bf2))
 * institucion sin nombre y creacion de nomina procedimientos ([baa9b4c](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/baa9b4c0dd943533f5e915fccd30969220963698))
 * issues qa ([174a412](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/174a4127292813374c3c09bb95a32f860a4a2493))
 * **local:** el API en el host usa el gunicorn_conf que quedó junto a la imagen ([835464d](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/835464d625a07d7b46f9b322b7e86abe43b9c0a0))
