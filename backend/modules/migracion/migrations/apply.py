@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Aplica la única cadena Alembic de este módulo.
+"""Aplica la cadena Alembic con `upgrade head`.
 
-La cadena debe tener un solo head. f8fcdc9d6523 es la revisión que
-continúa 2316865e1329 con los cambios de url_path que ya corrieron en
-cert. Si la base está en 2316865e1329 y la columna ya existe, se marca
-f8fcdc9d6523 sin volver a ejecutarlas y se sigue hasta el head.
+Lo llama el entrypoint solo si RUN_MIGRATIONS=true (el values del API).
+Firma migra al arrancar, sin Job: el chart 0.4.0 no tiene plantilla de Job.
+El advisory lock evita que las dos réplicas del API migren a la vez.
+No hay stamp ni DELETE de alembic_version: una base vacía sube desde cero
+y una base que ya tiene versión sigue desde ahí.
 """
 
 from __future__ import annotations
@@ -17,8 +18,8 @@ from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 
-URL_PATH_REVISION = "f8fcdc9d6523"
-BEFORE_URL_PATH = "2316865e1329"
+# Constante fija. No es un secreto: solo identifica el lock de esta app.
+LOCK_KEY = 748294211
 
 
 def main() -> int:
@@ -35,30 +36,18 @@ def main() -> int:
     if len(heads) != 1:
         print(f"La cadena debe tener un solo head. Hay: {heads}", file=sys.stderr)
         return 1
-    current = _current_versions()
-    if current == [BEFORE_URL_PATH] and _url_path_exists():
-        print(
-            f"url_path ya está en cpat.modulos. Se marca {URL_PATH_REVISION} sin repetir esas revisiones.",
-            flush=True,
-        )
-        command.stamp(cfg, URL_PATH_REVISION)
-    elif (not current or any(version not in _known(cfg) for version in current)) and _product_tables_exist():
-        print(
-            f"La versión guardada no está en esta cadena. Se marca {BEFORE_URL_PATH} y se sigue.",
-            flush=True,
-        )
-        if current:
-            _clear_version_rows()
-        command.stamp(cfg, BEFORE_URL_PATH)
-        if _url_path_exists():
-            command.stamp(cfg, URL_PATH_REVISION)
-    command.upgrade(cfg, "head")
+    conn = _connect()
+    conn.autocommit = True
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
+    try:
+        command.upgrade(cfg, "head")
+    finally:
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
+        conn.close()
     print("alembic upgrade head terminó.")
     return 0
-
-
-def _known(cfg: Config) -> set[str]:
-    return {rev.revision for rev in ScriptDirectory.from_config(cfg).walk_revisions()}
 
 
 def _connect():
@@ -69,48 +58,6 @@ def _connect():
         password=os.environ["DB_PASS"],
         dbname=os.environ["DB_DATABASE"],
     )
-
-
-def _clear_version_rows() -> None:
-    with _connect() as conn:
-        conn.autocommit = True
-        with conn.cursor() as cur:
-            cur.execute("DELETE FROM cpat.alembic_version")
-
-
-def _current_versions() -> list[str]:
-    with _connect() as conn:
-        conn.autocommit = True
-        with conn.cursor() as cur:
-            cur.execute("SELECT to_regclass('cpat.alembic_version')")
-            if cur.fetchone()[0] is None:
-                return []
-            cur.execute("SELECT version_num FROM cpat.alembic_version")
-            return [row[0] for row in cur.fetchall()]
-
-
-def _product_tables_exist() -> bool:
-    with _connect() as conn:
-        conn.autocommit = True
-        with conn.cursor() as cur:
-            cur.execute("SELECT to_regclass('cpat.usuarios')")
-            return cur.fetchone()[0] is not None
-
-
-def _url_path_exists() -> bool:
-    with _connect() as conn:
-        conn.autocommit = True
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT 1
-                FROM information_schema.columns
-                WHERE table_schema = 'cpat'
-                  AND table_name = 'modulos'
-                  AND column_name = 'url_path'
-                """
-            )
-            return cur.fetchone() is not None
 
 
 if __name__ == "__main__":

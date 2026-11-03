@@ -14,6 +14,13 @@ fi
 # ese worker se queda en el lock: /health da timeout y el request
 # siguiente, en un worker que ya respondió, pasa. Cada worker inicializa
 # el SDK en gunicorn_conf.py (post_fork), no aquí.
+# Migraciones solo en el API (RUN_MIGRATIONS=true). Los workers no lo definen.
+# Equivale a Flyway al arrancar en firma: el chart 0.4.0 no tiene Job.
+if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
+  cd /opt/cpat/backend/modules/migracion/migrations
+  python apply.py
+  cd /opt/cpat
+fi
 if command -v opentelemetry-instrument >/dev/null 2>&1 \
    && [ "${OTEL_SDK_DISABLED:-true}" != "true" ]; then
   if [ "$1" = "gunicorn" ]; then

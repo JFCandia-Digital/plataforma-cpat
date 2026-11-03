@@ -5,6 +5,7 @@ from sqlalchemy import pool
 
 import os
 import re
+from urllib.parse import quote_plus
 
 from alembic import context
 from sqlalchemy import text
@@ -38,7 +39,11 @@ target_metadata = None
 
 TARGET_SCHEMA = os.getenv("TARGET_SCHEMA", "cpat")
 
-config.set_main_option("sqlalchemy.url", f"postgresql+psycopg2://{username}:{password}@{host}:{port}/{database}")
+# ConfigParser trata % como interpolación. quote_plus emite %XX, así que se duplica.
+_user = quote_plus(username or "")
+_password = quote_plus(password or "")
+_url = f"postgresql+psycopg2://{_user}:{_password}@{host}:{port}/{database}".replace("%", "%%")
+config.set_main_option("sqlalchemy.url", _url)
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
