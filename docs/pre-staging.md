@@ -13,11 +13,19 @@ con el nombre del servicio y el SHA corto. No recompila.
 
 ## Qué queda fuera a propósito
 
-- El `Dockerfile` del API no declara usuario. Cambiarlo reescribe la imagen de cert si se mezcla con esa rama.
 - No hay CI de calidad en el pipeline. Cert tampoco lo corre.
-- Release-please sigue versionando el repo entero hacia `cert`. No hay tag por componente.
 - `CODEOWNERS` sigue comentado: faltan los equipos reales.
 - No hay `dependabot.yml` ni plantilla de pull request.
-- Redis dentro del clúster no lo crea este workflow. Valkey está apagado en la infra hasta que la app hable TLS.
-- El Ingress de staging y production está apagado hasta tener el dominio de prueba.
 - OpenTelemetry queda apagado hasta que el agente esté instalado en el clúster.
+- El checkout de `infra-ctw-cpat` en el deploy usa `CTW_INFRA_GITHUB_ACTIONS_TOKEN`. Si ese token no ve el repo, Helm no llega a correr.
+
+## Deuda frente al §2.2 de los Lineamientos
+
+El §2.2 pide una sola rama permanente (`main`), pull request, CI verde, una aprobación humana y protección de rama (sin push directo ni force-push). Esta rama no cumple eso:
+
+- `pre-staging` es una segunda rama permanente y el deploy sale con un push directo, sin pull request ni aprobación.
+- No hay un check de CI exigido antes de ese push.
+- Release-please de `pre-staging` abre un PR, pero el deploy no lo espera.
+- La protección de rama del §2.2 está descrita para `main`. Aquí no está aplicada a `pre-staging`.
+
+Es una excepción de esta noche para ver staging. No es el flujo que el lineamiento pide para `main`.
