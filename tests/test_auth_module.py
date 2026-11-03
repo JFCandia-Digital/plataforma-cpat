@@ -24,7 +24,9 @@ class AuthModuleAlignmentTest(unittest.TestCase):
         self.assertIn('@blp.route("/oauth")', text)
         self.assertIn('@blp.route("/callback/claveunica")', text)
         self.assertIn('@blp.route("/refresh"', text)
-        self.assertIn("auth/callback?token={access_token}&rut={rut}", text)
+        self.assertIn("auth/callback?code={code}", text)
+        self.assertIn('@blp.route("/auth/exchange", methods=["POST"])', text)
+        self.assertNotIn("token={access_token}", text)  # los tokens no vuelven a la URL
         self.assertNotIn("/auth/login", text)
 
     def test_factory_uses_devel_swagger_and_autenticacion_prefix(self):
