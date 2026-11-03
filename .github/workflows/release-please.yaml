@@ -2,13 +2,13 @@ name: release-please
 
 # cert sigue igual: un push a cert abre el PR de release y, al mergearlo,
 # crea el tag vX.Y.Z y el GitHub Release.
-# pre-staging usa otro manifest y una versión previa (vX.Y.Z-rc.N) para no
+# staging usa otro manifest y una versión previa (vX.Y.Z-rc.N) para no
 # mover la versión de cert. El deploy de staging no espera este PR.
 on:
   push:
     branches:
       - cert
-      - pre-staging
+      - staging
 
 permissions:
   contents: write
@@ -24,5 +24,5 @@ jobs:
       uses: googleapis/release-please-action@v4
       with:
         target-branch: ${{ github.ref_name }}
-        config-file: ${{ github.ref_name == 'cert' && 'release-please-config.json' || 'release-please-config-pre-staging.json' }}
-        manifest-file: ${{ github.ref_name == 'cert' && '.release-please-manifest.json' || '.release-please-manifest-pre-staging.json' }}
+        config-file: ${{ github.ref_name == 'cert' && 'release-please-config.json' || 'release-please-config-staging.json' }}
+        manifest-file: ${{ github.ref_name == 'cert' && '.release-please-manifest.json' || '.release-please-manifest-staging.json' }}

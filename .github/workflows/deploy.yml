@@ -1,9 +1,9 @@
 name: deploy
 
-# Solo pre-staging. Los workflows de cert no se tocan y siguen filtrando esa rama.
+# Solo staging. Los workflows de cert no se tocan y siguen filtrando esa rama.
 on:
   push:
-    branches: [pre-staging]
+    branches: [staging]
   workflow_dispatch:
 
 jobs:

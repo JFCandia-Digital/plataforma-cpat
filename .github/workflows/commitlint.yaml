@@ -7,7 +7,7 @@ on:
   pull_request:
     branches:
       - cert
-      - pre-staging
+      - staging
     types: [opened, edited, synchronize, reopened]
 
 permissions:

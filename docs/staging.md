@@ -1,4 +1,4 @@
-# Excepción: rama `pre-staging`
+# Excepción: rama `staging`
 
 Registro de la excepción de esta rama, con los campos del [§21](https://github.com/digital-gob-cl/dev-handbook/blob/main/docs/21-excepciones.md) de la guía técnica. El estándar de ramas es el [§2.2 de los lineamientos](https://github.com/digital-gob-cl/wiki-sgd/blob/main/lineamientos-sgd-2026.md). No es el flujo de `main`.
 
@@ -11,7 +11,7 @@ Registro de la excepción de esta rama, con los campos del [§21](https://github
 
 ## Alcance y motivo
 
-La rama `pre-staging` despliega el monorepo a staging para ver el ambiente, mientras `cert` sigue atendiendo con el flujo anterior. El motivo es no mezclar ese despliegue con la rama que hoy sirve cert.
+La rama `staging` despliega el monorepo a staging para ver el ambiente, mientras `cert` sigue atendiendo con el flujo anterior. El motivo es no mezclar ese despliegue con la rama que hoy sirve cert.
 
 ## Riesgo
 
@@ -34,7 +34,7 @@ Responsable del levantamiento: Esteban. La guía §21 pide la aprobación de Pla
 ## Plan para volver al estándar
 
 1. `deploy.yml` pasa a dispararse en `main`, como en `ra-backend`.
-2. Se elimina `pre-staging`.
+2. Se elimina `staging`.
 3. Cert deja `cpat-api-cert.yaml` y `cpat-front-cert.yaml` cuando pase a `helm-deploy@v3`.
 4. El repositorio deja solo el merge commit.
 5. El deploy filtra por artefacto (`detect-artifacts`, lineamientos §4.2).
@@ -58,7 +58,7 @@ Responsable del levantamiento: Esteban. La guía §21 pide la aprobación de Pla
 | `frontend/.env.cert` | Tokens del build viejo del front. `dotenv.config()` no lo carga solo. |
 | `docs/NOTAS-CERT.md` | Bitácora del empaque de cert. |
 
-Se revisó el árbol y no se borró código de dominio que solo contiene la palabra cert: `backend/modules/caracterizacion/actions/certificates.py`, el CSV de certificados y las migraciones. Tampoco `release-please-config.json` ni `.release-please-manifest.json`: el workflow todavía elige el archivo según la rama, y en `pre-staging` usa los archivos `*-pre-staging`.
+Se revisó el árbol y no se borró código de dominio que solo contiene la palabra cert: `backend/modules/caracterizacion/actions/certificates.py`, el CSV de certificados y las migraciones. Tampoco `release-please-config.json` ni `.release-please-manifest.json`: el workflow todavía elige el archivo según la rama, y en `staging` usa los archivos `*-staging`.
 
 ## Qué repetir al levantar production
 
