@@ -1,7 +1,9 @@
 import os
 import logging
 from dotenv import load_dotenv
-from rq import Worker, Queue, Connection
+from rq import Queue, Connection
+
+from backend.workers.sin_client_list import Worker
 
 from backend.shared.redis_client import get_redis
 
@@ -12,7 +14,8 @@ logger = logging.getLogger(__name__)
 load_dotenv()
 
 listen = [os.getenv("QUEUE_NAME", "auditoria")]
-conn = get_redis()
+# RQ guarda el cuerpo del job en pickle. decode_responses lo rompe al leerlo.
+conn = get_redis(decode_responses=False)
 
 if __name__ == "__main__":
     logger.info("Iniciando Worker")

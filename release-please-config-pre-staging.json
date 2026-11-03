@@ -2,8 +2,10 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "release-type": "python",
   "include-component-in-tag": false,
+  "bootstrap-sha": "02491d7b2a1302a4e606b65895f9dbece77e7393",
+  "versioning": "prerelease",
   "prerelease": true,
-  "prerelease-type": "rc",
+  "prerelease-type": "rc.1",
   "packages": {
     ".": {
       "package-name": "cpat-api",

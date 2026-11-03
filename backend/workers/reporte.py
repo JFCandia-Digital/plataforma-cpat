@@ -1,12 +1,15 @@
 import os
 import logging
-from rq import Worker, Queue, Connection
+from rq import Queue, Connection
+
+from backend.workers.sin_client_list import Worker
 from backend.app import create_app
 from backend.shared.redis_client import get_redis
 
 logger = logging.getLogger(__name__)
 
-redis_conn = get_redis()
+# RQ guarda el cuerpo del job en pickle. decode_responses lo rompe al leerlo.
+redis_conn = get_redis(decode_responses=False)
 
 app = create_app()
 app.app_context().push()
