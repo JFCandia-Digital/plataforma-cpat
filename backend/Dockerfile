@@ -40,9 +40,15 @@ ENV OTEL_SDK_DISABLED=true
 COPY backend/docker-entrypoint.sh /docker-entrypoint.sh
 COPY backend/gunicorn_conf.py /gunicorn_conf.py
 COPY backend /opt/cpat/backend
-RUN chmod +x /docker-entrypoint.sh
+# Equivalente Debian del Dockerfile.infra de ra-backend (Alpine adduser -u 10001).
+# El namespace cpat exige runAsNonRoot. Puerto 8000, por encima de 1024.
+RUN chmod +x /docker-entrypoint.sh \
+    && groupadd -g 10001 appgroup \
+    && useradd -u 10001 -g 10001 -M -s /usr/sbin/nologin appuser \
+    && chown -R appuser:appgroup /opt/pysetup /opt/cpat /docker-entrypoint.sh /gunicorn_conf.py
 
 WORKDIR /opt/cpat
+USER 10001
 EXPOSE 8000
 ENTRYPOINT ["sh", "/docker-entrypoint.sh"]
 CMD gunicorn --config /gunicorn_conf.py backend.wsgi:application
