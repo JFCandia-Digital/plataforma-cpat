@@ -44,10 +44,12 @@ class DbConnector(object):
             self.db_database = os.getenv('DB_DATABASE')
             self.db_username = os.getenv('DB_USER')
             self.db_password = os.getenv('DB_PASS')
-            self.db_target_session_attrs = os.getenv('DB_TARGET_SESSION_ATTRS','read-write')
+            self.db_target_session_attrs = (
+                os.getenv("TARGET_SESSION_ATTRS")
+                or os.getenv("DB_TARGET_SESSION_ATTRS")
+                or "read-write"
+            )
             self.db_port = os.getenv('DB_PORT','5432')
-
-        logger.debug(f'Parametros de conexion: {self.__dict__}')
 
     def __enter__(self):
 

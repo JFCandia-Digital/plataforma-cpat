@@ -58,7 +58,13 @@ def create_app():
 
     app.config["PROPAGATE_EXCEPTIONS"] = True
     app.config.update(openapi_app_config())
-    app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY", "dev")
+    jwt_secret = os.getenv("JWT_SECRET_KEY")
+    if not jwt_secret:
+        if os.getenv("ENVIRONMENT", "").strip().lower() == "local":
+            jwt_secret = "dev"
+        else:
+            raise RuntimeError("Falta JWT_SECRET_KEY")
+    app.config["JWT_SECRET_KEY"] = jwt_secret
     # El redirect de autenticacion no pasa refresh_token al SPA.
     # app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=4)
     # app.config["JWT_REFRESH_TOKEN_EXPIRES"] = timedelta(hours=4)
