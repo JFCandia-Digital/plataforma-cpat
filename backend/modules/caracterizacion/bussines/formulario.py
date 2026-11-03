@@ -2019,6 +2019,16 @@ def eliminar_codigo_codificador(id_pa):
         logging.info(f"Error eliminar_codigo_codificador(): {e}")
 
 
+def avisar_codificador(id_pa, eliminar=False):
+    """
+    Job RQ: informa al codificador la modificación (y, si corresponde, la eliminación) de un PA.
+    Va en un solo job para que eliminar llegue siempre después de modificar.
+    """
+    modificar_codigo_codificador(id_pa)
+    if eliminar:
+        eliminar_codigo_codificador(id_pa)
+
+
 def obtiene_correlativo_para_codificador(oae_id):
     """
     Obtiene el ultimo codigo de PA de cada OAE

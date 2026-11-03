@@ -46,8 +46,7 @@ from backend.modules.caracterizacion.bussines.formulario import (
     puede_eliminar_pa,
     puede_ver_pa,
     crear_codigo_codificador,
-    modificar_codigo_codificador,
-    eliminar_codigo_codificador,
+    avisar_codificador,
 )
 from backend.modules.caracterizacion.actions.backup_pa import create_backup
 from backend.modules.caracterizacion.utils.code_generator import procesar_preguntas
@@ -91,6 +90,17 @@ redis = Redis(
 redis_url = f"redis://{os.getenv('REDIS_HOST')}:{os.getenv('REDIS_PORT')}"
 conn = redis.from_url(redis_url)
 queue = Queue(os.getenv("QUEUE_NAME", "rnt_integracion"), connection=conn)
+
+
+def _encolar_aviso_codificador(pa_id, eliminar=False):
+    # Guardar o eliminar un PA no espera al codificador: el aviso va por RQ. Sin Redis se avisa en línea,
+    # acotado por el timeout del cliente del codificador.
+    try:
+        queue.enqueue(avisar_codificador, pa_id, eliminar=eliminar, job_timeout=60)
+    except Exception as e:
+        logger.warning(f"No se pudo encolar el aviso al codificador (pa {pa_id}): {e!r}; se envía en línea")
+        avisar_codificador(pa_id, eliminar=eliminar)
+
 
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 TIME_ZONE = os.getenv("TIME_ZONE", "Chile/Continental")
@@ -368,8 +378,7 @@ def listone_delete_update(headers, oae_id, pa_id):
         oae_pa=institucion["id_institucion"],
     )
     if not error:
-        modificar_codigo_codificador(pa_id)
-        eliminar_codigo_codificador(pa_id)
+        _encolar_aviso_codificador(pa_id, eliminar=True)
     return jsonify({"error": error, "codigo_procedimiento": codigo, "status": 200})
 
 
@@ -709,7 +718,7 @@ def handle_respuestas_put(formulario, headers, pa_id):
                 if not result or "error" in result:
                     return make_response(jsonify({"message": rsp}), 500)
 
-                modificar_codigo_codificador(pa_id)
+                _encolar_aviso_codificador(pa_id)
                 return make_response(jsonify({"message": "Respuestas guardadas correctamente"}), 200)
         else:
             return make_response(jsonify({"message": "Ha ocurrido un error en verificación pa"}), 500)

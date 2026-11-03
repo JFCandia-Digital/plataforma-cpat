@@ -99,7 +99,7 @@ class DBInstitutionsManager(BaseDBMaganer):
     def _get_institutions_from_api(self):
         endpoint = os.getenv("URL_GESTOR_CODIGO") + "/codigos/1"
         # logger.info(f"URL_GESTOR_CODIGO: {endpoint}")
-        response = requests.get(endpoint)
+        response = requests.get(endpoint, timeout=10)
         return response.json()["codigos"]
 
     def _institutions_excel(self, data):
