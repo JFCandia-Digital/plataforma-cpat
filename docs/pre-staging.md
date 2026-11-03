@@ -1,7 +1,7 @@
 # pre-staging
 
 Esta rama despliega a staging con `helm-deploy` de `infra-ctw-github-actions` en `@v3`.
-Los workflows de cert no cambian.
+No trae `cpat-api-cert.yaml` ni `cpat-front-cert.yaml`. Esos workflows siguen en la rama `cert`, que es la que los ejecuta.
 
 ## Qué corre
 
@@ -18,6 +18,7 @@ con el nombre del servicio y el SHA corto. No recompila.
 - No hay `dependabot.yml` ni plantilla de pull request.
 - OpenTelemetry queda apagado hasta que el agente esté instalado en el clúster.
 - El checkout de `infra-ctw-cpat` en el deploy usa `CTW_INFRA_GITHUB_ACTIONS_TOKEN`. Si ese token no ve el repo, Helm no llega a correr.
+- Los values de Helm de cert (`infra/helm/*-cert.yaml`) siguen en el árbol porque el código salió de esa rama. El deploy de staging no los lee.
 
 ## Deuda frente al §2.2 de los Lineamientos
 
