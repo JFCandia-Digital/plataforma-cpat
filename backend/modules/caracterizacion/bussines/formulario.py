@@ -1165,10 +1165,9 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                 # Obtiene el codigo_procedimiento de la primera entrada de data
                 is_complete = formulario[0].get("is_complete", False)
                 # logger.info(id_procedimiento)
-                # Antes de eliminar, revisar si hay cambios en los canales digitales
-                check_digital_channels(
-                    cursor, formulario, id_procedimiento, rut=rut, perfil_id=perfil_id, oae_id=oae_id
-                )
+                # Antes de eliminar, revisar si hay cambios en los canales digitales. La purga de transacciones
+                # va después del COMMIT: usa otra conexión y el ROLLBACK no la desharía.
+                canales_cambiaron = check_digital_channels(cursor, formulario, id_procedimiento)
 
                 # Se borran las respuestas en la misma transacción que los INSERT,
                 # así un error posterior también revierte el borrado.
@@ -1259,6 +1258,10 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                 # Si todas las operaciones se realizan correctamente, se compromete la transacción
                 cursor.execute("COMMIT")
                 # logger.info("Guardo de respuestas correcto")
+                # Antes que los pasos siguientes: corren fuera de la transacción y, si fallan, el cambio de
+                # canales ya quedó guardado y la planilla igual debe volver a cargarse.
+                if canales_cambiaron:
+                    _purge_transactions(oae_id=oae_id, rut=rut, perfil_id=perfil_id)
                 actualiza_estado_formulario(cursor, id_procedimiento, is_complete)
 
                 # Actualizamos la fecha del procedimiento administrativo
@@ -1284,13 +1287,14 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
         return {"error": str(e)}
 
 
-def check_digital_channels(
-    cursor, formulario: List[Dict], id_procedimiento: int, rut: int, perfil_id: int, oae_id: int
-):
+def check_digital_channels(cursor, formulario: List[Dict], id_procedimiento: int) -> bool:
     """
     Esta función tiene como objetivo hacer un check especificamente sobre la pregunta Nro 27
     (tipos de canales digitales) que tiene el procedimiento. Si hay un cambio de estos canales,
-    entonces las transacciones deben volver a cargarse. Esta función debe gatillar este proceso.
+    entonces las transacciones deben volver a cargarse.
+
+    Devuelve True si la selección de canales cambió. No purga: quien llama debe hacerlo recién
+    cuando el guardado quedó confirmado (ver save_respuestas).
 
     respuesta: es una lista con las respuestas a actualizar o guardar.
             Las respuestas trae las alternativas. Debería comprobar las
@@ -1339,9 +1343,7 @@ def check_digital_channels(
 
     # logger.info(f'alternativas_antiguas_id: {old_selection} | alternativas_nuevas_id: {new_selected_alternatives}')
 
-    if sorted(old_selection) != sorted(new_selected_alternatives):
-        # logger.info('PURGA DE TRANSACCIONES')
-        _purge_transactions(oae_id=oae_id, rut=rut, perfil_id=perfil_id)
+    return sorted(old_selection) != sorted(new_selected_alternatives)
 
 
 def obtener_institucionid_por_pa(pa_id):
