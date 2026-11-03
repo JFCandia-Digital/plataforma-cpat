@@ -297,8 +297,9 @@ def enviar_notificacion_programada(notificacion_id, destinatarios, mes):
         }
 
         desired_auto_notification = find_auto_notifications(id=notificacion_id)[0]
-        enviroment = os.getenv("ENV")
-        if not enviroment == "prod":
+        from backend.shared.entorno import es_produccion
+
+        if not es_produccion():
             desired_auto_notification["subject"] += " - DEVEL"
 
         html_body = agregar_firma_correos(desired_auto_notification["body"])

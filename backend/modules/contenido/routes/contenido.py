@@ -744,8 +744,8 @@ def send_auto_notification(send_notification_data):
     desired_auto_notification = find_auto_notifications(id=send_notification_data['notificationId'])[0]
 
     subject = str(desired_auto_notification['subject']).format(**send_notification_data['subjectParameters'])
-    entorno_dev = str(os.getenv('ENV', ''))
-    if not entorno_dev == 'prod':
+    # Bloque comentado. La comparación viva está en es_produccion().
+    if not es_produccion():
         subject += ' - DEVEL'
     notification = Notification(
         subject=subject,

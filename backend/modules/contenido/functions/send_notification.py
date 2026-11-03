@@ -58,8 +58,9 @@ def simple_notification_connector(notification_data: SendNotificationSchema, id_
     lista = list(set(notification_data["recipients"]))
     cantidad_emails = len(lista)
 
-    entorno_dev = str(os.getenv("ENV", ""))
-    if not entorno_dev == "prod":
+    from backend.shared.entorno import es_produccion
+
+    if not es_produccion():
         subject += " - DEVEL"
         logger.info(f"{subject}")
 

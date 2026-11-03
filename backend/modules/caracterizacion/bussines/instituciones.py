@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import pytz
+from urllib.parse import urljoin
 
 from datetime import datetime
 from marshmallow.exceptions import ValidationError
@@ -556,7 +557,8 @@ def carga_ctd_data(rut: str = None):
                         procesados = []
 
                         if not institucion_codigo is None:
-                            url = os.getenv("URL_CTD") + "ctd_info_codigo?eclectocodigo="
+                            base_ctd = (os.getenv("URL_CTD") or "").rstrip("/") + "/"
+                            url = urljoin(base_ctd, "ctd_info_codigo?eclectocodigo=")
                             request_ctd = requests.get(f"{url}{institucion_codigo}", timeout=CTD_TIMEOUT)
                             data_ctd = request_ctd.json() if request_ctd.status_code == 200 else []
 
@@ -586,7 +588,9 @@ def carga_ctd_data(rut: str = None):
                                         break
 
                             if ctd_flag is True:
-                                correo = correo.strip() if os.getenv("ENV") == "prod" else None
+                                from backend.shared.entorno import es_produccion
+
+                                correo = correo.strip() if es_produccion() else None
                                 data = [str(rut_titular), str(nombre_completo), correo, str(institucion_id), str(rut)]
                                 query_funcion = "select * from cpat.f_actualiza_ctd_institucion(%s);"
                                 procesados.append(data)
