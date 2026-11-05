@@ -126,12 +126,12 @@ class UsersEndpoints(BaseEndpoints):
         return self._db_conn(method="POST", body=body, oae_id=oae_id, profile_id=profile_id, headers=headers)
 
     @logger_decorator
-    def put(self, rut: int, body: dict) -> tuple:
+    def put(self, rut: int, body: dict, headers: dict) -> tuple:
         """
         Metodo para modificar un usuario
         """
         body["fecha_actualizacion"] = self._get_time()
-        return self._db_conn(method="PUT", rut=rut, body=body)
+        return self._db_conn(method="PUT", rut=rut, body=body, headers=headers)
 
     @logger_decorator
     def patch(self, rut: int, body: dict, headers: dict) -> tuple:

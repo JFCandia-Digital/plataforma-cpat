@@ -114,7 +114,7 @@ class IntegracionCodificador(object):
 
         try:
             logging.info(f"URL: {self._endpoint}")
-            response = requests.post(self._endpoint, headers=headers, data=body)
+            response = requests.post(self._endpoint, headers=headers, data=body, timeout=10)
             if response.status_code == 200:
                 try:
                     return self._prepare_response(response.json()), 200

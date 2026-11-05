@@ -63,6 +63,7 @@ class DGDEmailNotificationService(NotificationService):
                     "bcc": recipients,
                     **asdict(encrypted_notification),
                 },
+                timeout=10,
             )
             response.raise_for_status()
         except (EncryptNotificationError, RequestException):

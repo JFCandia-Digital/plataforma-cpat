@@ -33,7 +33,7 @@ def send_notification_service(to: list[str], subject: str, message: str, sender_
             "body": message,
         }
 
-        response = requests.post(os.getenv("EMAIL_API_URL"), headers=headers, json=body)
+        response = requests.post(os.getenv("EMAIL_API_URL"), headers=headers, json=body, timeout=10)
 
     except Exception as e:
         raise SendNotificationException(e)

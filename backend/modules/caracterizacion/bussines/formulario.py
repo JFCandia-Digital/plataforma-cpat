@@ -52,6 +52,8 @@ PERFIL_ADMIN_ID = int(os.getenv("PERFIL_ADMIN_ID") or 1)
 PERFIL_CTD_ID = int(os.getenv("PERFIL_CTD_ID") or 2)
 PERFIL_EDITOR_ID = int(os.getenv("PERFIL_EDITOR_ID") or 4)
 PERFIL_AI_ID = int(os.getenv("PERFIL_AI_ID") or 3)
+PERFIL_INVITADO_GENERAL_ID = int(os.getenv("PERFIL_INVITADO_GENERAL_ID") or 6)
+PERFIL_INVITADO_MINISTERIAL_ID = int(os.getenv("PERFIL_INVITADO_MINISTERIAL_ID") or 7)
 
 # Definimos las tablas
 schema = "cpat"
@@ -432,13 +434,23 @@ def update_procedimiento_tipo_registro(id_procedimiento, tipo_registro):
 
 
 @cache(cache=redis_cache, key="id_procedimiento", invalidate=True)
-def remove_procedimiento(id_procedimiento: int, fecha_actualizacion: datetime, rut: int, oae_id: int, perfil_id: int):
+def remove_procedimiento(
+    id_procedimiento: int,
+    fecha_actualizacion: datetime,
+    rut: int,
+    oae_id: int,
+    perfil_id: int,
+    oae_pa: int | None = None,
+):
     """
     Pasa el campo 'estado' a Eliminado.
     Pasa el campo 'activo' a False de un PA si el usuario es Admin y el PA se encuentra Eliminado
 
     :param id_procedimiento: el identificador numérico del PA
     :param fecha_actualizacion: fecha en la cual se realizó la petición
+    :param oae_id: institución de quien elimina (path); con ella se verifica si es Admin
+    :param oae_pa: institución del PA. El Admin puede eliminar PAs de otra institución:
+        la purga de transacciones debe ir a la del PA, no a la de su sesión.
     """
 
     query = (
@@ -454,7 +466,8 @@ def remove_procedimiento(id_procedimiento: int, fecha_actualizacion: datetime, r
         cursor.execute(query.get_sql())
         # result = cursor.fetchone()
 
-    _search_transactional_channels(oae_id, rut, perfil_id, id_procedimiento)
+    oae_purga = oae_pa if oae_pa is not None and int(perfil_id) == PERFIL_ADMIN_ID else oae_id
+    _search_transactional_channels(oae_purga, rut, perfil_id, id_procedimiento)
     rut_is_admin = is_rut_a_profile_id(rut, oae_id)
     pa_is_deleted = check_pa_is_deleted(id_procedimiento)
     if rut_is_admin and pa_is_deleted:
@@ -1152,10 +1165,9 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                 # Obtiene el codigo_procedimiento de la primera entrada de data
                 is_complete = formulario[0].get("is_complete", False)
                 # logger.info(id_procedimiento)
-                # Antes de eliminar, revisar si hay cambios en los canales digitales
-                check_digital_channels(
-                    cursor, formulario, id_procedimiento, rut=rut, perfil_id=perfil_id, oae_id=oae_id
-                )
+                # Antes de eliminar, revisar si hay cambios en los canales digitales. La purga de transacciones
+                # va después del COMMIT: usa otra conexión y el ROLLBACK no la desharía.
+                canales_cambiaron = check_digital_channels(cursor, formulario, id_procedimiento)
 
                 # Se borran las respuestas en la misma transacción que los INSERT,
                 # así un error posterior también revierte el borrado.
@@ -1246,6 +1258,10 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                 # Si todas las operaciones se realizan correctamente, se compromete la transacción
                 cursor.execute("COMMIT")
                 # logger.info("Guardo de respuestas correcto")
+                # Antes que los pasos siguientes: corren fuera de la transacción y, si fallan, el cambio de
+                # canales ya quedó guardado y la planilla igual debe volver a cargarse.
+                if canales_cambiaron:
+                    _purge_transactions(oae_id=oae_id, rut=rut, perfil_id=perfil_id)
                 actualiza_estado_formulario(cursor, id_procedimiento, is_complete)
 
                 # Actualizamos la fecha del procedimiento administrativo
@@ -1271,13 +1287,14 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
         return {"error": str(e)}
 
 
-def check_digital_channels(
-    cursor, formulario: List[Dict], id_procedimiento: int, rut: int, perfil_id: int, oae_id: int
-):
+def check_digital_channels(cursor, formulario: List[Dict], id_procedimiento: int) -> bool:
     """
     Esta función tiene como objetivo hacer un check especificamente sobre la pregunta Nro 27
     (tipos de canales digitales) que tiene el procedimiento. Si hay un cambio de estos canales,
-    entonces las transacciones deben volver a cargarse. Esta función debe gatillar este proceso.
+    entonces las transacciones deben volver a cargarse.
+
+    Devuelve True si la selección de canales cambió. No purga: quien llama debe hacerlo recién
+    cuando el guardado quedó confirmado (ver save_respuestas).
 
     respuesta: es una lista con las respuestas a actualizar o guardar.
             Las respuestas trae las alternativas. Debería comprobar las
@@ -1326,9 +1343,7 @@ def check_digital_channels(
 
     # logger.info(f'alternativas_antiguas_id: {old_selection} | alternativas_nuevas_id: {new_selected_alternatives}')
 
-    if sorted(old_selection) != sorted(new_selected_alternatives):
-        # logger.info('PURGA DE TRANSACCIONES')
-        _purge_transactions(oae_id=oae_id, rut=rut, perfil_id=perfil_id)
+    return sorted(old_selection) != sorted(new_selected_alternatives)
 
 
 def obtener_institucionid_por_pa(pa_id):
@@ -1342,6 +1357,49 @@ def obtener_institucionid_por_pa(pa_id):
         resultado = cursor.fetchone()
         # logger.info(f'Institucion id: {resultado}')
     return resultado["id_institucion"]
+
+
+def institucion_de_pa(id_procedimiento: int) -> dict | None:
+    """
+    Institución del PA y su padre (el ministerio): {id_institucion, padre}, o None si el PA no existe.
+    """
+    query = (
+        Query.from_(procedimientos)
+        .join(instituciones)
+        .on(instituciones.id == procedimientos.id_institucion)
+        .select(procedimientos.id_institucion, instituciones.padre)
+        .where(procedimientos.id == id_procedimiento)
+    )
+    with DbConnector(return_cursor=True) as cursor:
+        cursor.execute(query.get_sql())
+        return cursor.fetchone()
+
+
+def puede_ver_pa(perfil: int | None, oae: int | None, institucion: dict) -> bool:
+    """
+    Administrador e Invitado General ven cualquier institución; el Invitado Ministerial, su ministerio
+    (oae) y las instituciones hijas (padre == oae); el resto, solo su institución.
+    perfil y oae vienen de los headers, que el hook de app.py valida contra las asignaciones de quien llama.
+    """
+    if perfil in (PERFIL_ADMIN_ID, PERFIL_INVITADO_GENERAL_ID):
+        return True
+    if oae is None:
+        return False
+    if perfil == PERFIL_INVITADO_MINISTERIAL_ID:
+        return oae in (institucion["id_institucion"], institucion["padre"])
+    return institucion["id_institucion"] == oae
+
+
+def puede_eliminar_pa(perfil: int | None, oae: int | None, oae_path: int, institucion: dict) -> bool:
+    """
+    El Administrador elimina en cualquier institución; el resto, solo PAs de su institución (header oae),
+    y el oae del path debe ser el mismo: remove_procedimiento lo usa para purgar transacciones.
+    """
+    if perfil == PERFIL_ADMIN_ID:
+        return True
+    if oae is None:
+        return False
+    return institucion["id_institucion"] == oae and oae_path == oae
 
 
 def get_result_respuestas(id_procedimiento: int) -> list:
@@ -1961,6 +2019,16 @@ def eliminar_codigo_codificador(id_pa):
         )
     except Exception as e:
         logging.info(f"Error eliminar_codigo_codificador(): {e}")
+
+
+def avisar_codificador(id_pa, eliminar=False):
+    """
+    Job RQ: informa al codificador la modificación (y, si corresponde, la eliminación) de un PA.
+    Va en un solo job para que eliminar llegue siempre después de modificar.
+    """
+    modificar_codigo_codificador(id_pa)
+    if eliminar:
+        eliminar_codigo_codificador(id_pa)
 
 
 def obtiene_correlativo_para_codificador(oae_id):
