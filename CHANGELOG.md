@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.2](https://github.com/digital-gob-cl/cpat-ms-backend-api/compare/v4.1.1...v4.1.2) (2026-11-06)
+
+
+### Correcciones de Errores
+
+* **migracion:** quita el drop previo en la migración de f_detecta_cierre ([eae4fb0](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/eae4fb067390ba52964a25946adcfe16b9db405e))
+* **migracion:** quita el drop previo en la migración de f_detecta_cierre ([5578c58](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/5578c5868beb637504c6b4186172a9c432a28945))
+
 ## [4.1.1](https://github.com/digital-gob-cl/cpat-ms-backend-api/compare/v4.1.0...v4.1.1) (2026-11-06)
 
 
