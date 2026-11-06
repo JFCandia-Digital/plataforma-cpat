@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.1.1](https://github.com/digital-gob-cl/cpat-ms-backend-api/compare/v4.1.0...v4.1.1) (2026-11-06)
+
+
+### Mejoras de Rendimiento
+
+* **migracion:** reescribe f_chequeo_digital sin f_nomina_diagnostico ([528ed14](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/528ed14464ba205b44159da38f86026318f0bdb7))
+* **migracion:** reescribe las funciones de reportes con cursores como consultas por conjuntos ([f88a201](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/f88a2014c3eeece2e7690b183f02b538acb4f5b7))
+* **migracion:** reescribe las funciones de reportes con cursores como consultas por conjuntos ([a16e3c8](https://github.com/digital-gob-cl/cpat-ms-backend-api/commit/a16e3c8e6353e53f60bfd64cf7334f3d4add8dae))
+
 ## [4.1.0](https://github.com/digital-gob-cl/cpat-ms-backend-api/compare/v4.0.15...v4.1.0) (2026-11-03)
 
 
