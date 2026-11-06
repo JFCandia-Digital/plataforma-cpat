@@ -18,7 +18,6 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("""DROP FUNCTION cpat.f_detecta_cierre(int4, int4);""")
     op.execute("""
         CREATE OR REPLACE FUNCTION cpat.f_detecta_cierre(id_institucion integer, id_perfil integer)
         RETURNS boolean
@@ -117,7 +116,6 @@ def upgrade():
 
 
 def downgrade():
-    op.execute("""DROP FUNCTION cpat.f_detecta_cierre(int4, int4);""")
     op.execute("""DROP FUNCTION public.f_detecta_cierre_res(int4, int4);""")
     op.execute("""
         CREATE OR REPLACE FUNCTION cpat.f_detecta_cierre(id_institucion integer, id_perfil integer)
