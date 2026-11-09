@@ -178,8 +178,8 @@ const filterTable = (column, value) => {
                 no-data-text="No hay registros"
                 @update:model-value="
                   ((itemsPerPage = parseInt($event, 10)),
-                    (numPage = 1),
-                    refresh++);
+                  (numPage = 1),
+                  refresh++)
                 "
               ></v-select>
               <p>
