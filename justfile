@@ -91,7 +91,7 @@ fmt:
 # Todos los hooks de pre-commit sobre el repo
 [group('calidad')]
 check:
-    (cd backend && uv run pre-commit run --all-files)
+    (./backend/.venv/bin/pre-commit run --all-files)
 
 # Vulnerabilidades conocidas en las dependencias
 [group('calidad')]
