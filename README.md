@@ -1,28 +1,59 @@
-# CPAT API
+# Plataforma CPAT
 
-Un proceso Flask en el puerto **8000**: autenticación, administración, caracterización, contenidos, transacciones, reportes y auditoría. La rama de trabajo es `cert`.
+Monorepo de la plataforma CPAT de la Secretaría de Gobierno Digital (SGD). Contiene tanto el backend de servicios y workers como la interfaz de usuario.
 
-El arranque local es `docker compose`, con el `.env` de cada persona en la raíz. El repositorio no trae un script que escriba ese archivo.
+* **Backend (`backend/`):** API Flask en el puerto **8000** (autenticación, administración, caracterización, transacciones, auditoría) y workers RQ de procesamiento asíncrono.
+* **Frontend (`frontend/`):** Aplicación Nuxt 4 / Vue 3 en el puerto **3000** (en desarrollo con proxy automático hacia el API).
 
-El front vive en `frontend/`, misma rama.
+El arranque local completo se realiza con `docker compose`, leyendo el `.env` correspondiente en la raíz.
 
-## Comandos
+---
 
-Los comandos frecuentes están en el `justfile`. Instala [just](https://just.systems/) (`brew install just`) y corre `just` para ver la lista.
+## Requisitos previos
 
-- `just dev`: levanta todo (API, Redis, workers y front) contra la base del `.env`. Ctrl+C detiene el front; `just down`, el resto.
-- `just setup`: dependencias de Poetry y yarn, y los hooks de pre-commit.
-- `just up` / `just up-workers` / `just up-postgres`: levanta el compose (con workers, o contra el Postgres local en 5433). `just down` lo baja.
-- `just test`, `just lint`, `just check`: tests, Ruff y todos los hooks.
-- `just migrate`: aplica las migraciones con `apply.py` dentro de `cpat-api`. `just migration "mensaje"` crea una revisión.
-- `just front-dev`: el front en modo desarrollo.
+* [Docker](https://www.docker.com/) y Docker Compose.
+* [just](https://just.systems/): `brew install just`
+* [uv](https://docs.astral.sh/uv/): `brew install uv`
+* [Node.js](https://nodejs.org/) (v22 LTS o v24 LTS) y [Yarn](https://yarnpkg.com/): `corepack enable`
 
-## Commits
+---
 
-Los mensajes siguen [Conventional Commits](https://www.conventionalcommits.org/): `tipo: descripción`, por ejemplo `feat: exporta reportes en PDF`, `fix: corrige desfase en autenticación` o `chore: actualiza dependencias`. De ahí sale la versión y el `CHANGELOG.md` (release-please).
+## Comandos frecuentes (`just`)
 
-- Corre `just setup` una vez: activa los hooks de [pre-commit](https://pre-commit.com/) (`.pre-commit-config.yaml`).
-  - Al hacer commit: espacios y fin de archivo, YAML/JSON/TOML válidos, conflictos sin resolver, archivos grandes, llaves privadas y secretos (gitleaks), y Ruff (`ruff check --fix` y `ruff format`) sobre el Python.
-  - En el mensaje: commitlint rechaza los que no cumplen el formato.
-  - Para revisar todo el repo: `just check`.
-- Los PR a `cert` se integran con *squash merge*; el workflow `commitlint` valida que el título del PR cumpla el formato y, si no cumple, lo reemplaza por el de un commit del PR (prioridad: breaking > `feat` > `fix` > `perf` > el resto).
+El ciclo de vida del monorepo está estandarizado en el `justfile`. Corre `just` para ver la lista completa.
+
+### Inicialización
+* `just setup`: Instala dependencias del backend con `uv`, del front con `yarn`, y activa los hooks de `pre-commit`.
+
+### Desarrollo local
+* `just dev`: Levanta la plataforma completa (API, Redis, Postgres local, workers y frontend con HMR).
+* `just up` / `just down`: Levanta o baja los contenedores del backend en segundo plano.
+* `just front-dev`: Ejecuta únicamente el frontend en modo desarrollo.
+* `just logs [servicio]`: Sigue los logs en tiempo real (ej. `just logs cpat-api`).
+
+### Calidad y pruebas
+* `just test`: Ejecuta la suite de pruebas del backend con `uv run pytest`.
+* `just lint`: Revisa errores y sintaxis en Python con Ruff.
+* `just fmt`: Formatea automáticamente el código Python con Ruff.
+* `just front-fmt`: Formatea automáticamente el código del frontend con Prettier.
+* `just front-check`: Valida que el frontend cumpla el formato de Prettier sin modificar archivos.
+* `just check`: Ejecuta todos los hooks de `pre-commit` sobre el monorepo completo (Ruff, Prettier, Gitleaks, etc.).
+
+### Base de datos y migraciones
+* `just migrate`: Aplica las revisiones de Alembic pendientes en la base de datos.
+* `just migration "mensaje"`: Genera un nuevo archivo de migración Alembic.
+* `just db-current`: Muestra la revisión de base de datos actual.
+
+---
+
+## Commits y Versionamiento
+
+Los mensajes de commit siguen [Conventional Commits](https://www.conventionalcommits.org/): `tipo(scope): descripción`.
+* **Scopes válidos:** `backend`, `frontend`, `infra`, `root`, `deps`, `ci`.
+* **Ejemplos:**
+  * `feat(backend): exporta reportes en PDF`
+  * `fix(frontend): corrige validación de formulario de usuarios`
+  * `style(frontend): aplica formato prettier`
+  * `chore(deps): actualiza dependencias de uv`
+
+El versionamiento y los changelogs se gestionan de forma multi-componente mediante **Release-Please**. Cada componente (`backend/` y `frontend/`) versiona de forma independiente.
