@@ -1,7 +1,7 @@
 default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
 # Archivos generados: los escriben yarn, Poetry y release-please.
-exclude: ^(frontend/yarn\.lock|yarn\.lock|backend/poetry\.lock|poetry\.lock|CHANGELOG\.md|backend/CHANGELOG\.md|frontend/CHANGELOG\.md)$
+exclude: ^(frontend/yarn\.lock|yarn\.lock|backend/uv\.lock|CHANGELOG\.md|backend/CHANGELOG\.md|frontend/CHANGELOG\.md)$
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

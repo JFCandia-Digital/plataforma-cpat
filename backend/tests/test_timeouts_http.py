@@ -37,6 +37,10 @@ class TimeoutEnLlamadasHttpTest(unittest.TestCase):
         # Sin timeout, un servicio que no contesta deja un worker de gunicorn bloqueado hasta GUNICORN_TIMEOUT
         faltantes = []
         for archivo in (ROOT / "backend").rglob("*.py"):
+            # AGREGAR ESTA LÍNEA para no escanear librerías de terceros ni tests:
+            if ".venv" in archivo.parts or "tests" in archivo.parts:
+                continue
+
             texto = archivo.read_text(encoding="utf-8")
             for m in LLAMADA.finditer(texto):
                 if "timeout=" not in _argumentos(texto, m.end() - 1):

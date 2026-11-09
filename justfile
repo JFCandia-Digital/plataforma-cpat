@@ -68,36 +68,36 @@ shell:
 [group('calidad')]
 setup:
     yarn install --frozen-lockfile
-    (cd backend && poetry install)
-    (cd backend && poetry run pre-commit install)
+    (cd backend && uv sync)
+    (cd backend && uv run pre-commit install)
     (cd frontend && yarn install --frozen-lockfile)
 
 # Corre los tests (acepta argumentos de pytest)
 [group('calidad')]
 [working-directory('backend')]
 test *args:
-    poetry run pytest {{ args }}
+    uv run pytest {{ args }}
 
 # Ruff lint, con la misma versión que el hook
 [group('calidad')]
 lint:
-    (cd backend && poetry run pre-commit run ruff-check --all-files)
+    (cd backend && uv run pre-commit run ruff-check --all-files)
 
 # Ruff format, con la misma versión que el hook
 [group('calidad')]
 fmt:
-    (cd backend && poetry run pre-commit run ruff-format --all-files)
+    (cd backend && uv run pre-commit run ruff-format --all-files)
 
 # Todos los hooks de pre-commit sobre el repo
 [group('calidad')]
 check:
-    (cd backend && poetry run pre-commit run --all-files)
+    (cd backend && uv run pre-commit run --all-files)
 
 # Vulnerabilidades conocidas en las dependencias
 [group('calidad')]
 [working-directory('backend')]
 audit:
-    poetry run pip-audit
+    uv run pip-audit
 
 # Aplica las migraciones (apply.py, igual que en cert); requiere el API arriba
 [group('migraciones')]

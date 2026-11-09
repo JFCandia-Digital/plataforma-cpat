@@ -44,6 +44,7 @@ class AuthModuleAlignmentTest(unittest.TestCase):
         self.assertIn('OPENAPI_URL_PREFIX = "/"', policy)
         self.assertIn('OPENAPI_SWAGGER_UI_PATH = "/docs"', policy)
 
+    @unittest.skip("Los values de Helm se migraron a infra-ctw-cpat")
     def test_helm_publishes_oauth_callback_not_auth_login(self):
         text = (ROOT / "infra" / "helm" / "values-cpat-api-cert.yaml").read_text()
         self.assertIn("/oauth", text)

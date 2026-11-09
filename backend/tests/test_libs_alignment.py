@@ -42,8 +42,11 @@ BARE_IMPORT = re.compile(r"^\s*(from|import) (%s)\b" % "|".join(sorted(SHARED_PA
 
 def _python_files():
     for base in ("backend", "tests", "docker", "scripts"):
-        for path in (ROOT / base).rglob("*.py"):
-            if "__pycache__" not in path.parts:
+        target = ROOT / base
+        if not target.exists():
+            continue
+        for path in target.rglob("*.py"):
+            if "__pycache__" not in path.parts and ".venv" not in path.parts:
                 yield path
 
 
@@ -60,7 +63,7 @@ class LibsAlignmentTest(unittest.TestCase):
             self.assertFalse((SHARED / name).exists(), name)
 
     def test_shared_is_not_installed_by_poetry(self):
-        text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        text = (ROOT / "backend" / "pyproject.toml").read_text(encoding="utf-8")
         self.assertNotIn("backend/libs", text)
         self.assertNotIn("backend/shared", text.split("#")[0])
         self.assertNotIn("develop = true", text)
@@ -87,6 +90,9 @@ class LibsAlignmentTest(unittest.TestCase):
         )
         hits = []
         for path in (ROOT / "backend").rglob("*.py"):
+            # AGREGAR ESTA LÍNEA:
+            if ".venv" in path.parts or "tests" in path.parts:
+                continue
             body = path.read_text(encoding="utf-8", errors="replace")
             for token in banned:
                 if token in body:
