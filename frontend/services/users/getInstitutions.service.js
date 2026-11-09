@@ -1,6 +1,6 @@
-import axios from "axios";
-import { loadAbort } from "~~/utils/loadAbort.utility";
-import { sessionAuthHeaders } from "~~/utils/sessionAuthHeaders";
+import axios from 'axios'
+import { loadAbort } from '~~/utils/loadAbort.utility'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 /**
  *
  * Solicitud de datos del usuario
@@ -8,25 +8,25 @@ import { sessionAuthHeaders } from "~~/utils/sessionAuthHeaders";
  *
  */
 export const getInstitutionsService = () => {
-  const controller = loadAbort();
-  const url = API_BASE + "/instituciones";
-  const config = {
-    headers: sessionAuthHeaders(),
-  };
-  return {
-    call: axios.get(url, config),
-    controller,
-  };
-};
+    const controller = loadAbort()
+    const url = API_BASE + '/instituciones'
+    const config = {
+        headers: sessionAuthHeaders(),
+    }
+    return {
+        call: axios.get(url, config),
+        controller,
+    }
+}
 
 export const getNoInstitutionsService = () => {
-  const controller = loadAbort();
-  const url = API_BASE + "/instituciones?ministerio=no";
-  const config = {
-    headers: sessionAuthHeaders(),
-  };
-  return {
-    call: axios.get(url, config),
-    controller,
-  };
-};
+    const controller = loadAbort()
+    const url = API_BASE + '/instituciones?ministerio=no'
+    const config = {
+        headers: sessionAuthHeaders(),
+    }
+    return {
+        call: axios.get(url, config),
+        controller,
+    }
+}

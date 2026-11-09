@@ -1,31 +1,23 @@
-import moment from "moment";
+import moment from 'moment'
 
 const customSpanishTranslation = {
-  months: [
-    "Enero",
-    "Febrero",
-    "Marzo",
-    "Abril",
-    "Mayo",
-    "Junio",
-    "Julio",
-    "Agosto",
-    "Septiembre",
-    "Octubre",
-    "Noviembre",
-    "Diciembre",
-  ],
-  weekdays: [
-    "Domingo",
-    "Lunes",
-    "Martes",
-    "Miércoles",
-    "jueves",
-    "viernes",
-    "sábado",
-  ],
-};
+    months: [
+        'Enero',
+        'Febrero',
+        'Marzo',
+        'Abril',
+        'Mayo',
+        'Junio',
+        'Julio',
+        'Agosto',
+        'Septiembre',
+        'Octubre',
+        'Noviembre',
+        'Diciembre',
+    ],
+    weekdays: ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'jueves', 'viernes', 'sábado'],
+}
 
-moment.updateLocale("es", customSpanishTranslation);
+moment.updateLocale('es', customSpanishTranslation)
 
-export default moment;
+export default moment

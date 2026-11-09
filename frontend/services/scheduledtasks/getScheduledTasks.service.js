@@ -1,6 +1,6 @@
-import axios from "axios";
-import { loadAbort } from "~~/utils/loadAbort.utility";
-import { useSessionStore } from "~~/stores/session.store";
+import axios from 'axios'
+import { loadAbort } from '~~/utils/loadAbort.utility'
+import { useSessionStore } from '~~/stores/session.store'
 
 /**
  *
@@ -10,82 +10,79 @@ import { useSessionStore } from "~~/stores/session.store";
  */
 
 export const getScheduledTasksService = () => {
-  const controller = loadAbort();
-  const sessionStore = useSessionStore();
-  const id_institution = sessionStore.profile.oae_id;
-  const rut = sessionStore.user.rut;
-  const profile_id = sessionStore.profile?.profile?.profile_id;
+    const controller = loadAbort()
+    const sessionStore = useSessionStore()
+    const id_institution = sessionStore.profile.oae_id
+    const rut = sessionStore.user.rut
+    const profile_id = sessionStore.profile?.profile?.profile_id
 
-  const { token } =
-    process.client && JSON.parse(sessionStorage.getItem("session"));
-  let url = API_BASE + "/tareas-programadas/tareas";
+    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
+    let url = API_BASE + '/tareas-programadas/tareas'
 
-  const config = {
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + token,
-      oae: `${id_institution}`,
-      rut: `${rut}`,
-      perfil: `${profile_id}`,
-    },
-  };
+    const config = {
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + token,
+            oae: `${id_institution}`,
+            rut: `${rut}`,
+            perfil: `${profile_id}`,
+        },
+    }
 
-  return {
-    call: axios.get(url, config),
-    controller,
-  };
-};
+    return {
+        call: axios.get(url, config),
+        controller,
+    }
+}
 
 export const getCheckHistoricalScheduledTaskService = () => {
-  const controller = loadAbort();
-  const sessionStore = useSessionStore();
-  const id_institution = sessionStore.profile.oae_id;
-  const rut = sessionStore.user.rut;
-  const profile_id = sessionStore.profile?.profile?.profile_id;
+    const controller = loadAbort()
+    const sessionStore = useSessionStore()
+    const id_institution = sessionStore.profile.oae_id
+    const rut = sessionStore.user.rut
+    const profile_id = sessionStore.profile?.profile?.profile_id
 
-  const { token } =
-    process.client && JSON.parse(sessionStorage.getItem("session"));
-  let url = API_BASE + "/tareas-programadas/tareas/historico/estado";
+    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
+    let url = API_BASE + '/tareas-programadas/tareas/historico/estado'
 
-  const config = {
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + token,
-      oae: `${id_institution}`,
-      rut: `${rut}`,
-      perfil: `${profile_id}`,
-    },
-  };
+    const config = {
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + token,
+            oae: `${id_institution}`,
+            rut: `${rut}`,
+            perfil: `${profile_id}`,
+        },
+    }
 
-  return {
-    call: axios.get(url, config),
-    controller,
-  };
-};
+    return {
+        call: axios.get(url, config),
+        controller,
+    }
+}
 
 export const getCheckNightlyScheduledTaskService = () => {
-  const controller = loadAbort();
-  const sessionStore = useSessionStore();
-  const id_institution = sessionStore.profile.oae_id;
-  const rut = sessionStore.user.rut;
-  const profile_id = sessionStore.profile?.profile?.profile_id;
+    const controller = loadAbort()
+    const sessionStore = useSessionStore()
+    const id_institution = sessionStore.profile.oae_id
+    const rut = sessionStore.user.rut
+    const profile_id = sessionStore.profile?.profile?.profile_id
 
-  const { token } =
-    process.client && JSON.parse(sessionStorage.getItem("session"));
-  let url = API_BASE + "/tareas-programadas/tareas/nocturna/estado";
+    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
+    let url = API_BASE + '/tareas-programadas/tareas/nocturna/estado'
 
-  const config = {
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + token,
-      oae: `${id_institution}`,
-      rut: `${rut}`,
-      perfil: `${profile_id}`,
-    },
-  };
+    const config = {
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + token,
+            oae: `${id_institution}`,
+            rut: `${rut}`,
+            perfil: `${profile_id}`,
+        },
+    }
 
-  return {
-    call: axios.get(url, config),
-    controller,
-  };
-};
+    return {
+        call: axios.get(url, config),
+        controller,
+    }
+}

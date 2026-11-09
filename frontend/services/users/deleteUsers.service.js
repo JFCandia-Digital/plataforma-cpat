@@ -1,27 +1,19 @@
-import axios from "axios";
-import { loadAbort } from "~~/utils/loadAbort.utility";
-import {
-  sessionAuthHeaders,
-  currentPeriodQuery,
-} from "~~/utils/sessionAuthHeaders";
+import axios from 'axios'
+import { loadAbort } from '~~/utils/loadAbort.utility'
+import { sessionAuthHeaders, currentPeriodQuery } from '~~/utils/sessionAuthHeaders'
 
 /**
  * Baja de usuario. Query = ValidateDeleteUser (oae_id, perfil_id).
  */
 export const deleteUsersService = (oae_id, rut, user_id, data) => {
-  const controller = loadAbort();
-  const period = currentPeriodQuery();
-  const qs =
-    (period ? period + "&" : "?") +
-    "perfil_id=" +
-    data.perfil_id +
-    "&oae_id=" +
-    data.oae_id;
-  const url = API_BASE + "/usuarios/" + user_id + qs;
-  return {
-    call: axios.delete(url, {
-      headers: sessionAuthHeaders({ rut, oae: oae_id }),
-    }),
-    controller,
-  };
-};
+    const controller = loadAbort()
+    const period = currentPeriodQuery()
+    const qs = (period ? period + '&' : '?') + 'perfil_id=' + data.perfil_id + '&oae_id=' + data.oae_id
+    const url = API_BASE + '/usuarios/' + user_id + qs
+    return {
+        call: axios.delete(url, {
+            headers: sessionAuthHeaders({ rut, oae: oae_id }),
+        }),
+        controller,
+    }
+}

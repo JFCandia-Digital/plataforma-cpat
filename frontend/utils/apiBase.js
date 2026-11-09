@@ -1,3 +1,3 @@
 // El API se sirve en el mismo host que el front (ingress de cert), así que las rutas son relativas: /usuarios, /oauth…
 // En `yarn dev` el proxy de nuxt.config.ts las reenvía al API. No hay URL del API en runtimeConfig.public.
-export const API_BASE = "";
+export const API_BASE = ''

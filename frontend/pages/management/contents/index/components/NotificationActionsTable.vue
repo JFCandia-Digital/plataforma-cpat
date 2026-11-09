@@ -1,79 +1,67 @@
 <script setup>
-import { useFetchAndLoad } from "~/composables/useFetchAndLoad";
-import { useAsync } from "~/composables/useAsync";
-import { deleteInstructionService } from "~/services/contents/deleteInstruction.service";
-import { useSessionStore } from "~/stores/session.store";
-import { useRecordStore } from "~/stores/record.store";
-const sessionStore = useSessionStore();
-const recordStore = useRecordStore();
-const router = useRouter();
-const deleteUserDialog = ref(false);
+import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
+import { useAsync } from '~/composables/useAsync'
+import { deleteInstructionService } from '~/services/contents/deleteInstruction.service'
+import { useSessionStore } from '~/stores/session.store'
+import { useRecordStore } from '~/stores/record.store'
+const sessionStore = useSessionStore()
+const recordStore = useRecordStore()
+const router = useRouter()
+const deleteUserDialog = ref(false)
 
 const props = defineProps({
-  item: { type: Object },
-  reloadTable: { type: Function },
-});
+    item: { type: Object },
+    reloadTable: { type: Function },
+})
 
 const editItem = () => {
-  router.push("/management/contents/editnotification/" + props.item?.id);
-  sessionStore.setRoute("/management/contents/editnotification/");
-};
+    router.push('/management/contents/editnotification/' + props.item?.id)
+    sessionStore.setRoute('/management/contents/editnotification/')
+}
 
 const deleteUser = () => {
-  deleteUserDialog.value = true;
-};
+    deleteUserDialog.value = true
+}
 
-const [loadingDeleteUser, callToFetchDeleteUser] = useFetchAndLoad();
+const [loadingDeleteUser, callToFetchDeleteUser] = useFetchAndLoad()
 const deleteResourceData = () => {
-  const fetch = async () =>
-    await callToFetchDeleteUser(deleteInstructionService(props.item.id));
-  const success = (res) => {
-    deleteUserDialog.value = false;
-    props.reloadTable();
-  };
-  const failed = (err) => {
-    throw "No se ha podido eliminar el registro:: " + err;
-  };
-  useAsync(fetch, success, failed, () => {});
-};
+    const fetch = async () => await callToFetchDeleteUser(deleteInstructionService(props.item.id))
+    const success = (res) => {
+        deleteUserDialog.value = false
+        props.reloadTable()
+    }
+    const failed = (err) => {
+        throw 'No se ha podido eliminar el registro:: ' + err
+    }
+    useAsync(fetch, success, failed, () => {})
+}
 </script>
 
 <template>
-  <v-row :style="'min-width: 70px'">
-    <v-col class="inline-flex items-center justify-center">
-      <div class="inline-flex items-center">
-        <InputsBtnTerciaryIcon
-          :icon="'mdi:pencil-outline'"
-          :event="editItem"
-          :size="'x-small'"
-        />
-        <v-dialog v-model="deleteUserDialog" width="600">
-          <v-card class="py-2 text-text">
-            <v-card-text
-              :style="'font-size: 18px !important; font-weight: 500;'"
-            >
-              ¿Está seguro de querer eliminar el recurso?
-            </v-card-text>
-            <v-divider></v-divider>
-            <v-card-text class="mt-8 w-100 text-center py-1">
-              <u>{{ props.item?.titulo }}</u>
-            </v-card-text>
+    <v-row :style="'min-width: 70px'">
+        <v-col class="inline-flex items-center justify-center">
+            <div class="inline-flex items-center">
+                <InputsBtnTerciaryIcon :icon="'mdi:pencil-outline'" :event="editItem" :size="'x-small'" />
+                <v-dialog v-model="deleteUserDialog" width="600">
+                    <v-card class="py-2 text-text">
+                        <v-card-text :style="'font-size: 18px !important; font-weight: 500;'">
+                            ¿Está seguro de querer eliminar el recurso?
+                        </v-card-text>
+                        <v-divider></v-divider>
+                        <v-card-text class="mt-8 w-100 text-center py-1">
+                            <u>{{ props.item?.titulo }}</u>
+                        </v-card-text>
 
-            <v-card-actions>
-              <v-spacer></v-spacer>
-              <InputsBtnSecondary
-                class="px-4"
-                :event="() => (deleteUserDialog = false)"
-              >
-                Cancelar
-              </InputsBtnSecondary>
-              <InputsBtnPrimary class="px-4" :event="deleteResourceData">
-                Eliminar</InputsBtnPrimary
-              >
-            </v-card-actions>
-          </v-card>
-        </v-dialog>
-      </div>
-    </v-col>
-  </v-row>
+                        <v-card-actions>
+                            <v-spacer></v-spacer>
+                            <InputsBtnSecondary class="px-4" :event="() => (deleteUserDialog = false)">
+                                Cancelar
+                            </InputsBtnSecondary>
+                            <InputsBtnPrimary class="px-4" :event="deleteResourceData"> Eliminar</InputsBtnPrimary>
+                        </v-card-actions>
+                    </v-card>
+                </v-dialog>
+            </div>
+        </v-col>
+    </v-row>
 </template>

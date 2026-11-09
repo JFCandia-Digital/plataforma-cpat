@@ -1,6 +1,6 @@
-import axios from "axios";
-import { loadAbort } from "~~/utils/loadAbort.utility";
-import { useSessionStore } from "~~/stores/session.store";
+import axios from 'axios'
+import { loadAbort } from '~~/utils/loadAbort.utility'
+import { useSessionStore } from '~~/stores/session.store'
 
 /**
  *
@@ -9,26 +9,25 @@ import { useSessionStore } from "~~/stores/session.store";
  *
  */
 export const putNotificationService = (body) => {
-  const controller = loadAbort();
-  const sessionStore = useSessionStore();
-  const rut = sessionStore.user.rut;
-  const id_institution = sessionStore.profile.oae_id;
-  const profile_id = sessionStore.profile?.profile?.profile_id;
-  const { token } =
-    process.client && JSON.parse(sessionStorage.getItem("session"));
-  let url = API_BASE + "/contenidos/notificaciones_automaticas";
+    const controller = loadAbort()
+    const sessionStore = useSessionStore()
+    const rut = sessionStore.user.rut
+    const id_institution = sessionStore.profile.oae_id
+    const profile_id = sessionStore.profile?.profile?.profile_id
+    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
+    let url = API_BASE + '/contenidos/notificaciones_automaticas'
 
-  const config = {
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + token,
-      oae: `${id_institution}`,
-      rut: `${rut}`,
-      perfil: `${profile_id}`,
-    },
-  };
-  return {
-    call: axios.put(url, body, config),
-    controller,
-  };
-};
+    const config = {
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + token,
+            oae: `${id_institution}`,
+            rut: `${rut}`,
+            perfil: `${profile_id}`,
+        },
+    }
+    return {
+        call: axios.put(url, body, config),
+        controller,
+    }
+}

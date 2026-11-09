@@ -1,6 +1,6 @@
-import axios from "axios";
-import { loadAbort } from "~~/utils/loadAbort.utility";
-import { useSessionStore } from "~~/stores/session.store";
+import axios from 'axios'
+import { loadAbort } from '~~/utils/loadAbort.utility'
+import { useSessionStore } from '~~/stores/session.store'
 /**
  *
  * Creación de nuevo registro en catalog
@@ -8,24 +8,23 @@ import { useSessionStore } from "~~/stores/session.store";
  *
  */
 export const setStatusRecords = (pa_id, oae_id, rut) => {
-  const { token } =
-    process.client && JSON.parse(sessionStorage.getItem("session"));
-  const controller = loadAbort();
-  const sessionStore = useSessionStore();
-  const url = API_BASE + "/caracterizacion/change_pa_status";
+    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
+    const controller = loadAbort()
+    const sessionStore = useSessionStore()
+    const url = API_BASE + '/caracterizacion/change_pa_status'
 
-  const config = {
-    headers: {
-      "Content-Type": "application/json",
-      oae: `${sessionStore.profile.oae_id}`,
-      rut: rut,
-      Authorization: "Bearer " + token,
-      perfil: `${sessionStore.profile?.profile?.profile_id}`,
-    },
-  };
-  const body = { pa_id };
-  return {
-    call: axios.put(url, body, config),
-    controller,
-  };
-};
+    const config = {
+        headers: {
+            'Content-Type': 'application/json',
+            oae: `${sessionStore.profile.oae_id}`,
+            rut: rut,
+            Authorization: 'Bearer ' + token,
+            perfil: `${sessionStore.profile?.profile?.profile_id}`,
+        },
+    }
+    const body = { pa_id }
+    return {
+        call: axios.put(url, body, config),
+        controller,
+    }
+}
