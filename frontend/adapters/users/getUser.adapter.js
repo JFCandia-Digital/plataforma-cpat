@@ -1,6 +1,5 @@
-
 export const getUserAdapter = (data) => {
-    let records = [...data]
+  let records = [...data];
 
-    return records
-}
+  return records;
+};

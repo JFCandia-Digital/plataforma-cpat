@@ -1,5 +1,5 @@
-import axios from 'axios'
-import { loadAbort } from '~~/utils/loadAbort.utility'
+import axios from "axios";
+import { loadAbort } from "~~/utils/loadAbort.utility";
 
 /**
  *
@@ -8,40 +8,42 @@ import { loadAbort } from '~~/utils/loadAbort.utility'
  *
  */
 export const updateCtdService = (oae_id, rut, profile_id) => {
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    const controller = loadAbort()
-    const url = API_BASE + '/superset'
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            'oae': oae_id,
-            'rut': rut,
-            'perfil':`${profile_id}` ,
+  const { token } =
+    process.client && JSON.parse(sessionStorage.getItem("session"));
+  const controller = loadAbort();
+  const url = API_BASE + "/superset";
+  const config = {
+    headers: {
+      "Content-Type": "application/json",
+      oae: oae_id,
+      rut: rut,
+      perfil: `${profile_id}`,
 
-            'Authorization': 'Bearer ' + token,
-        },
-    }
-    return {
-        call: axios.post(url, {}, config),
-        controller,
-    }
-}
+      Authorization: "Bearer " + token,
+    },
+  };
+  return {
+    call: axios.post(url, {}, config),
+    controller,
+  };
+};
 export const updateEtapasService = (oae_id, rut, profile_id) => {
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-    const controller = loadAbort()
-    const url = API_BASE + '/caracterizacion/notificador-etapa'
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            'oae': oae_id,
-            'rut': rut,
-            'perfil':`${profile_id}` ,
+  const { token } =
+    process.client && JSON.parse(sessionStorage.getItem("session"));
+  const controller = loadAbort();
+  const url = API_BASE + "/caracterizacion/notificador-etapa";
+  const config = {
+    headers: {
+      "Content-Type": "application/json",
+      oae: oae_id,
+      rut: rut,
+      perfil: `${profile_id}`,
 
-            'Authorization': 'Bearer ' + token,
-        },
-    }
-    return {
-        call: axios.post(url, {}, config),
-        controller,
-    }
-}
+      Authorization: "Bearer " + token,
+    },
+  };
+  return {
+    call: axios.post(url, {}, config),
+    controller,
+  };
+};

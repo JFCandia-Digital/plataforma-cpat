@@ -1,0 +1,23 @@
+# Configuración global de Ruff para el monorepo
+target-version = "py313"
+line-length = 120
+
+# pre-commit pasa los archivos uno a uno: sin esto ignoraría los exclude
+force-exclude = true
+
+# Exclusiones globales (rutas relativas a la raíz)
+exclude = [
+    ".git",
+    "backend/modules/migracion/migrations/**",
+]
+
+[lint]
+# Solo errores reales: nombres indefinidos, imports con *, sintaxis
+select = ["F", "E9"]
+
+# Pendientes de revisión manual (no bloquean en el hook):
+# F401: imports sin usar (algunos registran modelos o reexportan)
+# F541: f-strings sin variables
+# F811: redefiniciones (@errorhandler duplicados)
+# F841: variables sin usar
+ignore = ["F401", "F541", "F811", "F841"]

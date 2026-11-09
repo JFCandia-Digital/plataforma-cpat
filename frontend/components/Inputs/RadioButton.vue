@@ -1,131 +1,150 @@
 <script setup>
-import { useSessionStore } from '~/stores/session.store'
-const sessionStore = useSessionStore()
+import { useSessionStore } from "~/stores/session.store";
+const sessionStore = useSessionStore();
 
 const props = defineProps({
-    name: { type: String },
-    event: { type: Function },
-    columnName: { type: String, default: 'name' },
-    columnValue: { type: String, default: 'id' },
-    items: { type: Array, default: [] },
-    label: { type: String, default: '' },
-    value: { type: Number },
-    disabled: { type: Boolean, default: true },
-    hint: { type: String },
-    outerLabel: { type: Boolean, default: false },
-    digitalizacion: { type: Number },
-})
+  name: { type: String },
+  event: { type: Function },
+  columnName: { type: String, default: "name" },
+  columnValue: { type: String, default: "id" },
+  items: { type: Array, default: [] },
+  label: { type: String, default: "" },
+  value: { type: Number },
+  disabled: { type: Boolean, default: true },
+  hint: { type: String },
+  outerLabel: { type: Boolean, default: false },
+  digitalizacion: { type: Number },
+});
 
-const selected = ref(props.value)
+const selected = ref(props.value);
 
-onMounted(() => {})
+onMounted(() => {});
 
 const updateSelected = () => {
-    props.event(props.name, selected.value)
-}
+  props.event(props.name, selected.value);
+};
 
 watch(
-    () => props.digitalizacion,
-    (newNivelDigitalizacion) => {
-        checkValueRecord(newNivelDigitalizacion)
-    }
-)
+  () => props.digitalizacion,
+  (newNivelDigitalizacion) => {
+    checkValueRecord(newNivelDigitalizacion);
+  },
+);
 
 const checkValueRecord = (nivel_id) => {
-    if ([103, 104].includes(selected.value) && props.name == '28' && nivel_id == 83) {
-        selected.value = null
-    }
+  if (
+    [103, 104].includes(selected.value) &&
+    props.name == "28" &&
+    nivel_id == 83
+  ) {
+    selected.value = null;
+  }
 
-    updateSelected()
-}
+  updateSelected();
+};
 </script>
 
 <template>
-    <template v-if="outerLabel">
-        <p class="label-question mb-2" :class="{ 'disabled-colortext': !props.disabled }" :style="'var(--darkText)'">
-            {{ label }}
-        </p>
-        <p class="label-description mb-2" :style="'var(--darkText)'">{{ hint }}</p>
+  <template v-if="outerLabel">
+    <p
+      class="label-question mb-2"
+      :class="{ 'disabled-colortext': !props.disabled }"
+      :style="'var(--darkText)'"
+    >
+      {{ label }}
+    </p>
+    <p class="label-description mb-2" :style="'var(--darkText)'">{{ hint }}</p>
 
-        <v-radio-group
-            class="radio_button"
-            :class="props.disabled ? 'text-text' : 'text-disabled '"
-            inline
-            v-model="selected"
-            :disabled="!props.disabled"
-            @update:modelValue="updateSelected"
-            :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
-            :aria-label="label"
+    <v-radio-group
+      class="radio_button"
+      :class="props.disabled ? 'text-text' : 'text-disabled '"
+      inline
+      v-model="selected"
+      :disabled="!props.disabled"
+      @update:modelValue="updateSelected"
+      :density="
+        !sessionStore.size
+          ? 'compact'
+          : sessionStore.size == 2
+            ? 'comfortable'
+            : 'default'
+      "
+      :aria-label="label"
+    >
+      <template v-for="(item, index) of props.items" :key="index">
+        <v-radio
+          :label="item[props.columnName]"
+          class="mb-2 text-text"
+          :color="'c_primary'"
+          :value="item[props.columnValue]"
+          p
+          style="margin-left: 8px; width: 32%"
         >
-            <template v-for="(item, index) of props.items" :key="index">
-                <v-radio
-                    :label="item[props.columnName]"
-                    class="mb-2 text-text"
-                    :color="'c_primary'"
-                    :value="item[props.columnValue]"
-                    p
-                    style="margin-left: 8px; width: 32%"
-                >
-                </v-radio>
-            </template>
-        </v-radio-group>
-    </template>
-    <template v-else>
-        <v-radio-group
-            class="radio_button"
-            :class="props.disabled ? 'text-text' : 'text-disabled'"
-            inline
-            :label="props.label"
-            v-model="selected"
-            :disabled="!props.disabled"
-            @update:modelValue="updateSelected"
-            :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
+        </v-radio>
+      </template>
+    </v-radio-group>
+  </template>
+  <template v-else>
+    <v-radio-group
+      class="radio_button"
+      :class="props.disabled ? 'text-text' : 'text-disabled'"
+      inline
+      :label="props.label"
+      v-model="selected"
+      :disabled="!props.disabled"
+      @update:modelValue="updateSelected"
+      :density="
+        !sessionStore.size
+          ? 'compact'
+          : sessionStore.size == 2
+            ? 'comfortable'
+            : 'default'
+      "
+    >
+      <template v-for="(item, index) of props.items" :key="index">
+        <v-radio
+          :label="item[props.columnName]"
+          class="mb-2 text-text"
+          :color="'c_primary'"
+          :value="item[props.columnValue]"
+          style="margin-left: 8px; width: 32%"
         >
-            <template v-for="(item, index) of props.items" :key="index">
-                <v-radio
-                    :label="item[props.columnName]"
-                    class="mb-2 text-text"
-                    :color="'c_primary'"
-                    :value="item[props.columnValue]"
-                    style="margin-left: 8px; width: 32%"
-                >
-                </v-radio>
-            </template>
-        </v-radio-group>
-    </template>
+        </v-radio>
+      </template>
+    </v-radio-group>
+  </template>
 </template>
 
-
 <style lang="scss">
-@use './settings';
+@use "./settings";
 .v-label {
-    opacity: 1;
-    font-weight: 700;
-    font-size: 16px;
+  opacity: 1;
+  font-weight: 700;
+  font-size: 16px;
 }
 
 .v-selection-control .v-label {
-    padding-left: 14px !important;
-    opacity: 0.9 !important;
-    font-weight: 400 !important;
-    font-size: 14px;
+  padding-left: 14px !important;
+  opacity: 0.9 !important;
+  font-weight: 400 !important;
+  font-size: 14px;
 }
 
 .v-input--disabled .v-input__control {
-    background-color: inherit !important;
+  background-color: inherit !important;
 }
 
 .v-selection-control--disabled .v-selection-control__wrapper {
-    opacity: 0.2;
+  opacity: 0.2;
 }
 
 .v-selection-control--disabled {
-    label {
-        color: black;
-    }
+  label {
+    color: black;
+  }
 }
 
 .disabled-colortext {
-    color: #757575 !important;
+  color: #757575 !important;
 }
 </style>

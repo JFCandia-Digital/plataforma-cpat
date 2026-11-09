@@ -67,32 +67,35 @@ shell:
 # Instala dependencias y activa los hooks de pre-commit
 [group('calidad')]
 setup:
-    poetry install
-    poetry run pre-commit install
     yarn install --frozen-lockfile
+    (cd backend && poetry install)
+    (cd backend && poetry run pre-commit install)
+    (cd frontend && yarn install --frozen-lockfile)
 
 # Corre los tests (acepta argumentos de pytest)
 [group('calidad')]
+[working-directory('backend')]
 test *args:
     poetry run pytest {{ args }}
 
 # Ruff lint, con la misma versión que el hook
 [group('calidad')]
 lint:
-    poetry run pre-commit run ruff-check --all-files
+    (cd backend && poetry run pre-commit run ruff-check --all-files)
 
 # Ruff format, con la misma versión que el hook
 [group('calidad')]
 fmt:
-    poetry run pre-commit run ruff-format --all-files
+    (cd backend && poetry run pre-commit run ruff-format --all-files)
 
 # Todos los hooks de pre-commit sobre el repo
 [group('calidad')]
 check:
-    poetry run pre-commit run --all-files
+    (cd backend && poetry run pre-commit run --all-files)
 
 # Vulnerabilidades conocidas en las dependencias
 [group('calidad')]
+[working-directory('backend')]
 audit:
     poetry run pip-audit
 
@@ -128,3 +131,15 @@ front-dev:
 [working-directory('frontend')]
 front-build:
     yarn build
+
+# Formatea el código del front con Prettier
+[group('frontend')]
+[working-directory('frontend')]
+front-fmt:
+    yarn format
+
+# Verifica el formato del front con Prettier
+[group('frontend')]
+[working-directory('frontend')]
+front-check:
+    yarn format:check

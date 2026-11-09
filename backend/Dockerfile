@@ -20,7 +20,7 @@ RUN python3 -m venv $POETRY_VENV \
 ENV PATH="${PATH}:${POETRY_VENV}/bin"
 
 WORKDIR $PYSETUP_PATH
-COPY pyproject.toml poetry.lock ./
+COPY backend/pyproject.toml backend/poetry.lock ./
 # Exactamente el lock (poetry aborta si no corresponde a pyproject.toml), sin el grupo dev.
 # Solo dependencias de terceros: backend/shared llega con COPY backend (PYTHONPATH=/opt/cpat).
 RUN poetry install --no-root --no-ansi --only main

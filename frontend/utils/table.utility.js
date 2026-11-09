@@ -1,155 +1,178 @@
-import { menuItems } from "~/components/layout/menu"
+import { menuItems } from "~/components/layout/menu";
 
 export const getSelectOptions = (data, column) => {
-    //console.log({data, column})
-    const labeltype = {
-        "PA no Trámite": "Procedimiento FC",
-        "PA Trámite": "Procedimiento FE",
-        "Trámite": "Otras tramitaciones"
-    }
+  //console.log({data, column})
+  const labeltype = {
+    "PA no Trámite": "Procedimiento FC",
+    "PA Trámite": "Procedimiento FE",
+    Trámite: "Otras tramitaciones",
+  };
 
-    if (column == 'type_record_label') {
-        const response = data
-            .map((obj) => obj[column])
-            .filter((obj) => obj != null)
-            .filter((obj, index, self) => index === self.findIndex((t) => t === obj))
-        return response
-            .sort((a, b) => b - a)
-            .map((obj) => {
-                return { name: labeltype[obj] }
-            })
-    } else if (column === 'digital') {
-        const response = [...new Set(data.map((items) => { return items[column] ? 'Sí' : 'No' }))];
-        return response
-            .sort((a, b) => b - a)
-            .map((obj) => {
-                return { name: obj }
-            })
-    } else {
-        const response = data
-            .map((obj) => obj[column])
-            .filter((obj) => obj != null)
-            .filter((obj, index, self) => index === self.findIndex((t) => t === obj))
-        return response
-            .sort((a, b) => b - a)
-            .map((obj) => {
-                return { name: obj }
-            })
-    }
-
-}
+  if (column == "type_record_label") {
+    const response = data
+      .map((obj) => obj[column])
+      .filter((obj) => obj != null)
+      .filter((obj, index, self) => index === self.findIndex((t) => t === obj));
+    return response
+      .sort((a, b) => b - a)
+      .map((obj) => {
+        return { name: labeltype[obj] };
+      });
+  } else if (column === "digital") {
+    const response = [
+      ...new Set(
+        data.map((items) => {
+          return items[column] ? "Sí" : "No";
+        }),
+      ),
+    ];
+    return response
+      .sort((a, b) => b - a)
+      .map((obj) => {
+        return { name: obj };
+      });
+  } else {
+    const response = data
+      .map((obj) => obj[column])
+      .filter((obj) => obj != null)
+      .filter((obj, index, self) => index === self.findIndex((t) => t === obj));
+    return response
+      .sort((a, b) => b - a)
+      .map((obj) => {
+        return { name: obj };
+      });
+  }
+};
 
 export const getSelectOptionsInto = (data, column) => {
-    const response = data
-        .flatMap((obj) => obj.profiles.map((profile) => profile[column]))
-        .filter((value) => value != null)
-        .filter((value, index, self) => index === self.findIndex((v) => v === value))
-        .sort()
-        .map((value) => {
-            return { name: value }
-        })
+  const response = data
+    .flatMap((obj) => obj.profiles.map((profile) => profile[column]))
+    .filter((value) => value != null)
+    .filter(
+      (value, index, self) => index === self.findIndex((v) => v === value),
+    )
+    .sort()
+    .map((value) => {
+      return { name: value };
+    });
 
-    return response
-}
+  return response;
+};
 
 // Pasa cualquier valor a texto en minúsculas; null y undefined quedan como texto vacío.
-const toSearchText = (value) => (value == null ? '' : String(value).toLowerCase())
+const toSearchText = (value) =>
+  value == null ? "" : String(value).toLowerCase();
 
-export const onFilterTable = (data, { textFilter, selectFilters = null }, into = null) => {
-    let handleData = [...data]
+export const onFilterTable = (
+  data,
+  { textFilter, selectFilters = null },
+  into = null,
+) => {
+  let handleData = [...data];
 
-    // Cada palabra del buscador debe aparecer en algún campo de la fila.
-    // "campo:valor" busca el valor solo en ese campo.
-    const words = String(textFilter ?? '').split(' ').filter(Boolean)
-    for (const word of words) {
-        if (word.includes(':')) {
-            const [field, ...rest] = word.split(':')
-            const value = toSearchText(rest.join(':'))
-            handleData = handleData.filter((obj) => toSearchText(obj[field]).includes(value))
-        } else {
-            const term = toSearchText(word)
-            handleData = handleData.filter((obj) =>
-                Object.keys(obj).some((field) => toSearchText(obj[field]).includes(term))
-            )
-        }
-    }
-
-    if (!into) {
-        for (let { column, value } of selectFilters || []) {
-            handleData = [...handleData].filter((obj) => obj[column] == value)
-        }
+  // Cada palabra del buscador debe aparecer en algún campo de la fila.
+  // "campo:valor" busca el valor solo en ese campo.
+  const words = String(textFilter ?? "")
+    .split(" ")
+    .filter(Boolean);
+  for (const word of words) {
+    if (word.includes(":")) {
+      const [field, ...rest] = word.split(":");
+      const value = toSearchText(rest.join(":"));
+      handleData = handleData.filter((obj) =>
+        toSearchText(obj[field]).includes(value),
+      );
     } else {
-        for (let { column, value } of selectFilters) {
-            handleData = [...handleData].filter((obj) => {
-                return obj[into].some((objInto) => {
-                    return objInto[column] === value
-                })
-            })
-        }
+      const term = toSearchText(word);
+      handleData = handleData.filter((obj) =>
+        Object.keys(obj).some((field) =>
+          toSearchText(obj[field]).includes(term),
+        ),
+      );
     }
+  }
 
-    return handleData
-}
+  if (!into) {
+    for (let { column, value } of selectFilters || []) {
+      handleData = [...handleData].filter((obj) => obj[column] == value);
+    }
+  } else {
+    for (let { column, value } of selectFilters) {
+      handleData = [...handleData].filter((obj) => {
+        return obj[into].some((objInto) => {
+          return objInto[column] === value;
+        });
+      });
+    }
+  }
 
+  return handleData;
+};
 
-export const onFilterTableInstitution = (data, { textFilter, selectFilters = null }, into = null) => {
-    let handleData = [...data]
+export const onFilterTableInstitution = (
+  data,
+  { textFilter, selectFilters = null },
+  into = null,
+) => {
+  let handleData = [...data];
 
-    if (textFilter) {
-        if (textFilter.includes(' ')) {
-
-            for (let t in textFilter.split(' ')) {
-
-                if (textFilter.split(' ')[t].includes(':')) {
-
-                    handleData = (!t ? data : handleData).filter((obj) =>
-                        obj[textFilter.split(' ')[t].split(':')[0]]
-                            .toLowerCase()
-                            .includes(textFilter.split(' ')[t].split(':')[1].toLowerCase())
-                    )
-                } else {
-
-                    handleData = (!t ? data : handleData).filter((obj) =>
-                        Object.keys(obj).some((field) => {
-
-                            if (obj[field] != null) {
-                                return (obj[field].toString().toLowerCase().includes(textFilter.split(' ')[t].toLowerCase()))
-                            }
-
-                        }
-
-                        )
-                    )
-                }
-            }
+  if (textFilter) {
+    if (textFilter.includes(" ")) {
+      for (let t in textFilter.split(" ")) {
+        if (textFilter.split(" ")[t].includes(":")) {
+          handleData = (!t ? data : handleData).filter((obj) =>
+            obj[textFilter.split(" ")[t].split(":")[0]]
+              .toLowerCase()
+              .includes(textFilter.split(" ")[t].split(":")[1].toLowerCase()),
+          );
         } else {
-            if (textFilter.includes(':')) {
-                handleData = data.filter((obj) =>
-                    obj[textFilter.split(':')[0]].toLowerCase().includes(textFilter.split(':')[1].toLowerCase())
-                )
-            } else {
-                handleData = data.filter((obj) =>
-                    Object.keys(obj).some(
-                        (field) => obj[field] && obj[field].toString().toLowerCase().includes(textFilter.toLowerCase())
-                    )
-                )
-            }
+          handleData = (!t ? data : handleData).filter((obj) =>
+            Object.keys(obj).some((field) => {
+              if (obj[field] != null) {
+                return obj[field]
+                  .toString()
+                  .toLowerCase()
+                  .includes(textFilter.split(" ")[t].toLowerCase());
+              }
+            }),
+          );
         }
-    }
-
-    if (!into) {
-        for (let { column, value } of selectFilters) {
-            handleData = [...handleData].filter((obj) => obj[column] == value)
-        }
+      }
     } else {
-        for (let { column, value } of selectFilters) {
-            handleData = [...handleData].filter((obj) => {
-                return obj[into].some((objInto) => {
-                    return objInto[column] === value
-                })
-            })
-        }
+      if (textFilter.includes(":")) {
+        handleData = data.filter((obj) =>
+          obj[textFilter.split(":")[0]]
+            .toLowerCase()
+            .includes(textFilter.split(":")[1].toLowerCase()),
+        );
+      } else {
+        handleData = data.filter((obj) =>
+          Object.keys(obj).some(
+            (field) =>
+              obj[field] &&
+              obj[field]
+                .toString()
+                .toLowerCase()
+                .includes(textFilter.toLowerCase()),
+          ),
+        );
+      }
     }
+  }
 
-    return handleData
-}
+  if (!into) {
+    for (let { column, value } of selectFilters) {
+      handleData = [...handleData].filter((obj) => obj[column] == value);
+    }
+  } else {
+    for (let { column, value } of selectFilters) {
+      handleData = [...handleData].filter((obj) => {
+        return obj[into].some((objInto) => {
+          return objInto[column] === value;
+        });
+      });
+    }
+  }
+
+  return handleData;
+};

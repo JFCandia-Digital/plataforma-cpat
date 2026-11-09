@@ -1,6 +1,6 @@
-import axios from 'axios'
-import { loadAbort } from '~~/utils/loadAbort.utility'
-import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
+import axios from "axios";
+import { loadAbort } from "~~/utils/loadAbort.utility";
+import { sessionAuthHeaders } from "~~/utils/sessionAuthHeaders";
 /**
  *
  * Solicitud de datos del usuario
@@ -8,13 +8,13 @@ import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
  *
  */
 export const getProfilesService = () => {
-    const controller = loadAbort()
-    const url = API_BASE + '/perfiles'
-    const config = {
-        headers: sessionAuthHeaders(),
-    }
-    return {
-        call: axios.get(url, config),
-        controller,
-    }
-}
+  const controller = loadAbort();
+  const url = API_BASE + "/perfiles";
+  const config = {
+    headers: sessionAuthHeaders(),
+  };
+  return {
+    call: axios.get(url, config),
+    controller,
+  };
+};

@@ -5,6 +5,6 @@
  *
  */
 export const loginRedirectService = () => {
-    const base = API_BASE
-    window.location.href = `${base}/oauth`
-}
+  const base = API_BASE;
+  window.location.href = `${base}/oauth`;
+};

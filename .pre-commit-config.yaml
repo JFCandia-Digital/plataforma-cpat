@@ -1,7 +1,7 @@
 default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
 # Archivos generados: los escriben yarn, Poetry y release-please.
-exclude: ^(frontend/yarn\.lock|yarn\.lock|poetry\.lock|CHANGELOG\.md)$
+exclude: ^(frontend/yarn\.lock|yarn\.lock|backend/poetry\.lock|poetry\.lock|CHANGELOG\.md|backend/CHANGELOG\.md|frontend/CHANGELOG\.md)$
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -28,6 +28,14 @@ repos:
       - id: ruff-check
         args: [--fix]
       - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-prettier
+    rev: v4.0.0-alpha.8
+    hooks:
+      - id: prettier
+        types_or: [javascript, jsx, ts, tsx, vue, css, scss, html]
+        files: ^frontend/
+        args: [--config, frontend/.prettierrc.json, --ignore-path, frontend/.prettierignore]
 
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.0

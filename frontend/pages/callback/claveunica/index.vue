@@ -1,3 +1,3 @@
 <script setup>
-definePageMeta({ layout: 'loader', redirect: '/auth/error' })
+definePageMeta({ layout: "loader", redirect: "/auth/error" });
 </script>

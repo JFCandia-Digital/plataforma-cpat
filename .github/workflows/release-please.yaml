@@ -7,8 +7,7 @@ name: release-please
 on:
   push:
     branches:
-      - cert
-      - staging
+      - main
 
 permissions:
   contents: write
@@ -24,5 +23,5 @@ jobs:
       uses: googleapis/release-please-action@v4
       with:
         target-branch: ${{ github.ref_name }}
-        config-file: ${{ github.ref_name == 'cert' && 'release-please-config.json' || 'release-please-config-staging.json' }}
-        manifest-file: ${{ github.ref_name == 'cert' && '.release-please-manifest.json' || '.release-please-manifest-staging.json' }}
+        config-file: release-please-config.json
+        manifest-file: .release-please-manifest.json

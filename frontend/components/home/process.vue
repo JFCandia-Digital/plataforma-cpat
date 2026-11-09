@@ -1,3 +1,3 @@
 <template>
-    <p>welcome comp</p>
+  <p>welcome comp</p>
 </template>
