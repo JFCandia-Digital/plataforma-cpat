@@ -20,7 +20,7 @@ El arranque local completo se realiza con `docker compose`, leyendo el `.env` co
 
 ## Comandos frecuentes (`just`)
 
-El ciclo de vida del monorepo está estandarizado en el `justfile`. Corre `just` para ver la lista completa.
+El ciclo de vida del monorepo está estandarizado en el `justfile`. Ejecuta `just` para ver la lista completa.
 
 ### Inicialización
 * `just setup`: Instala dependencias del backend con `uv`, del front con `yarn`, y activa los hooks de `pre-commit`.
