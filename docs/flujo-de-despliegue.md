@@ -11,6 +11,29 @@ Cómo llega un cambio de `main` a staging y, con una release, a production. El r
 3. release-please acumula los commits en un PR de release por componente (`backend`, `frontend`). No despliega nada por sí solo.
 4. Al mergear un PR de release se publica la release (`backend-vX.Y.Z` o `frontend-vX.Y.Z`). Ese merge es un push a `main`, así que staging se despliega como siempre, y production recibe la misma imagen después de una aprobación.
 
+## Cómo se usa
+
+**Un cambio cualquiera**
+
+1. Rama corta desde `main`, commits con Conventional Commits (`feat(backend): …`, `fix(frontend): …`).
+2. Pull request a `main`. Corre `ci`; cuando `ci-cpat / ci-passed` está verde y hay aprobación, se mergea.
+3. El merge despliega a staging lo que cambió. No hay que hacer nada más.
+
+**Publicar una versión en production**
+
+1. release-please mantiene abiertos los PR `chore(main): release backend X.Y.Z` y `chore(main): release frontend X.Y.Z`, con el changelog acumulado.
+2. Cuando se quiere liberar, se mergea el PR del componente.
+3. Se crea la release; `release-deploy` espera el deploy a staging de ese commit y queda esperando aprobación.
+4. Un reviewer de `production` aprueba en la ejecución del workflow (Actions → release-deploy → Review deployments).
+
+**Volver a una versión anterior (rollback)**
+
+Actions → release-deploy → Run workflow, con el tag anterior (por ejemplo `backend-v4.1.2`). Pide las mismas aprobaciones y despliega esa imagen, sin reconstruir.
+
+**Redesplegar todo en staging**
+
+Actions → deploy → Run workflow: despliega backend y frontend con el commit actual de `main`.
+
 ## Ambientes
 
 | GitHub Environment | Se despliega | Aprobación | Values de Helm |
@@ -74,7 +97,35 @@ Las dos versiones parten en `4.1.2`, igual que el manifest.
 
 ### `release-deploy`
 
-_Pendiente._
+Archivo: `.github/workflows/release-deploy.yml`. Promueve a production la imagen que staging ya construyó. Nunca reconstruye.
+
+Se dispara:
+
+- **Solo**, cuando se publica una release (`release: published`), es decir, al mergear un PR de release.
+- **A mano** (`workflow_dispatch`) con un tag, por ejemplo `backend-v4.1.2`: redespliega esa versión. Con un tag anterior es un rollback.
+
+Pasos:
+
+1. `resolve` lee el tag: `backend-v4.1.3` → servicio `backend`, versión `v4.1.3`. Busca el commit del tag y su SHA corto (8 caracteres, el mismo que usa `helm-deploy` para el tag de la imagen en staging).
+2. Espera que el deploy a staging de ese commit (`deploy.yml`) termine bien. La release y el deploy a staging parten del mismo push, así que la imagen puede estar construyéndose. Revisa cada 20 segundos durante 30 minutos como máximo. Si el deploy falló o se canceló, se detiene: hay que volver a correrlo y, cuando esté verde, correr `release-deploy` a mano con el tag.
+3. Promueve según el servicio:
+
+| Job | Corre si el tag es | Promueve |
+|---|---|---|
+| `api` | `backend-v*` | `cpat-api` |
+| `workers` (matriz de 4, después de `api`) | `backend-v*` | `cpat-worker-*` |
+| `front` | `frontend-v*` | `cpat-front` |
+
+Cada job llama a `helm-deploy.yml@v3` con `environment: production`, `image-tag` (el SHA) e `image-alias-tag` (la versión). `helm-deploy` encuentra el SHA en ECR, no construye, agrega el tag `v4.1.3` al mismo digest y despliega con ese tag. Si `v4.1.3` ya existe apuntando a otra imagen, se niega a seguir.
+
+Como el paso 2 exige que el deploy a staging haya terminado bien, y ese deploy solo existe si el cambio pasó CI (ver protección de `main`), a production llega solo código que pasó CI y que ya corre en staging.
+
+**Aprobaciones.** El Environment `production` tiene required reviewers. GitHub pide una aprobación por cada job que nombra el Environment, y `helm-deploy` tiene dos por servicio (`setup` y `deploy`). Los jobs que esperan al mismo tiempo se aprueban juntos:
+
+- Release de backend: primero `api` (dos aprobaciones, una por job), después los cuatro workers juntos (dos rondas más).
+- Release de frontend: dos aprobaciones.
+
+GitHub registra en Deployments quién aprobó y cuándo.
 
 ## Configuración de GitHub
 
@@ -83,6 +134,9 @@ No se configura desde el código. La hace alguien con permisos de administració
 | Qué | Dónde | Por qué |
 |---|---|---|
 | Secreto `RELEASE_PLEASE_TOKEN` (PAT o GitHub App con permisos de escritura en contents y pull requests) | Settings → Secrets and variables → Actions | Lo usa `release-please` para que la release dispare `release-deploy`. |
+| Protección de `main` (**obligatoria**): check requerido `ci-cpat / ci-passed`, rama al día con `main`, sin bypass para administradores, sin push directo | Settings → Branches (o Rules) | Es lo que garantiza que a staging (y después a production) llegue solo código que pasó CI. `deploy.yml` no vuelve a correr CI: confía en esta protección. Sin ella, la regla "staging solo si pasa CI" no se cumple. |
+
+La protección se eligió en vez de correr CI otra vez dentro de `deploy.yml`: esa opción duplica CI en cada merge (minutos de espera por Sonar) y el workflow compartido está pensado para pull requests, no para push.
 
 ## Corte (cutover)
 
