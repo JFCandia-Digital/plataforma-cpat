@@ -179,5 +179,4 @@ Decisión: este PR no cambia la configuración de Sonar ni corrige ese código. 
 
 **Por definir:**
 
-- `RELEASE_PLEASE_TOKEN` existe como secreto de la organización, pero al 2026-11-11 no está compartido con `plataforma-cpat` (no aparece en `GET /repos/digital-gob-cl/plataforma-cpat/actions/organization-secrets`). Un administrador de la organización tiene que agregar el repositorio a la visibilidad del secreto; si no, `release-please` corre con el token vacío y falla.
 - Required reviewers del Environment `production`. El Environment ya existe (creado el 2026-11-11 con sus variables y refs permitidas), pero **sin reviewers no hay aprobación**: hasta definirlos, un `release-deploy` llega a production sin que nadie apruebe.
