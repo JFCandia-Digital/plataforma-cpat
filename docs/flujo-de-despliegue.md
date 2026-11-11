@@ -152,7 +152,11 @@ No se configura desde el código. La hace alguien con permisos de administració
 
 | Qué | Dónde | Por qué |
 |---|---|---|
-| Secreto `RELEASE_PLEASE_TOKEN` (PAT o GitHub App con permisos de escritura en contents y pull requests) | Settings → Secrets and variables → Actions | Lo usa `release-please` para que la release dispare `release-deploy`. |
+| Secreto `RELEASE_PLEASE_TOKEN` **de la organización**, compartido con `plataforma-cpat`. El token (PAT fine-grained o GitHub App) necesita escritura en contents y pull requests sobre este repositorio | Organización → Settings → Secrets and variables → Actions | Lo usa `release-please` para que la release dispare `release-deploy`. El workflow lo lee igual que un secreto del repositorio. |
+| Environment `production`: required reviewers (por definir), sin auto-aprobación, refs permitidas `main` y tags `backend-v*` / `frontend-v*` | Settings → Environments | Es la aprobación antes de production. Los tags son necesarios porque el evento `release` corre sobre el tag. |
+| Variables de `production`: `AWS_ACCOUNT_ID=084771447689`, `CLUSTER_NAMES={"us-west-2":"eks-cpat-production-us-west-2-2026"}`, `RUNNER_LABELS={"us-west-2":"cpat-production-us-west-2-2026"}`, `NAMESPACE=cpat`, `INFRA_REPO=digital-gob-cl/infra-ctw-cpat`, `TIMEOUT=10m` | Settings → Environments → production | Las lee `helm-deploy`. Salen de `infra-ctw-cpat/production/us-west-2` (`03_arc`, `04_namespaces`, `05_ecr`). |
+| Environment `staging`: refs permitidas solo `main` | Settings → Environments → staging | Solo `main` despliega. |
+| Secreto `CTW_INFRA_GITHUB_ACTIONS_TOKEN` de la organización (ya existe) | Organización | Lo usa `helm-deploy` para clonar los values de `infra-ctw-cpat`. `staging` y `production` usan el de la organización; ningún Environment tiene copia propia. |
 | Protección de `main` (**obligatoria**): check requerido `ci-cpat / ci-passed`, rama al día con `main`, sin bypass para administradores, sin push directo | Settings → Branches (o Rules) | Es lo que garantiza que a staging (y después a production) llegue solo código que pasó CI. `deploy.yml` no vuelve a correr CI: confía en esta protección. Sin ella, la regla "staging solo si pasa CI" no se cumple. |
 
 La protección se eligió en vez de correr CI otra vez dentro de `deploy.yml`: esa opción duplica CI en cada merge (minutos de espera por Sonar) y el workflow compartido está pensado para pull requests, no para push.
@@ -160,7 +164,20 @@ La protección se eligió en vez de correr CI otra vez dentro de `deploy.yml`: e
 ## Corte (cutover)
 
 - `feat/monorepo` entra a `main` con un solo PR, mergeado con **merge commit** (no squash ni rebase). Así el commit de `bootstrap-sha` queda en la historia de `main`.
+- **Orden:** primero se mergea el PR del monorepo y **después** se activa la protección de `main`. Ese PR no pasa el Quality Gate de Sonar (ver [Pendientes y decisiones](#pendientes-y-decisiones)); con la protección activa, el merge quedaría bloqueado.
+- El merge del PR del monorepo es la única vez que se despliega a staging sin `ci-cpat / ci-passed` en verde.
 
 ## Pendientes y decisiones
 
-_Pendiente._
+**Sonar en el PR del monorepo (excepción).** El Quality Gate de SonarQube Cloud evalúa el código nuevo del PR. Este PR mueve y reformatea con Prettier unos 250 archivos del frontend, así que Sonar trata casi todo el código existente como nuevo y le carga los problemas que ya tenía. Falla con:
+
+- Cobertura 0 % (se exige ≥ 80 %): el job SAST no corre los tests y no recibe `coverage.xml`.
+- Duplicación 9,8 % (se exige ≤ 3 %): en buena parte, los servicios del frontend (`frontend/services/**`), casi idénticos entre sí.
+- Fiabilidad E (se exige A): bugs ya existentes, por ejemplo `font-size: 12` sin unidad en `AreaUploadFile.vue`.
+
+Decisión: este PR no cambia la configuración de Sonar ni corrige ese código. Lo corrige el equipo de desarrollo después del corte. Mientras tanto, un PR que modifique archivos con problemas previos (por ejemplo `frontend/stores/record.store.js`) puede fallar en Sonar.
+
+**Por definir:**
+
+- `RELEASE_PLEASE_TOKEN` existe como secreto de la organización, pero al 2026-11-11 no está compartido con `plataforma-cpat` (no aparece en `GET /repos/digital-gob-cl/plataforma-cpat/actions/organization-secrets`). Un administrador de la organización tiene que agregar el repositorio a la visibilidad del secreto; si no, `release-please` corre con el token vacío y falla.
+- Required reviewers del Environment `production`. El Environment ya existe (creado el 2026-11-11 con sus variables y refs permitidas), pero **sin reviewers no hay aprobación**: hasta definirlos, un `release-deploy` llega a production sin que nadie apruebe.
