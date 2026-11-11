@@ -78,6 +78,18 @@ setup:
 test *args:
     uv run pytest {{ args }}
 
+# Dependencias del backend para el CI compartido (devsecopsWorkflows/Test)
+[group('calidad')]
+[working-directory('backend')]
+install-dev:
+    uv sync
+
+# Tests con cobertura; el CI compartido corre esta receta
+[group('calidad')]
+[working-directory('backend')]
+test-coverage:
+    uv run pytest --cov=. --cov-report=term-missing --cov-report=xml
+
 # Ruff lint, con la misma versión que el hook
 [group('calidad')]
 lint:

@@ -34,6 +34,7 @@ data.db
 instance
 storage/cache/*
 .coverage
+coverage.xml
 storage
 demo.txt
 redis-data

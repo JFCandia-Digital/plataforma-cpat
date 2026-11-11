@@ -53,7 +53,26 @@ Actions → deploy → Run workflow: despliega backend y frontend con el commit 
 
 ### `ci`
 
-_Pendiente._
+Archivo: `.github/workflows/ci.yaml`. Corre en cada pull request a `main`. No define los checks: llama al CI compartido de la organización, [`devsecopsWorkflows/.github/workflows/ci.yaml@v2`](https://github.com/digital-gob-cl/devsecopsWorkflows/blob/v2/.github/workflows/ci.yaml). Este repositorio solo aporta los archivos que ese CI lee.
+
+| Check | Qué hace | Lo que lee de este repo |
+|---|---|---|
+| Commit Message Lint (Commitlint) | Valida cada commit del PR contra Conventional Commits | `commitlint.config.mjs` |
+| Formatter & Linter | `ruff check .` y `ruff format --check .` desde la raíz | `ruff.toml` |
+| Unit Tests | `just install-dev` y `just test-coverage` (el action ya instala Python 3.13, `just` y `uv`) | `justfile`, `backend/pyproject.toml`, `backend/uv.lock` |
+| Vulnerability Scan (SCA) | Trivy sobre los archivos de dependencias; falla con cualquier CRITICAL o HIGH | `backend/uv.lock`, `frontend/yarn.lock`, `yarn.lock` |
+| License Scan (SCA) | Trivy, licencias; falla con CRITICAL o HIGH | lo mismo |
+| Secret Scan | Busca secretos en el repositorio | — |
+| Static Code Analysis (SAST) | SonarQube Cloud (proyecto `digital-gob-cl_plataforma-cpat`) y su Quality Gate | — |
+
+**`ci-cpat / ci-passed` es el único check requerido.** Falla si cualquiera de los anteriores falla o se cancela. Es el check que exige la protección de `main`.
+
+Recetas del `justfile` para el CI:
+
+- `install-dev`: `uv sync` en `backend/` (incluye el grupo `dev`).
+- `test-coverage`: `uv run pytest --cov=. --cov-report=term-missing --cov-report=xml` en `backend/`. Deja `backend/coverage.xml` (ignorado por git).
+- El frontend no tiene tests automatizados (no hay vitest ni jest en `frontend/package.json`), así que no entra en estas recetas.
+- Cobertura actual del backend: 23 % (187 tests). El action compartido tiene un input `min-coverage: 80`, pero no lo aplica; este repositorio tampoco fija un mínimo por ahora.
 
 ### `deploy`
 
