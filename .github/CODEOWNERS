@@ -1,4 +1,7 @@
 # CODEOWNERS · plataforma-cpat
 #
-/.github/        @digital-gob-cl/arquitectura @digital-gob-cl/Infraestructura
-Dockerfile.infra @digital-gob-cl/Infraestructura
+/.github/workflows/*       @digital-gob-cl/arquitectura @digital-gob-cl/Infraestructura
+/.github/CODEOWNERS @digital-gob-cl/arquitectura @digital-gob-cl/Infraestructura
+/backend/Dockerfile @digital-gob-cl/Infraestructura
+/backend/deploy/workers/ @digital-gob-cl/Infraestructura
+/frontend/Dockerfile @digital-gob-cl/Infraestructura

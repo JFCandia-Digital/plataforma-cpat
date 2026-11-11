@@ -1,0 +1,15 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ci-cpat
+    uses: digital-gob-cl/devsecopsWorkflows/.github/workflows/ci.yaml@v2
+    secrets: inherit
