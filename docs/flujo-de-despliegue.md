@@ -13,11 +13,18 @@ Cómo llega un cambio de `main` a staging y, con una release, a production. El r
 
 ## Ambientes
 
-_Pendiente._
+| GitHub Environment | Se despliega | Aprobación | Values de Helm |
+|---|---|---|---|
+| `staging` | En cada push a `main` (lo que cambió) | No | `infra-ctw-cpat/staging/us-west-2/helm/` |
+| `production` | Al publicarse una release | Sí (required reviewers) | `infra-ctw-cpat/production/us-west-2/helm/` |
 
 ## Imágenes y cuentas AWS
 
-_Pendiente._
+- Hay **un solo registro (ECR)**, en la cuenta de production `084771447689` (`infra-ctw-cpat/production/us-west-2/05_ecr`). Staging no tiene ECR propio.
+- Los runners de staging viven en la cuenta `058264289404` y tienen permiso de push a ese ECR (`push_account_ids`).
+- Por eso los dos Environments usan `AWS_ACCOUNT_ID=084771447689`: en `helm-deploy` esa variable es la cuenta dueña del registro, no la cuenta donde corre el job.
+- Repositorios: `cpat/api` (API y los cuatro workers) y `cpat/front`.
+- Tags: el SHA corto del commit (lo crea staging) y, para production, además la versión (`v4.1.3`) sobre el mismo digest. Production nunca reconstruye: encuentra la imagen que staging ya subió.
 
 ## Workflows
 
@@ -27,7 +34,25 @@ _Pendiente._
 
 ### `deploy`
 
-_Pendiente._
+Archivo: `.github/workflows/deploy.yml`. Corre en cada push a `main` y a mano (`workflow_dispatch`). Despliega siempre a staging, sin aprobación.
+
+1. `changes`: `detect-artifacts@v3` compara el push (`before..sha`) y devuelve las carpetas con `deploy.yaml` que cambiaron: `backend`, `frontend` o ambas. A mano devuelve las dos.
+2. Según lo que cambió:
+
+| Job | Corre si cambió | Despliega |
+|---|---|---|
+| `api` | `backend` | `cpat-api` (contexto `.`, `backend/deploy.yaml`) |
+| `workers` (matriz de 4, después de `api`) | `backend` | `cpat-worker-administracion`, `-auditoria`, `-caracterizacion`, `-reporte` |
+| `front` | `frontend` | `cpat-front` (contexto `frontend`, `frontend/deploy.yaml`) |
+
+Cada job llama a `helm-deploy.yml@v3` de `infra-ctw-github-actions`: construye la imagen con el SHA corto como tag (si no existe ya en ECR) y hace `helm upgrade` con los values de `infra-ctw-cpat/staging/us-west-2/helm/<servicio>-values.yaml`.
+
+Decisiones:
+
+- **Jobs explícitos, no la matriz genérica de poke.** En poke cada carpeta es un servicio. Aquí `backend` son cinco servicios con una sola imagen (`cpat/api`) y su Dockerfile usa la raíz del repo como contexto. `detect-artifacts` solo decide qué cambió. `api` construye la imagen; los workers la encuentran en ECR y no reconstruyen.
+- **Un cambio solo en la raíz no despliega nada** (`justfile`, `ruff.toml`, `docs/`, workflows): no entra en ninguna imagen.
+- **Sin `concurrency`.** Con concurrency, GitHub deja una ejecución corriendo y una sola en espera: una tercera cancela la que esperaba. Como `detect-artifacts` mira solo el diff de cada push, los cambios de la cancelada no llegarían a staging, y si era un commit de release, `release-deploy` se detendría. Sin concurrency, dos `helm upgrade` cruzados del mismo servicio hacen fallar al segundo a la vista, y se vuelve a correr.
+- **"Solo si pasa CI"** no se controla aquí: lo garantiza la protección de `main`, que exige `ci / ci-passed` antes de mergear.
 
 ### `release-please`
 
