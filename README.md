@@ -18,6 +18,20 @@ El arranque local completo se realiza con `docker compose`, leyendo el `.env` co
 
 ---
 
+## Primer arranque
+
+1. Copia las variables de entorno: `cp .env.example .env`. Pide al equipo, por un canal privado, `JWT_SECRET_KEY`, las credenciales `DB_*`, las de ClaveÚnica y las llaves de AWS.
+2. Instala las dependencias y los hooks: `just setup`.
+3. Levanta todo: `just dev`. El front queda en http://localhost:3000 y el API en http://localhost:8000. La base es la que define `DB_HOST` en el `.env` (para el RDS de cert necesitas VPN).
+4. Si prefieres una base local vacía: `just up-postgres`, luego `just migrate` y después `just front-dev`.
+5. Login sin ClaveÚnica (solo con `ENVIRONMENT=local`), con un RUT activo en `cpat.usuarios`:
+   ```bash
+   curl -X POST localhost:8000/auth/local -H 'Content-Type: application/json' -d '{"rut":"12345678"}'
+   ```
+6. Para detener: Ctrl+C detiene el front y `just down` baja los contenedores (los volúmenes se mantienen).
+
+---
+
 ## Comandos frecuentes (`just`)
 
 El ciclo de vida del monorepo está estandarizado en el `justfile`. Ejecuta `just` para ver la lista completa.
@@ -26,8 +40,11 @@ El ciclo de vida del monorepo está estandarizado en el `justfile`. Ejecuta `jus
 * `just setup`: Instala dependencias del backend con `uv`, del front con `yarn`, y activa los hooks de `pre-commit`.
 
 ### Desarrollo local
-* `just dev`: Levanta la plataforma completa (API, Redis, Postgres local, workers y frontend con HMR).
-* `just up` / `just down`: Levanta o baja los contenedores del backend en segundo plano.
+* `just dev`: Levanta API, Redis y workers en Docker, espera a que el API responda y arranca el frontend con HMR. Usa la base definida en el `.env` (no levanta Postgres local).
+* `just up`: Levanta API y Redis en segundo plano. `just up-workers` agrega los workers.
+* `just up-postgres`: Levanta API y Redis contra un Postgres local vacío (host `5433`, usuario `cpat`, clave `cpat_local`; sin workers). Luego corre `just migrate`.
+* `just down`: Baja todos los contenedores (incluye workers y Postgres local; los volúmenes se mantienen).
+* `just ps`: Muestra el estado de los contenedores.
 * `just front-dev`: Ejecuta únicamente el frontend en modo desarrollo.
 * `just logs [servicio]`: Sigue los logs en tiempo real (ej. `just logs cpat-api`).
 
