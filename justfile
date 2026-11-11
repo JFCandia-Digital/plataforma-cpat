@@ -78,17 +78,18 @@ setup:
 test *args:
     uv run pytest {{ args }}
 
-# Dependencias del backend para el CI compartido (devsecopsWorkflows/Test)
+# Dependencias del backend para el CI compartido (devsecopsWorkflows/Test).
+# El runner no tiene pg_config: psycopg2 no se compila y se usa psycopg2-binary (grupo dev).
 [group('calidad')]
 [working-directory('backend')]
 install-dev:
-    uv sync
+    uv sync --no-install-package psycopg2
 
-# Tests con cobertura; el CI compartido corre esta receta
+# Tests con cobertura; el CI compartido corre esta receta. --no-sync: no reinstala psycopg2
 [group('calidad')]
 [working-directory('backend')]
 test-coverage:
-    uv run pytest --cov=. --cov-report=term-missing --cov-report=xml
+    uv run --no-sync pytest --cov=. --cov-report=term-missing --cov-report=xml
 
 # Ruff lint, con la misma versión que el hook
 [group('calidad')]

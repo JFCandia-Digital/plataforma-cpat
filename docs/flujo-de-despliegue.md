@@ -69,8 +69,9 @@ Archivo: `.github/workflows/ci.yaml`. Corre en cada pull request a `main`. No de
 
 Recetas del `justfile` para el CI:
 
-- `install-dev`: `uv sync` en `backend/` (incluye el grupo `dev`).
-- `test-coverage`: `uv run pytest --cov=. --cov-report=term-missing --cov-report=xml` en `backend/`. Deja `backend/coverage.xml` (ignorado por git).
+- `install-dev`: `uv sync --no-install-package psycopg2` en `backend/` (incluye el grupo `dev`).
+- `test-coverage`: `uv run --no-sync pytest --cov=. --cov-report=term-missing --cov-report=xml` en `backend/`. Deja `backend/coverage.xml` (ignorado por git).
+- **psycopg2 en el CI.** En Linux el backend depende de `psycopg2`, que se compila y necesita `pg_config` (`libpq-dev`). El runner no lo tiene. Por eso el CI no instala `psycopg2` y usa `psycopg2-binary`, que está en el grupo `dev`. `--no-sync` evita que `uv run` intente instalarlo de nuevo. La imagen de producción no cambia: el Dockerfile instala sin el grupo `dev` y compila `psycopg2` (la imagen `python:3.13` trae `libpq-dev`).
 - El frontend no tiene tests automatizados (no hay vitest ni jest en `frontend/package.json`), así que no entra en estas recetas.
 - Cobertura actual del backend: 23 % (187 tests). El action compartido tiene un input `min-coverage: 80`, pero no lo aplica; este repositorio tampoco fija un mínimo por ahora.
 
@@ -166,6 +167,7 @@ La protección se eligió en vez de correr CI otra vez dentro de `deploy.yml`: e
 - `feat/monorepo` entra a `main` con un solo PR, mergeado con **merge commit** (no squash ni rebase). Así el commit de `bootstrap-sha` queda en la historia de `main`.
 - **Orden:** primero se mergea el PR del monorepo y **después** se activa la protección de `main`. Ese PR no pasa el Quality Gate de Sonar (ver [Pendientes y decisiones](#pendientes-y-decisiones)); con la protección activa, el merge quedaría bloqueado.
 - El merge del PR del monorepo es la única vez que se despliega a staging sin `ci-cpat / ci-passed` en verde.
+- Pendiente: eliminar `docs/staging.md`. Registra la excepción del flujo anterior y queda reemplazado por este documento.
 
 ## Pendientes y decisiones
 
