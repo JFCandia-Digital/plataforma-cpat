@@ -23,8 +23,8 @@ export const getRecordSchemaAdapter = (data) => {
         },
     ]
 
-    Object.keys(data).map((obj, index) => {
-        Object.keys(data[obj]).map((section, i, array) => {
+    Object.keys(data).forEach((obj) => {
+        Object.keys(data[obj]).forEach((section) => {
             sections.push({
                 id: parseInt(obj),
                 name: section,
@@ -41,7 +41,7 @@ export const getRecordSchemaAdapter = (data) => {
                 prev: parseInt(obj) == 0 ? null : Object.keys(data[parseInt(obj) - 1])[0],
                 next: parseInt(obj) + 1 == Object.keys(data).length ? null : Object.keys(data[parseInt(obj) + 1])[0],
             })
-            data[obj][section].map((question) => {
+            data[obj][section].forEach((question) => {
                 questions.push({
                     ...question,
                     id_pregunta_base: question.id_pregunta,
@@ -49,7 +49,7 @@ export const getRecordSchemaAdapter = (data) => {
                     indice: 1,
                     show: false,
                 })
-                question.alternativas.map((alternative) =>
+                question.alternativas.forEach((alternative) =>
                     alternatives.push({
                         seccion: section,
                         ...alternative,

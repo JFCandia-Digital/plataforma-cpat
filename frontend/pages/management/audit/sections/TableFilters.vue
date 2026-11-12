@@ -27,6 +27,7 @@ const registerFilter = ref('')
 const props = defineProps({
     params: { type: Object },
 })
+const emit = defineEmits(['updateParams'])
 
 const getData = () => {
     const fetch = async () => await callToFetchData(getRegistersService(props.params))
@@ -71,7 +72,7 @@ onMounted(() => {
 })
 
 const paginationChangeHandler = (input) => {
-    props.params.ultimo_reg = (input - 1) * itemsPerPage.value
+    emit('updateParams', { ultimo_reg: (input - 1) * itemsPerPage.value })
 
     getData()
     pagdata.value = input
@@ -79,14 +80,20 @@ const paginationChangeHandler = (input) => {
 
 const handleSort = (isSort, order, column) => {
     if (isSort) {
-        column == 'institucion' ? (props.params.order_by = 'institucion_id') : (props.params.order_by = column)
-        props.params.order_dir = order == '$sortAsc' ? 'asc' : 'desc'
+        emit('updateParams', {
+            order_by: column == 'institucion' ? 'institucion_id' : column,
+            order_dir: order == '$sortAsc' ? 'asc' : 'desc',
+        })
     } else {
-        !!props.params.order_by && delete props.params.order_by
-        !!delete props.params.order_dir && delete props.params.order_dir
+        emit('updateParams', { order_by: undefined, order_dir: undefined })
     }
 
     getData()
+}
+
+const sortColumn = (column, toggleSort, isSorted, getSortIcon) => {
+    toggleSort(column)
+    handleSort(isSorted(column), getSortIcon(column), column.key)
 }
 </script>
 
@@ -111,12 +118,10 @@ const handleSort = (isSort, order, column) => {
                                 <span
                                     class="mr-2 cursor-pointer w-100"
                                     :class="column.key == 'actions' ? ' inline-flex items-center justify-center' : ''"
-                                    @click="
-                                        () => {
-                                            toggleSort(column)
-                                            handleSort(isSorted(column), getSortIcon(column), column.key)
-                                        }
-                                    "
+                                    tabindex="0"
+                                    role="button"
+                                    @click="() => sortColumn(column, toggleSort, isSorted, getSortIcon)"
+                                    @keydown.enter="() => sortColumn(column, toggleSort, isSorted, getSortIcon)"
                                 >
                                     {{ column.title }}
                                 </span>
@@ -159,7 +164,7 @@ const handleSort = (isSort, order, column) => {
                                 @update:model-value="
                                     ((itemsPerPage = parseInt($event, 10)),
                                     (numPage = 1),
-                                    (props.params.regs_pagina = itemsPerPage),
+                                    emit('updateParams', { regs_pagina: itemsPerPage }),
                                     getData())
                                 "
                             ></v-select>

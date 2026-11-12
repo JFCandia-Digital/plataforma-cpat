@@ -9,7 +9,7 @@
                     size="small"
                     @click="
                         () => {
-                            dialog = false
+                            emit('closeModal')
                             oneCTD = false
                         }
                     "
@@ -67,6 +67,7 @@ const oneCTD = ref(false)
 const props = defineProps({
     dialog: { type: Boolean, required: true, default: false },
 })
+const emit = defineEmits(['closeModal'])
 
 onMounted(() => {
     oneCTD.value = Number(sessionStore.profile?.profile?.profile_id) === 2 && sessionStore.period?.teamCount === 0
