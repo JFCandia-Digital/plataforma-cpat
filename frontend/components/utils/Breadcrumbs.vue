@@ -14,55 +14,41 @@ const props = defineProps({
 const view = ref('')
 const showDialog = ref(false)
 
-const getItems = () => {
-    const items = []
-    for (let i in props.items) {
-        const path = menuItems.find((obj) => obj.label == props.items[i])
-
-        if (!path || props.items[i] == 'Gestión') {
-            items.push({
-                title: props.items[i],
-                disabled: false,
-                color: Number.parseInt(i) + 1 == props.items.length ? 'title' : 'text',
-                style: {
-                    'text-decoration': 'underline',
-                    'padding-left': '0',
-                    'font-weight': '500',
-                    'font-size': 16 + sessionStore.size + 'px',
-                    cursor: Number.parseInt(i) + 1 == props.items.length ? 'default' : 'pointer',
-                },
-            })
-        }
-
-        if (path?.label && props.items[i] != 'Gestión') {
-            items.push({
-                title: path.label,
-                disabled: false,
-                href: Number.parseInt(i) + 1 == props.items.length ? null : path.path,
-                color: Number.parseInt(i) + 1 == props.items.length ? 'title' : 'text',
-                path: path.path,
-                style: {
-                    'text-decoration': 'underline',
-                    'padding-left': '0',
-                    'font-weight': '500',
-                    'font-size': 16 + sessionStore.size + 'px',
-                    cursor: Number.parseInt(i) + 1 == props.items.length ? 'default' : 'pointer',
-                },
-                onClick: () => {
-                    if (recordStore.answersUnsaved) {
-                        showDialog.value = true
-                        view.value = path.path
-                    } else {
-                        router.push(path.path)
-                        sessionStore.setRoute(path.path)
-                    }
-                },
-            })
-        }
+const navigateTo = (route) => {
+    if (recordStore.answersUnsaved) {
+        showDialog.value = true
+        view.value = route
+        return
     }
-
-    return items
+    router.push(route)
+    sessionStore.setRoute(route)
 }
+
+const getItemStyle = (isLast) => ({
+    'text-decoration': 'underline',
+    'padding-left': '0',
+    'font-weight': '500',
+    'font-size': 16 + sessionStore.size + 'px',
+    cursor: isLast ? 'default' : 'pointer',
+})
+
+const buildItem = (label, isLast) => {
+    const path = menuItems.find((obj) => obj.label == label)
+    const base = { disabled: false, color: isLast ? 'title' : 'text', style: getItemStyle(isLast) }
+
+    if (!path || label == 'Gestión') return { ...base, title: label }
+    if (!path.label) return null
+
+    return {
+        ...base,
+        title: path.label,
+        href: isLast ? null : path.path,
+        path: path.path,
+        onClick: () => navigateTo(path.path),
+    }
+}
+
+const getItems = () => props.items.map((label, index) => buildItem(label, index === props.items.length - 1)).filter(Boolean)
 const onExit = () => {
     showDialog.value = false
     recordStore.removeRecord()
