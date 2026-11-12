@@ -146,7 +146,7 @@ const getProfiles = () => {
                         <strong> Destinatarios: </strong>
                     </v-row>
                     <v-row>
-                        <div v-for="item in filteredUsers" style="display: flex; flex-wrap: wrap; flex-direction: row; gap: 4px">
+                        <div v-for="item in filteredUsers" :key="item.correo" style="display: flex; flex-wrap: wrap; flex-direction: row; gap: 4px">
                             <p style="font-weight: 500">{{ item.nombres }}</p>
                             <p style="color: #6e757c">&lt{{ item.correo }}&gt</p>
                             ,
