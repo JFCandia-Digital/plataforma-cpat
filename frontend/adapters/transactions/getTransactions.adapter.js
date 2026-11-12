@@ -71,30 +71,30 @@ export const getTransactionsAdapter = (input) => {
     ]
 
     for (let i of gdigital) {
-        let position = calendario.filter((item) => item.id == i.mes)
-        for (var k in labels) {
-            if (position[0].text == labels[k]) {
+        const month = calendario.find((item) => item.id == i.mes)
+        labels.forEach((label, k) => {
+            if (month.text == label) {
                 out_value['Canal digital'][k] += i.cantidad
             }
-        }
+        })
     }
 
     for (let i of gpresencial) {
-        let position = calendario.filter((item) => item.id == i.mes)
-        for (var k in labels) {
-            if (position[0].text == labels[k]) {
+        const month = calendario.find((item) => item.id == i.mes)
+        labels.forEach((label, k) => {
+            if (month.text == label) {
                 out_value['Canal presencial'][k] += i.cantidad
             }
-        }
+        })
     }
 
     for (let i of gtelefonico) {
-        let position = calendario.filter((item) => item.id == i.mes)
-        for (var k in labels) {
-            if (position[0].text == labels[k]) {
+        const month = calendario.find((item) => item.id == i.mes)
+        labels.forEach((label, k) => {
+            if (month.text == label) {
                 out_value['Canal telefónico'][k] += i.cantidad
             }
-        }
+        })
     }
 
     // for (let i of gauto) {
