@@ -1,4 +1,5 @@
 <script setup>
+import ConfirmDeleteDialog from '~/components/management/ConfirmDeleteDialog.vue'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { getPeriodsStatusService } from '~/services/periods/getPeriodsStatus.service'
@@ -272,22 +273,13 @@ const iCanSee = computed(() => {
                     </template>
                 </v-tooltip>
 
-                <v-dialog v-if="iCanSee.delete && usePolicie('delete_records')" v-model="deleteRecordDialog" width="600">
-                    <v-card class="py-2 text-text">
-                        <v-card-text :style="'font-size: 18px !important; font-weight: 500;'">
-                            ¿Está seguro de querer eliminar el registro?
-                        </v-card-text>
-                        <v-divider></v-divider>
-                        <v-card-text class="my-8 w-100 text-center"> {{ props.item.name }}</v-card-text>
-                        <v-card-actions>
-                            <v-spacer></v-spacer>
-                            <InputsBtnSecondary class="px-4" :event="() => (deleteRecordDialog = false)">
-                                Cancelar
-                            </InputsBtnSecondary>
-                            <InputsBtnPrimary class="px-4" :event="deleteRecord"> Eliminar</InputsBtnPrimary>
-                        </v-card-actions>
-                    </v-card>
-                </v-dialog>
+                <ConfirmDeleteDialog
+                    v-if="iCanSee.delete && usePolicie('delete_records')"
+                    v-model="deleteRecordDialog"
+                    title="¿Está seguro de querer eliminar el registro?"
+                    :detail="props.item.name"
+                    :onConfirm="deleteRecord"
+                />
             </div>
         </v-col>
     </v-row>
