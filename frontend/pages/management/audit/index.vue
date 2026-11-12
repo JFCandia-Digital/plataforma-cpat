@@ -1,4 +1,5 @@
 <script setup>
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { useSessionStore } from '~/stores/session.store'
 import { useRouter } from '#imports'
 import { getNoInstitutionsService } from '~/services/users/getInstitutions.service'
@@ -68,19 +69,7 @@ const geListInstitutions = () => {
     }
 
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener las instituciones',
-            })
-        }
+        showApiErrors(alertsStore, err, 'No se han podido obtener las instituciones')
         throw 'ERROR: No se han podido obtener las instituciones:: ' + err
     }
     useAsync(fetch, success, failed, () => {})
@@ -96,19 +85,7 @@ const geListSeccion = () => {
     }
 
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener las secciones',
-            })
-        }
+        showApiErrors(alertsStore, err, 'No se han podido obtener las secciones')
         throw 'ERROR: No se han podido obtener las secciones:: ' + err
     }
     useAsync(fetch, success, failed, () => {})

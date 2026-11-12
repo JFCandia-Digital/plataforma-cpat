@@ -1,7 +1,6 @@
 <script setup>
 import { safeRichText } from '~/helpers/richText'
-import UploadTable from './components/UploadTable'
-import ProceedingsTable from './components/ProceedingsTable.vue'
+import UploadTable from '~/components/management/UploadTable.vue'
 import { useSessionStore } from '~/stores/session.store'
 import { useRouter } from '#imports'
 const router = useRouter()
@@ -48,10 +47,20 @@ const tab_upload = ref(sessionStore.content)
                             </v-tabs>
                             <v-window v-model="tab_upload">
                                 <v-window-item class="" value="users">
-                                    <UploadTable />
+                                    <UploadTable
+                                        modulo="usuarios"
+                                        contentKey="users"
+                                        newPath="/management/upload/newupload"
+                                        buttonLabel="Cargar usuario"
+                                    />
                                 </v-window-item>
                                 <v-window-item class="" value="proceedings">
-                                    <ProceedingsTable />
+                                    <UploadTable
+                                        modulo="caracterizacion"
+                                        contentKey="proceedings"
+                                        newPath="/management/upload/newproceeding"
+                                        buttonLabel="Cargar procedimiento"
+                                    />
                                 </v-window-item>
                             </v-window>
                         </v-card>

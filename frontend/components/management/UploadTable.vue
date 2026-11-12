@@ -8,6 +8,16 @@ import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { useSessionStore } from '~/stores/session.store'
 
+const props = defineProps({
+    // Valor de `modulo` de las cargas a mostrar ("usuarios", "caracterizacion")
+    modulo: { type: String, required: true },
+    // Clave de contenido de ayuda que se marca en la sesión
+    contentKey: { type: String, required: true },
+    // Ruta para crear una carga nueva
+    newPath: { type: String, required: true },
+    buttonLabel: { type: String, required: true },
+})
+
 const sessionStore = useSessionStore()
 const router = useRouter()
 const [loading, callToFetch] = useFetchAndLoad()
@@ -27,7 +37,7 @@ const refresh = ref(0)
 
 onMounted(() => {
     getData()
-    sessionStore.setContent('users')
+    sessionStore.setContent(props.contentKey)
 })
 
 const pageCount = computed(() => {
@@ -37,7 +47,7 @@ const pageCount = computed(() => {
 const getData = () => {
     const fetch = async () => await callToFetch(getUploadsService())
     const success = (data) => {
-        const formatData = data.filter((item) => item.modulo == 'usuarios')
+        const formatData = data.filter((item) => item.modulo == props.modulo)
         items.value = formatData
         handleItems.value = formatData
         refresh.value++
@@ -49,7 +59,7 @@ const getData = () => {
 }
 
 const createUpload = () => {
-    router.push('/management/upload/newupload')
+    router.push(props.newPath)
 }
 
 const headers = [
@@ -74,7 +84,7 @@ const filterTable = (column, value) => {
 
 <template style="display: flex; justify-content: center">
     <v-col cols="auto" class="px-0 py-0" style="display: flex; justify-content: flex-end; margin-bottom: 16px">
-        <InputsBtnPrimary :icon="'gridicons:add-outline'" :event="createUpload"> Cargar usuario </InputsBtnPrimary>
+        <InputsBtnPrimary :icon="'gridicons:add-outline'" :event="createUpload"> {{ buttonLabel }} </InputsBtnPrimary>
     </v-col>
     <v-col class="px-0 py-0">
         <v-text-field

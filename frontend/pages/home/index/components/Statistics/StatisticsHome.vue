@@ -1,4 +1,6 @@
 <script setup>
+import { useAlertsStore } from '~/stores/alerts.store'
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import StatsGeneralVue from './general/StatsGeneral.vue'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { getNoInstitutionsService } from '~/services/users/getInstitutions.service'
@@ -7,6 +9,7 @@ import { useSessionStore } from '~/stores/session.store'
 import { getStatisticsService } from '~/services/reports/getStatistics.service'
 import { getRecordsOAE } from '~/services/records/getRecordsOae.service'
 import ModalCalStatistic from './ModalCalStatistic.vue'
+const alertsStore = useAlertsStore()
 
 const sessionStore = useSessionStore()
 const sectionAvailable = [/nómina/i, /digitalización/i, /fórmula/i]
@@ -108,19 +111,7 @@ const getOaes = () => {
     }
 
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener las instituciones',
-            })
-        }
+        showApiErrors(alertsStore, err, 'No se han podido obtener las instituciones')
         throw 'ERROR: No se han podido obtener las instituciones:: ' + err
     }
     useAsync(fetch, success, failed, () => {})

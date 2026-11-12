@@ -1,7 +1,7 @@
 <script setup>
 import moment from '~/utils/customMoment'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
-import ProcessesDialog from './ProcessesDialog.vue'
+import ProcessesDialog from '~/components/management/ProcessesDialog.vue'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { getPeriodsDetailService } from '~/services/periods/getPeriodsDetail.service'

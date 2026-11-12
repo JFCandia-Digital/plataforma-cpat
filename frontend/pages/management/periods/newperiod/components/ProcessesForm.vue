@@ -1,5 +1,5 @@
 <script setup>
-import ProcessesDialog from './ProcessesDialog.vue'
+import ProcessesDialog from '~/components/management/ProcessesDialog.vue'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { createPeriodsService } from '~/services/periods/createPeriods.service'

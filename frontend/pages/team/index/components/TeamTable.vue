@@ -1,4 +1,5 @@
 <script setup>
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { Icon } from '@iconify/vue'
 import { VDataTable } from 'vuetify/labs/VDataTable'
 import { getTeamService } from '~/services/team/getTeam.service'
@@ -46,19 +47,7 @@ const getData = () => {
         refresh.value++
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener registros de equipos de trabajo',
-            })
-        }
+        showApiErrors(alertsStore, err, 'No se han podido obtener registros de equipos de trabajo')
         throw 'ERROR: No se han podido obtener registros de equipos de trabajo:: ' + err
     }
     useAsync(fetch, success, failed, () => {})

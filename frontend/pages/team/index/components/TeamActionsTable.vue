@@ -1,4 +1,5 @@
 <script setup>
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { deleteTeamService } from '~/services/team/deleteTeam.service'
@@ -37,19 +38,7 @@ const getTeamCount = () => {
         sessionStore.setTeamOae({ ...sessionStore.team, teamOae: formatData })
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener registros de equipos de trabajo',
-            })
-        }
+        showApiErrors(alertsStore, err, 'No se han podido obtener registros de equipos de trabajo')
         throw 'ERROR: No se han podido obtener registros de equipos de trabajo:: ' + err
     }
     useAsync(fetch, success, failed, () => {})
@@ -71,19 +60,7 @@ const deleteRecord = () => {
         props.reloadTable()
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido eliminar al usuarios',
-            })
-        }
+        showApiErrors(alertsStore, err, 'No se han podido eliminar al usuarios')
         throw 'ERROR: No se han podido eliminar al usuarios:: ' + err
     }
     useAsync(fetch, success, failed, () => {})
