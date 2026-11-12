@@ -30,7 +30,7 @@ export const getRecordSchemaAdapter = (data) => {
                 name: section,
                 label: section
                     .replace(/\b\w/g, (c) => c.toUpperCase())
-                    .replace(/_/g, ' ')
+                    .replaceAll('_', ' ')
                     .replace(/on\b/, 'ón')
                     .replace(/requeridos\b/, '')
                     .replace('electronico', 'electrónico')

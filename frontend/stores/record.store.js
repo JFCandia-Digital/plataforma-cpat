@@ -414,7 +414,7 @@ export const useRecordStore = defineStore('record', {
 
             return answeredQuestions.map((obj) => {
                 const question = this.record.questions.find((el) => el.id_pregunta == obj.id_pregunta)
-                const formatSeccion = question?.seccion.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+                const formatSeccion = question?.seccion.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
                 return {
                     valid: !question.pregunta?.toLowerCase()?.includes('opcional') && question?.habilitada,
                     msg: 'Sección: ' + formatSeccion + ' - Pregunta Nª' + question?.etiqueta_pregunta,

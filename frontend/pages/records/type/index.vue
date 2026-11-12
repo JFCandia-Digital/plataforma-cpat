@@ -82,7 +82,7 @@ const getTexts = () => {
     const fetch = async () => await callToFetchGetText(getInstructionsByIdService(16))
     const success = (res) => {
         if (res?.items?.[0]?.content) {
-            const data = JSON.parse(String(res.items[0].content).replace(/\n/g, ''))
+            const data = JSON.parse(String(res.items[0].content).replaceAll('\n', ''))
 
             const newObject = newRecordOptions.value.map((item, index) => {
                 return {

@@ -39,7 +39,7 @@ const getData = () => {
     const fetch = async () => await callToFetchGetInfo(getInstructionsByIdService(16))
     const success = (res) => {
         if (res?.items?.[0]?.content) {
-            const data = JSON.parse(String(res.items[0].content).replace(/\n/g, ''))
+            const data = JSON.parse(String(res.items[0].content).replaceAll('\n', ''))
             newRecordOptions.value = data
         }
     }

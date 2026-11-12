@@ -39,7 +39,7 @@ onBeforeMount(() => {
 const setFormData = (name, value) => {
     if (name == 'rut') {
         formData.value.rut = String(value.split('-')[0] || '')
-            .replace(/\./g, '')
+            .replaceAll('.', '')
             .replace(/\s/g, '')
         formData.value.digito_verificador = String(value.split('-')[1] || '')
             .trim()

@@ -28,7 +28,7 @@ const updateText = () => {
     if (text.value) {
         validate()
         format()
-        isValid.value && props.event(props.name, text.value.replace(/\./g, ''))
+        isValid.value && props.event(props.name, text.value.replaceAll('.', ''))
         return
     }
     props.event(props.name, '')
@@ -60,7 +60,7 @@ const handleKeyDown = (event) => {
 
 const format = () => {
     text.value = text.value.replace(/[^0-9.]/g, '').replace(/\D/g, '')
-    text.value = new Intl.NumberFormat().format(text.value).replace(/,/g, '.')
+    text.value = new Intl.NumberFormat().format(text.value).replaceAll(',', '.')
 }
 </script>
 

@@ -69,7 +69,7 @@ const format = () => {
 
 const removeFormat = () => {
     if (!text.value) return
-    text.value = text.value.replace(/,/g, '')
+    text.value = text.value.replaceAll(',', '')
 }
 </script>
 
