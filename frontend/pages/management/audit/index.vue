@@ -125,6 +125,16 @@ const handleItems = () => {
 
     refresh.value++
 }
+
+const updateParams = (changes) => {
+    Object.entries(changes).forEach(([key, value]) => {
+        if (value === undefined) {
+            delete params.value[key]
+        } else {
+            params.value[key] = value
+        }
+    })
+}
 </script>
 
 <template>
@@ -222,7 +232,7 @@ const handleItems = () => {
                                 </InputsBtnPrimary>
                             </v-col>
                         </v-row>
-                        <TableFiltersAudit v-if="!loadingData" :key="refresh" :params="params" />
+                        <TableFiltersAudit v-if="!loadingData" :key="refresh" :params="params" @updateParams="updateParams" />
 
                         <v-row v-if="loadingData">
                             <v-col cols="12" class="py-0">
