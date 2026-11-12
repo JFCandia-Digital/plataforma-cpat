@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { loadAbort } from '~~/utils/loadAbort.utility'
-import { useSessionStore } from '~~/stores/session.store'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 /**
  *
  * Leer data de formulario
@@ -8,19 +8,9 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getRecordAnswerService = (record_code, oae_id, rut) => {
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     const controller = loadAbort()
-    const sessionStore = useSessionStore()
     const url = API_BASE + '/caracterizacion/formulario/respuesta/'
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            oae: `${sessionStore.profile.oae_id}`,
-            rut: rut,
-            perfil: `${sessionStore.profile?.profile?.profile_id}`,
-            Authorization: 'Bearer ' + token,
-        },
-    }
+    const config = { headers: sessionAuthHeaders({ rut }) }
     return {
         call: axios.get(url + record_code, config),
         controller,

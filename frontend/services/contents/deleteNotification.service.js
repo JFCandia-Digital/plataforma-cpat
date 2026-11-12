@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { loadAbort } from '~~/utils/loadAbort.utility'
-import { useSessionStore } from '~~/stores/session.store'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 /**
  *
  * Solicitud de datos de notificaciones
@@ -9,22 +9,9 @@ import { useSessionStore } from '~~/stores/session.store'
  */
 export const deleteNotificationService = (id) => {
     const controller = loadAbort()
-    const sessionStore = useSessionStore()
-    const id_institution = sessionStore.profile.oae_id
-    const profile_id = sessionStore.profile?.profile?.profile_id
-    const rut = sessionStore.user.rut
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/contenidos/notificaciones_automaticas/' + id
 
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: 'Bearer ' + token,
-            oae: `${id_institution}`,
-            rut: `${rut}`,
-            perfil: `${profile_id}`,
-        },
-    }
+    const config = { headers: sessionAuthHeaders() }
     return {
         call: axios.delete(url, config),
         controller,

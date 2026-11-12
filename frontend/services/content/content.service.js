@@ -1,17 +1,8 @@
-/** store */
-import { useSessionStore } from '~/stores/session.store'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 
 export const getContent = async (id) => {
-    const sessionStore = useSessionStore()
     const url = API_BASE
-
-    const headers = {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + sessionStore.token,
-        oae: `${sessionStore.profile.oae_id}`,
-        rut: `${sessionStore.user.rut}`,
-        perfil: `${sessionStore.profile?.profile?.profile_id}`,
-    }
+    const headers = sessionAuthHeaders()
 
     const empty = { title: '', content: '' }
     try {
