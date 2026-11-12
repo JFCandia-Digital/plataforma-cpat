@@ -26,7 +26,7 @@ export const getRecordSchemaAdapter = (data) => {
     Object.keys(data).forEach((obj) => {
         Object.keys(data[obj]).forEach((section) => {
             sections.push({
-                id: parseInt(obj),
+                id: Number.parseInt(obj),
                 name: section,
                 label: section
                     .replace(/\b\w/g, (c) => c.toUpperCase())
@@ -38,8 +38,9 @@ export const getRecordSchemaAdapter = (data) => {
                     .trim(),
                 icon: icons.find((obj) => obj.section_name == section)?.icon || 'ph:question',
                 questions: 0,
-                prev: parseInt(obj) == 0 ? null : Object.keys(data[parseInt(obj) - 1])[0],
-                next: parseInt(obj) + 1 == Object.keys(data).length ? null : Object.keys(data[parseInt(obj) + 1])[0],
+                prev: Number.parseInt(obj) == 0 ? null : Object.keys(data[Number.parseInt(obj) - 1])[0],
+                next:
+                    Number.parseInt(obj) + 1 == Object.keys(data).length ? null : Object.keys(data[Number.parseInt(obj) + 1])[0],
             })
             data[obj][section].forEach((question) => {
                 questions.push({

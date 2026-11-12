@@ -29,7 +29,7 @@ const recordStore = useRecordStore()
                 <div>
                     <v-progress-linear
                         class="mt-0"
-                        :model-value="parseInt(recordStore.getPercentAnswered)"
+                        :model-value="Number.parseInt(recordStore.getPercentAnswered)"
                         bg-color="bg-softHighlight"
                         color="c_primary"
                     ></v-progress-linear>

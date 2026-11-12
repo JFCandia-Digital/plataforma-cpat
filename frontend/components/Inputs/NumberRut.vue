@@ -40,7 +40,7 @@ const validate = () => {
     let multiplicador = 2
 
     for (let i = rutSinVerificador.length - 1; i >= 0; i--) {
-        suma += parseInt(rutSinVerificador.charAt(i)) * multiplicador
+        suma += Number.parseInt(rutSinVerificador.charAt(i)) * multiplicador
         multiplicador = multiplicador === 7 ? 2 : multiplicador + 1
     }
 

@@ -84,8 +84,8 @@ const formatSetAnswer = {
         const id_alternativa =
             indice > 1
                 ? indice >= 10
-                    ? parseInt(alternative.toString().slice(0, -2), 10)
-                    : parseInt(alternative.toString().slice(0, -1), 10)
+                    ? Number.parseInt(alternative.toString().slice(0, -2), 10)
+                    : Number.parseInt(alternative.toString().slice(0, -1), 10)
                 : alternative
         return { id_alternativas_escogidas: [id_alternativa], texto_libre: value }
     },

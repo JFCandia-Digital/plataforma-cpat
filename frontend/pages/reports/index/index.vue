@@ -152,8 +152,8 @@ const saveDatacsv = (id, format) => {
 
         if (Object.keys(filters || {})?.length == 1) {
             aux = {
-                filters: isNaN(filters[0]) ? filters[0] : null,
-                year: isNaN(filters[0]) ? null : filters[0],
+                filters: Number.isNaN(Number(filters[0])) ? filters[0] : null,
+                year: Number.isNaN(Number(filters[0])) ? null : filters[0],
             }
             Object.keys(aux || {}).forEach((k) => aux[k] == null && delete aux[k])
             aux['format'] = format
@@ -170,8 +170,8 @@ const saveDatacsv = (id, format) => {
             const names = Object.keys(reports.value?.find((r) => r.id === id)?.filtros || {})
             const pick = (name) => filters[names.indexOf(name)]
             aux = {
-                filters: pick('Seleccione tipo de reporte') || (isNaN(filters[0]) ? filters[0] : filters[1]),
-                year: pick('Fecha')?.year ?? (isNaN(filters[0]) ? filters[1] : filters[0]),
+                filters: pick('Seleccione tipo de reporte') || (Number.isNaN(Number(filters[0])) ? filters[0] : filters[1]),
+                year: pick('Fecha')?.year ?? (Number.isNaN(Number(filters[0])) ? filters[1] : filters[0]),
                 ...(pick('Fecha')?.month && { month: pick('Fecha').month }),
                 format,
             }
@@ -179,16 +179,16 @@ const saveDatacsv = (id, format) => {
 
         if (Object.keys(filters || {})?.length == 3) {
             aux = {
-                filters: isNaN(filters[0]) ? filters[0] : filters[1],
-                year: isNaN(filters[0]) ? filters[2] : filters[0],
-                month: isNaN(filters[0]) ? filters[1] : filters[0],
+                filters: Number.isNaN(Number(filters[0])) ? filters[0] : filters[1],
+                year: Number.isNaN(Number(filters[0])) ? filters[2] : filters[0],
+                month: Number.isNaN(Number(filters[0])) ? filters[1] : filters[0],
             }
             aux['format'] = format
         }
     }
 
     if ([17, 18].includes(id)) {
-        aux.period = isNaN(filters[0]) ? filters[1] : filters[0]
+        aux.period = Number.isNaN(Number(filters[0])) ? filters[1] : filters[0]
     }
 
     aux['format'] = format
@@ -287,7 +287,7 @@ const validateButton = (item, selectedType) => {
         return true
     }
 
-    if (item.requeridos?.length == 1 && isNaN(selectedType[`${item.id}`][0]) && item.requeridos[0] == 'Año') {
+    if (item.requeridos?.length == 1 && Number.isNaN(Number(selectedType[`${item.id}`][0])) && item.requeridos[0] == 'Año') {
         return true
     }
 

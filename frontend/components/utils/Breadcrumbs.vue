@@ -23,13 +23,13 @@ const getItems = () => {
             items.push({
                 title: props.items[i],
                 disabled: false,
-                color: parseInt(i) + 1 == props.items.length ? 'title' : 'text',
+                color: Number.parseInt(i) + 1 == props.items.length ? 'title' : 'text',
                 style: {
                     'text-decoration': 'underline',
                     'padding-left': '0',
                     'font-weight': '500',
                     'font-size': 16 + sessionStore.size + 'px',
-                    cursor: parseInt(i) + 1 == props.items.length ? 'default' : 'pointer',
+                    cursor: Number.parseInt(i) + 1 == props.items.length ? 'default' : 'pointer',
                 },
             })
         }
@@ -38,15 +38,15 @@ const getItems = () => {
             items.push({
                 title: path.label,
                 disabled: false,
-                href: parseInt(i) + 1 == props.items.length ? null : path.path,
-                color: parseInt(i) + 1 == props.items.length ? 'title' : 'text',
+                href: Number.parseInt(i) + 1 == props.items.length ? null : path.path,
+                color: Number.parseInt(i) + 1 == props.items.length ? 'title' : 'text',
                 path: path.path,
                 style: {
                     'text-decoration': 'underline',
                     'padding-left': '0',
                     'font-weight': '500',
                     'font-size': 16 + sessionStore.size + 'px',
-                    cursor: parseInt(i) + 1 == props.items.length ? 'default' : 'pointer',
+                    cursor: Number.parseInt(i) + 1 == props.items.length ? 'default' : 'pointer',
                 },
                 onClick: () => {
                     if (recordStore.answersUnsaved) {

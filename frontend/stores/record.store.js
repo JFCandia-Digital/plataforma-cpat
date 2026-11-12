@@ -107,12 +107,12 @@ export const useRecordStore = defineStore('record', {
                 const largo = (obj.indice + '').length
                 const exist = this.record.questions.find((el) => el.id_pregunta == obj.id_pregunta && el.indice == obj.indice)
                 const questionBase = this.record.questions.find(
-                    (el) => el.id_pregunta == parseInt((obj.id_pregunta + '').slice(0, -largo))
+                    (el) => el.id_pregunta == Number.parseInt((obj.id_pregunta + '').slice(0, -largo))
                 )
 
                 if (obj.indice && obj.indice != 1 && !exist && questionBase.clonable) {
                     const question = this.record.questions.find(
-                        (el) => parseInt((obj.id_pregunta + '').slice(0, -largo)) == el.id_pregunta
+                        (el) => Number.parseInt((obj.id_pregunta + '').slice(0, -largo)) == el.id_pregunta
                     )
                     this.addQuestionDuplicate(question?.id_pregunta, question?.id_pregunta_padre, true, obj.indice)
                 }
@@ -125,7 +125,7 @@ export const useRecordStore = defineStore('record', {
             const question = this.record.questions[index]
             let newQuestion = {
                 ...question,
-                id_pregunta: parseInt(String(question?.id_pregunta_base) + indice),
+                id_pregunta: Number.parseInt(String(question?.id_pregunta_base) + indice),
                 etiqueta_pregunta: question?.etiqueta_pregunta + '-' + indice,
                 id_pregunta_padre: idPreguntaPadre,
                 multiple: false,
@@ -144,10 +144,10 @@ export const useRecordStore = defineStore('record', {
 
                     const newAlternative = {
                         ...alternative,
-                        id_alternativa: parseInt(String(alternative?.id_alternativa) + indice),
+                        id_alternativa: Number.parseInt(String(alternative?.id_alternativa) + indice),
                         id_alternativa_selected: alternative?.id_alternativa,
                         id_preguntas_hijas: idPreguntasHijasQuestion.length
-                            ? JSON.stringify(idPreguntasHijasQuestion.map((obj) => parseInt(String(obj) + indice)))
+                            ? JSON.stringify(idPreguntasHijasQuestion.map((obj) => Number.parseInt(String(obj) + indice)))
                             : '[]',
                     }
 
@@ -263,7 +263,7 @@ export const useRecordStore = defineStore('record', {
 
                         const formatAnswer = {
                             ...obj,
-                            id_pregunta: parseInt(obj.id_pregunta + '' + obj.indice),
+                            id_pregunta: Number.parseInt(obj.id_pregunta + '' + obj.indice),
                             metadata: {
                                 texto_libre: text_split,
                                 id_alternativas_escogidas: obj?.metadata?.id_alternativas_escogidas,
@@ -428,7 +428,7 @@ const sortArray = (array) => {
     const index = array.findIndex((element) => element.etiqueta_pregunta == 24)
     const firstQuestions = array
         .slice(0, index)
-        .sort((a, b) => parseFloat(a.etiqueta_pregunta) - parseFloat(b.etiqueta_pregunta) && a.indice - b.indice)
+        .sort((a, b) => Number.parseFloat(a.etiqueta_pregunta) - Number.parseFloat(b.etiqueta_pregunta) && a.indice - b.indice)
 
     //Nueva modificacion para ordenar la pregunta 15 y sus clonadas correctamente
     let data = firstQuestions.concat(array.slice(index))
@@ -486,7 +486,7 @@ const handleException = (question, answers) => {
         return !!answer && answer?.metadata.texto_libre === 'No se encuentra certificado'
     }
     if (question.id_pregunta_base === 86 && question?.indice != 1) {
-        const answer = answers.find((obj) => obj?.id_pregunta === parseInt(85 + `${question.indice}`))
+        const answer = answers.find((obj) => obj?.id_pregunta === Number.parseInt(85 + `${question.indice}`))
         return !!answer && answer?.metadata.texto_libre === 'No se encuentra certificado'
     }
     if (question.id_pregunta_base === 90 && question?.indice === 1) {
@@ -494,7 +494,7 @@ const handleException = (question, answers) => {
         return !!answer && answer?.metadata.texto_libre === 'No se encuentra certificado'
     }
     if (question.id_pregunta_base === 90 && question?.indice !== 1) {
-        const answer = answers.find((obj) => obj?.id_pregunta === parseInt(89 + `${question.indice}`))
+        const answer = answers.find((obj) => obj?.id_pregunta === Number.parseInt(89 + `${question.indice}`))
         return !!answer && answer?.metadata.texto_libre === 'No se encuentra certificado'
     }
 }
@@ -714,7 +714,7 @@ const completeRegulatoryQuestions = (answers) => {
 
         if (UniquesIndice.includes(index)) {
             ArrayAll.push({
-                id_pregunta: objecto12.length > 0 ? objecto12[0].id_pregunta : parseInt(`12${index}`),
+                id_pregunta: objecto12.length > 0 ? objecto12[0].id_pregunta : Number.parseInt(`12${index}`),
                 metadata: metadata12,
                 indice: objecto12.length > 0 ? objecto12[0].indice : index,
                 rut_creador: objecto12.length > 0 ? objecto12[0].rut_creador : rutCreador,
@@ -734,7 +734,7 @@ const completeRegulatoryQuestions = (answers) => {
 
         if (UniquesIndice.includes(index)) {
             ArrayAll.push({
-                id_pregunta: objecto13.length > 0 ? objecto13[0].id_pregunta : parseInt(`13${index}`),
+                id_pregunta: objecto13.length > 0 ? objecto13[0].id_pregunta : Number.parseInt(`13${index}`),
                 metadata: metadata13,
                 indice: objecto13.length > 0 ? objecto13[0].indice : index,
                 rut_creador: objecto13.length > 0 ? objecto13[0].rut_creador : rutCreador,
@@ -755,7 +755,7 @@ const completeRegulatoryQuestions = (answers) => {
 
         if (UniquesIndice.includes(index)) {
             ArrayAll.push({
-                id_pregunta: objecto65.length > 0 ? objecto65[0].id_pregunta : parseInt(`65${index}`),
+                id_pregunta: objecto65.length > 0 ? objecto65[0].id_pregunta : Number.parseInt(`65${index}`),
                 metadata: metadata65,
                 indice: objecto65.length > 0 ? objecto65[0].indice : index,
                 rut_creador: objecto65.length > 0 ? objecto65[0].rut_creador : rutCreador,
@@ -832,7 +832,7 @@ const completePaymentQuestions = (answers) => {
 
         if (UniquesIndice.includes(index)) {
             ArrayAll.push({
-                id_pregunta: objecto16.length > 0 ? objecto16[0].id_pregunta : parseInt(`16${index}`),
+                id_pregunta: objecto16.length > 0 ? objecto16[0].id_pregunta : Number.parseInt(`16${index}`),
                 metadata: metadata16,
                 indice: objecto16.length > 0 ? objecto16[0].indice : index,
                 rut_creador: objecto16.length > 0 ? objecto16[0].rut_creador : Array17[0].rut_creador,
@@ -853,7 +853,7 @@ const completePaymentQuestions = (answers) => {
 
         if (UniquesIndice.includes(index)) {
             ArrayAll.push({
-                id_pregunta: objecto17.length > 0 ? objecto17[0].id_pregunta : parseInt(`17${index}`),
+                id_pregunta: objecto17.length > 0 ? objecto17[0].id_pregunta : Number.parseInt(`17${index}`),
                 metadata: metadata17,
                 indice: objecto17.length > 0 ? objecto17[0].indice : index,
                 rut_creador: objecto17.length > 0 ? objecto17[0].rut_creador : Array16[0].rut_creador,
