@@ -1,6 +1,7 @@
 <script setup>
 import { safeRichText } from '~/helpers/richText'
-import PeriodsTable from './components/PeriodsTable.vue'
+import PeriodsTable from '~/components/management/PeriodsTable.vue'
+import PeriodsActionsTable from './components/PeriodsActionsTable.vue'
 
 import { useSessionStore } from '~/stores/session.store'
 import { useRouter } from '#imports'
@@ -35,7 +36,11 @@ onBeforeMount(() => {
                             <span v-html="safeRichText(data.items[0].content)"></span>
                         </TextsTextSection>
                         <TextsSubtitleSection class="my-5">Buscar Procesos de actualización</TextsSubtitleSection>
-                        <periods-table />
+                        <periods-table
+                            :actionsComponent="PeriodsActionsTable"
+                            entityLabel="procesos"
+                            startDateTitle="Fecha inicio"
+                        />
                     </v-col>
                 </v-row>
             </TransitionsSlideX>

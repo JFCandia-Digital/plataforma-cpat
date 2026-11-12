@@ -9,6 +9,7 @@ const sessionStore = useSessionStore()
 const props = defineProps({
     formData: { type: Object },
     setDisabledQuestions: { type: Function },
+    setTotalQuestions: { type: Function },
 })
 
 const selectedSections = ref([])
@@ -57,6 +58,7 @@ const getRecordSchema = () => {
             questions: schema[1].filter((obj) => obj.etiqueta_pregunta),
         }
         selectedSections.value = schema[0].map((obj) => obj.label)
+        props.setTotalQuestions?.(recordSchemaData.value.questions.length)
         if (allEnabledQuestions.value) {
             selectedQuestions.value = schema[1].map((obj) => obj.id_pregunta)
         } else {

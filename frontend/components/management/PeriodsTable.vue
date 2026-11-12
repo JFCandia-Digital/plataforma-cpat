@@ -1,14 +1,21 @@
 <script setup>
 import { Icon } from '@iconify/vue'
 import { VDataTable } from 'vuetify/labs/VDataTable'
-import PeriodsActionsTable from './PeriodsActionsTable.vue'
 import { getPeriodsAdapter } from '~/adapters/periods/getPeriods.adapter'
 import { getPeriodsService } from '~/services/periods/getPeriods.service'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { useSessionStore } from '~/stores/session.store'
-import { getSelectOptions, onFilterTable } from '~~/utils/table.utility'
+import { onFilterTable } from '~~/utils/table.utility'
 import moment from '~/utils/customMoment'
+
+const props = defineProps({
+    // Componente de acciones de cada fila; recibe :item y :reloadTable
+    actionsComponent: { type: Object, required: true },
+    // Nombre en plural para el mensaje de error ("periodos", "procesos")
+    entityLabel: { type: String, default: 'periodos' },
+    startDateTitle: { type: String, default: 'Fecha inicial' },
+})
 
 const sessionStore = useSessionStore()
 
@@ -46,7 +53,7 @@ const getData = () => {
         refreshPagination.value++
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener procesos:: ' + err
+        throw `ERROR: No se han podido obtener ${props.entityLabel}:: ` + err
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -58,7 +65,7 @@ const headers = [
         key: 'id',
     },
     { title: 'Periodo', key: 'periodo' },
-    { title: 'Fecha inicio', key: 'fecha_inicial' },
+    { title: props.startDateTitle, key: 'fecha_inicial' },
     { title: 'Fecha fin', key: 'fecha_final' },
     { title: 'Acciones', key: 'actions', sortable: false },
 ]
@@ -70,6 +77,7 @@ const filterTable = (column, value) => {
     } else {
         index == -1 ? selectFilters.value.push({ column, value }) : (selectFilters.value[index].value = value)
     }
+
     handleItems.value = onFilterTable(items.value, {
         textFilter: textFilter.value,
         selectFilters: selectFilters.value,
@@ -144,7 +152,7 @@ const filterTable = (column, value) => {
                     {{ customMoment.utc(item.columns.fecha_final).format('DD-MM-YYYY HH:mm') || '--' }}
                 </template>
                 <template v-slot:item.actions="{ item }">
-                    <periods-actions-table :reloadTable="getData" :item="item.columns" />
+                    <component :is="actionsComponent" :reloadTable="getData" :item="item.columns" />
                 </template>
                 <template v-slot:bottom>
                     <v-row v-show="handleItems.length >= 5" class="mt-5">
@@ -249,7 +257,7 @@ const filterTable = (column, value) => {
 
 .v-data-table__td.v-data-table-column--align-start:has(> .hidden) {
     padding: 0 !important;
-    margin: 0 Im !important;
+    margin: 0 !important;
 }
 
 .v-table__wrapper {
