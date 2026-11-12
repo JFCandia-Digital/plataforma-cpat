@@ -57,7 +57,7 @@ const validateForm = () => {
     if (digito_verificador == null || digito_verificador == '') return (enabledSaveData.value = false)
     if (name.value == null || name.value == '') return (enabledSaveData.value = false)
     if (lastname.value == null || lastname.value == '') return (enabledSaveData.value = false)
-    if (!/^\S+@\S+\.\S+$/.test(email.value)) return (enabledSaveData.value = false)
+    if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email.value)) return (enabledSaveData.value = false)
     if (profile_id.value == null || profile_id.value == '') return (enabledSaveData.value = false)
     if (oae_id.value == null || oae_id.value == '') return (enabledSaveData.value = false)
     enabledSaveData.value = true
@@ -121,7 +121,7 @@ const getUserData = () => {
 }
 
 const Validatecorreo = (correo) => {
-    if (!/^\S+@\S+\.\S+$/.test(correo)) {
+    if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(correo)) {
         return ['El correo electrónico ingresado no es válido']
     } else return []
 }
