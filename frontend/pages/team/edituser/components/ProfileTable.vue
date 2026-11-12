@@ -1,4 +1,6 @@
 <script setup>
+import { useAlertsStore } from '~/stores/alerts.store'
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { Icon } from '@iconify/vue'
 import { VDataTable } from 'vuetify/labs/VDataTable'
 import { getUserbyIdService } from '~/services/users/getUserbyId.service'
@@ -7,6 +9,7 @@ import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { useSessionStore } from '~/stores/session.store'
 import ProfileActionsTable from './ProfileActionsTable.vue'
+const alertsStore = useAlertsStore()
 
 const sessionStore = useSessionStore()
 const route = useRoute()
@@ -39,19 +42,7 @@ const getUserData = () => {
         items.value = getProfilesTableAdapter(res.roles).filter((obj) => obj.oae_id == sessionStore.profile.oae_id)
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener el usuario por rut',
-            })
-        }
+        showApiErrors(alertsStore, err, 'No se han podido obtener el usuario por rut')
         throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
     }
     useAsync(fetch, success, failed, () => {})

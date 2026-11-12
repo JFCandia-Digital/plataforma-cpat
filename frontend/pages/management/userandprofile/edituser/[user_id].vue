@@ -1,10 +1,9 @@
 <script setup>
+import { useUserFormOptions } from '~/composables/useUserFormOptions'
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { getUserbyIdService } from '~/services/users/getUserbyId.service'
-import { getProfilesService } from '~/services/users/getProfiles.service'
-import { getInstitutionsService } from '~/services/users/getInstitutions.service'
 import { putUsersService } from '~/services/users/putUsers.service'
-import { getProfilesAdapter } from '~/adapters/users/getProfiles.adapter'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useSessionStore } from '~/stores/session.store'
 import { useAsync } from '~/composables/useAsync'
@@ -20,9 +19,8 @@ const user_id = ref(route.params?.user_id)
 
 const formData = ref({})
 const profile_id = ref(null)
-const profile_list = ref([])
 const oae_id = ref(null)
-const oaes_list = ref([])
+const { profile_list, oaes_list, getProfiles, getOaes } = useUserFormOptions()
 const isEditUser = ref(false)
 
 const newProfile = ref(null)
@@ -76,19 +74,7 @@ const putDataUser = () => {
         })
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'Ha habido un error al actualizar al usuario',
-            })
-        }
+        showApiErrors(alertsStore, err, 'Ha habido un error al actualizar al usuario')
         throw 'ERROR: No se han podido editar el usuario:: ' + err
     }
     useAsync(fetch, success, failed, () => {})
@@ -111,38 +97,6 @@ const getDataUser = () => {
     }
     const failed = (err) => {
         throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
-
-const [loadingGetProfile, callToFetchGetProfile] = useFetchAndLoad()
-const getProfiles = () => {
-    const fetch = async () => await callToFetchGetProfile(getProfilesService())
-    const success = (res) => {
-        const data = getProfilesAdapter(res.Items)
-        profile_list.value = data.map((obj) => ({
-            title: obj.label,
-            value: obj.profile_id,
-        }))
-    }
-    const failed = (err) => {
-        throw 'ERROR: No se han podido obtener perfiles:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
-
-const [loadingGetOaes, callToFetchGetOaes] = useFetchAndLoad()
-const getOaes = () => {
-    const fetch = async () => await callToFetchGetOaes(getInstitutionsService())
-    const success = (res) => {
-        const data = res.Items
-        oaes_list.value = data.map((obj) => ({
-            title: obj.descripcion,
-            value: obj.id,
-        }))
-    }
-    const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
     }
     useAsync(fetch, success, failed, () => {})
 }

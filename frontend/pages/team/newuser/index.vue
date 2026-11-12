@@ -1,8 +1,7 @@
 <script setup>
-import { getProfilesService } from '~/services/users/getProfiles.service'
-import { getInstitutionsService } from '~/services/users/getInstitutions.service'
+import { useUserFormOptions } from '~/composables/useUserFormOptions'
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { postUsersService } from '~/services/users/postUsers.service'
-import { getProfilesAdapter } from '~/adapters/users/getProfiles.adapter'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useSessionStore } from '~/stores/session.store'
 import { useAlertsStore } from '~/stores/alerts.store'
@@ -19,9 +18,11 @@ const profile_id = ref(null)
 const email = ref(null)
 const name = ref(null)
 const lastname = ref(null)
-const profile_list = ref([])
 const oae_id = ref(null)
-const oaes_list = ref([])
+const { profile_list, oaes_list, loadingGetOaes, getProfiles, getOaes } = useUserFormOptions({
+    allowedProfileIds: [3, 4, 8],
+    onOaesLoaded: () => (oae_id.value = sessionStore.profile.oae_id),
+})
 const teamCount = ref(sessionStore.period?.teamCount)
 
 onBeforeMount(() => {
@@ -93,78 +94,8 @@ const createDataUser = () => {
     }
 
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'Ha habido un error al crear al usuario',
-            })
-        }
+        showApiErrors(alertsStore, err, 'Ha habido un error al crear al usuario')
         throw 'ERROR: No se han podido crear el usuario:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
-
-const [loadingGetProfile, callToFetchGetProfile] = useFetchAndLoad()
-const getProfiles = () => {
-    const fetch = async () => await callToFetchGetProfile(getProfilesService())
-    const success = (res) => {
-        const data = getProfilesAdapter(res.Items)
-        profile_list.value = data
-            .map((obj) => ({ title: obj.label, value: obj.profile_id }))
-            .filter((obj) => obj.value == 3 || obj.value == 4 || obj.value == 8)
-    }
-    const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener perfiles',
-            })
-        }
-        throw 'ERROR: No se han podido obtener perfiles:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
-
-const [loadingGetOaes, callToFetchGetOaes] = useFetchAndLoad()
-const getOaes = () => {
-    const fetch = async () => await callToFetchGetOaes(getInstitutionsService())
-    const success = (res) => {
-        const data = res.Items
-        oaes_list.value = data.map((obj) => ({
-            title: obj.descripcion,
-            value: obj.id,
-        }))
-        oae_id.value = sessionStore.profile.oae_id
-    }
-    const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener las instituciones',
-            })
-        }
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
     }
     useAsync(fetch, success, failed, () => {})
 }

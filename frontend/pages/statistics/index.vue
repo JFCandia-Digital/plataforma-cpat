@@ -453,6 +453,8 @@
 </template>
 
 <script setup>
+import { useAlertsStore } from '~/stores/alerts.store'
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { ref } from 'vue'
 
 /** components */
@@ -467,6 +469,7 @@ import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 /** Services */
 import { getRecordsOAE } from '~/services/records/getRecordsOae.service'
 import { getStatisticsService } from '~/services/statistics/getStatisticsSection.service'
+const alertsStore = useAlertsStore()
 
 const sessionStore = useSessionStore()
 
@@ -561,19 +564,7 @@ const getOaes = () => {
     }
 
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener las instituciones',
-            })
-        }
+        showApiErrors(alertsStore, err, 'No se han podido obtener las instituciones')
         throw 'ERROR: No se han podido obtener las instituciones:: ' + err
     }
     useAsync(fetch, success, failed, () => {})

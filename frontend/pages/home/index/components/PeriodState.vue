@@ -1,4 +1,5 @@
 <script setup>
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { Icon } from '@iconify/vue'
 import moment from '~/utils/customMoment'
 import ModalPeriodState from './ModalPeriodState.vue'
@@ -77,19 +78,7 @@ const setPeriodState = (state) => {
         })
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'Ha habido un error al actualizar la institución',
-            })
-        }
+        showApiErrors(alertsStore, err, 'Ha habido un error al actualizar la institución')
         throw 'ERROR: No se ha podido cambiar el status del periodo:: ' + err
     }
     useAsync(fetch, success, failed, () => {})

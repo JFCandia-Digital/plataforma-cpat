@@ -1,4 +1,5 @@
 <script setup>
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { getNoInstitutionsService } from '~/services/users/getInstitutions.service'
 import { getRegistersService } from '~/services/audit/getRegisters.service'
 import { useSessionStore } from '~/stores/session.store'
@@ -36,19 +37,7 @@ const getData = () => {
     }
 
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener los registros',
-            })
-        }
+        showApiErrors(alertsStore, err, 'No se han podido obtener los registros')
         throw 'ERROR: No se han podido obtener los registros:: ' + err
     }
     useAsync(fetch, success, failed, () => {})

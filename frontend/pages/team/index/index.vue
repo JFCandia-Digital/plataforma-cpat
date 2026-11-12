@@ -1,4 +1,6 @@
 <script setup>
+import { useAlertsStore } from '~/stores/alerts.store'
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { safeRichText } from '~/helpers/richText'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { useSessionStore } from '~/stores/session.store'
@@ -10,6 +12,7 @@ import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { getTeamService } from '~/services/team/getTeam.service'
 import { getTeamAdapter } from '~/adapters/team/getTeam.adapter'
+const alertsStore = useAlertsStore()
 
 const sessionStore = useSessionStore()
 const router = useRouter()
@@ -50,19 +53,7 @@ const getTeamCount = () => {
         sessionStore.setTeamOae({ ...sessionStore.team, teamOae: formatData })
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener registros de equipos de trabajo',
-            })
-        }
+        showApiErrors(alertsStore, err, 'No se han podido obtener registros de equipos de trabajo')
         throw 'ERROR: No se han podido obtener registros de equipos de trabajo:: ' + err
     }
     useAsync(fetch, success, failed, () => {})

@@ -1,4 +1,5 @@
 <script setup>
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 
 import { getUploadUrlTransactionsService } from '~/services/upload/getUploadUrlTransactions.service'
@@ -63,19 +64,7 @@ const getOaes = () => {
         }))
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener las instituciones',
-            })
-        }
+        showApiErrors(alertsStore, err, 'No se han podido obtener las instituciones')
         throw 'ERROR: No se han podido obtener las instituciones:: ' + err
     }
     useAsync(fetch, success, failed, () => {})
