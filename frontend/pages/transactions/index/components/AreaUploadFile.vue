@@ -376,14 +376,14 @@ export default {
             <div class="inline-flex gap-5" v-if="fecha_actual > fecha_cierre || fecha_actual == fecha_cierre">
                 <div style="width: auto">
                     <TextsTextSection style="font-weight: 700; color: #373737"> Fuera de periodo definido </TextsTextSection>
-                    <TextsTextSection style="font-size: 12"> En la próxima apertura se podrán cargar datos. </TextsTextSection>
+                    <TextsTextSection style="font-size: 12px"> En la próxima apertura se podrán cargar datos. </TextsTextSection>
                 </div>
             </div>
             <div v-else>
                 <div class="inline-flex gap-5" v-if="archiveData">
                     <div style="width: auto">
                         <TextsTextSection style="font-weight: 700; color: #373737"> Nómina enviada </TextsTextSection>
-                        <TextsTextSection style="font-size: 12">
+                        <TextsTextSection style="font-size: 12px">
                             La nómina de procedimientos administrativos y tramitaciones fue actualizada por tu institución
                         </TextsTextSection>
                     </div>

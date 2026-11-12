@@ -1,4 +1,5 @@
 <script setup>
+import ConfirmDeleteDialog from '~/components/management/ConfirmDeleteDialog.vue'
 import { showApiErrors } from '~/utils/apiErrorMessages'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
@@ -90,34 +91,20 @@ const editUser = () => {
                     :event="editUser"
                     :size="'x-small'"
                 />
-                <v-dialog v-model="deleteRecordDialog" width="600">
-                    <template v-slot:activator="{ props: activatorProps }">
-                        <InputsBtnTerciaryIcon
-                            v-if="sessionStore.profile.profile.policies.includes('delete_team')"
-                            :icon="'mdi:trash-can-outline'"
-                            :loading="deleteRecordDialog"
-                            :disabled="props.disabled"
-                            :event="() => (deleteRecordDialog = true)"
-                            :size="'x-small'"
-                        />
-                    </template>
-                    <v-card class="py-2 text-text">
-                        <v-card-text :style="'font-size: 18px !important; font-weight: 500;'">
-                            ¿Eliminar el usuario del equipo de trabajo?
-                        </v-card-text>
-                        <v-divider></v-divider>
-                        <v-card-text class="my-8 w-100 text-center">
-                            {{ props.item.nombres + ' ' + props.item.apellidos }}
-                        </v-card-text>
-                        <v-card-actions>
-                            <v-spacer></v-spacer>
-                            <InputsBtnSecondary class="px-4" :event="() => (deleteRecordDialog = false)">
-                                Cancelar
-                            </InputsBtnSecondary>
-                            <InputsBtnPrimary class="px-4" :event="deleteRecord"> Eliminar</InputsBtnPrimary>
-                        </v-card-actions>
-                    </v-card>
-                </v-dialog>
+                <InputsBtnTerciaryIcon
+                    v-if="sessionStore.profile.profile.policies.includes('delete_team')"
+                    :icon="'mdi:trash-can-outline'"
+                    :loading="deleteRecordDialog"
+                    :disabled="props.disabled"
+                    :event="() => (deleteRecordDialog = true)"
+                    :size="'x-small'"
+                />
+                <ConfirmDeleteDialog
+                    v-model="deleteRecordDialog"
+                    title="¿Eliminar el usuario del equipo de trabajo?"
+                    :detail="props.item.nombres + ' ' + props.item.apellidos"
+                    :onConfirm="deleteRecord"
+                />
             </div>
         </v-col>
     </v-row>

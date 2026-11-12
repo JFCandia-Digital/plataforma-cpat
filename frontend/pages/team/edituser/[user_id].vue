@@ -1,4 +1,6 @@
 <script setup>
+import UserPersonalFields from '~/components/management/UserPersonalFields.vue'
+import UserAssignmentFields from '~/components/management/UserAssignmentFields.vue'
 import { useUserFormOptions } from '~/composables/useUserFormOptions'
 import { showApiErrors } from '~/utils/apiErrorMessages'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
@@ -140,84 +142,23 @@ const getDataUser = () => {
                         <v-form>
                             <TextsTitleSection>Editar usuario</TextsTitleSection>
                             <div v-if="Object.keys(formData).length">
-                                <TextsSubtitleSection class="mt-5">Datos personales</TextsSubtitleSection>
-                                <v-row class="my-0">
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <InputsText
-                                            :name="'rut'"
-                                            :label="'Rut'"
-                                            :event="setFormData"
-                                            :value="`${formData?.rut} - ${formData?.digito_verificador}`"
-                                            :disabled="false"
-                                        ></InputsText>
-                                    </v-col>
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <InputsEmail
-                                            :name="'correo'"
-                                            :label="'Correo'"
-                                            :event="setFormData"
-                                            :value="formData?.correo"
-                                            :disabled="!sessionStore.profile.profile.policies.includes('edit_team') || cannotEdit"
-                                        ></InputsEmail>
-                                    </v-col>
-                                </v-row>
-                                <v-row class="my-0">
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <InputsText
-                                            :name="'nombres'"
-                                            :label="'Nombres'"
-                                            :event="setFormData"
-                                            :value="formData?.nombres"
-                                            :disabled="sessionStore.profile.profile.policies.includes('edit_team') && !cannotEdit"
-                                        ></InputsText>
-                                    </v-col>
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <InputsText
-                                            :name="'apellidos'"
-                                            :label="'Apellidos'"
-                                            :event="setFormData"
-                                            :value="formData?.apellidos"
-                                            :disabled="sessionStore.profile.profile.policies.includes('edit_team') && !cannotEdit"
-                                        ></InputsText>
-                                    </v-col>
-                                </v-row>
+                                <UserPersonalFields
+                                    :formData="formData"
+                                    :setFormData="setFormData"
+                                    :emailDisabled="!sessionStore.profile.profile.policies.includes('edit_team') || cannotEdit"
+                                    :namesDisabled="sessionStore.profile.profile.policies.includes('edit_team') && !cannotEdit"
+                                />
 
                                 <TextsSubtitleSection class="mt-0">Asignación de perfil e institución</TextsSubtitleSection>
-                                <v-row class="my-0">
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <v-select
-                                            v-model="profile_id"
-                                            class="filter-select"
-                                            density="compact"
-                                            hide-detail
-                                            :items="profile_list"
-                                            variant="outlined"
-                                            menu-icon="mdi:mdi-chevron-down"
-                                            label="Selecciona Perfil"
-                                            clearable
-                                            clear-icon="mdi:mdi-close"
-                                            no-data-text="No hay registros"
-                                            :disabled="!sessionStore.profile.profile.policies.includes('edit_team') || cannotEdit"
-                                        ></v-select>
-                                    </v-col>
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <v-autocomplete
-                                            v-model="oae_id"
-                                            class="filter-select"
-                                            :items="oaes_list"
-                                            density="compact"
-                                            hide-detail
-                                            label="Selecciona Institución"
-                                            variant="outlined"
-                                            menu-icon="mdi:mdi-chevron-down"
-                                            disabled
-                                            clearable
-                                            clear-icon="mdi:mdi-close"
-                                            :loading="loadingGetOaes"
-                                            no-data-text="No hay registros"
-                                        ></v-autocomplete>
-                                    </v-col>
-                                </v-row>
+                                <UserAssignmentFields
+                                    v-model:profileId="profile_id"
+                                    v-model:oaeId="oae_id"
+                                    :profileList="profile_list"
+                                    :oaesList="oaes_list"
+                                    :profileDisabled="!sessionStore.profile.profile.policies.includes('edit_team') || cannotEdit"
+                                    oaeDisabled
+                                    :oaeLoading="loadingGetOaes"
+                                />
                                 <v-row
                                     justify="space-between"
                                     v-if="sessionStore.profile.profile.policies.includes('edit_team') && !cannotEdit"

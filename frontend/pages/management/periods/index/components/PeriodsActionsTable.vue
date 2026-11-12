@@ -1,4 +1,5 @@
 <script setup>
+import ConfirmDeleteDialog from '~/components/management/ConfirmDeleteDialog.vue'
 import { usePolicie } from '~/composables/usePolicie'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
@@ -76,31 +77,21 @@ const deleteRecord = () => {
                     :event="editItem"
                     :size="'x-small'"
                 />
-                <v-dialog v-if="usePolicie('delete_periods')" v-model="deleteRecordDialog" width="600">
-                    <template v-slot:activator="{ props }">
-                        <InputsBtnTerciaryIcon
-                            :icon="'mdi:trash-can-outline'"
-                            :loading="deleteRecordDialog"
-                            :disabled="deleteRecordDialog"
-                            :event="deleteItem"
-                            :size="'x-small'"
-                        />
-                    </template>
-                    <v-card class="py-2 text-text">
-                        <v-card-text :style="'font-size: 18px !important; font-weight: 500;'">
-                            ¿Está seguro de querer eliminar el periodo de actualización?
-                        </v-card-text>
-                        <v-divider></v-divider>
-                        <v-card-text class="my-8 w-100 text-center"> {{ props.item.periodo }}</v-card-text>
-                        <v-card-actions>
-                            <v-spacer></v-spacer>
-                            <InputsBtnSecondary class="px-4" :event="() => (deleteRecordDialog = false)">
-                                Cancelar
-                            </InputsBtnSecondary>
-                            <InputsBtnPrimary class="px-4" :event="deleteRecord"> Eliminar</InputsBtnPrimary>
-                        </v-card-actions>
-                    </v-card>
-                </v-dialog>
+                <template v-if="usePolicie('delete_periods')">
+                    <InputsBtnTerciaryIcon
+                        :icon="'mdi:trash-can-outline'"
+                        :loading="deleteRecordDialog"
+                        :disabled="deleteRecordDialog"
+                        :event="deleteItem"
+                        :size="'x-small'"
+                    />
+                    <ConfirmDeleteDialog
+                        v-model="deleteRecordDialog"
+                        title="¿Está seguro de querer eliminar el periodo de actualización?"
+                        :detail="props.item.periodo"
+                        :onConfirm="deleteRecord"
+                    />
+                </template>
             </div>
         </v-col>
     </v-row>

@@ -94,7 +94,7 @@ const flattenObj = (ob) => {
                 variant="outlined"
                 :outlined="true"
                 :value="props.details.ministerio_seguimiento"
-                v-model="props.details.ministerio_seguimiento"
+                :model-value="props.details.ministerio_seguimiento"
             />
         </v-col>
         <v-col cols="6" class="py-0">
@@ -110,7 +110,7 @@ const flattenObj = (ob) => {
                 variant="outlined"
                 :outlined="true"
                 :value="props.details.nombre_institucion"
-                v-model="props.details.nombre_institucion"
+                :model-value="props.details.nombre_institucion"
             />
         </v-col>
         <v-col cols="6" class="py-0">
@@ -126,7 +126,7 @@ const flattenObj = (ob) => {
                 variant="outlined"
                 :outlined="true"
                 :value="moment.utc(props.details.fecha_creacion).format('DD-MM-YYYY HH:mm')"
-                v-model="props.details.fecha_creacion"
+                :model-value="props.details.fecha_creacion"
             />
         </v-col>
         <v-col cols="6" class="py-0">
@@ -142,7 +142,7 @@ const flattenObj = (ob) => {
                 variant="outlined"
                 :outlined="true"
                 :value="props.details.usuario_id"
-                v-model="props.details.usuario_id"
+                :model-value="props.details.usuario_id"
             />
         </v-col>
 
@@ -159,7 +159,7 @@ const flattenObj = (ob) => {
                 variant="outlined"
                 :outlined="true"
                 :value="props.details.direccion_ip"
-                v-model="props.details.direccion_ip"
+                :model-value="props.details.direccion_ip"
             />
         </v-col>
         <v-col cols="6" class="py-0">
@@ -175,7 +175,7 @@ const flattenObj = (ob) => {
                 variant="outlined"
                 :outlined="true"
                 :value="props.details.registro_afectado"
-                v-model="props.details.registro_afectado"
+                :model-value="props.details.registro_afectado"
             />
         </v-col>
 
@@ -192,7 +192,7 @@ const flattenObj = (ob) => {
                 variant="outlined"
                 :outlined="true"
                 :value="props.details.periodo"
-                v-model="props.details.periodo"
+                :model-value="props.details.periodo"
             />
         </v-col>
         <v-col cols="6" class="py-0">
@@ -208,7 +208,7 @@ const flattenObj = (ob) => {
                 variant="outlined"
                 :outlined="true"
                 :value="props.details.seccion"
-                v-model="props.details.seccion"
+                :model-value="props.details.seccion"
             />
         </v-col>
         <v-col cols="12" class="py-0">

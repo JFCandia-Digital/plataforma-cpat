@@ -299,7 +299,15 @@ const validateForm = () => {
                                 style="border: #b3b3b3; margin-top: 0px; margin-bottom: 4px; padding: 3px 5px"
                             >
                                 <TextsTitleSection> Detalles de la notificación </TextsTitleSection>
-                                <img style="cursor: pointer" @click="closeModal" src="/img/close.svg" alt="close-icon" />
+                                <img
+                                    style="cursor: pointer"
+                                    tabindex="0"
+                                    role="button"
+                                    @click="closeModal"
+                                    @keydown.enter="closeModal"
+                                    src="/img/close.svg"
+                                    alt="Cerrar"
+                                />
                             </div>
                             <div class="content">
                                 <v-row style="margin: 0px">

@@ -11,6 +11,7 @@ const sessionStore = useSessionStore()
 const [loading, callToFetch] = useFetchAndLoad()
 
 const refreshChart = ref(0)
+const chartCanvas = ref(null)
 const resData = ref(null)
 const loadingChart = ref(null)
 const outPeriod = ref(false)
@@ -33,7 +34,7 @@ const getDataChart = () => {
         resData.value = data.datasets
         hasTransactions.value = data?.datasets ? true : false
         config.value.data = data
-        const myChart = new Chart(process.client && document.getElementById('myChart'), config.value)
+        const myChart = new Chart(process.client && chartCanvas.value, config.value)
         loadingChart.value = false
     }
     const failed = (err) => {
@@ -102,7 +103,7 @@ const config = ref({
                 <!-- La institución cargó el archivo de transacciones -->
                 <div v-if="showGraph">
                     <!-- gráfico activo -->
-                    <canvas style="width: 700px; height: 350px; margin: 24px 0px" :key="refreshChart" id="myChart"></canvas>
+                    <canvas style="width: 700px; height: 350px; margin: 24px 0px" :key="refreshChart" ref="chartCanvas"></canvas>
                 </div>
                 <div v-if="!showGraph">
                     <!-- gráfico inactivo -->
@@ -116,7 +117,7 @@ const config = ref({
                             pointer-events: none;
                         "
                         :key="refreshChart"
-                        id="myChart"
+                        ref="chartCanvas"
                     ></canvas>
                 </div>
             </div>
@@ -131,7 +132,7 @@ const config = ref({
             <canvas
                 style="width: 700px; height: 350px; margin: 24px 0px; opacity: 0.4; cursor: not-allowed; pointer-events: none"
                 :key="refreshChart"
-                id="myChart"
+                ref="chartCanvas"
             ></canvas>
         </div>
     </div>
