@@ -63,7 +63,7 @@ watch(handleItems, () => {
 })
 
 const setItemsPerPage = (value) => {
-    itemsPerPage.value = parseInt(value, 10)
+    itemsPerPage.value = Number.parseInt(value, 10)
     numPage.value = 1
     refresh.value++
 }
