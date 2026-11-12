@@ -48,72 +48,51 @@ const getData = () => {
     useAsync(fetch, success, failed, () => {})
 }
 
-const schedulinHistoricalTasks = () => {
-    btnDisabled.value = true
-    const fetch = async () => await callToFetch(postSchedulinHistoricalTasks())
+// Programa una tarea y recarga la tabla. `reenable`: vuelve a habilitar el botón al terminar bien.
+const scheduleTask = (service, disabledRef, { ok, error, reenable = false }) => {
+    disabledRef.value = true
+    const fetch = async () => await callToFetch(service())
     const success = () => {
         getData()
-        alertsStore.setAlert({
-            type: 'success',
-            text: 'Historico programado con éxito',
-        })
+        if (reenable) disabledRef.value = false
+        alertsStore.setAlert({ type: 'success', text: ok })
     }
     const failed = (err) => {
-        btnDisabled.value = false
-        alertsStore.setAlert({
-            type: 'failed',
-            text: 'Ha habido un error al programar tarea historico',
-        })
-        throw 'ERROR: No se han podido programar tarea historico:: ' + err
+        disabledRef.value = false
+        alertsStore.setAlert({ type: 'failed', text: error })
+        throw `ERROR: ${error}:: ` + err
     }
     useAsync(fetch, success, failed, () => {})
 }
 
-const checkHistoryTasks = () => {
-    const fetch = async () => await callToFetch(getCheckHistoricalScheduledTaskService())
+// Deshabilita el botón si ya existe una tarea de ese tipo.
+const checkTask = (service, disabledRef) => {
+    const fetch = async () => await callToFetch(service())
     const success = (data) => {
-        btnDisabled.value = data.existe_tarea ? true : false
+        disabledRef.value = !!data.existe_tarea
     }
     const failed = (err) => {
-        btnDisabled.value = false
+        disabledRef.value = false
         throw 'ERROR: No se han podido obtener registros:: ' + err
     }
     useAsync(fetch, success, failed, () => {})
 }
 
-const schedulingNightlyTask = () => {
-    btnNocturnaDisabled.value = true
-    const fetch = async () => await callToFetch(postSchedulingNightlyTask())
-    const success = () => {
-        getData()
-        btnNocturnaDisabled.value = false
-        alertsStore.setAlert({
-            type: 'success',
-            text: 'Tarea nocturna programada con éxito',
-        })
-    }
-    const failed = (err) => {
-        btnNocturnaDisabled.value = false
-        alertsStore.setAlert({
-            type: 'failed',
-            text: 'Ha habido un error al programar la tarea nocturna',
-        })
-        throw 'ERROR: No se ha podido programar la tarea nocturna:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
+const schedulinHistoricalTasks = () =>
+    scheduleTask(postSchedulinHistoricalTasks, btnDisabled, {
+        ok: 'Historico programado con éxito',
+        error: 'Ha habido un error al programar tarea historico',
+    })
 
-const checkNightlyTask = () => {
-    const fetch = async () => await callToFetch(getCheckNightlyScheduledTaskService())
-    const success = (data) => {
-        btnNocturnaDisabled.value = data.existe_tarea ? true : false
-    }
-    const failed = (err) => {
-        btnNocturnaDisabled.value = false
-        throw 'ERROR: No se han podido obtener registros:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
+const schedulingNightlyTask = () =>
+    scheduleTask(postSchedulingNightlyTask, btnNocturnaDisabled, {
+        ok: 'Tarea nocturna programada con éxito',
+        error: 'Ha habido un error al programar la tarea nocturna',
+        reenable: true,
+    })
+
+const checkHistoryTasks = () => checkTask(getCheckHistoricalScheduledTaskService, btnDisabled)
+const checkNightlyTask = () => checkTask(getCheckNightlyScheduledTaskService, btnNocturnaDisabled)
 </script>
 
 <template>

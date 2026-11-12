@@ -9,7 +9,9 @@ import { onFilterTable } from '~~/utils/table.utility'
  * Tabla de gestión con buscador, contador, cabecera ordenable, paginación y loader.
  *
  * Slots:
+ * - filters: filtros adicionales bajo el buscador (selects, "Filtros avanzados"…).
  * - toolbar: botones entre el buscador y la tabla.
+ * - empty: contenido cuando no hay datos.
  * - item.<columna>: se reenvían tal cual a v-data-table (columnas con formato, acciones…).
  */
 const props = defineProps({
@@ -19,10 +21,14 @@ const props = defineProps({
     searchLabel: { type: String, default: 'Buscar' },
     // (items, { textFilter, selectFilters }) => items filtrados
     filterFn: { type: Function, default: onFilterTable },
+    // [{ column, value }] de los filtros que maneja el padre (slot #filters)
+    selectFilters: { type: Array, default: () => [] },
     // Columnas que van en headers solo para tenerlas en item.columns; no se muestran.
     hiddenColumns: { type: Array, default: () => [] },
     pageSizes: { type: Array, default: () => [10, 15, 25, 50] },
     initialItemsPerPage: { type: Number, default: 10 },
+    // Orden inicial de v-data-table, p. ej. [{ key: 'last_update', order: 'desc' }]
+    initialSortBy: { type: Array, default: () => [] },
 })
 
 const sessionStore = useSessionStore()
@@ -31,12 +37,15 @@ const itemSlots = computed(() => Object.keys(slots).filter((name) => name.starts
 
 const textFilter = ref('')
 const handleItems = computed(() =>
-    textFilter.value ? props.filterFn(props.items, { textFilter: textFilter.value, selectFilters: [] }) : props.items
+    textFilter.value || props.selectFilters.length
+        ? props.filterFn(props.items, { textFilter: textFilter.value || '', selectFilters: props.selectFilters })
+        : props.items
 )
 
 // Sin datos y con slot #empty se muestra ese contenido en vez de la tabla vacía.
 const showEmpty = computed(() => !props.loading && !props.items.length && !!slots.empty)
 
+const sortBy = ref(props.initialSortBy)
 const itemsPerPage = ref(props.initialItemsPerPage)
 const numPage = ref(1)
 const refresh = ref(0)
@@ -80,6 +89,7 @@ const setItemsPerPage = (value) => {
             ></v-text-field>
         </v-col>
     </v-row>
+    <slot name="filters" />
     <v-row v-if="$slots.toolbar" justify="end" class="mr-0 mt-2">
         <slot name="toolbar" />
     </v-row>
@@ -97,6 +107,7 @@ const setItemsPerPage = (value) => {
                 :style="'font-size: ' + (sessionStore.size + 16) + 'px'"
                 :headers="headers"
                 v-model:page="numPage"
+                v-model:sort-by="sortBy"
                 :items="handleItems"
                 color="c_primary"
                 :items-per-page="itemsPerPage"
