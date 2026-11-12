@@ -165,7 +165,10 @@ const filterTable = (column, value) => {
                                 <span
                                     :class="column.key == 'actions' ? ' inline-flex items-center justify-center' : ''"
                                     class="mr-2 cursor-pointer"
+                                    tabindex="0"
+                                    role="button"
                                     @click="() => toggleSort(column)"
+                                    @keydown.enter="() => toggleSort(column)"
                                     >{{ column.title }}</span
                                 >
                                 <template v-if="isSorted(column)">

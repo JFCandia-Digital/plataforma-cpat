@@ -44,6 +44,7 @@ const onClickCard = (item) => {
             <template v-for="(item, index) of props.items" :key="index">
                 <div
                     @click="() => onClickCard(item)"
+                    @keydown.enter="() => onClickCard(item)"
                     class="border pa-2 mr-2 mb-2 cursor-pointer"
                     :class="
                         (props.value == 210 || props.value == 211) && props.name !== '88'
@@ -84,6 +85,7 @@ const onClickCard = (item) => {
             <template v-for="(item, index) of props.items" :key="index">
                 <div
                     @click="() => onClickCard(item)"
+                    @keydown.enter="() => onClickCard(item)"
                     class="border pa-2 mr-2 mb-2 cursor-pointer"
                     :class="selected == item[props.columnValue] ? 'selected-radio radio_card ' : 'radio_card'"
                 >

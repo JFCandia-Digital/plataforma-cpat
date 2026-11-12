@@ -101,6 +101,11 @@ const handleSort = (isSort, order, column) => {
 
     getData()
 }
+
+const sortColumn = (column, toggleSort, isSorted, getSortIcon) => {
+    toggleSort(column)
+    handleSort(isSorted(column), getSortIcon(column), column.key)
+}
 </script>
 
 <template>
@@ -124,12 +129,10 @@ const handleSort = (isSort, order, column) => {
                                 <span
                                     class="mr-2 cursor-pointer w-100"
                                     :class="column.key == 'actions' ? ' inline-flex items-center justify-center' : ''"
-                                    @click="
-                                        () => {
-                                            toggleSort(column)
-                                            handleSort(isSorted(column), getSortIcon(column), column.key)
-                                        }
-                                    "
+                                    tabindex="0"
+                                    role="button"
+                                    @click="() => sortColumn(column, toggleSort, isSorted, getSortIcon)"
+                                    @keydown.enter="() => sortColumn(column, toggleSort, isSorted, getSortIcon)"
                                 >
                                     {{ column.title }}
                                 </span>

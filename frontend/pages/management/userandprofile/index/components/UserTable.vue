@@ -198,7 +198,10 @@ const filterTable = (column, value) => {
                                 <span
                                     class="mr-2 cursor-pointer w-100"
                                     :class="column.key == 'actions' ? ' inline-flex items-center justify-center' : ''"
+                                    tabindex="0"
+                                    role="button"
                                     @click="() => toggleSort(column)"
+                                    @keydown.enter="() => toggleSort(column)"
                                 >
                                     {{ column.title }}
                                 </span>
