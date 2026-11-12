@@ -1,4 +1,5 @@
 <script setup>
+import { useHelpContent } from '~/composables/useHelpContent'
 import { safeRichText } from '~/helpers/richText'
 import RecordsTable from './components/RecordsTable'
 import RecordTypes from './components/RecordTypes'
@@ -23,21 +24,7 @@ const profiles = [1, 7, 6]
 const recordStore = useRecordStore()
 const router = useRouter()
 
-const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const {
-    data: datatitle,
-    pending,
-    error,
-    refresh,
-} = await useFetch(API_BASE + '/contenidos/ayuda/' + 11, {
-    headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + token,
-        oae: `${sessionStore.profile.oae_id}`,
-        rut: `${sessionStore.user.rut}`,
-        perfil: `${sessionStore.profile?.profile?.profile_id}`,
-    },
-})
+const { data: datatitle, pending, error, refresh } = await useHelpContent(11)
 
 onMounted(() => {
     // getInfo()

@@ -1,4 +1,5 @@
 <script setup>
+import { useHelpContent } from '~/composables/useHelpContent'
 import { getPeriodsStatusService } from '~/services/periods/getPeriodsStatus.service'
 import { getPeriodStateAdapter } from '~/adapters/periods/getPeriodState.adapter'
 import { getComplianceStatus } from '~/services/periods/getComplianceStatus.service'
@@ -11,16 +12,7 @@ import moment from '~/utils/customMoment'
 import { TransitionsSlideX } from '#components'
 const sessionStore = useSessionStore()
 const compliance = ref({})
-const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data, pending, error, refresh } = await useFetch(API_BASE + '/contenidos/ayuda/' + 1, {
-    headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + token,
-        oae: `${sessionStore.profile.oae_id}`,
-        rut: `${sessionStore.user.rut}`,
-        perfil: `${sessionStore.profile?.profile?.profile_id}`,
-    },
-})
+const { data, pending, error, refresh } = await useHelpContent(1)
 
 onMounted(() => {
     getPeriodData()

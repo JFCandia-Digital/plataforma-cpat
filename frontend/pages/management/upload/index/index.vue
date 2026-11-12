@@ -1,20 +1,12 @@
 <script setup>
+import { useHelpContent } from '~/composables/useHelpContent'
 import { safeRichText } from '~/helpers/richText'
 import UploadTable from '~/components/management/UploadTable.vue'
 import { useSessionStore } from '~/stores/session.store'
 import { useRouter } from '#imports'
 const router = useRouter()
 const sessionStore = useSessionStore()
-const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data, pending, error, refresh } = await useFetch(API_BASE + '/contenidos/ayuda/' + 10, {
-    headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + token,
-        oae: `${sessionStore.profile.oae_id}`,
-        rut: `${sessionStore.user.rut}`,
-        perfil: `${sessionStore.profile?.profile?.profile_id}`,
-    },
-})
+const { data, pending, error, refresh } = await useHelpContent(10)
 
 onBeforeMount(() => {
     if (!usePolicie('view_management')) router.push('/auth/access-denied')

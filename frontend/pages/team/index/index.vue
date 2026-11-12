@@ -1,4 +1,5 @@
 <script setup>
+import { useHelpContent } from '~/composables/useHelpContent'
 import { useAlertsStore } from '~/stores/alerts.store'
 import { showApiErrors } from '~/utils/apiErrorMessages'
 import { safeRichText } from '~/helpers/richText'
@@ -18,21 +19,7 @@ const sessionStore = useSessionStore()
 const router = useRouter()
 const tab = ref(null)
 
-const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const {
-    data: datatitle,
-    pending,
-    error,
-    refresh,
-} = await useFetch(API_BASE + '/contenidos/ayuda/' + 19, {
-    headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + token,
-        oae: `${sessionStore.profile.oae_id}`,
-        rut: `${sessionStore.user.rut}`,
-        perfil: `${sessionStore.profile?.profile?.profile_id}`,
-    },
-})
+const { data: datatitle, pending, error, refresh } = await useHelpContent(19)
 
 onMounted(() => {
     getPeriodData()

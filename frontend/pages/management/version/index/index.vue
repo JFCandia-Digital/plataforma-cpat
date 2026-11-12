@@ -1,4 +1,5 @@
 <script setup>
+import { useHelpContent } from '~/composables/useHelpContent'
 import { safeRichText } from '~/helpers/richText'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
@@ -10,16 +11,7 @@ import { useRouter } from '#imports'
 const router = useRouter()
 
 const sessionStore = useSessionStore()
-const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data, pending, error, refresh } = await useFetch(API_BASE + '/contenidos/ayuda/' + 9, {
-    headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + token,
-        oae: `${sessionStore.profile.oae_id}`,
-        rut: `${sessionStore.user.rut}`,
-        perfil: `${sessionStore.profile?.profile?.profile_id}`,
-    },
-})
+const { data, pending, error, refresh } = await useHelpContent(9)
 
 const alertsStore = useAlertsStore()
 const backup_url = ref(null)
