@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { loadAbort } from '~~/utils/loadAbort.utility'
-import { useSessionStore } from '~~/stores/session.store'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 /**
  *
  * Creación de nuevo registro en catalog
@@ -8,19 +8,9 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const deleteRecordService = (oae_id, ca_id, rut) => {
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     const controller = loadAbort()
-    const sessionStore = useSessionStore()
     const url = API_BASE + '/caracterizacion/'
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            oae: `${sessionStore.profile.oae_id}`,
-            rut: rut,
-            perfil: `${sessionStore.profile?.profile?.profile_id}`,
-            Authorization: 'Bearer ' + token,
-        },
-    }
+    const config = { headers: sessionAuthHeaders({ rut }) }
     return {
         call: axios.delete(url + oae_id + '/' + ca_id, config),
         controller,

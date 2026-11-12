@@ -46,23 +46,6 @@ class FormularioPA(Schema):
     fecha_actualizacion = fields.DateTime(load_default=datetime.now(santiagoTz).strftime(TIME_FORMAT))
 
 
-class TramiteRnt(Schema):
-    """
-    Utilizado para procesar los tramites de RNT.
-    Campos solicitados por Antonio Mora en fecha 7 de set del 2023:
-    - nombre_proceso_administrativo
-    - codigo_rnt
-    - descripcion (puede ser null)
-    Campos solicitados por Antonio Mora en fecha 2 de oct del 2023:
-    - codigo: el codigo alfanumerico de la institucion
-    """
-
-    codigo_rnt = fields.String(required=True, error_messages={"required": MSG_FIELD_REQUIRED})
-    codigo_institucion = fields.String(required=True, error_messages={"required": MSG_FIELD_REQUIRED})
-    descripcion = fields.String(allow_none=True, load_default=None)
-    nombre_proceso_administrativo = fields.String(allow_none=True, load_default=None)
-
-
 class FiltroProcedimientos(Schema):
     id_pa = fields.String(required=False, validate=(lambda x: len(x) > 0))
     oae = fields.Int(required=False)

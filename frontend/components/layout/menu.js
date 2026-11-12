@@ -86,16 +86,6 @@ export const menuItems = [
                 first_time_ctd: false,
             },
             // {
-            //     label: 'Cargar RNT',
-            //     path: '/management/loadrnt',
-            //     policie: ['view_management'],
-            //     icon: 'material-symbols:download-sharp',
-            //     submenu: null,
-            //     show_sidebar: true,
-            //     show_profile: false,
-            //     first_time_ctd: false,
-            // },
-            // {
             //     label: 'Versión',
             //     path: '/management/version',
             //     policie: ['view_management'],
@@ -361,16 +351,6 @@ export const menuItems = [
         show_profile: false,
         first_time_ctd: false,
     },
-    // {
-    //     label: 'Carga RNT',
-    //     path: '/management/loadrnt',
-    //     policie: ['view_management'],
-    //     icon: null,
-    //     submenu: null,
-    //     show_sidebar: false,
-    //     show_profile: false,
-    //     first_time_ctd: false,
-    // },
     // {
     //     label: 'Versión',
     //     path: '/management/version',

@@ -1,23 +1,11 @@
 import axios from 'axios'
 import { loadAbort } from '~~/utils/loadAbort.utility'
-import { useSessionStore } from '~~/stores/session.store'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 
 export const getNotificationsByIdService = (id) => {
     const controller = loadAbort()
-    const sessionStore = useSessionStore()
-
-    const { currentUser, currentProfile, token, profile } = sessionStore
     const url = `${API_BASE}/contenidos/notificaciones/${id}`
-
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-            oae: profile.oae_id,
-            rut: currentUser.rut || '',
-            perfil: currentProfile.profile_id || '',
-        },
-    }
+    const config = { headers: sessionAuthHeaders() }
 
     const getNotificacions = () => {
         return axios

@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { loadAbort } from '~~/utils/loadAbort.utility'
-import { useSessionStore } from '~~/stores/session.store'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 /**
  *
  * Solicitud de datos de notificaciones
@@ -8,23 +8,10 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getManualesService = () => {
-    const sessionStore = useSessionStore()
     const controller = loadAbort()
-    const id_institution = sessionStore.profile.oae_id
-    const rut = sessionStore.user.rut
-    const profile_id = sessionStore.profile?.profile?.profile_id
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/ayuda/manuales'
 
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: 'Bearer ' + token,
-            oae: `${id_institution}`,
-            rut: `${rut}`,
-            perfil: `${profile_id}`,
-        },
-    }
+    const config = { headers: sessionAuthHeaders() }
     return {
         call: axios.get(url, config),
         controller,

@@ -71,7 +71,7 @@ export default defineNuxtConfig({
     },
     modules: ['@pinia/nuxt'],
     pinia: {
-        // Sin auto-import de stores: recordssss.store.js duplica useRecordStore y pisaría al real.
+        // Sin auto-import de stores: se importan explícitamente.
         storesDirs: [],
     },
     hooks: {
