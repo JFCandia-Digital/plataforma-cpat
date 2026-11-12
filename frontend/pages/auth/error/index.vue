@@ -13,7 +13,7 @@ onMounted(() => {
 <template>
     <v-row no-gutters>
         <v-col cols="12" md="6" align-self="center" class="d-flex flex-column mt-0">
-            <img src="/img/ups.svg" alt="Imagen de error" />
+            <img src="/img/ups.svg" alt="" />
         </v-col>
         <v-col cols="12" md="6" align-self="center" class="d-flex flex-column mb-10 mt-0 items-center">
             <div class="my-5 text">

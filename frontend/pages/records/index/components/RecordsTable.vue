@@ -174,7 +174,7 @@ const createNewRecord = () => {
         <template #empty>
             <v-col sm="12" class="border py-8" :style="'border-radius: 6px; min-height: 260px'">
                 <div class="d-flex justify-center">
-                    <img src="/img/open_folder.svg" alt="Imagen contenido" />
+                    <img src="/img/open_folder.svg" alt="" />
                 </div>
                 <div class="d-flex justify-center">
                     <v-card-text class="font-bold text-center">Por ahora no tienes registros</v-card-text>
