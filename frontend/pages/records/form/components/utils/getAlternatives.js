@@ -1,6 +1,6 @@
 export const getAlternatives = (alternatives, { id_pregunta, indice }) => {
     //Banderilla agregada temporalmente para la ejecución de la pregunta 35
-    if (id_pregunta === parseInt(64 + `${indice}`)) {
+    if (id_pregunta === Number.parseInt(64 + `${indice}`)) {
         return alternatives.filter((obj) => obj.id_pregunta == 64 && obj.show == true)
     }
     const filteredAlternatives = alternatives.filter((obj) => obj.id_pregunta == id_pregunta && obj.show == true)

@@ -37,7 +37,7 @@ watch(
 )
 
 const validate = () => {
-    isValid.value = /^\S+@\S+\.\S+$/.test(text.value)
+    isValid.value = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(text.value)
     if (!isValid.value) errorMsg.value = 'El correo electrónico ingresado no es válido'
     else {
         errorMsg.value = ''

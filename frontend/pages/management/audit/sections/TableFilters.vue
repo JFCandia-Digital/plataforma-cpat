@@ -162,7 +162,7 @@ const sortColumn = (column, toggleSort, isSorted, getSortIcon) => {
                                 no-data-text="No hay registros"
                                 menu-icon="mdi:mdi-chevron-down"
                                 @update:model-value="
-                                    ((itemsPerPage = parseInt($event, 10)),
+                                    ((itemsPerPage = Number.parseInt($event, 10)),
                                     (numPage = 1),
                                     emit('updateParams', { regs_pagina: itemsPerPage }),
                                     getData())

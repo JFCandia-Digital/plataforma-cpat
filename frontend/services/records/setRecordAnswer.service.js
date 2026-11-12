@@ -44,7 +44,7 @@ export const setRecordAnswerService = (ca_id, answers, percent, oae_id, rut) => 
                     texto_libre: obj?.metadata?.texto_libre + '||' + obj?.metadata?.id_alternativas_escogidas,
                     id_alternativas_escogidas: getMetadata(obj?.metadata),
                 },
-                id_pregunta: parseInt((obj.id_pregunta + '').slice(0, -largo)),
+                id_pregunta: Number.parseInt((obj.id_pregunta + '').slice(0, -largo)),
             }
         } else {
             const newObj = { ...obj }
@@ -99,7 +99,7 @@ const getMetadata = (metadata) => {
     return []
 }
 
-const filterNumericValues = (array) => array.filter((value) => typeof value === 'number' && !isNaN(value))
+const filterNumericValues = (array) => array.filter((value) => typeof value === 'number' && !Number.isNaN(value))
 
 const alternativeIsVisible = (id_alternativa_selected) => {
     const recordStore = useRecordStore()

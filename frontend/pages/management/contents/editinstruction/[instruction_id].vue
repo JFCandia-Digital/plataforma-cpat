@@ -88,9 +88,9 @@ const getData = (id_) => {
         body.value = res.items[0].content
         if (sectionIdContents.includes(id_)) {
             if (resource_id.value == 18) {
-                boxes.value = getFormatSection(JSON.parse(res.items[0].content.replace(/\n/g, '')))
+                boxes.value = getFormatSection(JSON.parse(res.items[0].content.replaceAll('\n', '')))
             } else {
-                boxes.value = JSON.parse(res.items[0].content.replace(/\n/g, ''))
+                boxes.value = JSON.parse(res.items[0].content.replaceAll('\n', ''))
             }
         }
     }

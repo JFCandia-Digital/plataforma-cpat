@@ -84,63 +84,40 @@ const setPeriodState = (state) => {
     useAsync(fetch, success, failed, () => {})
 }
 
-const showMessage = () => {
-    let message = ''
-    if ([2, 3, 4, 5, 7].includes(PeriodObject.value?.estado_id)) {
-        switch (PeriodObject.value?.estado_id) {
-            case 2:
-                message =
-                    'La nómina de procedimientos administrativos y tramitaciones se encuentra en validación por la autoridad institucional'
-                if (sessionStore.profile?.profile?.profile_id == 3) {
-                    message =
-                        'Puedes formalizar o rechazar la nómina de procedimientos administrativos y tramitaciones de tu institución'
-                }
-                break
-            case 3:
-                message =
-                    'La Autoridad institucional ha rechazado la nómina de procedimientos administrativos y tramitaciones, el Coordinador de Transformación Digital puede revisar y volver a enviar a validación'
-                break
-            case 4:
-                message =
-                    'La nómina de procedimientos administrativos y tramitaciones fue formalizada por la Autoridad institucional'
-                break
-            case 5:
-                message = 'La nómina de procedimientos administrativos y tramitaciones fue actualizada por tu institución'
-                break
-            case 7:
-                message = 'La nómina de procedimientos administrativos y tramitaciones fue actualizada por tu institución'
-                break
-            default:
-                break
-        }
-    } else {
-        if (PeriodObject.value?.transacciones == true) {
-            if (PeriodObject.value?.caracterizacion_completado == true && PeriodObject.value?.transacciones_completado == true) {
-                if (PeriodObject.value?.perfil_cierre == 3) {
-                    message =
-                        'El Coordinador de Transformación Digital puede enviar la nómina de procedimientos administrativos y tramitaciones a la autoridad institucional'
-                } else {
-                    message =
-                        'El Coordinador de Transformación Digital puede actualizar la nómina de procedimientos administrativos y tramitaciones'
-                }
-            } else {
-                message = 'Puedes ingresar la información de tus procedimientos administrativos y otras tramitaciones'
-            }
-        } else {
-            if (PeriodObject.value?.caracterizacion_completado == true) {
-                if (PeriodObject.value?.perfil_cierre == 3) {
-                    message =
-                        'El Coordinador de Transformación Digital puede enviar la nómina de procedimientos administrativos y tramitaciones a la autoridad institucional'
-                } else {
-                    message =
-                        'El Coordinador de Transformación Digital puede actualizar la nómina de procedimientos administrativos y tramitaciones'
-                }
-            } else {
-                message = 'Puedes ingresar la información de tus procedimientos administrativos y otras tramitaciones'
-            }
-        }
+const STATE_MESSAGES = new Map([
+    [2, 'La nómina de procedimientos administrativos y tramitaciones se encuentra en validación por la autoridad institucional'],
+    [
+        3,
+        'La Autoridad institucional ha rechazado la nómina de procedimientos administrativos y tramitaciones, el Coordinador de Transformación Digital puede revisar y volver a enviar a validación',
+    ],
+    [4, 'La nómina de procedimientos administrativos y tramitaciones fue formalizada por la Autoridad institucional'],
+    [5, 'La nómina de procedimientos administrativos y tramitaciones fue actualizada por tu institución'],
+    [7, 'La nómina de procedimientos administrativos y tramitaciones fue actualizada por tu institución'],
+])
+
+const getStateMessage = (estadoId) => {
+    if (estadoId === 2 && sessionStore.profile?.profile?.profile_id == 3) {
+        return 'Puedes formalizar o rechazar la nómina de procedimientos administrativos y tramitaciones de tu institución'
     }
-    return message
+    return STATE_MESSAGES.get(estadoId)
+}
+
+const getProgressMessage = (period) => {
+    // Las transacciones solo deben estar completas cuando el período las incluye
+    const transaccionesListas = period?.transacciones != true || period?.transacciones_completado == true
+    if (period?.caracterizacion_completado != true || !transaccionesListas) {
+        return 'Puedes ingresar la información de tus procedimientos administrativos y otras tramitaciones'
+    }
+    if (period?.perfil_cierre == 3) {
+        return 'El Coordinador de Transformación Digital puede enviar la nómina de procedimientos administrativos y tramitaciones a la autoridad institucional'
+    }
+    return 'El Coordinador de Transformación Digital puede actualizar la nómina de procedimientos administrativos y tramitaciones'
+}
+
+const showMessage = () => {
+    const estadoId = PeriodObject.value?.estado_id
+    if (STATE_MESSAGES.has(estadoId)) return getStateMessage(estadoId)
+    return getProgressMessage(PeriodObject.value)
 }
 </script>
 

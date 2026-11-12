@@ -11,7 +11,7 @@ export function apiErrorMessages(err, fallback = 'Ha habido un error') {
             data = JSON.parse(trimmed)
         } catch {
             try {
-                data = JSON.parse(trimmed.replace(/'/g, '"'))
+                data = JSON.parse(trimmed.replaceAll("'", '"'))
             } catch {
                 if (trimmed && !trimmed.startsWith('<')) return [trimmed]
                 data = null

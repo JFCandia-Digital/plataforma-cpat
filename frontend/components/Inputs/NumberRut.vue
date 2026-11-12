@@ -23,7 +23,7 @@ const updateText = () => {
     if (text.value) {
         format()
         validate()
-        isValid.value && props.event(props.name, text.value.replace(/\./g, ''))
+        isValid.value && props.event(props.name, text.value.replaceAll('.', ''))
         return
     }
     props.event(props.name, '')
@@ -32,7 +32,7 @@ const updateText = () => {
 }
 
 const validate = () => {
-    let value = text.value.replace(/\./g, '').toUpperCase()
+    let value = text.value.replaceAll('.', '').toUpperCase()
     if (!/^[0-9]+[-|‐]{1}[0-9kK]{1}$/.test(value)) isValid.value = false
 
     const [rutSinVerificador, digitoVerificador] = value.split('-')
@@ -40,7 +40,7 @@ const validate = () => {
     let multiplicador = 2
 
     for (let i = rutSinVerificador.length - 1; i >= 0; i--) {
-        suma += parseInt(rutSinVerificador.charAt(i)) * multiplicador
+        suma += Number.parseInt(rutSinVerificador.charAt(i)) * multiplicador
         multiplicador = multiplicador === 7 ? 2 : multiplicador + 1
     }
 

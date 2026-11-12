@@ -46,7 +46,6 @@ export const getTransactionsAdapter = (input) => {
     let gdigital = datasets.filter((item) => item.canal == 1)
     let gpresencial = datasets.filter((item) => item.canal == 2)
     let gtelefonico = datasets.filter((item) => item.canal == 3)
-    let gauto = datasets.filter((item) => item.canal == 4)
 
     let out_value = {
         'Canal digital': new Array(meses).fill(0),
@@ -71,40 +70,31 @@ export const getTransactionsAdapter = (input) => {
     ]
 
     for (let i of gdigital) {
-        let position = calendario.filter((item) => item.id == i.mes)
-        for (var k in labels) {
-            if (position[0].text == labels[k]) {
+        const month = calendario.find((item) => item.id == i.mes)
+        labels.forEach((label, k) => {
+            if (month.text == label) {
                 out_value['Canal digital'][k] += i.cantidad
             }
-        }
+        })
     }
 
     for (let i of gpresencial) {
-        let position = calendario.filter((item) => item.id == i.mes)
-        for (var k in labels) {
-            if (position[0].text == labels[k]) {
+        const month = calendario.find((item) => item.id == i.mes)
+        labels.forEach((label, k) => {
+            if (month.text == label) {
                 out_value['Canal presencial'][k] += i.cantidad
             }
-        }
+        })
     }
 
     for (let i of gtelefonico) {
-        let position = calendario.filter((item) => item.id == i.mes)
-        for (var k in labels) {
-            if (position[0].text == labels[k]) {
+        const month = calendario.find((item) => item.id == i.mes)
+        labels.forEach((label, k) => {
+            if (month.text == label) {
                 out_value['Canal telefónico'][k] += i.cantidad
             }
-        }
+        })
     }
-
-    // for (let i of gauto) {
-    //   let position = calendario.filter(item => item.id == i.mes)
-    //   for (var k in labels) {
-    //     if(position[0].text == labels[k]){
-    //       out_value["Módulos de autoatención"][k] += i.cantidad
-    //     }
-    //   }
-    // }
 
     output.datasets = [
         {

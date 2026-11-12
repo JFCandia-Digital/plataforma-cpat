@@ -119,7 +119,7 @@ const getRecordType = () => {
     const success = (res) => {
         const item = res?.items?.[0]
         if (item?.content) {
-            const data = JSON.parse(String(item.content).replace(/\n/g, ''))
+            const data = JSON.parse(String(item.content).replaceAll('\n', ''))
             recordDescription.value = data
         }
     }
@@ -137,9 +137,9 @@ const getSectionText = () => {
         const item = res?.items?.[0]
         if (item?.content) {
             let JSON_description = {}
-            const data = JSON.parse(String(item.content).replace(/\n/g, ''))
+            const data = JSON.parse(String(item.content).replaceAll('\n', ''))
             data.forEach((element) => {
-                JSON_description[element.seccion] = element.contenido.replace(/\n/g, '')
+                JSON_description[element.seccion] = element.contenido.replaceAll('\n', '')
             })
             sectionDescriptions.value = JSON_description
         }

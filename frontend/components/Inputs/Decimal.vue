@@ -62,14 +62,14 @@ const handleKeyDown = (event) => {
 
 const format = () => {
     if (!text.value) return
-    text.value = parseFloat(text.value)
+    text.value = Number.parseFloat(text.value)
         .toFixed(2)
         .replace(/\d(?=(\d{3})+\.)/g, '$&,')
 }
 
 const removeFormat = () => {
     if (!text.value) return
-    text.value = text.value.replace(/,/g, '')
+    text.value = text.value.replaceAll(',', '')
 }
 </script>
 

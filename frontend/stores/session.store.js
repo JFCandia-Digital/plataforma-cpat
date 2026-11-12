@@ -170,7 +170,7 @@ export const useSessionStore = defineStore('session', {
             for (let i of userInfo.roles) {
                 const profiles = []
                 for (let p of i.perfiles) {
-                    const policies = JSON.stringify(p.politicas).replace(/\[/g, '{').replace(/\]/g, '}').replace(/"/g, "'")
+                    const policies = JSON.stringify(p.politicas).replaceAll('[', '{').replaceAll(']', '}').replaceAll('"', "'")
 
                     profiles.push({
                         profile_id: p.perfil_id,

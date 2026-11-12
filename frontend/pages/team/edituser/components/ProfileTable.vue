@@ -30,7 +30,7 @@ onMounted(() => {
     const profileLogued = sessionStore.currentProfile.name
     const rutLogued = sessionStore.currentUser.rut
 
-    if (rutLogued === parseInt(user_id.value) && profileLogued == 'coordinador_de_transformacion_digital') {
+    if (rutLogued === Number.parseInt(user_id.value) && profileLogued == 'coordinador_de_transformacion_digital') {
         cannotDelete.value = true
     }
 })

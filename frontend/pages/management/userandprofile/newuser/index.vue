@@ -33,7 +33,7 @@ const setFormData = (name, value) => {
     if (name == 'rut') {
         const [rut, digito_verificador] = value.split('-')
         formData.value.rut = String(rut || '')
-            .replace(/\./g, '')
+            .replaceAll('.', '')
             .replace(/\s/g, '')
         formData.value.digito_verificador = String(digito_verificador || '')
             .trim()
