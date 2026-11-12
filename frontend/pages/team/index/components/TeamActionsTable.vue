@@ -1,4 +1,5 @@
 <script setup>
+import { usePeriodStatus } from '~/composables/usePeriodStatus'
 import ConfirmDeleteDialog from '~/components/management/ConfirmDeleteDialog.vue'
 import { showApiErrors } from '~/utils/apiErrorMessages'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
@@ -7,10 +8,9 @@ import { deleteTeamService } from '~/services/team/deleteTeam.service'
 import { useSessionStore } from '~/stores/session.store'
 import { useAlertsStore } from '~/stores/alerts.store'
 import { useRouter } from '#imports'
-import { getTeamService } from '~/services/team/getTeam.service'
-import { getTeamAdapter } from '~/adapters/team/getTeam.adapter'
 
 const sessionStore = useSessionStore()
+const { loadTeamCount: getTeamCount } = usePeriodStatus({ alertOnTeamError: true })
 const alertsStore = useAlertsStore()
 const router = useRouter()
 
@@ -27,24 +27,6 @@ onMounted(() => {
 })
 
 const [loadingGetUsers, callToFetchGetUsers] = useFetchAndLoad()
-const [loadingGetTeam, callToFetchTeamData] = useFetchAndLoad()
-
-const getTeamCount = () => {
-    const fetch = async () => await callToFetchTeamData(getTeamService(sessionStore.profile.oae_id, sessionStore.user.rut))
-    const success = (data) => {
-        const formatData = getTeamAdapter(data.Items)
-        const count = formatData.filter((obj) => obj.perfil_id === 3 || obj.perfil_id === 4 || obj.perfil_id === 8).length
-        sessionStore.setPeriodActive({ ...sessionStore.period, teamCount: count })
-
-        sessionStore.setTeamOae({ ...sessionStore.team, teamOae: formatData })
-    }
-    const failed = (err) => {
-        showApiErrors(alertsStore, err, 'No se han podido obtener registros de equipos de trabajo')
-        throw 'ERROR: No se han podido obtener registros de equipos de trabajo:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
-
 const deleteRecord = () => {
     const fetch = async () =>
         await callToFetchGetUsers(
