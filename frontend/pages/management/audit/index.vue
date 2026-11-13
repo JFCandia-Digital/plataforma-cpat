@@ -30,20 +30,12 @@ const registro = ref()
 onMounted(async () => {
     await geListInstitutions()
     await geListSeccion()
-    !!sessionStore.auditfilter?.fecha_inicio
-        ? (fecha_inicio.value = sessionStore.auditfilter?.fecha_inicio)
-        : (fecha_inicio.value = '')
-    !!sessionStore.auditfilter?.fecha_fin ? (fecha_fin.value = sessionStore.auditfilter?.fecha_fin) : (fecha_fin.value = '')
-    !!sessionStore.auditfilter?.seccion
-        ? (filterSeccion.value = {
-              name: sessionStore.auditfilter?.seccion,
-              value: sessionStore.auditfilter?.seccion,
-          })
-        : (filterSeccion.value = undefined)
-    !!sessionStore.auditfilter?.registro ? (registro.value = sessionStore.auditfilter?.registro) : (registro.value = '')
-    !!sessionStore.auditfilter?.oae_id
-        ? (filterInstitution.value = sessionStore.auditfilter?.oae_id)
-        : (filterInstitution.value = undefined)
+    const filter = sessionStore.auditfilter
+    fecha_inicio.value = filter?.fecha_inicio || ''
+    fecha_fin.value = filter?.fecha_fin || ''
+    filterSeccion.value = filter?.seccion ? { name: filter.seccion, value: filter.seccion } : undefined
+    registro.value = filter?.registro || ''
+    filterInstitution.value = filter?.oae_id || undefined
 
     handleItems()
 })
