@@ -164,27 +164,27 @@ const changeTypeRecord = () => {
     initChangeTypeRecord()
 }
 
+const VALIDATION_MESSAGES = {
+    nombre_proceso_administrativo: 'Debe ingresar el nombre del registro',
+    tipo_procedimiento: 'Debe seleccionar el tipo de registro',
+}
+
+// El 422 trae en `message` la entidad rechazada ("... Entity: {'campo': ...}"); se usa el mensaje del último campo.
+const getValidationMessage = (message, fallback) => {
+    const entity = JSON.parse(message.split('Entity: ')[1].replaceAll("'", '"'))
+    if (!entity) return fallback
+    let resp = fallback
+    for (const field in entity) {
+        resp = VALIDATION_MESSAGES[field]
+    }
+    return resp || fallback
+}
+
 const setResponse = (err) => {
     let msj = 'Ha ocurrido un error al crear el registro'
     switch (err?.response?.status) {
         case 422:
-            let response = err.response.data.message
-            let arr = response.split('Entity: ')
-            let str = arr[1]
-            const charMap = { "'": '"' }
-            let res = str.split('').reduce((acc, char) => acc + (charMap[char] || char), '')
-            if (JSON.parse(res)) {
-                let resp = msj
-                let tipo = {
-                    nombre_proceso_administrativo: 'Debe ingresar el nombre del registro',
-                    tipo_procedimiento: 'Debe seleccionar el tipo de registro',
-                }
-                let json = JSON.parse(res)
-                for (var k in json) {
-                    resp = tipo[k]
-                }
-                msj = resp || msj
-            }
+            msj = getValidationMessage(err.response.data.message, msj)
             break
         default:
             // Si el API no manda `message` (p. ej. 403 de caracterización o 500 en texto plano), se usa el mensaje genérico.
