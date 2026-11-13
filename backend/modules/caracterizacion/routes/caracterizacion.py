@@ -82,7 +82,7 @@ audit = AuditContext(queue_name=os.getenv("QUEUE_NAME_AUDIT", "auditoria"))
 
 blp = Blueprint("Caracterizacion", __name__, description="Operaciones de reporte")
 
-conn = get_redis()
+conn = get_redis(decode_responses=False)
 queue = Queue(os.getenv("QUEUE_NAME", "rnt_integracion"), connection=conn)
 
 

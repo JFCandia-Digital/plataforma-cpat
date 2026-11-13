@@ -1,9 +1,7 @@
 import os
 import logging
 from dotenv import load_dotenv
-from rq import Queue, Connection
-
-from backend.workers.sin_client_list import Worker
+from rq import Queue, Worker
 
 from backend.shared.redis_client import get_redis
 
@@ -19,6 +17,6 @@ conn = get_redis(decode_responses=False)
 
 if __name__ == "__main__":
     logger.info("Iniciando Worker")
-    with Connection(conn):
-        worker = Worker(list(map(Queue, listen)))
-        worker.work()
+    queues = [Queue(q_name, connection=conn) for q_name in listen]
+    worker = Worker(queues, connection=conn)
+    worker.work()

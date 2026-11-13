@@ -22,7 +22,7 @@ santiagoTz = pytz.timezone(TIME_ZONE)
 
 
 def _obtener_cola():
-    return Queue(TAREA_NOCTURNA_QUEUE, connection=get_redis())
+    return Queue(TAREA_NOCTURNA_QUEUE, connection=get_redis(decode_responses=False))
 
 
 def _nombre_funcion():
