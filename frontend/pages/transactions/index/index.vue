@@ -41,10 +41,6 @@ const getData = () => {
     const fetch = async () => await callToFetch(getInstitutionsTransactionsService())
     const success = (res) => {
         let res_filtered = res.filter((value) => Object.keys(value).length !== 0)
-        const oae_father = {
-            id: sessionStore.profile.oae_id,
-            descripcion: sessionStore.profile.oae,
-        }
         data.value = res_filtered
         show_selected.value = true
         //sessionStore.setTransactionFilter(data.value[0]?.id)
