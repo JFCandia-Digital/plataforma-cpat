@@ -33,6 +33,16 @@ export const setAnswer = (value, question, answers, rut, alternatives, fecha_cre
     }
 }
 
+// En preguntas clonadas (indice > 1) el id de la alternativa lleva el índice como sufijo
+// (1 dígito hasta el 9, 2 desde el 10): se quita para obtener el id de la alternativa base.
+const getBaseAlternativeId = (alternative, indice) => {
+    if (indice > 1) {
+        const suffixLength = indice >= 10 ? 2 : 1
+        return Number.parseInt(alternative.toString().slice(0, -suffixLength), 10)
+    }
+    return alternative
+}
+
 const formatSetAnswer = {
     'select-option': (value, { alternativas }, alternatives) => {
         const alternative = alternatives.find((obj) => obj.labels == value)
@@ -81,12 +91,7 @@ const formatSetAnswer = {
     },
     text: (value, { id_pregunta, indice }, alternatives) => {
         const alternative = alternatives.find((obj) => obj.id_pregunta == id_pregunta)?.id_alternativa
-        const id_alternativa =
-            indice > 1
-                ? indice >= 10
-                    ? Number.parseInt(alternative.toString().slice(0, -2), 10)
-                    : Number.parseInt(alternative.toString().slice(0, -1), 10)
-                : alternative
+        const id_alternativa = getBaseAlternativeId(alternative, indice)
         return { id_alternativas_escogidas: [id_alternativa], texto_libre: value }
     },
     number: (value, { id_pregunta }, alternatives) => {

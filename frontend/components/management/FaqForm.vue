@@ -102,12 +102,11 @@ const save = () => {
         })
     }
     const failed = (err) => {
-        const raw = err?.response?.data
-        const text = raw?.message
-            ? typeof raw.message === 'string'
-                ? raw.message
-                : JSON.stringify(raw.message)
-            : `No se ha podido ${action} la pregunta`
+        const message = err?.response?.data?.message
+        let text = `No se ha podido ${action} la pregunta`
+        if (message) {
+            text = typeof message === 'string' ? message : JSON.stringify(message)
+        }
         alertsStore.setAlert({ type: 'failed', text })
     }
     useAsync(fetch, success, failed, () => {})
