@@ -155,12 +155,12 @@ const editProfile = () => {
 }
 
 .body-dialog::-webkit-scrollbar {
-    background-color: transparent !important;
-    width: 6px !important;
+    background-color: transparent;
+    width: 6px;
 }
 
 .body-dialog::-webkit-scrollbar-thumb {
-    background-color: #999 !important;
+    background-color: #999;
     border-radius: 5px;
 }
 

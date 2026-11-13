@@ -91,9 +91,7 @@ const closeModal = () => {
                 <div class="line-styled"></div>
             </div>
             <div class="d-flex flex-column gap-2 w-full">
-                <TextsSubtitleSection style="color: var(--darkText) !important">
-                    Descargue planilla de transacciones
-                </TextsSubtitleSection>
+                <TextsSubtitleSection color="var(--darkText)"> Descargue planilla de transacciones </TextsSubtitleSection>
                 <TextsTextSection>
                     La siguiente planilla contiene la nómina de procedimientos administrativos y tramitaciones y sus canales de
                     atención informados en la sección de Registro de procedimientos y tramitaciones de su institución.
@@ -111,9 +109,7 @@ const closeModal = () => {
                 <div class="line-styled"></div>
             </div>
             <div>
-                <TextsSubtitleSection style="color: var(--darkText) !important">
-                    Complete y cargue planilla de transacciones
-                </TextsSubtitleSection>
+                <TextsSubtitleSection color="var(--darkText)"> Complete y cargue planilla de transacciones </TextsSubtitleSection>
                 <TextsTextSection>
                     En la planilla no deben existir campos en blanco, si durante un período (mes) no hubo transacciones debe
                     indicar "0", en el caso de que no cuente con un registro de información debe indicar "Sin información". La
@@ -127,7 +123,8 @@ const closeModal = () => {
                         :showDeleteFile="DeleteFile"
                     />
                     <TextsTextSection
-                        style="color: red !important ; width: 100%; display: flex; justify-content: center"
+                        color="red"
+                        style="width: 100%; display: flex; justify-content: center"
                         v-if="errorMessage === 'Error: no se encuentra el archivo indicado'"
                     >
                         {{ errorMessage }}
@@ -143,9 +140,7 @@ const closeModal = () => {
                 <div :class="showFinalStep ? 'line-styled' : 'last-line-styled'"></div>
             </div>
             <div style="width: 100%">
-                <TextsSubtitleSection style="color: var(--darkText) !important">
-                    Visualice las transacciones informadas
-                </TextsSubtitleSection>
+                <TextsSubtitleSection color="var(--darkText)"> Visualice las transacciones informadas </TextsSubtitleSection>
                 <TextsTextSection>
                     En el siguiente gráfico se visualizan las transacciones por mes y canal transaccional, en base a la última
                     planilla cargada en el paso anterior.
@@ -165,9 +160,7 @@ const closeModal = () => {
                 <div style="margin-left: 22px; width: 4px; background-color: #0f69c4"></div>
             </div>
             <div class="d-flex flex-column" style="padding: 0px 0px 7px 0px; gap: 2px; width: 100%">
-                <TextsSubtitleSection style="color: var(--darkText) !important"
-                    >Transacciones informadas con éxito</TextsSubtitleSection
-                >
+                <TextsSubtitleSection color="var(--darkText)">Transacciones informadas con éxito</TextsSubtitleSection>
                 <TextsTextSection
                     >Si tu institución ya ha completado el módulo de registro de procedimientos administrativos y tramitaciones,
                     el/la coordinador(a) deberá acceder al módulo de inicio y enviar la información de

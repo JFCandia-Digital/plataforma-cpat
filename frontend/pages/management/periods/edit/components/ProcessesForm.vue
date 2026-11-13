@@ -204,7 +204,6 @@ const validateForm = () => {
             ></InputsText>
             <ProcessesDialog :setDisabledQuestions="setDisabledQuestions" :formData="formData" />
             <v-switch
-                style="opacity: 1 !important"
                 v-model="formData.transacciones"
                 class="switch mt-6"
                 label="Mostrar módulo de transacciones"

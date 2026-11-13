@@ -144,7 +144,6 @@ const validateForm = () => {
                 label="Mostrar módulo de transacciones"
                 color="#007805"
                 inset
-                style="opacity: 1 !important"
             ></v-switch>
         </v-col>
     </v-row>
