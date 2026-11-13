@@ -8,7 +8,7 @@ const size = ref(sessionStore.size)
 
 const toggleTheme = () => {
     theme.global.name.value = theme.global.current.value.dark ? 'lightTheme' : 'darkTheme'
-    document.documentElement.setAttribute('data-theme', theme.global.name.value)
+    document.documentElement.dataset.theme = theme.global.name.value
     sessionStore.toggleTheme(theme.global.name.value)
 }
 

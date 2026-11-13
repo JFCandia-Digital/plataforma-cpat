@@ -11,7 +11,7 @@ onBeforeMount(() => {
     sessionStore.setSession(JSON.parse(session))
     const { logged, theme } = JSON.parse(session)
     isLogin.value = logged
-    if (theme) document.documentElement.setAttribute('data-theme', theme)
+    if (theme) document.documentElement.dataset.theme = theme
     if (!logged) return router.push('/auth/access-denied')
 })
 </script>
