@@ -2,8 +2,8 @@
 /**
  * Selects de perfil e institución del formulario de editar usuario.
  */
-const profileId = defineModel('profileId')
-const oaeId = defineModel('oaeId')
+const profileId = defineModel('profileId', { type: [Number, String] })
+const oaeId = defineModel('oaeId', { type: [Number, String] })
 
 defineProps({
     profileList: { type: Array, required: true },
