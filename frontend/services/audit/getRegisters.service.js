@@ -12,7 +12,7 @@ export const getRegistersService = (params = {}) => {
 
     let query_param = { ...params }
 
-    if (!!params.oae_id) {
+    if (params.oae_id) {
         query_param.oae_id = params.oae_id.value
     }
 

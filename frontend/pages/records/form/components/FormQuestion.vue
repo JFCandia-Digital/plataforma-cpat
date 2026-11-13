@@ -206,19 +206,19 @@ const renderTextButton = () => {
         }
     }
 
-    if (!!isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && !!isFirsElement.grupo_id) {
+    if (isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && isFirsElement.grupo_id) {
         if (lastPosition != -1 && recordStore.activeQuestions[lastPosition].id_pregunta == props.question.id_pregunta) {
             return [indice, btnText]
         }
     }
 
-    if (!!isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && !!isFirsElement.grupo_id) {
+    if (isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && isFirsElement.grupo_id) {
         return [null, btnText]
     }
     if (lastPosition != -1 && recordStore.activeQuestions[lastPosition].id_pregunta == props.question.id_pregunta) {
         return [indice, btnText]
     }
-    if (!!isFirsElement && !!isFirsElement.grupo_id) {
+    if (isFirsElement && isFirsElement.grupo_id) {
         return [null, btnText]
     }
     return [null, '']
@@ -240,19 +240,19 @@ const isGroupQuestionStyle = () => {
         }
     }
 
-    if (!!isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && !!isFirsElement.grupo_id) {
+    if (isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && isFirsElement.grupo_id) {
         if (lastPosition != -1 && recordStore.activeQuestions[lastPosition].id_pregunta == props.question.id_pregunta) {
             return 'margin-bottom: 10px; padding-top: 15px; border: 1px solid #ccc; border-radius: 10px;'
         }
     }
 
-    if (!!isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && !!isFirsElement.grupo_id) {
+    if (isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && isFirsElement.grupo_id) {
         return 'padding-top: 15px; border-left: 1px solid #ccc;border-right: 1px solid #ccc;border-top: 1px solid #ccc; border-top-left-radius: 10px; border-top-right-radius: 10px;'
     }
     if (lastPosition != -1 && recordStore.activeQuestions[lastPosition].id_pregunta == props.question.id_pregunta) {
         return 'margin-bottom: 10px; border-left: 1px solid #ccc;border-right: 1px solid #ccc; border-bottom: 1px solid #ccc; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;'
     }
-    if (!!isFirsElement && !!isFirsElement.grupo_id) {
+    if (isFirsElement && isFirsElement.grupo_id) {
         return 'border-left: 1px solid #ccc;border-right: 1px solid #ccc;'
     }
     return ''

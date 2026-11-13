@@ -231,7 +231,7 @@ export const useRecordStore = defineStore('record', {
                         (obj) => obj?.id_pregunta == answer?.id_pregunta && obj?.indice == answer?.indice
                     )
 
-                    if (!!activeQuestion) newAnswers.push(answer)
+                    if (activeQuestion) newAnswers.push(answer)
                     else continue
                 }
                 this.record = {

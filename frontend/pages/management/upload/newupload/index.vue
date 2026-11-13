@@ -66,7 +66,7 @@ const createResource = () => {
         loadingfetch.value = false
         errorMessage.value = err.response.data
 
-        if (!!errorMessage.value.errores) {
+        if (errorMessage.value.errores) {
             showModal.value = true
         } else {
             showModal2.value = true

@@ -237,7 +237,7 @@ const setNameRecord = (name, value) => {
 
 const getLevelPA = () => {
     const answer = recordStore.answers.find((item) => item.id_pregunta == 23)
-    if (!!answer) {
+    if (answer) {
         return answer.metadata.texto_libre == 'Nivel 4'
     }
     return false
