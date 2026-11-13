@@ -9,9 +9,9 @@ import { useAlertsStore } from '~/stores/alerts.store'
 import { showApiErrors } from '~/utils/apiErrorMessages'
 
 // Perfiles del equipo de trabajo que cuentan para teamCount.
-const TEAM_PROFILE_IDS = [3, 4, 8]
+const TEAM_PROFILE_IDS = new Set([3, 4, 8])
 // Perfil 1 admin y 6 invitado general no arman equipo de trabajo.
-const NO_TEAM_PROFILE_IDS = [1, 6]
+const NO_TEAM_PROFILE_IDS = new Set([1, 6])
 
 /**
  * Carga en la sesión el estado del período de la institución y el equipo de trabajo.
@@ -28,7 +28,7 @@ export const usePeriodStatus = ({ alertOnTeamError = false } = {}) => {
         const fetch = async () => await callToFetchTeam(getTeamService(sessionStore.profile.oae_id, sessionStore.user.rut))
         const success = (data) => {
             const team = getTeamAdapter(data.Items)
-            const count = team.filter((obj) => TEAM_PROFILE_IDS.includes(obj.perfil_id)).length
+            const count = team.filter((obj) => TEAM_PROFILE_IDS.has(obj.perfil_id)).length
             sessionStore.setPeriodActive({ ...sessionStore.period, teamCount: count })
             sessionStore.setTeamOae({ ...sessionStore.team, teamOae: team })
         }
@@ -55,7 +55,7 @@ export const usePeriodStatus = ({ alertOnTeamError = false } = {}) => {
                 ...period,
                 ...(period?.habilitado ? {} : { habilitado: false, periodo_abierto: false }),
             })
-            if (withTeam && !NO_TEAM_PROFILE_IDS.includes(Number(sessionStore.profile?.profile?.profile_id))) {
+            if (withTeam && !NO_TEAM_PROFILE_IDS.has(Number(sessionStore.profile?.profile?.profile_id))) {
                 loadTeamCount()
             }
         }
