@@ -37,11 +37,7 @@ onBeforeMount(() => {
 
 const enabledSaveData = ref(false)
 const validateForm = () => {
-    if (state.file == null) {
-        return (enabledSaveData.value = false)
-    } else {
-        enabledSaveData.value = true
-    }
+    enabledSaveData.value = state.file != null
 }
 
 const saveData = () => {

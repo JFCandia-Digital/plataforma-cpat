@@ -66,26 +66,19 @@ const setFormData = (name, value) => {
 }
 
 const enabledSaveData = ref(false)
-const validateForm = () => {
+const isFormValid = () => {
     const { fecha_inicio, titulo, type_doc, url_resource, doc_description } = formData.value
-    // console.log("####################################");
-    // console.log("is valid: ", isValidUrl(url_resource) );
-    // console.log("####################################");
-    if (type_doc) {
-        if (type_doc == null) {
-            enabledSaveData.value = false
-        } else {
-            if (titulo == null || titulo == '') return (enabledSaveData.value = false)
-            if (doc_description == null || doc_description == '') return (enabledSaveData.value = false)
-            if (fecha_inicio == null || fecha_inicio == '') return (enabledSaveData.value = false)
-            if (type_doc == 1 && state.file == null) return (enabledSaveData.value = false)
-            if ([2, 3].includes(type_doc) && (url_resource == null || isValidUrl(url_resource) == false))
-                return (enabledSaveData.value = false)
-        }
-        enabledSaveData.value = true
-    } else {
-        enabledSaveData.value = false
-    }
+    if (!type_doc) return false
+    if (titulo == null || titulo == '') return false
+    if (doc_description == null || doc_description == '') return false
+    if (fecha_inicio == null || fecha_inicio == '') return false
+    if (type_doc == 1 && state.file == null) return false
+    if ([2, 3].includes(type_doc) && (url_resource == null || !isValidUrl(url_resource))) return false
+    return true
+}
+
+const validateForm = () => {
+    enabledSaveData.value = isFormValid()
 }
 
 const saveData = () => {

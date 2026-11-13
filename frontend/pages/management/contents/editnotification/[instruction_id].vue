@@ -44,12 +44,14 @@ onBeforeMount(() => {
 })
 
 const enabledSaveData = ref(false)
+const isFormValid = () => {
+    if (titulo.value == null || titulo.value == '') return false
+    if (body.value == null || body.value == '' || body.value == '\n') return false
+    return true
+}
+
 const validateForm = () => {
-    if (titulo.value == null || titulo.value == '') return (enabledSaveData.value = false)
-
-    if (body.value == null || body.value == '' || body.value == '\n') return (enabledSaveData.value = false)
-
-    enabledSaveData.value = true
+    enabledSaveData.value = isFormValid()
 }
 
 const saveData = () => {

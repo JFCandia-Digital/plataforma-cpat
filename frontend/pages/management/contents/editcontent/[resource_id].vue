@@ -57,28 +57,17 @@ onMounted(() => {
 })
 
 const enabledSaveData = ref(false)
-const validateForm = () => {
-    // if (titulo.value == null || titulo.value == '') return (enabledSaveData.value = false)
-    // if (fecha.value == null || fecha.value == '') return (enabledSaveData.value = false)
-    // if (state.file == null) return (enabledSaveData.value = false)
-    // if (body.value == null || body.value == '' || body.value == '\n') return (enabledSaveData.value = false)
+const isFormValid = () => {
+    if (!doc_type.value) return false
+    if (titulo.value == null || titulo.value == '') return false
+    if (fecha.value == null || fecha.value == '') return false
+    if (doc_type.value == 1 && state.file == null) return false
+    if ([2, 3].includes(doc_type.value) && url_resource.value == null) return false
+    return true
+}
 
-    // enabledSaveData.value = true
-    if (doc_type.value) {
-        if (doc_type.value == null) {
-            enabledSaveData.value = false
-        } else {
-            if (titulo.value == null || titulo.value == '') return (enabledSaveData.value = false)
-            if (fecha.value == null || fecha.value == '') return (enabledSaveData.value = false)
-            if (doc_type.value == 1 && state.file == null) return (enabledSaveData.value = false)
-            // if ((doc_type.value == 1 && body.value == null) || body.value == '' || body.value == '\n')
-            //     return (enabledSaveData.value = false)
-            if ([2, 3].includes(doc_type.value) && url_resource.value == null) return (enabledSaveData.value = false)
-        }
-        enabledSaveData.value = true
-    } else {
-        enabledSaveData.value = false
-    }
+const validateForm = () => {
+    enabledSaveData.value = isFormValid()
 }
 
 const saveData = () => {

@@ -46,16 +46,20 @@ const setFormData = (name, value) => {
 }
 
 const enabledSaveData = ref(false)
-const validateForm = () => {
+const isFormValid = () => {
     const { rut, digito_verificador, nombres, apellidos, correo } = formData.value
-    if (rut == null || rut == '' || rut.length < 7) return (enabledSaveData.value = false)
-    if (digito_verificador == null || digito_verificador == '') return (enabledSaveData.value = false)
-    if (nombres == null || nombres == '') return (enabledSaveData.value = false)
-    if (apellidos == null || apellidos == '') return (enabledSaveData.value = false)
-    if (correo == null || correo == '') return (enabledSaveData.value = false)
-    if (profile_id.value == null || profile_id.value == '') return (enabledSaveData.value = false)
-    if (oae_id.value == null || oae_id.value == '') return (enabledSaveData.value = false)
-    enabledSaveData.value = true
+    if (rut == null || rut == '' || rut.length < 7) return false
+    if (digito_verificador == null || digito_verificador == '') return false
+    if (nombres == null || nombres == '') return false
+    if (apellidos == null || apellidos == '') return false
+    if (correo == null || correo == '') return false
+    if (profile_id.value == null || profile_id.value == '') return false
+    if (oae_id.value == null || oae_id.value == '') return false
+    return true
+}
+
+const validateForm = () => {
+    enabledSaveData.value = isFormValid()
 }
 
 const saveData = () => {
