@@ -47,3 +47,14 @@ export function showApiErrors(alertsStore, err, fallback) {
     })
     return messages
 }
+
+/**
+ * Une en un solo texto el cuerpo de un error axios: los valores si es un objeto,
+ * el texto tal cual si es un string, o el fallback en cualquier otro caso.
+ */
+export function apiErrorText(err, fallback) {
+    const raw = err?.response?.data
+    if (raw && typeof raw === 'object') return Object.values(raw).flat().join(' ')
+    if (typeof raw === 'string') return raw
+    return fallback
+}
