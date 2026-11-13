@@ -664,7 +664,7 @@ const collectClonedAnswers = (answers, prefixes) => {
         const answer = answers[key]
         const id = answer.id_pregunta.toString()
         for (const prefix of prefixes) {
-            if (new RegExp(`^${prefix}(\\d{0,2})$`).test(id) && answer.indice != 1) {
+            if (new RegExp(String.raw`^${prefix}(\d{0,2})$`).test(id) && answer.indice != 1) {
                 groups[prefix].push(answer)
                 keys.push(key)
                 maxIndex = Math.max(maxIndex, Number(answer.indice) || 0)
