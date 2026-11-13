@@ -87,28 +87,20 @@ const getReports = () => {
 
 const formatFilter = (input) => {
     let procesedfilter = []
+    const options = input[1].options
     switch (input[0]) {
         case 'Mes':
-            for (let i = 0; i < input[1].options.length; i++) {
-                let aux = {
-                    value: input[1].options[i].mes_id,
-                    title: input[1].options[i].mes,
-                }
-                procesedfilter.push(aux)
+            for (const option of options) {
+                procesedfilter.push({ value: option.mes_id, title: option.mes })
             }
             break
         case 'Periodo':
-            for (let i = 0; i < input[1].options.length; i++) {
-                let aux = {
-                    value: input[1].options[i].id,
-                    title: input[1].options[i].periodo,
-                }
-                procesedfilter.push(aux)
+            for (const option of options) {
+                procesedfilter.push({ value: option.id, title: option.periodo })
             }
             break
         case 'Fecha':
-            for (let i = 0; i < input[1].options.length; i++) {
-                let item = input[1].options[i]
+            for (const item of options) {
                 procesedfilter.push({
                     value: { year: item.year, month: item.month },
                     title: item.label && item.year ? `${item.label} ${item.year}` : item.fecha || item,
@@ -117,9 +109,8 @@ const formatFilter = (input) => {
             break
         default:
             console.log('pase al default')
-            for (let i = 0; i < input[1].options.length; i++) {
-                let aux = { value: input[1].options[i], title: input[1].options[i] }
-                procesedfilter.push(aux)
+            for (const option of options) {
+                procesedfilter.push({ value: option, title: option })
             }
             break
     }
