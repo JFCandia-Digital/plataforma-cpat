@@ -106,7 +106,7 @@ const createPeriod = () => {
     const failed = (err) => {
         const messages = showApiErrors(alertsStore, err, 'Ha habido un error al crear el periodo de actualización')
         saveError.value = messages.join(' ')
-        throw 'ERROR: No se han podido crear el periodo de actualización:: ' + err
+        throw new Error('ERROR: No se han podido crear el periodo de actualización:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

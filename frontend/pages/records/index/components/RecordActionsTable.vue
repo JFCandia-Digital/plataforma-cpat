@@ -64,7 +64,7 @@ const resetItem = () => {
             type: 'failed',
             text: 'No se ha podido restaurar el registro',
         })
-        throw 'No se ha podido restaurar el registro:: ' + err
+        throw new Error('No se ha podido restaurar el registro:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -86,7 +86,7 @@ const deleteRecord = () => {
             type: 'failed',
             text: 'No se ha podido eliminar el registro',
         })
-        throw 'No se ha podido eliminar el registro:: ' + err
+        throw new Error('No se ha podido eliminar el registro:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

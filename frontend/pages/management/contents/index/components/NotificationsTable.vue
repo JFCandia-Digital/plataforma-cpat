@@ -35,7 +35,7 @@ const getData = () => {
         items.value = data.items
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener registros de usuarios:: ' + err
+        throw new Error('ERROR: No se han podido obtener registros de usuarios:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

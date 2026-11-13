@@ -81,7 +81,7 @@ const getRecordSchema = () => {
         })
         router.push('/records')
         sessionStore.setRoute('/records')
-        throw 'No se ha podido obtener la estructura del formulario:: ' + err
+        throw new Error('No se ha podido obtener la estructura del formulario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -107,7 +107,7 @@ const getRecordAnswer = () => {
             })
             router.push('/records')
             sessionStore.setRoute('/records')
-            throw 'No se han podido obtener las respuestas del formulario:: ' + err
+            throw new Error('No se han podido obtener las respuestas del formulario:: ' + err)
         }
     }
     useAsync(fetch, success, failed, () => {})
@@ -124,7 +124,7 @@ const getRecordType = () => {
         }
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -145,7 +145,7 @@ const getSectionText = () => {
         }
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

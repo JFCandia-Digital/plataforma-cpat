@@ -37,7 +37,7 @@ const deleteFaqData = () => {
             type: 'failed',
             text: 'Error al eliminar el enunciado',
         })
-        throw 'No se ha podido eliminar el registro:: ' + err
+        throw new Error('No se ha podido eliminar el registro:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

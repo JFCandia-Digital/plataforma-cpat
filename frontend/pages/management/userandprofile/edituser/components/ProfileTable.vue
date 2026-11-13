@@ -46,7 +46,7 @@ const getUserData = () => {
         props.newProfile && items.value.push({ ...props.newProfile, temp: true })
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -70,7 +70,7 @@ const createDataUser = () => {
     }
     const failed = (err) => {
         showApiErrors(alertsStore, err, 'Ha habido un error al agregar el nuevo perfil al usuario')
-        throw 'ERROR: No se han podido crear el usuario:: ' + err
+        throw new Error('ERROR: No se han podido crear el usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

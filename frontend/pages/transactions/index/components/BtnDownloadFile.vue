@@ -21,7 +21,7 @@ const onDownloadFile = () => {
         }
     }
     const failed = (err) => {
-        throw 'Error al obtener la url del archivo de descarga:: ' + err
+        throw new Error('Error al obtener la url del archivo de descarga:: ' + err)
     }
 
     useAsync(fetch, success, failed, () => {})

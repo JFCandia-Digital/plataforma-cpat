@@ -95,7 +95,7 @@ const getStats = () => {
         stats.value.general = data.items
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las estadisticas generales:: ' + err
+        throw new Error('ERROR: No se han podido obtener las estadisticas generales:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -112,7 +112,7 @@ const getOaes = () => {
 
     const failed = (err) => {
         showApiErrors(alertsStore, err, 'No se han podido obtener las instituciones')
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

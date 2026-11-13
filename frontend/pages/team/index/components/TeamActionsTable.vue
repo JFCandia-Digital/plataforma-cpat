@@ -44,7 +44,7 @@ const deleteRecord = () => {
     }
     const failed = (err) => {
         showApiErrors(alertsStore, err, 'No se han podido eliminar al usuarios')
-        throw 'ERROR: No se han podido eliminar al usuarios:: ' + err
+        throw new Error('ERROR: No se han podido eliminar al usuarios:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

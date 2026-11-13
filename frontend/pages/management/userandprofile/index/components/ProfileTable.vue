@@ -37,7 +37,7 @@ const getData = () => {
         refresh.value++
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener perfiles:: ' + err
+        throw new Error('ERROR: No se han podido obtener perfiles:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

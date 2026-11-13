@@ -30,7 +30,7 @@ export const useUserFormOptions = ({ allowedProfileIds = null, onOaesLoaded = nu
         }
         const failed = (err) => {
             showApiErrors(alertsStore, err, 'No se han podido obtener perfiles')
-            throw 'ERROR: No se han podido obtener perfiles:: ' + err
+            throw new Error('ERROR: No se han podido obtener perfiles:: ' + err)
         }
         useAsync(fetch, success, failed, () => {})
     }
@@ -44,7 +44,7 @@ export const useUserFormOptions = ({ allowedProfileIds = null, onOaesLoaded = nu
         }
         const failed = (err) => {
             showApiErrors(alertsStore, err, 'No se han podido obtener las instituciones')
-            throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+            throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
         }
         useAsync(fetch, success, failed, () => {})
     }

@@ -48,7 +48,7 @@ const sessionArgs = () => [sessionStore.profile.oae_id, sessionStore.user.rut, s
 const onTaskError = (err) => {
     isDisabled.value = false
     alertsStore.setAlert({ type: 'failed', text: props.errorText })
-    throw `ERROR: ${props.errorText}:: ` + err
+    throw new Error(`ERROR: ${props.errorText}:: ` + err)
 }
 
 const [, callToFetch] = useFetchAndLoad()

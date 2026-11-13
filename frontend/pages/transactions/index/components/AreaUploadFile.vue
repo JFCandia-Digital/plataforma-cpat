@@ -60,7 +60,7 @@ export default {
                     modal_outperiod.value = true
                     clearFileInput()
                 }
-                throw 'ERROR: Error al obtener la url de subida:: ' + error
+                throw new Error('ERROR: Error al obtener la url de subida:: ' + error)
             }
             useAsync(fetch, success, failed, () => {})
         }
@@ -74,7 +74,7 @@ export default {
                 processingUpload.value = 92
             }
             const failed = (error) => {
-                throw 'ERROR: Error al cargar el archivo en S3:: ' + error
+                throw new Error('ERROR: Error al cargar el archivo en S3:: ' + error)
             }
             useAsync(fetch, success, failed, () => {})
         }
@@ -96,7 +96,7 @@ export default {
                 processingUpload.value = 0
                 clearFileInput()
 
-                throw 'ERROR: Error al obtener resultados de la carga del archivo de transacciones:: ' + error
+                throw new Error('ERROR: Error al obtener resultados de la carga del archivo de transacciones:: ' + err)
             }
             useAsync(fetch, success, failed, () => {})
         }
@@ -108,7 +108,7 @@ export default {
             }
 
             const failed = (err) => {
-                throw 'ERROR: Error al eliminar el archivo:: ' + err
+                throw new Error('ERROR: Error al eliminar el archivo:: ' + err)
             }
             useAsync(fetch, success, failed, () => {})
         }
@@ -266,7 +266,7 @@ export default {
                 }
                 this.loading_upload = false
 
-                throw 'ERROR: Error al obtener los datos de archivo:: ' + err
+                throw new Error('ERROR: Error al obtener los datos de archivo:: ' + err)
             }
             useAsync(fetch, success, failed, () => {})
         }

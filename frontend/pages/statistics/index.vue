@@ -550,7 +550,7 @@ const getData = (oae_id = null) => {
         etapas_notificador.value = data?.estandar_ley?.notificaciones?.etapas_notificador ?? null
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las estadisticas generales:: ' + err
+        throw new Error('ERROR: No se han podido obtener las estadisticas generales:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -565,7 +565,7 @@ const getOaes = () => {
 
     const failed = (err) => {
         showApiErrors(alertsStore, err, 'No se han podido obtener las instituciones')
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

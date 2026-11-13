@@ -107,7 +107,7 @@ const getCompliance = (oaeArg) => {
         compliance.value = res.estado ? res : {}
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener datos del periodo:: ' + err
+        throw new Error('ERROR: No se han podido obtener datos del periodo:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

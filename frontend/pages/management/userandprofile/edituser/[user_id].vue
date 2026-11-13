@@ -77,7 +77,7 @@ const putDataUser = () => {
     }
     const failed = (err) => {
         showApiErrors(alertsStore, err, 'Ha habido un error al actualizar al usuario')
-        throw 'ERROR: No se han podido editar el usuario:: ' + err
+        throw new Error('ERROR: No se han podido editar el usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -98,7 +98,7 @@ const getDataUser = () => {
         oae_id.value = res.oae_id ?? firstRole.oae_id
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

@@ -41,7 +41,7 @@ const deleteResourceData = () => {
             type: 'failed',
             text: 'Error al eliminar el recurso',
         })
-        throw 'No se ha podido eliminar el registro:: ' + err
+        throw new Error('No se ha podido eliminar el registro:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

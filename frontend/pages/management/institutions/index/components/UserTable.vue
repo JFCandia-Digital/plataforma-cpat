@@ -33,7 +33,7 @@ const getData = () => {
         loadingOaes.value = false
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener registros de instituciones:: ' + err
+        throw new Error('ERROR: No se han podido obtener registros de instituciones:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -53,7 +53,7 @@ const refreshInstitutions = () => {
             type: 'failed',
             text: 'Ha habido un error al actualizar las instituciones',
         })
-        throw 'ERROR: No se han podido obtener registros:: ' + err
+        throw new Error('ERROR: No se han podido obtener registros:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

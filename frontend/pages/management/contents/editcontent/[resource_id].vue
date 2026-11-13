@@ -166,7 +166,7 @@ const getData = (id) => {
         contador.value = res.items[0].doc_description.length
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -194,7 +194,7 @@ const uploadFile = (id) => {
                 type: 'failed',
                 text: 'Error en la edición del recurso',
             })
-            throw 'ERROR: No se han podido crear el recurso:: ' + err
+            throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
         }
         useAsync(fetch, success, failed, () => {})
     } else {
@@ -220,7 +220,7 @@ const downloadFile = (id, name) => {
         // window.open(res, '_blank')
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

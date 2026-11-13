@@ -204,7 +204,7 @@ const saveDatacsv = (id, format) => {
         getStatus()
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido descargar el reporte:: ' + err
+        throw new Error('ERROR: No se han podido descargar el reporte:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -276,7 +276,7 @@ const getStatus = () => {
         sessionStore.setReportsProcessing([])
         sessionStore.setReportsResult([])
 
-        throw 'ERROR: Error al obtener el reporte:: ' + err
+        throw new Error('ERROR: Error al obtener el reporte:: ' + err)
     }
 
     useAsync(fetch, success, failed, () => {})

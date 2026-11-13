@@ -72,7 +72,7 @@ const getData = () => {
         nameOae.value = data.find((obj) => obj.id == profile_id.value)?.descripcion
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -96,7 +96,7 @@ const getTexts = () => {
         }
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -145,7 +145,7 @@ const createTypeRecord = () => {
         window.setTimeout(() => {
             isDisabled.value = false
         }, 1000)
-        throw 'No se ha podido crear el tipo de registro:: ' + err
+        throw new Error('No se ha podido crear el tipo de registro:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -225,7 +225,7 @@ const initChangeTypeRecord = () => {
         window.setTimeout(() => {
             isDisabled.value = false
         }, 1000)
-        throw 'No se han podido cambiar el tipo de registro:: ' + err
+        throw new Error('No se han podido cambiar el tipo de registro:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -279,7 +279,7 @@ const saveAnswers = (ca_id) => {
         window.setTimeout(() => {
             isDisabled.value = false
         }, 1000)
-        throw 'ERROR: Error al guardar las respuestas:: ' + err
+        throw new Error('ERROR: Error al guardar las respuestas:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

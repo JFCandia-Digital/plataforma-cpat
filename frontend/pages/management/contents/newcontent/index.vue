@@ -155,7 +155,7 @@ const uploadFile = (id) => {
                 type: 'failed',
                 text: 'Error al crear el recurso',
             })
-            throw 'ERROR: No se han podido crear el recurso:: ' + err
+            throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
         }
         useAsync(fetch, success, failed, () => {})
     } else {

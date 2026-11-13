@@ -48,7 +48,7 @@ const getPeriodData = () => {
         loading.value = true
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener datos del periodo:: ' + err
+        throw new Error('ERROR: No se han podido obtener datos del periodo:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -79,7 +79,7 @@ const setPeriodState = (state) => {
     }
     const failed = (err) => {
         showApiErrors(alertsStore, err, 'Ha habido un error al actualizar la institución')
-        throw 'ERROR: No se ha podido cambiar el status del periodo:: ' + err
+        throw new Error('ERROR: No se ha podido cambiar el status del periodo:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

@@ -38,7 +38,7 @@ const getData = () => {
         }
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener institución por id:: ' + err
+        throw new Error('ERROR: No se han podido obtener institución por id:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -77,7 +77,7 @@ const saveInstitution = () => {
             type: 'failed',
             text: 'Error al modificar la institución',
         })
-        throw 'ERROR: No se han podido guardar institución:: ' + err
+        throw new Error('ERROR: No se han podido guardar institución:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

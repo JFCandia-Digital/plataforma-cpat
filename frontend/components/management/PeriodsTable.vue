@@ -36,7 +36,7 @@ const getData = () => {
         items.value = getPeriodsAdapter(res.Items)
     }
     const failed = (err) => {
-        throw `ERROR: No se han podido obtener ${props.entityLabel}:: ` + err
+        throw new Error(`ERROR: No se han podido obtener ${props.entityLabel}:: ` + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

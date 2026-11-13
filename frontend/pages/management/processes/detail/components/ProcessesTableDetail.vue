@@ -45,7 +45,7 @@ const getData = () => {
         data.length && props.setPeriodName(data[0].period_name)
     }
     const failed = (err) => {
-        throw 'ERROR: No se ha podido obtener el detalle del proceso:: ' + err
+        throw new Error('ERROR: No se ha podido obtener el detalle del proceso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -66,7 +66,7 @@ const togglePeriod = (oae_id) => {
         selectedId.value = ''
         showDialog.value = false
         showApiErrors(alertsStore, err, 'Ha habido un error al actualizar la institución ' + oae_id)
-        throw 'ERROR: No se ha podido cambiar el status del periodo:: ' + err
+        throw new Error('ERROR: No se ha podido cambiar el status del periodo:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

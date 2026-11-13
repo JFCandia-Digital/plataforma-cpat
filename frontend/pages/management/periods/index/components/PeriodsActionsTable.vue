@@ -61,7 +61,7 @@ const deleteRecord = () => {
                 text: 'Ha habido un error al eliminar el periodo',
             })
         }
-        throw 'No se ha podido eliminar el periodo:: ' + err
+        throw new Error('No se ha podido eliminar el periodo:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

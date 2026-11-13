@@ -39,7 +39,7 @@ const getData = () => {
 
     const failed = (err) => {
         showApiErrors(alertsStore, err, 'No se han podido obtener los registros')
-        throw 'ERROR: No se han podido obtener los registros:: ' + err
+        throw new Error('ERROR: No se han podido obtener los registros:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
