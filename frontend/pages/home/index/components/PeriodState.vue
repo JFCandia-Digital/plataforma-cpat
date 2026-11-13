@@ -102,10 +102,14 @@ const getStateMessage = (estadoId) => {
     return STATE_MESSAGES.get(estadoId)
 }
 
+// Caracterización completa y, solo cuando el período las incluye, transacciones completas.
+const isWorkComplete = (period) => {
+    const transaccionesListas = !period?.transacciones || period?.transacciones_completado
+    return Boolean(period?.caracterizacion_completado && transaccionesListas)
+}
+
 const getProgressMessage = (period) => {
-    // Las transacciones solo deben estar completas cuando el período las incluye
-    const transaccionesListas = period?.transacciones != true || period?.transacciones_completado == true
-    if (period?.caracterizacion_completado != true || !transaccionesListas) {
+    if (!isWorkComplete(period)) {
         return 'Puedes ingresar la información de tus procedimientos administrativos y otras tramitaciones'
     }
     if (period?.perfil_cierre == 3) {
@@ -125,7 +129,7 @@ const showMessage = () => {
     <CardsSection>
         <TransitionsSlideX>
             <v-row>
-                <v-col v-if="loading == true">
+                <v-col v-if="loading">
                     <!-- {{ PeriodObject }}  -->
                     <!-- <br><br> -->
                     <!-- Profile: {{ sessionStore.profile?.profile?.profile_id }} -->
@@ -180,14 +184,7 @@ const showMessage = () => {
                             <!-- caso CTD -->
                             <div v-if="sessionStore.profile?.profile?.profile_id == 2">
                                 <InputsBtnPrimary
-                                    v-if="
-                                        PeriodObject?.transacciones == true
-                                            ? PeriodObject?.caracterizacion_completado == true &&
-                                              PeriodObject?.transacciones_completado == true &&
-                                              [1, 3].includes(PeriodObject?.estado_id)
-                                            : PeriodObject?.caracterizacion_completado == true &&
-                                              [1, 3].includes(PeriodObject?.estado_id)
-                                    "
+                                    v-if="isWorkComplete(PeriodObject) && [1, 3].includes(PeriodObject?.estado_id)"
                                     :event="
                                         PeriodObject?.perfil_cierre == 2
                                             ? () => setPeriodState('Enviado por el CTD')
@@ -206,13 +203,7 @@ const showMessage = () => {
                             <!-- caso autoridad -->
                             <div v-if="sessionStore.profile?.profile?.profile_id == 3 && PeriodObject?.perfil_cierre == 3">
                                 <InputsBtnPrimary
-                                    v-if="
-                                        PeriodObject?.transacciones == true
-                                            ? PeriodObject?.caracterizacion_completado == true &&
-                                              PeriodObject?.transacciones_completado == true &&
-                                              PeriodObject?.estado_id == 2
-                                            : PeriodObject?.caracterizacion_completado == true && PeriodObject?.estado_id == 2
-                                    "
+                                    v-if="isWorkComplete(PeriodObject) && PeriodObject?.estado_id == 2"
                                     :event="() => setPeriodState('Rechazado por la autoridad')"
                                     :other_class="'mr-3'"
                                 >
@@ -222,13 +213,7 @@ const showMessage = () => {
                                     Rechazar nómina CPAT
                                 </InputsBtnPrimaryDisabled>
                                 <InputsBtnPrimary
-                                    v-if="
-                                        PeriodObject?.transacciones == true
-                                            ? PeriodObject?.caracterizacion_completado == true &&
-                                              PeriodObject?.transacciones_completado == true &&
-                                              PeriodObject?.estado_id == 2
-                                            : PeriodObject?.caracterizacion_completado == true && PeriodObject?.estado_id == 2
-                                    "
+                                    v-if="isWorkComplete(PeriodObject) && PeriodObject?.estado_id == 2"
                                     :event="() => setPeriodState('Aprobado por la autoridad')"
                                 >
                                     Formalizar nómina
