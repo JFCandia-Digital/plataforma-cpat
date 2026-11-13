@@ -195,13 +195,15 @@ const setItemsPerPage = (value) => {
     --v-field-border-opacity: 1;
 }
 
-.table-search-input .v-field__outline__start,
-.table-search-input .v-field__outline__end,
-.filter-select .v-field__outline__start,
-.filter-select .v-field__outline__end,
-.pagination-select .v-field__outline__start,
-.pagination-select .v-field__outline__end {
-    border-radius: 0 0 0 0 !important;
+// Esquinas rectas en los campos outlined: 4 clases para superar a las reglas de Vuetify
+// (p. ej. `.v-locale--is-ltr .v-field--variant-outlined .v-field__outline__start`, 3 clases).
+.table-search-input .v-field.v-field--variant-outlined .v-field__outline__start,
+.table-search-input .v-field.v-field--variant-outlined .v-field__outline__end,
+.filter-select .v-field.v-field--variant-outlined .v-field__outline__start,
+.filter-select .v-field.v-field--variant-outlined .v-field__outline__end,
+.pagination-select .v-field.v-field--variant-outlined .v-field__outline__start,
+.pagination-select .v-field.v-field--variant-outlined .v-field__outline__end {
+    border-radius: 0;
 }
 
 .table-search-input .v-icon {
@@ -223,9 +225,10 @@ const setItemsPerPage = (value) => {
     border-bottom: 1px solid var(--primary);
 }
 
+// 3 clases: ya supera al padding de Vuetify (`.v-table > .v-table__wrapper > table > tbody > tr > td`).
 .v-data-table__td.v-data-table-column--align-start:has(> .hidden) {
-    padding: 0 !important;
-    margin: 0 !important;
+    padding: 0;
+    margin: 0;
 }
 
 .v-table__wrapper {

@@ -79,7 +79,7 @@ const getRecordSchema = () => {
         <v-progress-circular indeterminate color="c_primary"></v-progress-circular>
         <small class="ml-3">Cargando preguntas de caracterización...</small>
     </div>
-    <v-row v-show="Object.keys(recordSchemaData).length" justify="space-between" class="seleccion border rounded mx-0 my-2">
+    <v-row v-show="Object.keys(recordSchemaData).length" justify="space-between" class="seleccion rounded mx-0 my-2">
         <v-col cols="auto">
             <v-checkbox v-model="allEnabledQuestions" @click="setAllEnabledQuestions" hide-details color="c_primary">
                 <template v-slot:label>
@@ -188,7 +188,7 @@ const getRecordSchema = () => {
 @use './settings';
 
 .seleccion {
-    border-color: #aaa !important;
+    border: thin solid #aaa;
 }
 
 .seleccion .v-label {
@@ -231,12 +231,12 @@ const getRecordSchema = () => {
 }
 
 .body-dialog::-webkit-scrollbar {
-    background-color: transparent !important;
-    width: 6px !important;
+    background-color: transparent;
+    width: 6px;
 }
 
 .body-dialog::-webkit-scrollbar-thumb {
-    background-color: #999 !important;
+    background-color: #999;
     border-radius: 5px;
 }
 

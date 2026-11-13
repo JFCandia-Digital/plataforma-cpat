@@ -66,7 +66,7 @@ const getData = () => {
                         <TextsTitleSection v-show="datatitle?.items?.[0]?.title"
                             >{{ datatitle?.items?.[0]?.title }}
                         </TextsTitleSection>
-                        <TextsTextSection v-show="datatitle?.items?.[0]" style="margin: 8px 0px !important">
+                        <TextsTextSection v-show="datatitle?.items?.[0]" class="my-2">
                             <!-- {{datatitle.items[0].content}} -->
                             <div v-html="safeRichText(datatitle?.items?.[0]?.content)"></div>
                         </TextsTextSection>
