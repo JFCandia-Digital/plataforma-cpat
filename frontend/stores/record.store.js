@@ -386,7 +386,7 @@ export const useRecordStore = defineStore('record', {
             })
 
             const uniqueAnsweredQuestions = answeredQuestions.reduce((accumulator, currentObject) => {
-                if (!accumulator.find((item) => item.id_pregunta === currentObject.id_pregunta)) {
+                if (!accumulator.some((item) => item.id_pregunta === currentObject.id_pregunta)) {
                     accumulator.push(currentObject)
                 }
                 return accumulator
@@ -666,19 +666,19 @@ const completeRegulatoryQuestions = (answers) => {
         if (/^12(\d{0,2})$/.test(answers[a].id_pregunta.toString()) && answers[a].indice != 1) {
             Array12.push(answers[a])
             ArrayKeys.push(a)
-            maxIndex = answers[a].indice > maxIndex ? answers[a].indice : maxIndex
+            maxIndex = Math.max(maxIndex, Number(answers[a].indice) || 0)
             KeysIndice.push(answers[a].indice)
         }
         if (/^13(\d{0,2})$/.test(answers[a].id_pregunta.toString()) && answers[a].indice != 1) {
             Array13.push(answers[a])
             ArrayKeys.push(a)
-            maxIndex = answers[a].indice > maxIndex ? answers[a].indice : maxIndex
+            maxIndex = Math.max(maxIndex, Number(answers[a].indice) || 0)
             KeysIndice.push(answers[a].indice)
         }
         if (/^65(\d{0,2})$/.test(answers[a].id_pregunta.toString()) && answers[a].indice != 1) {
             Array65.push(answers[a])
             ArrayKeys.push(a)
-            maxIndex = answers[a].indice > maxIndex ? answers[a].indice : maxIndex
+            maxIndex = Math.max(maxIndex, Number(answers[a].indice) || 0)
             KeysIndice.push(answers[a].indice)
         }
     }
@@ -793,13 +793,13 @@ const completePaymentQuestions = (answers) => {
         if (/^16(\d{0,2})$/.test(answers[a].id_pregunta.toString()) && answers[a].indice != 1) {
             Array16.push(answers[a])
             ArrayKeys.push(a)
-            maxIndex = answers[a].indice > maxIndex ? answers[a].indice : maxIndex
+            maxIndex = Math.max(maxIndex, Number(answers[a].indice) || 0)
             KeysIndice.push(answers[a].indice)
         }
         if (/^17(\d{0,2})$/.test(answers[a].id_pregunta.toString()) && answers[a].indice != 1) {
             Array17.push(answers[a])
             ArrayKeys.push(a)
-            maxIndex = answers[a].indice > maxIndex ? answers[a].indice : maxIndex
+            maxIndex = Math.max(maxIndex, Number(answers[a].indice) || 0)
             KeysIndice.push(answers[a].indice)
         }
     }
