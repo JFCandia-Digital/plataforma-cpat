@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, onBeforeUnmount } from 'vue'
+import { ref, onBeforeUnmount } from 'vue'
 import Chart from 'chart.js/auto'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { getTransactionsService, getArchivosService } from '~~/services/transactions'
