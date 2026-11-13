@@ -1,7 +1,6 @@
 <script setup>
 import { usePeriodStatus } from '~/composables/usePeriodStatus'
 import { useHelpContent } from '~/composables/useHelpContent'
-import { useAlertsStore } from '~/stores/alerts.store'
 import { safeRichText } from '~/helpers/richText'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { useSessionStore } from '~/stores/session.store'
