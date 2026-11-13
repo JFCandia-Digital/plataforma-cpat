@@ -12,7 +12,7 @@ import { useRecordStore } from '~/stores/record.store'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import InputsDecimal from '~/components/Inputs/Decimal.vue'
-import { ref, nextTick } from 'vue'
+import { ref } from 'vue'
 
 const sessionStore = useSessionStore()
 const recordStore = useRecordStore()

@@ -5,7 +5,6 @@ import { getRegistersService } from '~/services/audit/getRegisters.service'
 import { useSessionStore } from '~/stores/session.store'
 import { useAlertsStore } from '~/stores/alerts.store'
 import { useRouter } from '#imports'
-import { patchInstructionService } from '~/services/contents/patchInstruction.service'
 import moment from '~/utils/customMoment'
 import { Icon } from '@iconify/vue'
 
