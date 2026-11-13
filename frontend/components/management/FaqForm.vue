@@ -61,7 +61,7 @@ onMounted(() => {
 const getData = (faqId) => {
     const fetch = async () => await callToFetch(getFAQByIdService(faqId))
     const success = (response) => {
-        const row = (response?.data && response.data[0]) || (response?.items && response.items[0]) || response
+        const row = response?.data?.[0] || response?.items?.[0] || response
         id.value = row.id
         question.value = row.question
         answer.value = row.answer
