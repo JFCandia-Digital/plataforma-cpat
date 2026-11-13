@@ -49,16 +49,17 @@ export const refreshTokenService = (token) => {
         .post(url, {}, config)
         .then((response) => {
             if (response.status !== 200) {
-                throw { status: response.status, message: 'refresh failed' }
+                throw Object.assign(new Error('refresh failed'), { status: response.status })
             }
             const access = response.data?.access_token || response.data?.token
             return { ...response, data: { ...response.data, token: access } }
         })
         .catch((error) => {
-            throw {
+            // message puede ser el objeto de respuesta: se asigna tal cual para no convertirlo a texto.
+            throw Object.assign(new Error('refresh failed'), {
                 status: error.response?.status,
                 message: error.response?.data || error.message,
-            }
+            })
         })
 
     return { call, controller }

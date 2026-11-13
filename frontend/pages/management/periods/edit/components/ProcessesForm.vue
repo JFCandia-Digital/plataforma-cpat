@@ -72,7 +72,7 @@ const getDataPeriod = () => {
         formData.value.hora_fin = endTime
     }
     const failed = (err) => {
-        throw 'ERROR: No se ha podido obtener información del periodo:: ' + err
+        throw new Error('ERROR: No se ha podido obtener información del periodo:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -174,7 +174,7 @@ const putPeriods = () => {
     const failed = (err) => {
         const messages = showApiErrors(alertsStore, err, 'Ha habido un error al actualizar el periodo')
         saveError.value = messages.join(' ')
-        throw 'ERROR: No se han podido actualizar el periodo:: ' + err
+        throw new Error('ERROR: No se han podido actualizar el periodo:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

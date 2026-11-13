@@ -34,7 +34,7 @@ export const usePeriodStatus = ({ alertOnTeamError = false } = {}) => {
         }
         const failed = (err) => {
             if (alertOnTeamError) showApiErrors(alertsStore, err, 'No se han podido obtener registros de equipos de trabajo')
-            throw 'ERROR: No se han podido obtener registros de equipos de trabajo:: ' + err
+            throw new Error('ERROR: No se han podido obtener registros de equipos de trabajo:: ' + err)
         }
         useAsync(fetch, success, failed, () => {})
     }
@@ -60,7 +60,7 @@ export const usePeriodStatus = ({ alertOnTeamError = false } = {}) => {
             }
         }
         const failed = (err) => {
-            throw 'ERROR: No se han podido obtener datos del periodo:: ' + err
+            throw new Error('ERROR: No se han podido obtener datos del periodo:: ' + err)
         }
         useAsync(fetch, success, failed, () => {})
     }

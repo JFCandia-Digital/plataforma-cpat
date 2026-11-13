@@ -129,66 +129,76 @@ const formatFilter = (input) => {
 // Reportes con intento de exportación: desde ahí se muestran los "Campo obligatorio".
 const showErrors = ref({})
 
+// Un filtro "de texto" (no numérico) es el tipo de reporte; uno numérico es año/mes/período.
+const isText = (value) => Number.isNaN(Number(value))
+
+const removeNullKeys = (obj) => {
+    Object.keys(obj).forEach((k) => obj[k] == null && delete obj[k])
+    return obj
+}
+
+const hasMissingFilters = (report, selected) =>
+    Object.entries(report?.filtros || {}).some((entry, index) => Validate(entry, selected?.[index]).length > 0)
+
+const buildOneFilterParams = (filters, format) => {
+    const textFirst = isText(filters[0])
+    const aux = removeNullKeys({
+        filters: textFirst ? filters[0] : null,
+        year: textFirst ? null : filters[0],
+    })
+    aux['format'] = format
+    return aux
+}
+
+const buildTwoFiltersParams = (report, filters, format) => {
+    const names = Object.keys(report?.filtros || {})
+    const pick = (name) => filters[names.indexOf(name)]
+    const textFirst = isText(filters[0])
+    const fecha = pick('Fecha')
+    return {
+        filters: pick('Seleccione tipo de reporte') || (textFirst ? filters[0] : filters[1]),
+        year: fecha?.year ?? (textFirst ? filters[1] : filters[0]),
+        ...(fecha?.month && { month: fecha.month }),
+        format,
+    }
+}
+
+const buildThreeFiltersParams = (filters, format) => {
+    const textFirst = isText(filters[0])
+    return {
+        filters: textFirst ? filters[0] : filters[1],
+        year: textFirst ? filters[2] : filters[0],
+        month: textFirst ? filters[1] : filters[0],
+        format,
+    }
+}
+
+// Arma los parámetros del reporte según cuántos filtros quedaron seleccionados.
+const buildReportParams = (report, filters, format) => {
+    if (filters == null) return {}
+    removeNullKeys(filters)
+    const builders = {
+        0: () => ({ format }),
+        1: () => buildOneFilterParams(filters, format),
+        2: () => buildTwoFiltersParams(report, filters, format),
+        3: () => buildThreeFiltersParams(filters, format),
+    }
+    return builders[Object.keys(filters).length]?.() ?? {}
+}
+
 const saveDatacsv = (id, format) => {
     // Filtros obligatorios según `required` de cada reporte (cpat.reportes.filtros).
     const report = reports.value?.find((r) => r.id === id)
-    const hasMissing = Object.entries(report?.filtros || {}).some(
-        (entry, index) => Validate(entry, selectedType.value[`${id}`]?.[index]).length > 0
-    )
-    if (hasMissing) {
+    const filters = selectedType.value[`${id}`]
+    if (hasMissingFilters(report, filters)) {
         showErrors.value[id] = true
         return
     }
 
-    const filters = selectedType.value[`${id}`]
-    let aux = {}
-
-    if (!(filters == undefined || filters == null)) {
-        Object.keys(filters || {}).forEach((k) => filters[k] == null && delete filters[k])
-
-        if (Object.keys(filters || {})?.length == 0) {
-            aux['format'] = format
-        }
-
-        if (Object.keys(filters || {})?.length == 1) {
-            aux = {
-                filters: Number.isNaN(Number(filters[0])) ? filters[0] : null,
-                year: Number.isNaN(Number(filters[0])) ? null : filters[0],
-            }
-            Object.keys(aux || {}).forEach((k) => aux[k] == null && delete aux[k])
-            aux['format'] = format
-        }
-
-        //if (Object.keys(filters || {})?.length == 2) {
-        //    aux = {
-        //        filters: isNaN(filters[0]) ? filters[0] : filters[1],
-        //        year: isNaN(filters[0]) ? filters[1] : filters[0],
-        //    }
-        //    aux['format'] = format
-        //}
-        if (Object.keys(filters || {})?.length == 2) {
-            const names = Object.keys(reports.value?.find((r) => r.id === id)?.filtros || {})
-            const pick = (name) => filters[names.indexOf(name)]
-            aux = {
-                filters: pick('Seleccione tipo de reporte') || (Number.isNaN(Number(filters[0])) ? filters[0] : filters[1]),
-                year: pick('Fecha')?.year ?? (Number.isNaN(Number(filters[0])) ? filters[1] : filters[0]),
-                ...(pick('Fecha')?.month && { month: pick('Fecha').month }),
-                format,
-            }
-        }
-
-        if (Object.keys(filters || {})?.length == 3) {
-            aux = {
-                filters: Number.isNaN(Number(filters[0])) ? filters[0] : filters[1],
-                year: Number.isNaN(Number(filters[0])) ? filters[2] : filters[0],
-                month: Number.isNaN(Number(filters[0])) ? filters[1] : filters[0],
-            }
-            aux['format'] = format
-        }
-    }
+    const aux = buildReportParams(report, filters, format)
 
     if ([17, 18].includes(id)) {
-        aux.period = Number.isNaN(Number(filters[0])) ? filters[1] : filters[0]
+        aux.period = isText(filters[0]) ? filters[1] : filters[0]
     }
 
     aux['format'] = format
@@ -204,7 +214,7 @@ const saveDatacsv = (id, format) => {
         getStatus()
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido descargar el reporte:: ' + err
+        throw new Error('ERROR: No se han podido descargar el reporte:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -276,7 +286,7 @@ const getStatus = () => {
         sessionStore.setReportsProcessing([])
         sessionStore.setReportsResult([])
 
-        throw 'ERROR: Error al obtener el reporte:: ' + err
+        throw new Error('ERROR: Error al obtener el reporte:: ' + err)
     }
 
     useAsync(fetch, success, failed, () => {})

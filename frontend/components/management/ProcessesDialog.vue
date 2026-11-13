@@ -68,7 +68,7 @@ const getRecordSchema = () => {
         }
     }
     const failed = (err) => {
-        throw 'No se ha podido obtener la estructura del formulario:: ' + err
+        throw new Error('No se ha podido obtener la estructura del formulario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

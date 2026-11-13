@@ -43,7 +43,7 @@ const getUserData = () => {
     }
     const failed = (err) => {
         showApiErrors(alertsStore, err, 'No se han podido obtener el usuario por rut')
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

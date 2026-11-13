@@ -95,7 +95,7 @@ const createDataUser = () => {
 
     const failed = (err) => {
         showApiErrors(alertsStore, err, 'Ha habido un error al crear al usuario')
-        throw 'ERROR: No se han podido crear el usuario:: ' + err
+        throw new Error('ERROR: No se han podido crear el usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -115,7 +115,7 @@ const getUserData = () => {
     }
     const failed = (err) => {
         isFoundUser.value = false
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

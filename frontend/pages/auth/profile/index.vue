@@ -37,7 +37,7 @@ const getUserInfo = async () => {
         sessionStore.setSession(sessionStore.userInfoFormatted(data, sessionStore.profile))
     }
     const failed = (error) => {
-        throw 'ERROR: No se ha podido obtener información de usuario:: ' + error
+        throw new Error('ERROR: No se ha podido obtener información de usuario:: ' + error)
     }
     useAsync(fetch, success, failed, () => {})
 }

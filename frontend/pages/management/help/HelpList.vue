@@ -35,7 +35,7 @@ const getData = () => {
         data.value = res.items
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -74,7 +74,7 @@ const updateListOrder = (list) => {
         })
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

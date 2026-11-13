@@ -47,7 +47,7 @@ const saveAnswers = () => {
             text: msj,
         })
         recordStore.setUpdateSection(false)
-        throw 'ERROR: Error al guardar las respuestas:: ' + err
+        throw new Error('ERROR: Error al guardar las respuestas:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

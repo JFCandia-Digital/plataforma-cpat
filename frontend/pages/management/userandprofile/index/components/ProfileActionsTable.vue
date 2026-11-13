@@ -33,7 +33,7 @@ const editProfile = () => {
             type: 'failed',
             text: 'Ha habido un error al actualizar el perfil',
         })
-        throw 'No se ha podido editar el perfil:: ' + err
+        throw new Error('No se ha podido editar el perfil:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

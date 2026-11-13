@@ -127,3 +127,13 @@ html[data-theme='darkTheme'] {
 .cursor-pointer {
     cursor: pointer;
 }
+
+// <button> nativo sin estilos propios: se ve como el contenido que envuelve.
+.btn-reset {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+}

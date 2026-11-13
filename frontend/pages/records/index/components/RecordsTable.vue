@@ -61,7 +61,7 @@ const getData = () => {
         items.value = getRecordsAdapter(res)
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener registros:: ' + err
+        throw new Error('ERROR: No se han podido obtener registros:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

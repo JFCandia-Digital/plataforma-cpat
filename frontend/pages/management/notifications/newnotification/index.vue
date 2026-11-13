@@ -64,7 +64,7 @@ const reviewModal = () => {
         filteredUsers.value = res.Items
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener a los usuario:: ' + err
+        throw new Error('ERROR: No se han podido obtener a los usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -98,7 +98,7 @@ const createNotification = () => {
             text: 'No se ha podido enviar la notificación',
         })
         // sendMessage()
-        throw 'ERROR: No se han podido crear el usuario:: ' + err
+        throw new Error('ERROR: No se han podido crear el usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -166,7 +166,7 @@ const getProfiles = () => {
         }))
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener perfiles:: ' + err
+        throw new Error('ERROR: No se han podido obtener perfiles:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -299,15 +299,14 @@ const validateForm = () => {
                                 style="border: #b3b3b3; margin-top: 0px; margin-bottom: 4px; padding: 3px 5px"
                             >
                                 <TextsTitleSection> Detalles de la notificación </TextsTitleSection>
-                                <img
-                                    style="cursor: pointer"
-                                    tabindex="0"
-                                    role="button"
+                                <button
+                                    type="button"
+                                    class="btn-reset cursor-pointer"
+                                    style="display: inline-flex"
                                     @click="closeModal"
-                                    @keydown.enter="closeModal"
-                                    src="/img/close.svg"
-                                    alt="Cerrar"
-                                />
+                                >
+                                    <img src="/img/close.svg" alt="Cerrar" />
+                                </button>
                             </div>
                             <div class="content">
                                 <v-row style="margin: 0px">

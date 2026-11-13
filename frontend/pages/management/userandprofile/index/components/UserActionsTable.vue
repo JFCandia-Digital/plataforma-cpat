@@ -49,7 +49,7 @@ const deleteUserData = (data) => {
             type: 'failed',
             text: 'Ha habido un error al eliminar al usuario',
         })
-        throw 'No se ha podido eliminar el registro:: ' + err
+        throw new Error('No se ha podido eliminar el registro:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

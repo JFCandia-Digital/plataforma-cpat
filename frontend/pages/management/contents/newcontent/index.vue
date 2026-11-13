@@ -9,6 +9,7 @@ import { useAlertsStore } from '~/stores/alerts.store'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 
 import { useAsync } from '~/composables/useAsync'
+import { apiErrorText } from '~/utils/apiErrorMessages'
 import { useSessionStore } from '~/stores/session.store'
 const sessionStore = useSessionStore()
 
@@ -126,13 +127,7 @@ const createResource = () => {
         uploadFile(newId)
     }
     const failed = (err) => {
-        const raw = err?.response?.data
-        const text =
-            raw && typeof raw === 'object'
-                ? Object.values(raw).flat().join(' ')
-                : typeof raw === 'string'
-                  ? raw
-                  : 'No se ha podido crear el recurso'
+        const text = apiErrorText(err, 'No se ha podido crear el recurso')
         alertsStore.setAlert({ type: 'failed', text })
     }
     useAsync(fetch, success, failed, () => {})
@@ -155,7 +150,7 @@ const uploadFile = (id) => {
                 type: 'failed',
                 text: 'Error al crear el recurso',
             })
-            throw 'ERROR: No se han podido crear el recurso:: ' + err
+            throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
         }
         useAsync(fetch, success, failed, () => {})
     } else {

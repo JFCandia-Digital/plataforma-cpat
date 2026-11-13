@@ -138,7 +138,9 @@ const getOptionsFromIntegration = (path) => {
 
     const failed = (err) => {
         integrationLoading.value = false
-        throw 'ERROR: Error al obtener las opciones de integración pregunta id:: ' + props.question.id_pregunta + '::' + err
+        throw new Error(
+            'ERROR: Error al obtener las opciones de integración pregunta id:: ' + props.question.id_pregunta + '::' + err
+        )
     }
     useAsync(fetch, success, failed, () => {})
 }

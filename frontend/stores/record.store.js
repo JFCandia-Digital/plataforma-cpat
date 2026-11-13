@@ -103,7 +103,7 @@ export const useRecordStore = defineStore('record', {
             // Convertir el objeto en un array de nuevo para reinsertar los elementos en el lugar deseado
             const answersArray = Object.values(clonedAnswers)
 
-            answersArray.map((obj) => {
+            answersArray.forEach((obj) => {
                 const largo = (obj.indice + '').length
                 const exist = this.record.questions.find((el) => el.id_pregunta == obj.id_pregunta && el.indice == obj.indice)
                 const questionBase = this.record.questions.find(
@@ -218,10 +218,9 @@ export const useRecordStore = defineStore('record', {
         },
         processesActiveQuestions() {
             const activeQuestions = processesActivesQuestionsFn(this.record)
-            this.record.questions.map((obj) => {
+            this.record.questions.forEach((obj) => {
                 const active_question = activeQuestions.find((el) => el?.id_pregunta == obj?.id_pregunta)
-                if (!!active_question) return (obj.show = true)
-                else return (obj.show = false)
+                obj.show = !!active_question
             })
 
             if (!this.record.info.loadForm) {
@@ -686,15 +685,15 @@ const completeRegulatoryQuestions = (answers) => {
     UniquesIndice = KeysIndice.filter((value, index, self) => self.indexOf(value) === index)
 
     /** Se buscan fechay  rut en todos los objetos */
-    Array12.map((arr) => {
+    Array12.forEach((arr) => {
         fechaCreacion = arr.fecha_creacion
         rutCreador = arr.rut_creador
     })
-    Array13.map((arr) => {
+    Array13.forEach((arr) => {
         fechaCreacion = arr.fecha_creacion
         rutCreador = arr.rut_creador
     })
-    Array65.map((arr) => {
+    Array65.forEach((arr) => {
         fechaCreacion = arr.fecha_creacion
         rutCreador = arr.rut_creador
     })
@@ -808,11 +807,11 @@ const completePaymentQuestions = (answers) => {
     UniquesIndice = KeysIndice.filter((value, index, self) => self.indexOf(value) === index)
 
     /** Se buscan fecha y rut en todos los objetos */
-    Array16.map((arr) => {
+    Array16.forEach((arr) => {
         fechaCreacion = arr.fecha_creacion
         rutCreador = arr.rut_creador
     })
-    Array17.map((arr) => {
+    Array17.forEach((arr) => {
         fechaCreacion = arr.fecha_creacion
         rutCreador = arr.rut_creador
     })

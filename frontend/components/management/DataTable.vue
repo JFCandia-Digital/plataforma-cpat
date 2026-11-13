@@ -121,15 +121,14 @@ const setItemsPerPage = (value) => {
                                 v-if="!hiddenColumns.includes(column.key)"
                                 :style="'background-color: var(--tableHeader) !important'"
                             >
-                                <span
+                                <button
+                                    type="button"
                                     :class="column.key == 'actions' ? ' inline-flex items-center justify-center' : ''"
-                                    class="mr-2 cursor-pointer"
-                                    tabindex="0"
-                                    role="button"
+                                    class="btn-reset mr-2 cursor-pointer"
                                     @click="() => toggleSort(column)"
-                                    @keydown.enter="() => toggleSort(column)"
-                                    >{{ column.title }}</span
                                 >
+                                    {{ column.title }}
+                                </button>
                                 <template v-if="isSorted(column)">
                                     <Icon icon="mi:sort"></Icon>
                                 </template>

@@ -34,7 +34,7 @@ const createBackup = () => {
             type: 'failed',
             text: 'Ha habido un error al generar la versión',
         })
-        throw 'ERROR: No se han podido correr el proceso de backup:: ' + err
+        throw new Error('ERROR: No se han podido correr el proceso de backup:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

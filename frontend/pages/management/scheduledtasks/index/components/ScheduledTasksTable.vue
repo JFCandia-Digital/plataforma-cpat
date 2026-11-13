@@ -43,7 +43,7 @@ const getData = () => {
         checkNightlyTask()
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener registros de las tareas programadas:: ' + err
+        throw new Error('ERROR: No se han podido obtener registros de las tareas programadas:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -60,7 +60,7 @@ const scheduleTask = (service, disabledRef, { ok, error, reenable = false }) => 
     const failed = (err) => {
         disabledRef.value = false
         alertsStore.setAlert({ type: 'failed', text: error })
-        throw `ERROR: ${error}:: ` + err
+        throw new Error(`ERROR: ${error}:: ` + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -73,7 +73,7 @@ const checkTask = (service, disabledRef) => {
     }
     const failed = (err) => {
         disabledRef.value = false
-        throw 'ERROR: No se han podido obtener registros:: ' + err
+        throw new Error('ERROR: No se han podido obtener registros:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

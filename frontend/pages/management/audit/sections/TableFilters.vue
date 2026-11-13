@@ -39,7 +39,7 @@ const getData = () => {
 
     const failed = (err) => {
         showApiErrors(alertsStore, err, 'No se han podido obtener los registros')
-        throw 'ERROR: No se han podido obtener los registros:: ' + err
+        throw new Error('ERROR: No se han podido obtener los registros:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -115,16 +115,14 @@ const sortColumn = (column, toggleSort, isSorted, getSortIcon) => {
                     <tr :class="'text-white'">
                         <template v-for="column in columns" :key="column.key">
                             <td :style="'background-color: var(--tableHeader) !important'">
-                                <span
-                                    class="mr-2 cursor-pointer w-100"
+                                <button
+                                    type="button"
+                                    class="btn-reset mr-2 cursor-pointer"
                                     :class="column.key == 'actions' ? ' inline-flex items-center justify-center' : ''"
-                                    tabindex="0"
-                                    role="button"
                                     @click="() => sortColumn(column, toggleSort, isSorted, getSortIcon)"
-                                    @keydown.enter="() => sortColumn(column, toggleSort, isSorted, getSortIcon)"
                                 >
                                     {{ column.title }}
-                                </span>
+                                </button>
                                 <template v-if="isSorted(column)">
                                     <Icon icon="mi:sort"></Icon>
                                 </template>

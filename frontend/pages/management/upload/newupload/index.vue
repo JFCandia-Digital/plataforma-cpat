@@ -75,7 +75,7 @@ const createResource = () => {
             type: 'failed',
             text: 'Error al cargar usuarios',
         })
-        throw 'ERROR: No se han podido realizar la carga masiva:: ' + err
+        throw new Error('ERROR: No se han podido realizar la carga masiva:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -98,7 +98,7 @@ const uploadFile = () => {
             type: 'failed',
             text: 'Error al cargar usuarios',
         })
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -116,7 +116,7 @@ const downloadTemplate = () => {
             type: 'failed',
             text: 'Error al cargar la plantilla',
         })
-        throw 'ERROR: No se han podido obtener la plantilla:: ' + err
+        throw new Error('ERROR: No se han podido obtener la plantilla:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

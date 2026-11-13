@@ -49,7 +49,7 @@ const getData = () => {
         downloadFile(resource_id.value, filename.value.split('.')[0])
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -72,7 +72,7 @@ const downloadFile = (id, name) => {
         // window.open(res, '_blank')
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener el URL:: ' + err
+        throw new Error('ERROR: No se han podido obtener el URL:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

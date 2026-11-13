@@ -61,7 +61,7 @@ const getOaes = () => {
             }))
         }
         const failed = (err) => {
-            throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+            throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
         }
         useAsync(fetch, success, failed, () => {})
     }

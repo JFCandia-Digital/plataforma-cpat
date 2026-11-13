@@ -74,7 +74,7 @@ const putDataUser = () => {
     }
     const failed = (err) => {
         showApiErrors(alertsStore, err, 'No se han podido editar el usuario')
-        throw 'ERROR: No se han podido editar el usuario:: ' + err
+        throw new Error('ERROR: No se han podido editar el usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -93,7 +93,7 @@ const changeUserProfile = () => {
         // getDataUser()
     }
     const failed = (err) => {
-        throw 'ERROR: No se ha podido asignar el perfil al usuario:: ' + err
+        throw new Error('ERROR: No se ha podido asignar el perfil al usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -126,7 +126,7 @@ const getDataUser = () => {
     }
     const failed = (err) => {
         showApiErrors(alertsStore, err, 'No se han podido obtener el usuario por rut')
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

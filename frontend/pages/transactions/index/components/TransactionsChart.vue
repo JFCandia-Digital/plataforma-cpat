@@ -42,7 +42,7 @@ const getDataChart = () => {
         if (err?.response?.data?.message == 'Fuera del periodo definido') {
             outPeriod.value = true
         }
-        throw 'Error al obtener los datos de transacciones:: ' + err
+        throw new Error('Error al obtener los datos de transacciones:: ' + err)
     }
 
     useAsync(fetch, success, failed, () => {})
