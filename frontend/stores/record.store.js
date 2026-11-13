@@ -651,230 +651,90 @@ const searchQuestionOfAlternative = (
     }
 }
 
-const completeRegulatoryQuestions = (answers) => {
-    let ArrayKeys = [],
-        Array12 = [],
-        Array13 = [],
-        Array65 = [],
-        ArrayAll = [],
-        KeysIndice = [],
-        UniquesIndice = [],
-        maxIndex = 1,
-        rutCreador = '',
-        fechaCreacion = ''
-    for (const a in answers) {
-        if (/^12(\d{0,2})$/.test(answers[a].id_pregunta.toString()) && answers[a].indice != 1) {
-            Array12.push(answers[a])
-            ArrayKeys.push(a)
-            maxIndex = Math.max(maxIndex, Number(answers[a].indice) || 0)
-            KeysIndice.push(answers[a].indice)
-        }
-        if (/^13(\d{0,2})$/.test(answers[a].id_pregunta.toString()) && answers[a].indice != 1) {
-            Array13.push(answers[a])
-            ArrayKeys.push(a)
-            maxIndex = Math.max(maxIndex, Number(answers[a].indice) || 0)
-            KeysIndice.push(answers[a].indice)
-        }
-        if (/^65(\d{0,2})$/.test(answers[a].id_pregunta.toString()) && answers[a].indice != 1) {
-            Array65.push(answers[a])
-            ArrayKeys.push(a)
-            maxIndex = Math.max(maxIndex, Number(answers[a].indice) || 0)
-            KeysIndice.push(answers[a].indice)
+/**
+ * Agrupa por prefijo las respuestas de preguntas clonadas (indice distinto de 1) cuyo id es
+ * el prefijo seguido de hasta dos dígitos, p. ej. 12, 123 o 1210 para el prefijo 12.
+ */
+const collectClonedAnswers = (answers, prefixes) => {
+    const groups = Object.fromEntries(prefixes.map((prefix) => [prefix, []]))
+    const keys = []
+    const indices = []
+    let maxIndex = 1
+    for (const key in answers) {
+        const answer = answers[key]
+        const id = answer.id_pregunta.toString()
+        for (const prefix of prefixes) {
+            if (new RegExp(`^${prefix}(\\d{0,2})$`).test(id) && answer.indice != 1) {
+                groups[prefix].push(answer)
+                keys.push(key)
+                maxIndex = Math.max(maxIndex, Number(answer.indice) || 0)
+                indices.push(answer.indice)
+            }
         }
     }
-    UniquesIndice = KeysIndice.filter((value, index, self) => self.indexOf(value) === index)
+    const uniqueIndices = indices.filter((value, index, self) => self.indexOf(value) === index)
+    return { groups, keys, uniqueIndices, maxIndex }
+}
 
-    /** Se buscan fechay  rut en todos los objetos */
-    Array12.forEach((arr) => {
-        fechaCreacion = arr.fecha_creacion
-        rutCreador = arr.rut_creador
-    })
-    Array13.forEach((arr) => {
-        fechaCreacion = arr.fecha_creacion
-        rutCreador = arr.rut_creador
-    })
-    Array65.forEach((arr) => {
-        fechaCreacion = arr.fecha_creacion
-        rutCreador = arr.rut_creador
-    })
+/** Copia la respuesta existente para ese índice o crea una en blanco con el rut y fecha de respaldo. */
+const buildClonedAnswer = (prefix, index, group, getFallback) => {
+    const existing = group.find((element) => element.indice == index)
+    if (existing) {
+        return {
+            id_pregunta: existing.id_pregunta,
+            metadata: {
+                id_alternativas_escogidas: existing.metadata.id_alternativas_escogidas,
+                texto_libre: existing.metadata.texto_libre,
+            },
+            indice: existing.indice,
+            rut_creador: existing.rut_creador,
+            fecha_creacion: existing.fecha_creacion,
+        }
+    }
+    const fallback = getFallback(prefix)
+    return {
+        id_pregunta: Number.parseInt(`${prefix}${index}`),
+        metadata: { id_alternativas_escogidas: [], texto_libre: '' },
+        indice: index,
+        rut_creador: fallback.rut_creador,
+        fecha_creacion: fallback.fecha_creacion,
+    }
+}
 
-    /** Se completan preguntas en blanco para marco normativo (12,13,65) */
+/**
+ * Completa en blanco las preguntas clonables que faltan en cada índice usado por el grupo,
+ * reemplazando las respuestas originales por la lista completa (al final de answers).
+ * getFallback(prefix, groups) entrega el rut_creador y la fecha_creacion de las que se crean.
+ */
+const completeClonableQuestions = (answers, prefixes, getFallback) => {
+    const { groups, keys, uniqueIndices, maxIndex } = collectClonedAnswers(answers, prefixes)
+    const completed = []
     for (let index = 2; index <= maxIndex; index++) {
-        /** Se completan las preguntas 12 faltantes */
-        let metadata12 = { id_alternativas_escogidas: [], texto_libre: '' }
-        let objecto12 = Array12.filter((element) => element.indice == index)
-
-        if (objecto12.length > 0) {
-            metadata12 = {
-                id_alternativas_escogidas: objecto12[0].metadata.id_alternativas_escogidas,
-                texto_libre: objecto12[0].metadata.texto_libre,
-            }
-        }
-
-        if (UniquesIndice.includes(index)) {
-            ArrayAll.push({
-                id_pregunta: objecto12.length > 0 ? objecto12[0].id_pregunta : Number.parseInt(`12${index}`),
-                metadata: metadata12,
-                indice: objecto12.length > 0 ? objecto12[0].indice : index,
-                rut_creador: objecto12.length > 0 ? objecto12[0].rut_creador : rutCreador,
-                fecha_creacion: objecto12.length > 0 ? objecto12[0].fecha_creacion : fechaCreacion,
-            })
-        }
-        /** Se completan las preguntas 13 faltantes */
-        let metadata13 = { id_alternativas_escogidas: [], texto_libre: '' }
-        let objecto13 = Array13.filter((element) => element.indice == index)
-
-        if (objecto13.length > 0) {
-            metadata13 = {
-                id_alternativas_escogidas: objecto13[0].metadata.id_alternativas_escogidas,
-                texto_libre: objecto13[0].metadata.texto_libre,
-            }
-        }
-
-        if (UniquesIndice.includes(index)) {
-            ArrayAll.push({
-                id_pregunta: objecto13.length > 0 ? objecto13[0].id_pregunta : Number.parseInt(`13${index}`),
-                metadata: metadata13,
-                indice: objecto13.length > 0 ? objecto13[0].indice : index,
-                rut_creador: objecto13.length > 0 ? objecto13[0].rut_creador : rutCreador,
-                fecha_creacion: objecto13.length > 0 ? objecto13[0].fecha_creacion : fechaCreacion,
-            })
-        }
-
-        /** Se completan las preguntas 65 faltantes */
-        let metadata65 = { id_alternativas_escogidas: [], texto_libre: '' }
-        let objecto65 = Array65.filter((element) => element.indice == index)
-
-        if (objecto65.length > 0) {
-            metadata65 = {
-                id_alternativas_escogidas: objecto65[0].metadata.id_alternativas_escogidas,
-                texto_libre: objecto65[0].metadata.texto_libre,
-            }
-        }
-
-        if (UniquesIndice.includes(index)) {
-            ArrayAll.push({
-                id_pregunta: objecto65.length > 0 ? objecto65[0].id_pregunta : Number.parseInt(`65${index}`),
-                metadata: metadata65,
-                indice: objecto65.length > 0 ? objecto65[0].indice : index,
-                rut_creador: objecto65.length > 0 ? objecto65[0].rut_creador : rutCreador,
-                fecha_creacion: objecto65.length > 0 ? objecto65[0].fecha_creacion : fechaCreacion,
-            })
+        if (!uniqueIndices.includes(index)) continue
+        for (const prefix of prefixes) {
+            completed.push(buildClonedAnswer(prefix, index, groups[prefix], (p) => getFallback(p, groups)))
         }
     }
 
-    for (const ars in answers) {
-        for (const ak in ArrayKeys) {
-            if (ArrayKeys[ak] == ars) {
-                delete answers[ars]
-            }
-        }
+    for (const key of keys) {
+        delete answers[key]
     }
-
-    for (const aal in ArrayAll) {
-        answers.push(ArrayAll[aal])
-    }
-
+    answers.push(...completed)
     return answers
 }
 
-const completePaymentQuestions = (answers) => {
-    let ArrayKeys = [],
-        Array16 = [],
-        Array17 = [],
-        ArrayAll = [],
-        KeysIndice = [],
-        UniquesIndice = [],
-        maxIndex = 1,
-        rutCreador = '',
-        fechaCreacion = ''
-
-    for (const a in answers) {
-        if (/^16(\d{0,2})$/.test(answers[a].id_pregunta.toString()) && answers[a].indice != 1) {
-            Array16.push(answers[a])
-            ArrayKeys.push(a)
-            maxIndex = Math.max(maxIndex, Number(answers[a].indice) || 0)
-            KeysIndice.push(answers[a].indice)
-        }
-        if (/^17(\d{0,2})$/.test(answers[a].id_pregunta.toString()) && answers[a].indice != 1) {
-            Array17.push(answers[a])
-            ArrayKeys.push(a)
-            maxIndex = Math.max(maxIndex, Number(answers[a].indice) || 0)
-            KeysIndice.push(answers[a].indice)
-        }
-    }
-
-    UniquesIndice = KeysIndice.filter((value, index, self) => self.indexOf(value) === index)
-
-    /** Se buscan fecha y rut en todos los objetos */
-    Array16.forEach((arr) => {
-        fechaCreacion = arr.fecha_creacion
-        rutCreador = arr.rut_creador
-    })
-    Array17.forEach((arr) => {
-        fechaCreacion = arr.fecha_creacion
-        rutCreador = arr.rut_creador
+/** Marco normativo (12, 13, 65): las preguntas nuevas usan el rut y fecha de la última respuesta encontrada. */
+const completeRegulatoryQuestions = (answers) =>
+    completeClonableQuestions(answers, [12, 13, 65], (_prefix, groups) => {
+        const last = [...groups[12], ...groups[13], ...groups[65]].at(-1)
+        return last
+            ? { rut_creador: last.rut_creador, fecha_creacion: last.fecha_creacion }
+            : { rut_creador: '', fecha_creacion: '' }
     })
 
-    /** Se completan preguntas en blanco para marco normativo (16,17) */
-    for (let index = 2; index <= maxIndex; index++) {
-        /** Se completan las preguntas 16 faltantes */
-        let metadata16 = { id_alternativas_escogidas: [], texto_libre: '' }
-        let objecto16 = Array16.filter((element) => element.indice == index)
-
-        if (objecto16.length > 0) {
-            metadata16 = {
-                id_alternativas_escogidas: objecto16[0].metadata.id_alternativas_escogidas,
-                texto_libre: objecto16[0].metadata.texto_libre,
-            }
-        }
-
-        if (UniquesIndice.includes(index)) {
-            ArrayAll.push({
-                id_pregunta: objecto16.length > 0 ? objecto16[0].id_pregunta : Number.parseInt(`16${index}`),
-                metadata: metadata16,
-                indice: objecto16.length > 0 ? objecto16[0].indice : index,
-                rut_creador: objecto16.length > 0 ? objecto16[0].rut_creador : Array17[0].rut_creador,
-                fecha_creacion: objecto16.length > 0 ? objecto16[0].fecha_creacion : Array17[0].fecha_creacion,
-            })
-        }
-
-        /** Se completan las preguntas 17 faltantes */
-        let metadata17 = { id_alternativas_escogidas: [], texto_libre: '' }
-        let objecto17 = Array17.filter((element) => element.indice == index)
-
-        if (objecto17.length > 0) {
-            metadata17 = {
-                id_alternativas_escogidas: objecto17[0].metadata.id_alternativas_escogidas,
-                texto_libre: objecto17[0].metadata.texto_libre,
-            }
-        }
-
-        if (UniquesIndice.includes(index)) {
-            ArrayAll.push({
-                id_pregunta: objecto17.length > 0 ? objecto17[0].id_pregunta : Number.parseInt(`17${index}`),
-                metadata: metadata17,
-                indice: objecto17.length > 0 ? objecto17[0].indice : index,
-                rut_creador: objecto17.length > 0 ? objecto17[0].rut_creador : Array16[0].rut_creador,
-                fecha_creacion: objecto17.length > 0 ? objecto17[0].fecha_creacion : Array16[0].fecha_creacion,
-            })
-        }
-    }
-
-    for (const ars in answers) {
-        for (const ak in ArrayKeys) {
-            if (ArrayKeys[ak] == ars) {
-                delete answers[ars]
-            }
-        }
-    }
-
-    for (const aal in ArrayAll) {
-        answers.push(ArrayAll[aal])
-    }
-
-    return answers
-}
+/** Pagos (16, 17): una pregunta nueva toma el rut y fecha de la primera respuesta de la otra pregunta del par. */
+const completePaymentQuestions = (answers) =>
+    completeClonableQuestions(answers, [16, 17], (prefix, groups) => (prefix === 16 ? groups[17][0] : groups[16][0]))
 
 const typeInput = {
     'select-option': 'alternative',

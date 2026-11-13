@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, onBeforeUnmount } from 'vue'
 import Chart from 'chart.js/auto'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { getTransactionsService, getArchivosService } from '~~/services/transactions'
@@ -21,10 +21,17 @@ const hasTransactions = ref(true)
 
 const nombre_archivo = ref(null)
 
+// Instancia de Chart.js: se destruye al desmontar para liberar el canvas y sus listeners.
+let chartInstance = null
+
 onMounted(() => {
     loadingChart.value = true
     outPeriod.value = isPeriodDisabled(sessionStore?.period)
     getDataChart()
+})
+
+onBeforeUnmount(() => {
+    chartInstance?.destroy()
 })
 
 const getDataChart = () => {
@@ -35,7 +42,8 @@ const getDataChart = () => {
         resData.value = data.datasets
         hasTransactions.value = Boolean(data?.datasets)
         config.value.data = data
-        const myChart = new Chart(process.client && chartCanvas.value, config.value)
+        chartInstance?.destroy()
+        chartInstance = new Chart(process.client && chartCanvas.value, config.value)
         loadingChart.value = false
     }
     const failed = (err) => {

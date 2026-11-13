@@ -11,8 +11,7 @@ const props = defineProps({
     code_institution: { type: String, required: true },
     sections: {
         type: Object,
-        required: true,
-        default: {
+        default: () => ({
             Identificación:
                 'Esta sección permite conocer aspectos generales de cada tipo de registro (procedimiento administrativo y otras tramitaciones), como su nombre, descripción, área responsable, cómo inicia y finaliza, así como el tipo de función que cumple en la institución, delimitando su alcance.',
             'Marco normativo':
@@ -29,7 +28,7 @@ const props = defineProps({
                 'Esta sección permite conocer los datos, documentos y expedientes requeridos en el contexto de la tramitación del procedimiento administrativo u otras tramitaciones a caracterizar, y la forma en que éstos son intercambiados entre órganos de la Administración del Estado',
             'Información adicional':
                 'Esta sección permite agregar de forma opcional información adicional, no contenida en las otras de preguntas de caracterización, relevante respecto al procedimiento administrativo y/o trámite caracterizado.',
-        },
+        }),
     },
 })
 
