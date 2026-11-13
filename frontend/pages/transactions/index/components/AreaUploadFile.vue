@@ -14,6 +14,7 @@ import { useTheme } from 'vuetify'
 import { useSessionStore } from '~~/stores/session.store'
 import { useAlertsStore } from '~/stores/alerts.store'
 import moment from 'moment-timezone'
+import { isPeriodDisabled } from '~/utils/periodStatus'
 
 export default {
     props: {
@@ -226,7 +227,7 @@ export default {
             const success = (res) => {
                 const sessionStore = useSessionStore()
                 this.outTransactions = sessionStore?.period?.transacciones
-                this.outPeriod = sessionStore?.period?.habilitado == false ? true : false
+                this.outPeriod = isPeriodDisabled(sessionStore?.period)
                 let now = moment().tz('America/Santiago').format('YYYY-MM-DD HH:mm')
                 this.fecha_actual = now
 
@@ -276,7 +277,7 @@ export default {
             ? moment.utc(sessionStore.period.fecha_fin).format('YYYY-MM-DD HH:mm')
             : now
         this.outTransactions = sessionStore?.period?.transacciones
-        this.outPeriod = sessionStore?.period?.habilitado == false
+        this.outPeriod = isPeriodDisabled(sessionStore?.period)
         this.loading_upload = !!(this.enable_upload && !this.outPeriod)
         getArchiveStatus()
     },

@@ -25,7 +25,7 @@ const isCompleteTeam = () => {
             }
         }
     }
-    return hasCtd && hasAI ? true : false
+    return hasCtd && hasAI
 }
 
 const canView = (item) => {

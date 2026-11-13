@@ -6,6 +6,7 @@ import { getTransactionsService, getArchivosService } from '~~/services/transact
 import { getTransactionsAdapter } from '~~/adapters/transactions/getTransactions.adapter.js'
 import { useSessionStore } from '~~/stores/session.store'
 import { useAsync } from '~/composables/useAsync'
+import { isPeriodDisabled } from '~/utils/periodStatus'
 
 const sessionStore = useSessionStore()
 const [loading, callToFetch] = useFetchAndLoad()
@@ -22,7 +23,7 @@ const nombre_archivo = ref(null)
 
 onMounted(() => {
     loadingChart.value = true
-    outPeriod.value = sessionStore?.period?.habilitado == false ? true : false
+    outPeriod.value = isPeriodDisabled(sessionStore?.period)
     getDataChart()
 })
 
@@ -32,7 +33,7 @@ const getDataChart = () => {
     const success = (res) => {
         let data = getTransactionsAdapter(res)
         resData.value = data.datasets
-        hasTransactions.value = data?.datasets ? true : false
+        hasTransactions.value = Boolean(data?.datasets)
         config.value.data = data
         const myChart = new Chart(process.client && chartCanvas.value, config.value)
         loadingChart.value = false

@@ -181,7 +181,7 @@ export const useRecordStore = defineStore('record', {
                     id_pregunta: newQuestion.id_pregunta,
                     origin: 'default',
                     id_preguntas_hijas: JSON.parse(alternative?.id_preguntas_hijas) || [],
-                    show: alternative.labels == '' ? false : true,
+                    show: alternative.labels != '',
                 }
                 this.record.alternatives.push(newAlternative)
             }
