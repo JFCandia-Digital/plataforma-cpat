@@ -1,5 +1,3 @@
-import { menuItems } from '~/components/layout/menu'
-
 export const getSelectOptions = (data, column) => {
     //console.log({data, column})
     const labeltype = {
