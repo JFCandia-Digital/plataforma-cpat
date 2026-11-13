@@ -69,7 +69,7 @@ def agregar_tarea_programada_notificaciones(notificacion_id, fecha, mes, nivel_n
 
 def eliminar_tarea_programada_notificaciones(job_id):
     try:
-        conn = get_redis()
+        conn = get_redis(decode_responses=False)
         queue = Queue("administracion_process", connection=conn)
         job = queue.fetch_job(job_id)
         if job:
@@ -153,7 +153,7 @@ def formatear_fecha(valor):
 
 
 def mostrar_tareas_programadas():
-    conn = get_redis()
+    conn = get_redis(decode_responses=False)
     cola = Queue("administracion_process", connection=conn)
     nombre_script = {
         "backend.modules.administracion.scripts.code_generator.tarea_programada_historico": "Tarea Histórico",
@@ -215,7 +215,7 @@ def mostrar_tareas_programadas():
 
 
 def eliminar_tarea_programada_por_id(id):
-    conn = get_redis()
+    conn = get_redis(decode_responses=False)
     cola = Queue("administracion_process", connection=conn)
 
     tarea = cola.fetch_job(id)
@@ -231,7 +231,7 @@ def obtener_estado_tarea_programada_historico():
     from rq.job import Job
 
     try:
-        conn = get_redis()
+        conn = get_redis(decode_responses=False)
         cola = Queue("administracion_process", connection=conn)
         nombre_script = "backend.modules.administracion.scripts.code_generator.tarea_programada_historico"
 
