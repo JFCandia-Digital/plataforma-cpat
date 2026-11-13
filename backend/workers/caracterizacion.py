@@ -1,9 +1,7 @@
 import os
 import logging
 from dotenv import load_dotenv
-from rq import Queue
-
-from backend.workers.sin_client_list import Worker
+from rq import Queue, Worker
 
 from backend.shared.redis_client import get_redis
 
