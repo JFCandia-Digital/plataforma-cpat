@@ -177,13 +177,30 @@ watch(
     { immediate: true }
 )
 
+// Texto del botón para clonar el bloque, según el grupo de la pregunta.
+const GROUP_BUTTON_TEXT = {
+    43: 'Agregar otro dato, documento y/o expediente',
+    64: 'Agregar otro registro relacionado',
+    104: 'Agregar otra institución relacionada',
+    12: 'Agregar otra fuente normativa',
+    16: 'Agregar otro tipo de pago',
+}
+
+// Ubicación de la pregunta dentro de su grupo (mismo grupo_id e indice) entre las preguntas activas.
+const getGroupPosition = () => {
+    const sameGroup = (obj) => obj.grupo_id == props.question.grupo_id && obj.indice == props.question.indice
+    const firstElement = recordStore.activeQuestions.find(sameGroup)
+    const lastElement = recordStore.activeQuestions.findLast(sameGroup)
+    const inGroup = Boolean(firstElement?.grupo_id)
+    return {
+        inGroup,
+        isFirst: inGroup && firstElement.id_pregunta == props.question.id_pregunta,
+        isLast: lastElement?.id_pregunta == props.question.id_pregunta,
+    }
+}
+
 const renderTextButton = () => {
-    let btnText = ''
-    if (props.question.grupo_id == 43) btnText = 'Agregar otro dato, documento y/o expediente'
-    if (props.question.grupo_id == 64) btnText = 'Agregar otro registro relacionado'
-    if (props.question.grupo_id == 104) btnText = 'Agregar otra institución relacionada'
-    if (props.question.grupo_id == 12) btnText = 'Agregar otra fuente normativa'
-    if (props.question.grupo_id == 16) btnText = 'Agregar otro tipo de pago'
+    const btnText = GROUP_BUTTON_TEXT[props.question.grupo_id] ?? ''
     if ([61, 102, 103].includes(props.question.id_pregunta)) return [null, '']
 
     const maxIndex = recordStore.activeQuestions
@@ -191,68 +208,26 @@ const renderTextButton = () => {
         .map((p) => p.indice)
     const indice = props.question.indice === Math.max(...maxIndex) ? 'clonable' : ''
 
-    const isFirsElement = recordStore.activeQuestions.find(
-        (obj) => obj.grupo_id == props.question.grupo_id && obj.indice == props.question.indice
-    )
-
-    let lastPosition
-    for (let i = recordStore.activeQuestions.length - 1; i >= 0; i--) {
-        if (
-            recordStore.activeQuestions[i].grupo_id == props.question.grupo_id &&
-            recordStore.activeQuestions[i].indice == props.question.indice
-        ) {
-            lastPosition = i
-            break
-        }
-    }
-
-    if (isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && isFirsElement.grupo_id) {
-        if (lastPosition != -1 && recordStore.activeQuestions[lastPosition].id_pregunta == props.question.id_pregunta) {
-            return [indice, btnText]
-        }
-    }
-
-    if (isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && isFirsElement.grupo_id) {
-        return [null, btnText]
-    }
-    if (lastPosition != -1 && recordStore.activeQuestions[lastPosition].id_pregunta == props.question.id_pregunta) {
-        return [indice, btnText]
-    }
-    if (isFirsElement && isFirsElement.grupo_id) {
-        return [null, btnText]
-    }
+    const { inGroup, isFirst, isLast } = getGroupPosition()
+    if (isFirst && isLast) return [indice, btnText]
+    if (isFirst) return [null, btnText]
+    if (isLast) return [indice, btnText]
+    if (inGroup) return [null, btnText]
     return [null, '']
 }
 
 const isGroupQuestionStyle = () => {
-    const isFirsElement = recordStore.activeQuestions.find(
-        (obj) => obj.grupo_id == props.question.grupo_id && obj.indice == props.question.indice
-    )
-
-    let lastPosition
-    for (let i = recordStore.activeQuestions.length - 1; i >= 0; i--) {
-        if (
-            recordStore.activeQuestions[i].grupo_id == props.question.grupo_id &&
-            recordStore.activeQuestions[i].indice == props.question.indice
-        ) {
-            lastPosition = i
-            break
-        }
+    const { inGroup, isFirst, isLast } = getGroupPosition()
+    if (isFirst && isLast) {
+        return 'margin-bottom: 10px; padding-top: 15px; border: 1px solid #ccc; border-radius: 10px;'
     }
-
-    if (isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && isFirsElement.grupo_id) {
-        if (lastPosition != -1 && recordStore.activeQuestions[lastPosition].id_pregunta == props.question.id_pregunta) {
-            return 'margin-bottom: 10px; padding-top: 15px; border: 1px solid #ccc; border-radius: 10px;'
-        }
-    }
-
-    if (isFirsElement && isFirsElement.id_pregunta == props.question.id_pregunta && isFirsElement.grupo_id) {
+    if (isFirst) {
         return 'padding-top: 15px; border-left: 1px solid #ccc;border-right: 1px solid #ccc;border-top: 1px solid #ccc; border-top-left-radius: 10px; border-top-right-radius: 10px;'
     }
-    if (lastPosition != -1 && recordStore.activeQuestions[lastPosition].id_pregunta == props.question.id_pregunta) {
+    if (isLast) {
         return 'margin-bottom: 10px; border-left: 1px solid #ccc;border-right: 1px solid #ccc; border-bottom: 1px solid #ccc; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;'
     }
-    if (isFirsElement && isFirsElement.grupo_id) {
+    if (inGroup) {
         return 'border-left: 1px solid #ccc;border-right: 1px solid #ccc;'
     }
     return ''
