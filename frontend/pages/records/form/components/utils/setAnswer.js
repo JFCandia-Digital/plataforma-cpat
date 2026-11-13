@@ -140,7 +140,7 @@ const formatSetAnswer = {
     },
     'multiple-options': (value, { alternativas }, alternatives) => {
         return {
-            id_alternativas_escogidas: [...Object.values(value)],
+            id_alternativas_escogidas: Object.values(value),
             texto_libre: '',
         }
     },
