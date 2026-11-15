@@ -1,0 +1,24 @@
+# Registro en Backstage (https://backstage.infra.gobcl.digital). Backstage lee
+# este archivo de la rama por defecto (main) cada 30 minutos; cada servicio se
+# describe en su carpeta.
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: cpat
+  title: CPAT
+  description: Catálogo de Procedimientos Administrativos y Tramitaciones.
+  links:
+    - url: https://github.com/digital-gob-cl/plataforma-cpat
+      title: Repositorio
+spec:
+  owner: group:default/cpat
+---
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: cpat-servicios
+  description: Servicios de plataforma-cpat.
+spec:
+  targets:
+    - ./backend/catalog-info.yaml
+    - ./frontend/catalog-info.yaml

@@ -1,0 +1,14 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: cpat-api
+  title: CPAT API
+  description: API Flask (autenticación, administración, caracterización, contenidos, transacciones, reportes y auditoría) y sus workers.
+  annotations:
+    github.com/project-slug: digital-gob-cl/plataforma-cpat
+    backstage.io/source-location: url:https://github.com/digital-gob-cl/plataforma-cpat/tree/main/backend/
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/cpat
+  system: cpat

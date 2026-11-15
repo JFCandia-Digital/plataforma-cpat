@@ -1,0 +1,16 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: cpat-front
+  title: CPAT Front
+  description: Front Nuxt de CPAT.
+  annotations:
+    github.com/project-slug: digital-gob-cl/plataforma-cpat
+    backstage.io/source-location: url:https://github.com/digital-gob-cl/plataforma-cpat/tree/main/frontend/
+spec:
+  type: website
+  lifecycle: production
+  owner: group:default/cpat
+  system: cpat
+  dependsOn:
+    - component:default/cpat-api
