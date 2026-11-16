@@ -100,6 +100,19 @@ class DbConnectorPoolTest(unittest.TestCase):
         pool.putconn.assert_called_once_with(conn, close=False)
         cur.close.assert_called()
 
+    def test_cursor_uses_the_connection_default(self):
+        # OpenTelemetry traza el cursor por defecto de la conexión; un
+        # cursor_factory explícito lo salta y Postgres queda sin spans.
+        pool, conn, _cur = self._pool()
+        with patch.object(self.mod, "_get_pg_pool", return_value=pool):
+            with self.mod.DbConnector():
+                pass
+        conn.cursor.assert_called_once_with()
+
+    def test_pool_connections_default_to_real_dict_cursor(self):
+        _key, kwargs = self.mod._connect_kwargs(self.mod.DbConnector())
+        self.assertIs(kwargs["cursor_factory"], self.mod.psycopg2.extras.RealDictCursor)
+
     def test_execute_is_iterable_like_psycopg_cursor(self):
         db = self.mod.DbConnector()
         db._cursor = [{"id": 1}]

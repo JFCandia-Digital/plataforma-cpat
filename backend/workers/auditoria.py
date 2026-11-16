@@ -1,9 +1,10 @@
 import os
 import logging
 from dotenv import load_dotenv
-from rq import Queue, Worker
+from rq import Queue
 
 from backend.shared.redis_client import get_redis
+from backend.shared.rq_tracing import TracedWorker
 
 logger = logging.getLogger(__name__)
 
@@ -18,5 +19,5 @@ conn = get_redis(decode_responses=False)
 if __name__ == "__main__":
     logger.info("Iniciando Worker")
     queues = [Queue(q_name, connection=conn) for q_name in listen]
-    worker = Worker(queues, connection=conn)
+    worker = TracedWorker(queues, connection=conn)
     worker.work()
