@@ -67,8 +67,8 @@ Nada de esto se parcheó en el clúster. Lo que no está en git hay que hacerlo 
 1. Environment `production` en el repo de la app, con `AWS_ACCOUNT_ID`, `RUNNER_LABELS`, `CLUSTER_NAMES`, `INFRA_REPO` y `NAMESPACE`.
 2. Lectura de `infra-ctw-cpat`. Hoy el Environment `staging` tiene un PAT fine-grained temporal (solo ese repo, Contents y Metadata en lectura, vence el 2026-12-03) que tapa al secreto de la org. El de la org no incluye este repo. Production, si no tiene el suyo, vuelve a recibir 404 en el checkout. Salida: friveroscl suma el repo al token común, o una GitHub App de la org. Después, `gh secret delete CTW_INFRA_GITHUB_ACTIONS_TOKEN --env staging --repo digital-gob-cl/cpat-ms-backend-api` y revocar el PAT.
 3. GitHub App de ARC en el secreto que crea `03_arc`. El primer id de la app de staging respondió 404 y se reemplazó.
-4. Certificado ACM del hostname. En staging está emitido y el CNAME de validación está en la zona. Terraform no lo crea. Firma lo declara en `30_apps/certs.tf`. El ARN sí va en los values.
+4. Certificado ACM del hostname. En staging lo crea Terraform (`30_apps/certs.tf`, con su validación en la zona y adjunto al listener del ALB). El ARN también va en los values (`certificate-arn`).
 5. Valores de `claveunica`, `email`, `gestor` y `rnt`, y un JWT nuevo. Terraform crea el secreto. No se copian los de staging.
-6. Delegación NS de la zona en el padre `digital.gob.cl`. La zona sí está en `00_eks_foundation`. El padre no está en este repo.
+6. Delegación NS de la zona en el padre `gobcl.digital` (cuenta legacy, por CLI). La zona sí está en `00_eks_foundation`. El padre no está en ningún repo.
 
-El alias del nombre `cpat.staging.digital.gob.cl` ya está en `main` de `infra-ctw-cpat`. Es un alias A, no un CNAME: el nombre es el ápice de la zona y Route 53 ya tiene NS y SOA.
+El nombre de staging es `staging.cpat.gobcl.digital` (el único; `cpat.staging.digital.gob.cl` se eliminó el 2026-11-16). Su zona, el alias A del ápice hacia el ALB interno y su certificado están en `main` de `infra-ctw-cpat` (`00_eks_foundation` y `30_apps`). Es un alias A, no un CNAME: el nombre es el ápice de la zona y Route 53 ya tiene NS y SOA.
