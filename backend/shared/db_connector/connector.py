@@ -51,7 +51,11 @@ def _ensure_pg_pid():
 def _connect_kwargs(connector):
     timeout = _env_int("DB_CONNECT_TIMEOUT", 5)
     kwargs = {
-        "cursor_factory": psycopg2.extras.DictCursor,
+        # RealDictCursor es el cursor que entrega DbConnector. Va como default
+        # de la conexión y no como argumento de cursor(): la instrumentación de
+        # OpenTelemetry traza el cursor por defecto de la conexión, y un
+        # cursor_factory explícito la salta (sin spans de Postgres).
+        "cursor_factory": psycopg2.extras.RealDictCursor,
         "connect_timeout": timeout,
         "keepalives": 1,
         "keepalives_idle": 30,
@@ -166,7 +170,7 @@ class DbConnector:
                 self._connection = pool.getconn()
                 self._from_pool = True
                 self._connection.autocommit = True
-                self._cursor = self._connection.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+                self._cursor = self._connection.cursor()
         except PoolError:
             logger.exception("Pool Postgres agotado")
             raise
