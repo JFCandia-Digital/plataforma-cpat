@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { loadAbort } from '~~/utils/loadAbort.utility'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 
 /**
  *
@@ -8,18 +9,9 @@ import { loadAbort } from '~~/utils/loadAbort.utility'
  *
  */
 export const getCodesStatusService = (oae_id, rut, profile_id, id) => {
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     const controller = loadAbort()
     const url = API_BASE + '/actualizacion-codigos/' + id + '/status'
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            'oae': oae_id,
-            'rut': rut,
-            'perfil': `${profile_id}`,
-            'Authorization': 'Bearer ' + token,
-        },
-    }
+    const config = { headers: sessionAuthHeaders({ oae: oae_id, rut, perfil: profile_id }) }
     return {
         call: axios.get(url, config),
         controller,

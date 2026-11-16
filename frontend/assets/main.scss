@@ -1,6 +1,6 @@
 @use 'vuetify' with (
-  $utilities: false,
-  $color-pack: false,
+    $utilities: false,
+    $color-pack: false
 );
 
 @import url('https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@100;200;300;400;500;600;700&family=Roboto:wght@100;300;400;500;700&display=swap');
@@ -13,31 +13,31 @@
 }
 
 html[data-theme='lightTheme'] {
-    --primary: #0F69C4;
-    --bgPrimary: #FFF;
-    --bgSecondary: #F2F2F2;
-    --softPrimary: #CFE1F3;
-    --tableHeader: #4282E0;
-    --textTitle: #00135A;
+    --primary: #0f69c4;
+    --bgPrimary: #fff;
+    --bgSecondary: #f2f2f2;
+    --softPrimary: #cfe1f3;
+    --tableHeader: #4282e0;
+    --textTitle: #00135a;
     --darkText: #373737;
-    --bgSubmenuSidebar: #162C44;
+    --bgSubmenuSidebar: #162c44;
     --text: #333;
-    --textStaditics: #003B8D;
-    --borderStatics: #A1D2FF;
+    --textStaditics: #003b8d;
+    --borderStatics: #a1d2ff;
 }
 
 html[data-theme='darkTheme'] {
-    --primary: #FF8601;
+    --primary: #ff8601;
     --bgPrimary: #000;
-    --bgSecondary: #1A1A1A;
-    --softPrimary: #FFF1D4;
-    --tableHeader: #FF8601;
-    --textTitle: #FF8601;
+    --bgSecondary: #1a1a1a;
+    --softPrimary: #fff1d4;
+    --tableHeader: #ff8601;
+    --textTitle: #ff8601;
     --darkText: #373737;
     --bgSubmenuSidebar: #0c0c0c;
     --text: #ccc;
-    --textStaditics: #FF8601;
-    --borderStatics: #FFF1D4;
+    --textStaditics: #ff8601;
+    --borderStatics: #fff1d4;
 }
 
 .w-full {
@@ -81,21 +81,64 @@ html[data-theme='darkTheme'] {
     align-self: center;
 }
 
-.gap-5 { gap: 5px }
-.gap-10 { gap: 10px }
-.gap-24 { gap: 24px }
-.gap-x-10 {gap: 0 10px}
-.gap-x-15 {gap: 0 15px}
-.gap-x-20 {gap: 0 20px}
+.gap-5 {
+    gap: 5px;
+}
+.gap-10 {
+    gap: 10px;
+}
+.gap-24 {
+    gap: 24px;
+}
+.gap-x-10 {
+    gap: 0 10px;
+}
+.gap-x-15 {
+    gap: 0 15px;
+}
+.gap-x-20 {
+    gap: 0 20px;
+}
 
-.max-w-700px {max-width: 700px !important;}
+// Utilidades que deben ganarle a los estilos de componentes de Vuetify
+// (p. ej. .v-card-text { font-weight: 400 }): ":root" sube la especificidad
+// a (0,2,0) sin recurrir a important.
+:root {
+    .max-w-700px {
+        max-width: 700px;
+    }
 
-.font-normal {font-weight: 400 !important;}
-.font-medium {font-weight: 500 !important;}
-.font-bold {font-weight: 700 !important;}
+    .font-normal {
+        font-weight: 400;
+    }
+    .font-medium {
+        font-weight: 500;
+    }
+    .font-bold {
+        font-weight: 700;
+    }
 
-.text-14 {font-size: 14px !important;}
-.text-16 {font-size: 16px !important;}
-.text-18 {font-size: 18px !important;}
+    .text-14 {
+        font-size: 14px;
+    }
+    .text-16 {
+        font-size: 16px;
+    }
+    .text-18 {
+        font-size: 18px;
+    }
+}
 
-.cursor-pointer { cursor: pointer}
+.cursor-pointer {
+    cursor: pointer;
+}
+
+// <button> nativo sin estilos propios: se ve como el contenido que envuelve.
+.btn-reset {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+}

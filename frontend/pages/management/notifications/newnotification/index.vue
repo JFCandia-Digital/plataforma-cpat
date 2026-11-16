@@ -34,15 +34,15 @@ const notificationType = ref([
 ])
 
 onBeforeMount(() => {
-    if (!usePolicie('view_management')|| blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
+    if (!usePolicie('view_management') || blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
 })
 
-const filterIdProfiles = (PerfilesId=[]) => {
+const filterIdProfiles = (PerfilesId = []) => {
     let profiles = profile_list.value
     let selected = selectedProfiles.value
     for (let profile of profiles) {
         for (let select of selected) {
-            if(profile.title == select){
+            if (profile.title == select) {
                 PerfilesId.push(profile.value)
             }
         }
@@ -57,14 +57,14 @@ const reviewModal = () => {
     let PerfilesId = filterIdProfiles()
     const body_ = {
         perfiles: PerfilesId,
-        nivel_notificacion: formData.value.nivel_notificacion
+        nivel_notificacion: formData.value.nivel_notificacion,
     }
     const fetch = async () => await callToFetchItems(postUsersTypeService(body_))
     const success = (res) => {
         filteredUsers.value = res.Items
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener a los usuario:: ' + err
+        throw new Error('ERROR: No se han podido obtener a los usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -81,7 +81,7 @@ const createNotification = () => {
         subject: formData.value.subject,
         notification_level: formData.value.nivel_notificacion,
         is_active: true,
-        profiles: selectedProfiles.value.toString()
+        profiles: selectedProfiles.value.toString(),
     }
     const fetch = async () => await callToFetchItems(postNotificationsService(body_))
     const success = (res) => {
@@ -91,7 +91,6 @@ const createNotification = () => {
         })
         router.push('/management/notifications')
         // sendMessage()
-
     }
     const failed = (err) => {
         alertsStore.setAlert({
@@ -99,7 +98,7 @@ const createNotification = () => {
             text: 'No se ha podido enviar la notificación',
         })
         // sendMessage()
-        throw 'ERROR: No se han podido crear el usuario:: ' + err
+        throw new Error('ERROR: No se han podido crear el usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -142,13 +141,13 @@ const closeModal = () => {
 }
 
 const setFormData = (name, value) => {
-    try{
+    try {
         if (name == 'rut') {
             formData.value.rut = value.split('-')[0]
             formData.value.digito_verificador = value.split('-')[1]
         } else if (name == 'nivel_notificacion') {
             formData.value[name] = notificationType.value.find((obj) => obj.name == value).id
-        }else{
+        } else {
             formData.value[name] = value
         }
         validateForm()
@@ -161,10 +160,13 @@ const getProfiles = () => {
     const fetch = async () => await callToFetchItems(getProfilesService())
     const success = (res) => {
         const data = getProfilesAdapter(res.Items)
-        profile_list.value = data.map((obj) => ({ title: obj.label, value: obj.profile_id }))
+        profile_list.value = data.map((obj) => ({
+            title: obj.label,
+            value: obj.profile_id,
+        }))
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener perfiles:: ' + err
+        throw new Error('ERROR: No se han podido obtener perfiles:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -173,15 +175,18 @@ onMounted(() => {
     getProfiles()
 })
 
-watch(() => body.value, (newbodyRich) => {
-    validateForm()
-});
+watch(
+    () => body.value,
+    (newbodyRich) => {
+        validateForm()
+    }
+)
 
 const validateForm = () => {
     setTimeout(() => {
         validForm.value = true
         let profiles = selectedProfiles.value.length
-        let bodyRich = (body.value == null) ? 0 : body.value.length
+        let bodyRich = body.value == null ? 0 : body.value.length
         if (profiles == 0) validForm.value = false
         if (!Number.isInteger(formData.value.nivel_notificacion)) validForm.value = false
         if (!formData.value.subject) validForm.value = false
@@ -189,7 +194,6 @@ const validateForm = () => {
         if (bodyRich < 5) validForm.value = false
     }, 50)
 }
-
 </script>
 
 <template>
@@ -244,7 +248,7 @@ const validateForm = () => {
                                 >Cuerpo de la notificación</TextsTextSection
                             >
                             <QuillEditor
-                                ref ="myEditor"
+                                ref="myEditor"
                                 theme="snow"
                                 toolbar="essential"
                                 contentType="text"
@@ -284,9 +288,9 @@ const validateForm = () => {
                                 width: 800px;
                                 padding: 18px 18px;
                                 background-color: white;
-                                box-shadow: 0px 1.8860000371932983px 1.8860000371932983px 0px rgba(0, 0, 0, 0.3),
-                                    0px 3.7720000743865967px 5.6579999923706055px 2.8289999961853027px
-                                        rgba(0, 0, 0, 0.15);
+                                box-shadow:
+                                    0px 1.8860000371932983px 1.8860000371932983px 0px rgba(0, 0, 0, 0.3),
+                                    0px 3.7720000743865967px 5.6579999923706055px 2.8289999961853027px rgba(0, 0, 0, 0.15);
                             "
                             class="flex flex-column justify-center"
                         >
@@ -295,15 +299,17 @@ const validateForm = () => {
                                 style="border: #b3b3b3; margin-top: 0px; margin-bottom: 4px; padding: 3px 5px"
                             >
                                 <TextsTitleSection> Detalles de la notificación </TextsTitleSection>
-                                <img
-                                    style="cursor: pointer"
+                                <button
+                                    type="button"
+                                    class="btn-reset cursor-pointer"
+                                    style="display: inline-flex"
                                     @click="closeModal"
-                                    src="/img/close.svg"
-                                    alt="close-icon"
-                                />
+                                >
+                                    <img src="/img/close.svg" alt="Cerrar" />
+                                </button>
                             </div>
                             <div class="content">
-                                <v-row style="margin:0px">
+                                <v-row style="margin: 0px">
                                     <strong> Enviado por: </strong>
                                     <div>
                                         {{ sessionStore.user.name }}
@@ -315,17 +321,21 @@ const validateForm = () => {
                                         {{ selectedProfiles.join('/') }}
                                     </div>
                                 </v-row> -->
-                                <v-row style="margin:0px">
+                                <v-row style="margin: 0px">
                                     <strong> Instituciones a notificar: </strong>
                                     <div>
-                                        {{ notificationType.filter(notification => notification.id == formData.nivel_notificacion)[0].name }}
+                                        {{
+                                            notificationType.filter(
+                                                (notification) => notification.id == formData.nivel_notificacion
+                                            )[0].name
+                                        }}
                                     </div>
                                 </v-row>
-                                <v-row style="margin:0px">
+                                <v-row style="margin: 0px">
                                     <strong> Destinatarios: </strong>
                                 </v-row>
-                                <v-row style="height: 5rem; overflow-y: auto;">
-                                    <v-row style="margin-left:15px;margin-top:0px;margin-bottom:5px;">
+                                <v-row style="height: 5rem; overflow-y: auto">
+                                    <v-row style="margin-left: 15px; margin-top: 0px; margin-bottom: 5px">
                                         <div
                                             v-for="item in filteredUsers"
                                             style="display: flex; flex-wrap: wrap; flex-direction: row; gap: 4px"
@@ -336,10 +346,10 @@ const validateForm = () => {
                                         </div>
                                     </v-row>
                                 </v-row>
-                                <v-row style="margin:0px;margin-top:5px">
+                                <v-row style="margin: 0px; margin-top: 5px">
                                     <strong> Asunto: </strong>
                                 </v-row>
-                                <v-row style="margin:0px">
+                                <v-row style="margin: 0px">
                                     <div
                                         style="
                                             height: 40px;
@@ -352,12 +362,12 @@ const validateForm = () => {
                                         {{ formData.subject }}
                                     </div>
                                 </v-row>
-                                <v-row style="margin:0px">
+                                <v-row style="margin: 0px">
                                     <strong> Cuerpo del mensaje: </strong>
                                 </v-row>
-                                <v-row style="margin:0px">
+                                <v-row style="margin: 0px">
                                     <div
-                                    v-html="safeRichText(body_rich)"
+                                        v-html="safeRichText(body_rich)"
                                         style="
                                             height: auto;
                                             min-height: 150px;
@@ -365,15 +375,15 @@ const validateForm = () => {
                                             width: 100%;
                                             padding: 8px;
                                         "
-                                    >
-
-                                    </div>
+                                    ></div>
                                 </v-row>
                             </div>
                             <div class="inline-flex" style="justify-content: flex-end">
                                 <div class="inline-flex" style="padding: 3px 5px">
                                     <InputsBtnPrimaryDisabled v-if="!validForm">Enviar</InputsBtnPrimaryDisabled>
-                                    <InputsBtnPrimary v-if="validForm" :event="() => createNotification()"> Enviar </InputsBtnPrimary>
+                                    <InputsBtnPrimary v-if="validForm" :event="() => createNotification()">
+                                        Enviar
+                                    </InputsBtnPrimary>
                                 </div>
                             </div>
                         </div>
@@ -403,6 +413,4 @@ const validateForm = () => {
     gap: 2px;
     padding: 3px 5px;
 }
-
-
 </style>

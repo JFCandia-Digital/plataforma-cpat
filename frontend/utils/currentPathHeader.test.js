@@ -4,7 +4,11 @@ import { currentPathHeader } from './currentPathHeader.js'
 
 test('arma pathname + search + hash', () => {
     assert.equal(
-        currentPathHeader({ pathname: '/management/periods', search: '?x=1', hash: '#y' }),
+        currentPathHeader({
+            pathname: '/management/periods',
+            search: '?x=1',
+            hash: '#y',
+        }),
         '/management/periods?x=1#y'
     )
 })

@@ -4,7 +4,6 @@ import { useSessionStore } from '~/stores/session.store'
 import { getContent } from '~~/services/content/content.service'
 import ScheduledTable from './components/ScheduledTasksTable'
 
-
 /** variables reactivas */
 const content = ref(0)
 const sessionStore = useSessionStore()

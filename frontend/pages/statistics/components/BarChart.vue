@@ -1,5 +1,5 @@
 <template>
-    <div class="chart-wrapper" :style="{ height: `${height}px`,width: '100%', margin: 'auto' }">
+    <div class="chart-wrapper" :style="{ height: `${height}px`, width: '100%', margin: 'auto' }">
         <canvas ref="canvasBar" />
     </div>
 </template>
@@ -90,15 +90,15 @@ const createChart = () => {
                     //     text: 'Label Text',
                     //     align: 'end' // Aligns title to the top for Y-axis or right for X-axis
                     // },
-                   stacked: props.stacked,
+                    stacked: props.stacked,
                     ticks: {
                         align: 'inner',
                         crossAlign: 'far',
                         mirror: false,
                         padding: 0,
-                        labelOffset: 0
-                    }
-                }
+                        labelOffset: 0,
+                    },
+                },
             },
             ...props.options,
         },

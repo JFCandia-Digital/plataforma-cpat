@@ -19,8 +19,8 @@ const props = defineProps({
 const selected = ref([])
 
 const exclusiveOptionsByQuestion = {
-    '33': [117, 770],
-    '110': [771, 772],
+    33: [117, 770],
+    110: [771, 772],
 }
 
 const getItemByLabel = (label) => props.items.find((el) => label == el[props.columnName])
@@ -28,9 +28,7 @@ const getItemId = (label) => getItemByLabel(label)?.[props.columnValue]
 
 const updateSelected = () => {
     setTimeout(() => {
-        let setValue = selected.value
-            .map((label) => getItemId(label))
-            .filter((value) => value !== undefined)
+        let setValue = selected.value.map((label) => getItemId(label)).filter((value) => value !== undefined)
 
         const exclusiveIds = exclusiveOptionsByQuestion[props.name] || []
         if (exclusiveIds.length && setValue.length > 1) {

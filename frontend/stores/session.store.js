@@ -49,7 +49,7 @@ const initial_State = {
     idRnt: '',
     auditFilter: {},
     reportsProcessing: [],
-    reportsResult: []
+    reportsResult: [],
 }
 
 export const useSessionStore = defineStore('session', {
@@ -73,7 +73,11 @@ export const useSessionStore = defineStore('session', {
         setToken(newToken, newRefreshToken) {
             // console.log({ newToken })
             // /refresh rota el refresh_token: el anterior deja de servir, hay que guardar el nuevo
-            this.session = { ...this.session, token: newToken, ...(newRefreshToken ? { refresh_token: newRefreshToken } : {}) }
+            this.session = {
+                ...this.session,
+                token: newToken,
+                ...(newRefreshToken ? { refresh_token: newRefreshToken } : {}),
+            }
             process.client && window.sessionStorage.setItem('session', JSON.stringify(this.session))
         },
         setProfile(newProfile) {
@@ -166,7 +170,7 @@ export const useSessionStore = defineStore('session', {
             for (let i of userInfo.roles) {
                 const profiles = []
                 for (let p of i.perfiles) {
-                    const policies = JSON.stringify(p.politicas).replace(/\[/g, '{').replace(/\]/g, '}').replace(/"/g, "'")
+                    const policies = JSON.stringify(p.politicas).replaceAll('[', '{').replaceAll(']', '}').replaceAll('"', "'")
 
                     profiles.push({
                         profile_id: p.perfil_id,
@@ -208,7 +212,7 @@ export const useSessionStore = defineStore('session', {
                 profiles: oae_profiles,
             }
             this.setSession(outputSession)
-            return outputSession;
+            return outputSession
         },
         refreshToken() {
             if (!this.refresh_token) return true
@@ -220,20 +224,22 @@ export const useSessionStore = defineStore('session', {
             }
 
             const failed = (error) => {
-
                 this.removeSession()
                 window.location.href = '/'
             }
 
-            useAsync(fetch, success, failed, () => { })
+            useAsync(fetch, success, failed, () => {})
         },
         startRefreshInterval() {
             // Access dura 15 min (JWT_ACCESS_TOKEN_EXPIRES); se renueva a los 13 min.
             if (!this.refresh_token || this.refreshInterval) return false
             if (this.token) this.refreshToken()
-            this.refreshInterval = setInterval(() => {
-                if (this.refresh_token) this.refreshToken()
-            }, 13 * 60 * 1000)
+            this.refreshInterval = setInterval(
+                () => {
+                    if (this.refresh_token) this.refreshToken()
+                },
+                13 * 60 * 1000
+            )
         },
         stopRefreshInterval() {
             if (!this.refreshInterval) return false
@@ -243,7 +249,7 @@ export const useSessionStore = defineStore('session', {
         },
         logout() {
             // console.log("logout")
-        }
+        },
     },
     getters: {
         token: (state) => state.session.token,

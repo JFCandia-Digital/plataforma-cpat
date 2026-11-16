@@ -4,10 +4,12 @@ import { sessionAuthHeaders, currentPeriodQuery } from '~~/utils/sessionAuthHead
 
 function asCreateUserBody(data) {
     const rutRaw = String(data.rut ?? '')
-        .replace(/\./g, '')
+        .replaceAll('.', '')
         .replace(/\s/g, '')
         .split('-')[0]
-    const dv = String(data.digito_verificador ?? '').trim().slice(-1)
+    const dv = String(data.digito_verificador ?? '')
+        .trim()
+        .slice(-1)
     return {
         rut: Number(rutRaw),
         digito_verificador: dv,

@@ -21,7 +21,6 @@ const deleteUser = () => {
 
 const [loadingDeleteUser, callToFetchDeleteUser] = useFetchAndLoad()
 const deleteUserData = () => {
-
     const fetch = async () =>
         await callToFetchDeleteUser(
             deleteUsersService(sessionStore.profile.oae_id, sessionStore.user.rut, user_id.value, props.item)
@@ -31,7 +30,7 @@ const deleteUserData = () => {
         props.reloadTable()
     }
     const failed = (err) => {
-        throw 'No se ha podido eliminar el registro:: ' + err
+        throw new Error('No se ha podido eliminar el registro:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -46,7 +45,7 @@ const deleteUserData = () => {
                         <InputsBtnTerciaryIcon
                             :icon="'mdi:trash-can-outline'"
                             :loading="loadingDeleteUser"
-                            :disabled="loadingDeleteUser ||  !sessionStore.profile.profile.policies.includes('edit_team')"
+                            :disabled="loadingDeleteUser || !sessionStore.profile.profile.policies.includes('edit_team')"
                             :event="deleteUser"
                             :size="'x-small'"
                         />

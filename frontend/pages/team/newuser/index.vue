@@ -1,8 +1,7 @@
 <script setup>
-import { getProfilesService } from '~/services/users/getProfiles.service'
-import { getInstitutionsService } from '~/services/users/getInstitutions.service'
+import { useUserFormOptions } from '~/composables/useUserFormOptions'
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { postUsersService } from '~/services/users/postUsers.service'
-import { getProfilesAdapter } from '~/adapters/users/getProfiles.adapter'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useSessionStore } from '~/stores/session.store'
 import { useAlertsStore } from '~/stores/alerts.store'
@@ -19,11 +18,12 @@ const profile_id = ref(null)
 const email = ref(null)
 const name = ref(null)
 const lastname = ref(null)
-const profile_list = ref([])
 const oae_id = ref(null)
-const oaes_list = ref([])
-const teamCount= ref(sessionStore.period?.teamCount)
-
+const { profile_list, oaes_list, loadingGetOaes, getProfiles, getOaes } = useUserFormOptions({
+    allowedProfileIds: [3, 4, 8],
+    onOaesLoaded: () => (oae_id.value = sessionStore.profile.oae_id),
+})
+const teamCount = ref(sessionStore.period?.teamCount)
 
 onBeforeMount(() => {
     if (!usePolicie('view_team')) {
@@ -37,10 +37,13 @@ onBeforeMount(() => {
 })
 
 const setFormData = (name, value) => {
-
     if (name == 'rut') {
-        formData.value.rut = String(value.split('-')[0] || '').replace(/\./g, '').replace(/\s/g, '')
-        formData.value.digito_verificador = String(value.split('-')[1] || '').trim().slice(-1)
+        formData.value.rut = String(value.split('-')[0] || '')
+            .replaceAll('.', '')
+            .replace(/\s/g, '')
+        formData.value.digito_verificador = String(value.split('-')[1] || '')
+            .trim()
+            .slice(-1)
     } else {
         formData.value[name] = value
     }
@@ -48,18 +51,20 @@ const setFormData = (name, value) => {
 }
 
 const enabledSaveData = ref(false)
+const isFormValid = () => {
+    const { rut, digito_verificador } = formData.value
+    if (rut == null || rut == '' || rut.length < 7) return false
+    if (digito_verificador == null || digito_verificador == '') return false
+    if (name.value == null || name.value == '') return false
+    if (lastname.value == null || lastname.value == '') return false
+    if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email.value)) return false
+    if (profile_id.value == null || profile_id.value == '') return false
+    if (oae_id.value == null || oae_id.value == '') return false
+    return true
+}
+
 const validateForm = () => {
-
-
-    const { rut, digito_verificador, nombres, apellidos, correo } = formData.value
-    if (rut == null || rut == '' || rut.length < 7) return (enabledSaveData.value = false)
-    if (digito_verificador == null || digito_verificador == '') return (enabledSaveData.value = false)
-    if (name.value == null || name.value == '') return (enabledSaveData.value = false)
-    if (lastname.value == null || lastname.value == '') return (enabledSaveData.value = false)
-    if (!(/^\S+@\S+\.\S+$/.test(email.value)) ) return (enabledSaveData.value = false)
-    if (profile_id.value == null || profile_id.value == '') return (enabledSaveData.value = false)
-    if (oae_id.value == null || oae_id.value == '') return (enabledSaveData.value = false)
-    enabledSaveData.value = true
+    enabledSaveData.value = isFormValid()
 }
 
 const saveData = () => {
@@ -69,11 +74,23 @@ const saveData = () => {
 const [loadingCreateUser, callToFetchCreateUser] = useFetchAndLoad()
 const createDataUser = () => {
     const fetch = async () =>
-        await callToFetchCreateUser(postUsersService({ ...formData.value,apellidos: lastname.value ,nombres:name.value , correo: email.value ,perfil_id: profile_id.value, oae_id: oae_id.value }))
+        await callToFetchCreateUser(
+            postUsersService({
+                ...formData.value,
+                apellidos: lastname.value,
+                nombres: name.value,
+                correo: email.value,
+                perfil_id: profile_id.value,
+                oae_id: oae_id.value,
+            })
+        )
     const success = (res) => {
         router.push('/team')
         sessionStore.setRoute('/team')
-        sessionStore.setProfile({ ...sessionStore.profile, profile: { ...sessionStore.profile.profile, is_first_login: false } })
+        sessionStore.setProfile({
+            ...sessionStore.profile,
+            profile: { ...sessionStore.profile.profile, is_first_login: false },
+        })
         alertsStore.setAlert({
             type: 'success',
             text: 'El usuario ha sido creado exitosamente',
@@ -81,75 +98,8 @@ const createDataUser = () => {
     }
 
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'Ha habido un error al crear al usuario',
-            })
-        }
-        throw 'ERROR: No se han podido crear el usuario:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
-
-const [loadingGetProfile, callToFetchGetProfile] = useFetchAndLoad()
-const getProfiles = () => {
-    const fetch = async () => await callToFetchGetProfile(getProfilesService())
-    const success = (res) => {
-        const data = getProfilesAdapter(res.Items)
-        profile_list.value = data
-            .map((obj) => ({ title: obj.label, value: obj.profile_id }))
-            .filter((obj) => obj.value == 3 || obj.value == 4 || obj.value == 8)
-    }
-    const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener perfiles',
-            })
-        }
-        throw 'ERROR: No se han podido obtener perfiles:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
-
-const [loadingGetOaes, callToFetchGetOaes] = useFetchAndLoad()
-const getOaes = () => {
-    const fetch = async () => await callToFetchGetOaes(getInstitutionsService())
-    const success = (res) => {
-        const data = res.Items
-        oaes_list.value = data.map((obj) => ({ title: obj.descripcion, value: obj.id }))
-        oae_id.value = sessionStore.profile.oae_id
-    }
-    const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener las instituciones',
-            })
-        }
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        showApiErrors(alertsStore, err, 'Ha habido un error al crear al usuario')
+        throw new Error('ERROR: No se han podido crear el usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -157,7 +107,6 @@ const getOaes = () => {
 const isFoundUser = ref(false)
 const [loadingUserData, callToFetchUserData] = useFetchAndLoad()
 const getUserData = () => {
-
     const fetch = async () => await callToFetchUserData(getUserbyIdService(formData.value.rut))
     const success = (res) => {
         formData.value.correo = res?.correo
@@ -170,17 +119,15 @@ const getUserData = () => {
     }
     const failed = (err) => {
         isFoundUser.value = false
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
 
 const Validatecorreo = (correo) => {
-
-    if (!(/^\S+@\S+\.\S+$/.test(correo))){
-        return ["El correo electrónico ingresado no es válido"]
-    }else return []
-
+    if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(correo)) {
+        return ['El correo electrónico ingresado no es válido']
+    } else return []
 }
 </script>
 
@@ -202,7 +149,6 @@ const Validatecorreo = (correo) => {
                                             :name="'rut'"
                                             :label="'Rut'"
                                             :event="setFormData"
-
                                             :value="null"
                                         ></InputsNumberRut>
                                     </v-col>
@@ -211,10 +157,15 @@ const Validatecorreo = (correo) => {
                                             :name="'correo'"
                                             :label="'correo'"
                                             variant="outlined"
-                                            :density=" 'compact'"
+                                            :density="'compact'"
                                             :value="email"
                                             v-model="email"
-                                            @update:model-value="newValue =>{ email = newValue ; validateForm()}"
+                                            @update:model-value="
+                                                (newValue) => {
+                                                    email = newValue
+                                                    validateForm()
+                                                }
+                                            "
                                             :rules="Validatecorreo(email)"
                                         ></v-text-field>
                                     </v-col>
@@ -225,10 +176,15 @@ const Validatecorreo = (correo) => {
                                             :name="'nombres'"
                                             :label="'Nombres'"
                                             variant="outlined"
-                                            :density=" 'compact'"
+                                            :density="'compact'"
                                             :value="name"
                                             v-model="name"
-                                            @update:model-value="newValue =>{ name = newValue ; validateForm()}"
+                                            @update:model-value="
+                                                (newValue) => {
+                                                    name = newValue
+                                                    validateForm()
+                                                }
+                                            "
                                         ></v-text-field>
                                     </v-col>
                                     <v-col cols="auto" sm="12" md="6" :key="isFoundUser ? formData?.apellidos : 3">
@@ -236,10 +192,15 @@ const Validatecorreo = (correo) => {
                                             :name="'apellidos'"
                                             :label="'apellidos'"
                                             variant="outlined"
-                                            :density=" 'compact'"
+                                            :density="'compact'"
                                             :value="lastname"
                                             v-model="lastname"
-                                            @update:model-value="newValue =>{ lastname = newValue ; validateForm()}"
+                                            @update:model-value="
+                                                (newValue) => {
+                                                    lastname = newValue
+                                                    validateForm()
+                                                }
+                                            "
                                         ></v-text-field>
                                     </v-col>
                                 </v-row>

@@ -25,11 +25,10 @@ export default {
       1, // Nivel warning (o 2 para obligatoriedad estricta)
       'always',
       [
+        'backend',
+        'frontend',
+        'infra',
         'root',
-        'api-firma',
-        'docdigital3-ms-firma',
-        'lib-cliente-claveunica',
-        'lib-seguridad',
         'deps',
         'ci'
       ],

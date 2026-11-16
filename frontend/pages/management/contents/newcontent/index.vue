@@ -9,6 +9,7 @@ import { useAlertsStore } from '~/stores/alerts.store'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 
 import { useAsync } from '~/composables/useAsync'
+import { apiErrorText } from '~/utils/apiErrorMessages'
 import { useSessionStore } from '~/stores/session.store'
 const sessionStore = useSessionStore()
 
@@ -65,26 +66,19 @@ const setFormData = (name, value) => {
 }
 
 const enabledSaveData = ref(false)
-const validateForm = () => {
+const isFormValid = () => {
     const { fecha_inicio, titulo, type_doc, url_resource, doc_description } = formData.value
-    // console.log("####################################");
-    // console.log("is valid: ", isValidUrl(url_resource) );
-    // console.log("####################################");
-    if (type_doc) {
-        if (type_doc == null) {
-            enabledSaveData.value = false
-        } else {
-            if (titulo == null || titulo == '') return (enabledSaveData.value = false)
-            if (doc_description == null || doc_description == '') return (enabledSaveData.value = false)
-            if (fecha_inicio == null || fecha_inicio == '') return (enabledSaveData.value = false)
-            if (type_doc == 1 && state.file == null) return (enabledSaveData.value = false)
-            if ([2, 3].includes(type_doc) && (url_resource == null || isValidUrl(url_resource) == false))
-                return (enabledSaveData.value = false)
-        }
-        enabledSaveData.value = true
-    } else {
-        enabledSaveData.value = false
-    }
+    if (!type_doc) return false
+    if (titulo == null || titulo == '') return false
+    if (doc_description == null || doc_description == '') return false
+    if (fecha_inicio == null || fecha_inicio == '') return false
+    if (type_doc == 1 && state.file == null) return false
+    if ([2, 3].includes(type_doc) && (url_resource == null || !isValidUrl(url_resource))) return false
+    return true
+}
+
+const validateForm = () => {
+    enabledSaveData.value = isFormValid()
 }
 
 const saveData = () => {
@@ -126,10 +120,7 @@ const createResource = () => {
         uploadFile(newId)
     }
     const failed = (err) => {
-        const raw = err?.response?.data
-        const text = raw && typeof raw === 'object'
-            ? Object.values(raw).flat().join(' ')
-            : (typeof raw === 'string' ? raw : 'No se ha podido crear el recurso')
+        const text = apiErrorText(err, 'No se ha podido crear el recurso')
         alertsStore.setAlert({ type: 'failed', text })
     }
     useAsync(fetch, success, failed, () => {})
@@ -152,7 +143,7 @@ const uploadFile = (id) => {
                 type: 'failed',
                 text: 'Error al crear el recurso',
             })
-            throw 'ERROR: No se han podido crear el recurso:: ' + err
+            throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
         }
         useAsync(fetch, success, failed, () => {})
     } else {

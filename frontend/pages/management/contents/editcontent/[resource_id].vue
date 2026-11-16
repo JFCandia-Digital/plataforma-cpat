@@ -57,28 +57,17 @@ onMounted(() => {
 })
 
 const enabledSaveData = ref(false)
-const validateForm = () => {
-    // if (titulo.value == null || titulo.value == '') return (enabledSaveData.value = false)
-    // if (fecha.value == null || fecha.value == '') return (enabledSaveData.value = false)
-    // if (state.file == null) return (enabledSaveData.value = false)
-    // if (body.value == null || body.value == '' || body.value == '\n') return (enabledSaveData.value = false)
+const isFormValid = () => {
+    if (!doc_type.value) return false
+    if (titulo.value == null || titulo.value == '') return false
+    if (fecha.value == null || fecha.value == '') return false
+    if (doc_type.value == 1 && state.file == null) return false
+    if ([2, 3].includes(doc_type.value) && url_resource.value == null) return false
+    return true
+}
 
-    // enabledSaveData.value = true
-    if (doc_type.value) {
-        if (doc_type.value == null) {
-            enabledSaveData.value = false
-        } else {
-            if (titulo.value == null || titulo.value == '') return (enabledSaveData.value = false)
-            if (fecha.value == null || fecha.value == '') return (enabledSaveData.value = false)
-            if (doc_type.value == 1 && state.file == null) return (enabledSaveData.value = false)
-            // if ((doc_type.value == 1 && body.value == null) || body.value == '' || body.value == '\n')
-            //     return (enabledSaveData.value = false)
-            if ([2, 3].includes(doc_type.value) && url_resource.value == null) return (enabledSaveData.value = false)
-        }
-        enabledSaveData.value = true
-    } else {
-        enabledSaveData.value = false
-    }
+const validateForm = () => {
+    enabledSaveData.value = isFormValid()
 }
 
 const saveData = () => {
@@ -138,9 +127,7 @@ const updateResource = () => {
     }
     const failed = (err) => {
         const raw = err?.response?.data
-        const text = raw && typeof raw === 'object'
-            ? Object.values(raw).flat().join(' ')
-            : 'No se ha podido guardar el recurso'
+        const text = raw && typeof raw === 'object' ? Object.values(raw).flat().join(' ') : 'No se ha podido guardar el recurso'
         alertsStore.setAlert({ type: 'failed', text })
     }
     useAsync(fetch, success, failed, () => {})
@@ -168,7 +155,7 @@ const getData = (id) => {
         contador.value = res.items[0].doc_description.length
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -196,7 +183,7 @@ const uploadFile = (id) => {
                 type: 'failed',
                 text: 'Error en la edición del recurso',
             })
-            throw 'ERROR: No se han podido crear el recurso:: ' + err
+            throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
         }
         useAsync(fetch, success, failed, () => {})
     } else {
@@ -222,7 +209,7 @@ const downloadFile = (id, name) => {
         // window.open(res, '_blank')
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -356,8 +343,8 @@ const clearFileInput = () => {
                                                 !sessionStore.size
                                                     ? 'compact'
                                                     : sessionStore.size == 2
-                                                    ? 'comfortable'
-                                                    : 'default'
+                                                      ? 'comfortable'
+                                                      : 'default'
                                             "
                                             v-model="titulo"
                                             clear-icon="mdi:mdi-close"
@@ -378,8 +365,8 @@ const clearFileInput = () => {
                                                 !sessionStore.size
                                                     ? 'compact'
                                                     : sessionStore.size == 2
-                                                    ? 'comfortable'
-                                                    : 'default'
+                                                      ? 'comfortable'
+                                                      : 'default'
                                             "
                                             v-model="fecha"
                                             clear-icon="mdi:mdi-close"
@@ -476,8 +463,8 @@ const clearFileInput = () => {
                                                 !sessionStore.size
                                                     ? 'compact'
                                                     : sessionStore.size == 2
-                                                    ? 'comfortable'
-                                                    : 'default'
+                                                      ? 'comfortable'
+                                                      : 'default'
                                             "
                                             v-model="url_resource"
                                             clear-icon="mdi:mdi-close"

@@ -95,7 +95,6 @@ const checkValueRecord = (nivel_id) => {
     </template>
 </template>
 
-
 <style lang="scss">
 @use './settings';
 .v-label {

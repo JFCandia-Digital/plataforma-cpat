@@ -29,7 +29,9 @@ export const postFAQService = (body) => {
         is_active: body.is_active !== false && body.is_active !== 'false',
     }
     return {
-        call: axios.post(url, payload, { headers: sessionAuthHeaders({ json: true }) }),
+        call: axios.post(url, payload, {
+            headers: sessionAuthHeaders({ json: true }),
+        }),
         controller,
     }
 }
@@ -38,7 +40,9 @@ export const patchFAQService = (body) => {
     const controller = loadAbort()
     const url = API_BASE + '/ayuda/preguntas_frecuentes/' + body.id
     return {
-        call: axios.patch(url, body, { headers: sessionAuthHeaders({ json: true }) }),
+        call: axios.patch(url, body, {
+            headers: sessionAuthHeaders({ json: true }),
+        }),
         controller,
     }
 }
@@ -47,7 +51,9 @@ export const patchOrderListFAQService = (body) => {
     const controller = loadAbort()
     const url = API_BASE + '/ayuda/preguntas_frecuentes'
     return {
-        call: axios.patch(url, body, { headers: sessionAuthHeaders({ json: true }) }),
+        call: axios.patch(url, body, {
+            headers: sessionAuthHeaders({ json: true }),
+        }),
         controller,
     }
 }

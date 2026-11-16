@@ -23,13 +23,13 @@ const updateText = (event) => {
     text.value = event
     if (text.value) {
         isValid.value = validate()
-        if (!isValid.value){
+        if (!isValid.value) {
             errorMsg.value = 'La url ingresada no es válida'
             props.event(props.name, '')
             return
         }
         errorMsg.value = ''
-        const textValue = text.value.replace(/(\r\n|\n|\r)/gm, "")
+        const textValue = text.value.replace(/(\r\n|\n|\r)/gm, '')
         isValid.value ? props.event(props.name, textValue) : props.event(props.name, '')
         return
     }
@@ -46,47 +46,45 @@ const validate = () => {
 }
 </script>
 <template>
-<template v-if="outerLabel">
-    <p class="label-question mb-2" :style="'var(--darkText)'">{{ label }}</p>
-    <p class="label-description mb-2" :style="'var(--darkText)'">{{ hint }}</p>
+    <template v-if="outerLabel">
+        <p class="label-question mb-2" :style="'var(--darkText)'">{{ label }}</p>
+        <p class="label-description mb-2" :style="'var(--darkText)'">{{ hint }}</p>
 
-    <v-text-field
-        v-bind:aria-label="props.label"
-        class="text"
-        :value="text"
-        :error="!isValid"
-        :style="props.style"
-        variant="outlined"
-        v-model="text"
-        :disabled="!props.disabled"
-        :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
-        @update:modelValue="updateText"
-        :clearable="props.clereable"
-        clear-icon="mdi:mdi-close"
-        :error-messages="errorMsg"
+        <v-text-field
+            v-bind:aria-label="props.label"
+            class="text"
+            :value="text"
+            :error="!isValid"
+            :style="props.style"
+            variant="outlined"
+            v-model="text"
+            :disabled="!props.disabled"
+            :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
+            @update:modelValue="updateText"
+            :clearable="props.clereable"
+            clear-icon="mdi:mdi-close"
+            :error-messages="errorMsg"
+        ></v-text-field>
+    </template>
 
-    ></v-text-field>
+    <template v-else>
+        <v-text-field
+            class="text"
+            :value="text"
+            :error="!isValid"
+            :style="props.style"
+            :label="props.label"
+            variant="outlined"
+            v-model="text"
+            :disabled="!props.disabled"
+            :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
+            @update:modelValue="updateText"
+            :clearable="props.clereable"
+            clear-icon="mdi:mdi-close"
+            :error-messages="errorMsg"
+        ></v-text-field>
+    </template>
 </template>
-
-<template v-else>
-    <v-text-field
-        class="text"
-        :value="text"
-        :error="!isValid"
-        :style="props.style"
-        :label="props.label"
-        variant="outlined"
-        v-model="text"
-        :disabled="!props.disabled"
-        :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
-        @update:modelValue="updateText"
-        :clearable="props.clereable"
-        clear-icon="mdi:mdi-close"
-        :error-messages="errorMsg"
-    ></v-text-field>
-</template>
-</template>
-
 
 <style lang="scss">
 @use './settings';

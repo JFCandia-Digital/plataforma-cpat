@@ -17,7 +17,6 @@ const props = defineProps({
     hint: { type: String },
     outerLabel: { type: Boolean, default: false },
     noDataText: { type: Boolean, default: 'No hay resultados' },
-
 })
 
 const selected = ref(props.value)
@@ -32,22 +31,42 @@ const updateSelected = () => {
         <p class="label-question mb-2" :style="'var(--darkText)'">{{ label }}</p>
         <p class="label-description mb-2" :style="'var(--darkText)'">{{ hint }}</p>
 
-        <v-autocomplete v-bind:aria-label="props.label" class="select" :style="props.style" :disabled="!props.disabled"
+        <v-autocomplete
+            v-bind:aria-label="props.label"
+            class="select"
+            :style="props.style"
+            :disabled="!props.disabled"
             variant="outlined"
             :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
-            v-model="selected" :hide-details="props.hideDetails" @update:modelValue="updateSelected"
-            :clearable="props.clereable" :items="props.items.map((obj) => obj[props.columnValue])"
-            menu-icon="mdi:mdi-chevron-down" clear-icon="mdi:mdi-close" :no-data-text="props.noDataText"></v-autocomplete>
-
+            v-model="selected"
+            :hide-details="props.hideDetails"
+            @update:modelValue="updateSelected"
+            :clearable="props.clereable"
+            :items="props.items.map((obj) => obj[props.columnValue])"
+            menu-icon="mdi:mdi-chevron-down"
+            clear-icon="mdi:mdi-close"
+            :no-data-text="props.noDataText"
+        ></v-autocomplete>
     </template>
     <template v-else>
-        <v-autocomplete class="select" :style="props.style" :label="props.label" :disabled="!props.disabled"
+        <v-autocomplete
+            class="select"
+            :style="props.style"
+            :label="props.label"
+            :disabled="!props.disabled"
             variant="outlined"
             :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
-            v-model="selected" :hide-details="props.hideDetails" @update:modelValue="updateSelected"
-            :clearable="props.clereable" :items="props.items.map((obj) => obj[props.columnValue])"
-            menu-icon="mdi:mdi-chevron-down" clear-icon="mdi:mdi-close" color="c_primary" base-color="darkText"
-            :no-data-text="props.noDataText"></v-autocomplete>
+            v-model="selected"
+            :hide-details="props.hideDetails"
+            @update:modelValue="updateSelected"
+            :clearable="props.clereable"
+            :items="props.items.map((obj) => obj[props.columnValue])"
+            menu-icon="mdi:mdi-chevron-down"
+            clear-icon="mdi:mdi-close"
+            color="c_primary"
+            base-color="darkText"
+            :no-data-text="props.noDataText"
+        ></v-autocomplete>
     </template>
 </template>
 

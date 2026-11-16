@@ -106,9 +106,7 @@
                                     <v-sheet class="pa-5">
                                         <v-row class="ma-5" justify="center">
                                             <v-col cols="12" lg="6" class="pa-4">
-                                                <TextsSubtitleSection>
-                                                    Transacciones mensuales
-                                                </TextsSubtitleSection>
+                                                <TextsSubtitleSection> Transacciones mensuales </TextsSubtitleSection>
 
                                                 <div class="chart-wrapper my-5" style="width: 100%">
                                                     <LineChart
@@ -152,9 +150,9 @@
                                 Estándares de la ley de Transformación Digital asociados a procedimientos administrativos
                             </TextsTitleSection>
                             <p class="my-2">
-                                Los siguientes gráficos entregan la información de caracterización asociada a los estándares de la Ley
-                                de Transformación Digital informados en el CPAT. Las estadísticas consideran sólo los registros
-                                clasificados como procedimientos administrativos en la nómina institucional.
+                                Los siguientes gráficos entregan la información de caracterización asociada a los estándares de la
+                                Ley de Transformación Digital informados en el CPAT. Las estadísticas consideran sólo los
+                                registros clasificados como procedimientos administrativos en la nómina institucional.
                             </p>
                         </v-col>
                     </v-row>
@@ -174,10 +172,11 @@
                                         <v-row class="ma-5" justify="space-between">
                                             <TextsSubtitleSection>Mecanismo de autenticación digital</TextsSubtitleSection>
                                             <h5 class="my-2 text-body-1">
-                                                El cumplimiento del estándar sólo considera a los procedimientos administrativos de función
-                                                específica y se consideran validas las alternativas que indican la utilización de "ClaveÚnica",
-                                                "Clave Tributaria", "Mecanismo de autenticación propio aprobado por SGD" y la opción
-                                                "No se requiere autenticar digitalmente al usuario".
+                                                El cumplimiento del estándar sólo considera a los procedimientos administrativos
+                                                de función específica y se consideran validas las alternativas que indican la
+                                                utilización de "ClaveÚnica", "Clave Tributaria", "Mecanismo de autenticación
+                                                propio aprobado por SGD" y la opción "No se requiere autenticar digitalmente al
+                                                usuario".
                                             </h5>
                                             <v-col cols="12" class="my-5 pa-0">
                                                 <div class="chart-wrapper my-5">
@@ -201,9 +200,9 @@
                                                 <TextsSubtitleSection>Ingreso de solicitudes</TextsSubtitleSection>
 
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera a los procedimientos
-                                                    administrativos cuyo ingreso de las solicitudes se realiza por "medios electrónicos"
-                                                    y la opción "No aplica porque no considera ingreso de solicitudes".
+                                                    El cumplimiento del estándar considera a los procedimientos administrativos
+                                                    cuyo ingreso de las solicitudes se realiza por "medios electrónicos" y la
+                                                    opción "No aplica porque no considera ingreso de solicitudes".
                                                 </h5>
 
                                                 <div class="chart-wrapper my-5" style="width: 100%; overflow-x: auto">
@@ -228,9 +227,9 @@
 
                                                 <h5 class="my-2 text-body-1">
                                                     El cumplimiento del estándar considera a los procedimientos administrativos
-                                                    cuyo envío de comunicaciones oficiales se "realiza por medio de la
-                                                    plataforma Doc Digital" y/o  "deja trazabilidad en la plataforma Doc Digital"
-                                                    y la opción "No considera comunicaciones oficiales".
+                                                    cuyo envío de comunicaciones oficiales se "realiza por medio de la plataforma
+                                                    Doc Digital" y/o "deja trazabilidad en la plataforma Doc Digital" y la opción
+                                                    "No considera comunicaciones oficiales".
                                                 </h5>
 
                                                 <div class="chart-wrapper my-5">
@@ -257,7 +256,8 @@
 
                                             <v-col cols="12" lg="5" class="pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera a los procedimientos administrativos que declaran requerir el envío de notificaciones.
+                                                    El cumplimiento del estándar considera a los procedimientos administrativos
+                                                    que declaran requerir el envío de notificaciones.
                                                 </h5>
                                                 <div class="chart-wrapper my-5" style="max-width: 400px; margin: 0 auto">
                                                     <DoughnutChart
@@ -270,9 +270,8 @@
 
                                             <v-col cols="12" lg="7" class="pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    La gráfica muestra el medio utilizado para notificar,
-                                                    se consideran el envío por medios electrónicos cuando
-                                                    todas las etapas envían por este medio.
+                                                    La gráfica muestra el medio utilizado para notificar, se consideran el envío
+                                                    por medios electrónicos cuando todas las etapas envían por este medio.
                                                 </h5>
                                                 <div class="chart-wrapper my-5">
                                                     <BarChart
@@ -287,8 +286,8 @@
 
                                             <v-col cols="12" lg="7" class="pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera a los procedimientos administrativos que
-                                                    notifican para todas las etapas declaradas a través de la plataforma del
+                                                    El cumplimiento del estándar considera a los procedimientos administrativos
+                                                    que notifican para todas las etapas declaradas a través de la plataforma del
                                                     notificador SGD o informan su trazabilidad.
                                                 </h5>
                                                 <div class="chart-wrapper my-5">
@@ -314,8 +313,9 @@
 
                                             <v-col cols="12" lg="6" class="my-2 pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera a los procedimientos administrativos que
-                                                    declaran requerir datos y/o documentos de otros órganos de la administración del Estado.
+                                                    El cumplimiento del estándar considera a los procedimientos administrativos
+                                                    que declaran requerir datos y/o documentos de otros órganos de la
+                                                    administración del Estado.
                                                 </h5>
                                                 <div class="chart-wrapper my-5" style="max-width: 350px; margin: 0 auto">
                                                     <DoughnutChart
@@ -328,9 +328,10 @@
 
                                             <v-col cols="12" lg="6" class="my-2 pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera que todos los datos informados se encuentran
-                                                    interoperando a través de la Red de Interoperabilidad del Estado o informan su
-                                                    trazabilidad. Esta gráfica entrega un estado por procedimiento administrativo.
+                                                    El cumplimiento del estándar considera que todos los datos informados se
+                                                    encuentran interoperando a través de la Red de Interoperabilidad del Estado o
+                                                    informan su trazabilidad. Esta gráfica entrega un estado por procedimiento
+                                                    administrativo.
                                                 </h5>
                                                 <div class="chart-wrapper my-5">
                                                     <BarChart
@@ -390,8 +391,8 @@
 
                                             <v-col cols="12" lg="12" class="pa-4">
                                                 <h5 class="my-2 text-body-1">
-                                                    El cumplimiento del estándar considera a los procedimientos
-                                                    administrativos que indican contar con un "expediente electrónico".
+                                                    El cumplimiento del estándar considera a los procedimientos administrativos
+                                                    que indican contar con un "expediente electrónico".
                                                 </h5>
 
                                                 <div class="chart-wrapper my-5" style="width: 100%">
@@ -425,8 +426,8 @@
                                             <v-col cols="12" lg="12" class="pa-4">
                                                 <h5 class="my-2 text-body-1">
                                                     El cumplimiento del estándar considera a los procedimientos administrativos
-                                                    que cuentan con los criterios mínimos del expediente electrónico en base a
-                                                    la norma y guía técnica.
+                                                    que cuentan con los criterios mínimos del expediente electrónico en base a la
+                                                    norma y guía técnica.
                                                 </h5>
 
                                                 <div class="chart-wrapper my-5" style="width: 100%">
@@ -439,12 +440,9 @@
                                                     />
                                                 </div>
                                             </v-col>
-
                                         </v-row>
                                     </v-sheet>
-
                                 </v-window-item>
-
                             </v-window>
                         </v-col>
                     </v-row>
@@ -454,8 +452,9 @@
     </v-container>
 </template>
 
-
 <script setup>
+import { useAlertsStore } from '~/stores/alerts.store'
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { ref } from 'vue'
 
 /** components */
@@ -470,6 +469,7 @@ import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 /** Services */
 import { getRecordsOAE } from '~/services/records/getRecordsOae.service'
 import { getStatisticsService } from '~/services/statistics/getStatisticsSection.service'
+const alertsStore = useAlertsStore()
 
 const sessionStore = useSessionStore()
 
@@ -494,7 +494,10 @@ const etapas_notificador = ref(null)
 
 /** select OAE */
 const oaes_list = ref([])
-const filterOae = ref({ name: sessionStore.profile.oae, value: sessionStore.profile.oae_id })
+const filterOae = ref({
+    name: sessionStore.profile.oae,
+    value: sessionStore.profile.oae_id,
+})
 
 /** variables reactivas */
 const tabCifrasGenerales = ref('tabCifrasGenerales')
@@ -506,7 +509,7 @@ const tabsOptionsEstandares = ref([
     'Comunicaciones oficiales',
     'Notificaciones',
     'Interoperabilidad',
-    'Expediente administrativo'
+    'Expediente administrativo',
 ])
 
 const [loadingData, callToFetchData] = useFetchAndLoad()
@@ -539,14 +542,15 @@ const getData = (oae_id = null) => {
         datos_documentos_requeridos.value = data?.estandar_ley?.interoperabilidad?.datos_documentos_requeridos ?? null
         estado_interoperabilidad.value = data?.estandar_ley?.interoperabilidad?.estado_interoperabilidad ?? null
         medio_interopera_electronicamente.value = data?.estandar_ley?.interoperabilidad?.medio_interopera_electronicamente ?? null
-        medios_datos_documentos_requeridos.value = data?.estandar_ley?.interoperabilidad?.medios_datos_documentos_requeridos ?? null
+        medios_datos_documentos_requeridos.value =
+            data?.estandar_ley?.interoperabilidad?.medios_datos_documentos_requeridos ?? null
         trx_anual.value = data?.transacciones.trx_anual ?? null
         trx_mensual.value = data?.transacciones.trx_mensual ?? null
         expediente_electronico.value = data?.estandar_ley?.expediente_electronico ?? null
         etapas_notificador.value = data?.estandar_ley?.notificaciones?.etapas_notificador ?? null
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las estadisticas generales:: ' + err
+        throw new Error('ERROR: No se han podido obtener las estadisticas generales:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -560,20 +564,8 @@ const getOaes = () => {
     }
 
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener las instituciones',
-            })
-        }
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        showApiErrors(alertsStore, err, 'No se han podido obtener las instituciones')
+        throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

@@ -5,10 +5,7 @@ const sessionStore = useSessionStore()
 
 <template>
     <div class="bg-softHighlight">
-        <v-card-text
-            :style="'font-size: ' + (sessionStore.size + 15) + 'px; font-weight: 400'"
-            class="pa-0 ma-0 text-darkText"
-        >
+        <v-card-text :style="'font-size: ' + (sessionStore.size + 15) + 'px; font-weight: 400'" class="pa-0 ma-0 text-darkText">
             <slot />
         </v-card-text>
     </div>

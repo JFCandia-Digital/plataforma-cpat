@@ -20,7 +20,7 @@ const text = ref(props.value)
 
 const updateText = () => {
     if (text.value) {
-        const textValue = text.value.replace(/(\r\n|\n|\r)/gm, "")
+        const textValue = text.value.replace(/(\r\n|\n|\r)/gm, '')
         props.event(props.name, textValue)
         return
     }

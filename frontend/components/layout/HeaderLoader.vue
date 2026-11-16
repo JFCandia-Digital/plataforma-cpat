@@ -1,16 +1,16 @@
 <script setup>
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
-const browserType = ref('');
+const browserType = ref('')
 
 onMounted(() => {
-    const navigator = window.navigator.userAgent.toLowerCase();
+    const navigator = window.navigator.userAgent.toLowerCase()
 
-    if(navigator.includes('chrome')){
-        browserType.value = 'chrome';
+    if (navigator.includes('chrome')) {
+        browserType.value = 'chrome'
     } else {
-        browserType.value = 'safari';
+        browserType.value = 'safari'
     }
-});
+})
 </script>
 
 <template>
@@ -34,7 +34,6 @@ onMounted(() => {
         </v-row>
     </v-container>
 </template>
-
 
 <style lang="scss">
 img.chrome {

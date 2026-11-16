@@ -9,9 +9,13 @@ export const postUploadUserService = (filename) => {
     const controller = loadAbort()
     const url = API_BASE + '/carga-masiva/usuarios'
     return {
-        call: axios.post(url, { archivo: filename }, {
-            headers: sessionAuthHeaders({ json: true }),
-        }),
+        call: axios.post(
+            url,
+            { archivo: filename },
+            {
+                headers: sessionAuthHeaders({ json: true }),
+            }
+        ),
         controller,
     }
 }

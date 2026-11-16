@@ -1,4 +1,5 @@
 <script setup>
+import { useHelpContent } from '~/composables/useHelpContent'
 import { safeRichText } from '~/helpers/richText'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
@@ -8,16 +9,7 @@ import { getInstitutionsTransactionsService } from '~~/services/transactions'
 import { useSessionStore } from '~/stores/session.store'
 
 const sessionStore = useSessionStore()
-const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data:datatitle, pending, error, refresh:refreshtitle } = await useFetch( API_BASE + '/contenidos/ayuda/'+12, {
-    headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token,
-            'oae':`${sessionStore.profile.oae_id}` ,
-            'rut':`${sessionStore.user.rut}`,
-            'perfil':`${sessionStore.profile?.profile?.profile_id }` ,
-        },
-})
+const { data: datatitle, pending, error, refresh: refreshtitle } = await useHelpContent(12)
 
 const router = useRouter()
 const data = ref([{}])
@@ -26,8 +18,8 @@ const data_selected = ref()
 const show_selected = ref(false)
 const [loading, callToFetch] = useFetchAndLoad()
 
-onBeforeMount(()=> {
-    if (!usePolicie('view_transactions')|| blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
+onBeforeMount(() => {
+    if (!usePolicie('view_transactions') || blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
     sessionStore.setTransactionFilter(sessionStore.profile.oae_id)
 })
 
@@ -41,25 +33,24 @@ onMounted(() => {
 })
 
 const refreshOae = () => {
-    sessionStore.setTransactionFilter(data.value[0]?.id);
-    refresh.value = refresh.value+1;
+    sessionStore.setTransactionFilter(data.value[0]?.id)
+    refresh.value = refresh.value + 1
 }
 
 const getData = () => {
     const fetch = async () => await callToFetch(getInstitutionsTransactionsService())
     const success = (res) => {
-       let res_filtered = res.filter(value => Object.keys(value).length !== 0);
-       const oae_father = {id: sessionStore.profile.oae_id,descripcion:sessionStore.profile.oae}
-       data.value=res_filtered
-       show_selected.value = true
-       //sessionStore.setTransactionFilter(data.value[0]?.id)
+        let res_filtered = res.filter((value) => Object.keys(value).length !== 0)
+        data.value = res_filtered
+        show_selected.value = true
+        //sessionStore.setTransactionFilter(data.value[0]?.id)
         if (res_filtered.length !== 0) {
-            data_selected.value = data.value[0];
+            data_selected.value = data.value[0]
             refreshOae()
         }
     }
     const failed = (err) => {
-        throw 'Error al obtener los datos de transacciones:: ' + err
+        throw new Error('Error al obtener los datos de transacciones:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -72,15 +63,17 @@ const getData = () => {
             <TransitionsSlideX>
                 <v-row justify="space-between">
                     <v-col sm="12">
-                        <TextsTitleSection v-show="datatitle?.items?.[0]?.title">{{datatitle?.items?.[0]?.title}} </TextsTitleSection>
-                        <TextsTextSection v-show="datatitle?.items?.[0]" style="margin: 8px 0px !important;">
+                        <TextsTitleSection v-show="datatitle?.items?.[0]?.title"
+                            >{{ datatitle?.items?.[0]?.title }}
+                        </TextsTitleSection>
+                        <TextsTextSection v-show="datatitle?.items?.[0]" class="my-2">
                             <!-- {{datatitle.items[0].content}} -->
                             <div v-html="safeRichText(datatitle?.items?.[0]?.content)"></div>
                         </TextsTextSection>
                         <v-autocomplete
                             v-if="show_selected == true && data.length > 0"
                             v-model="data_selected"
-                            @update:model-value=";sessionStore.setTransactionFilter(data_selected?.id), refresh++"
+                            @update:model-value="(sessionStore.setTransactionFilter(data_selected?.id), refresh++)"
                             no-data-text="No hay registros"
                             :items="data"
                             item-title="descripcion"

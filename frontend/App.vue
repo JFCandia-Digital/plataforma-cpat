@@ -15,24 +15,24 @@ const env = useRuntimeConfig()
 // Populate using values in copy-paste JavaScript snippet.
 const options = {
     init: {
-        distributed_tracing:{ enabled:true },
-        privacy:{ cookies_enabled:true },
-        ajax:{ deny_list:[ env.public.NR_DENY_LIST ] }
+        distributed_tracing: { enabled: true },
+        privacy: { cookies_enabled: true },
+        ajax: { deny_list: [env.public.NR_DENY_LIST] },
     }, // NREUM.init
     info: {
         beacon: env.public.NR_DENY_LIST,
         errorBeacon: env.public.NR_DENY_LIST,
         licenseKey: env.public.NR_LICENSE_KEY,
         applicationID: env.public.NR_APPLICATION_ID,
-        sa: env.public.NR_SA
+        sa: env.public.NR_SA,
     }, // NREUM.info
     loader_config: {
         accountID: env.public.NR_ACCOUNT_ID,
         trustKey: env.public.NR_TRUST_KEY,
         agentID: env.public.NR_AGENT_ID,
         licenseKey: env.public.NR_LICENSE_KEY,
-        applicationID: env.public.NR_APPLICATION_ID
-    } // NREUM.loader_config
+        applicationID: env.public.NR_APPLICATION_ID,
+    }, // NREUM.loader_config
 }
 
 // new BrowserAgent(options)

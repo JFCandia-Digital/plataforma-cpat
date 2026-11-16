@@ -17,8 +17,6 @@ const finishDialog = ref(false)
 
 const ca_id = ref(route.params?.record_code)
 
-
-
 const onPrev = () => {
     recordStore.setAnimateSection(true)
     recordStore.setCurrentSection(recordStore.currentSection.prev)
@@ -26,7 +24,11 @@ const onPrev = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' })
         recordStore.setAnimateSection(false)
     }, 300)
-    if (recordStore.answersUnsaved) saveAnswers({ answers: recordStore.answers, percent: recordStore.getPercentAnswered })
+    if (recordStore.answersUnsaved)
+        saveAnswers({
+            answers: recordStore.answers,
+            percent: recordStore.getPercentAnswered,
+        })
 }
 
 const onExitDialog = (name, value) => {
@@ -69,7 +71,6 @@ const onDiscard = () => {
     router.push('/records')
     sessionStore.setRoute('/records')
     recordStore.removeRecord()
-
 }
 
 const onNext = () => {
@@ -80,8 +81,11 @@ const onNext = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' })
         recordStore.setAnimateSection(false)
     }, 300)
-    if (recordStore.answersUnsaved) saveAnswers({ answers: recordStore.answers, percent: recordStore.getPercentAnswered })
-
+    if (recordStore.answersUnsaved)
+        saveAnswers({
+            answers: recordStore.answers,
+            percent: recordStore.getPercentAnswered,
+        })
 }
 
 const onFinishDialog = (name, value) => {
@@ -111,34 +115,56 @@ const saveAnswers = ({ answers, percent }, fn_1 = null, fn_2 = null) => {
     }
     const failed = (err) => {
         // console.log("Error: ", err)
-        let msj = ([409,422].includes(err?.response?.status)) ? err.response.data.message : 'Ha ocurrido un error al guardar las preguntas'
+        let msj = [409, 422].includes(err?.response?.status)
+            ? err.response.data.message
+            : 'Ha ocurrido un error al guardar las preguntas'
         alertsStore.setAlert({
             type: 'failed',
             text: msj,
         })
         recordStore.setUpdateSection(false)
-        throw 'ERROR: Error al guardar las respuestas:: ' + err
+        throw new Error('ERROR: Error al guardar las respuestas:: ' + err)
     }
-    useAsync(fetch, success, failed, () => { })
+    useAsync(fetch, success, failed, () => {})
 }
 </script>
 
 <template>
     <div class="d-flex flex-row">
-        <InputsBtnSecondary class="mb-2 mr-2" v-if="recordStore.currentSection?.prev" :loading="loadingSave"
-            :disabled="loadingSave" :event="onPrev" icon="material-symbols:arrow-back">
+        <InputsBtnSecondary
+            class="mb-2 mr-2"
+            v-if="recordStore.currentSection?.prev"
+            :loading="loadingSave"
+            :disabled="loadingSave"
+            :event="onPrev"
+            icon="material-symbols:arrow-back"
+        >
             Atras
         </InputsBtnSecondary>
     </div>
     <div class="d-flex flex-wrap gap-10">
-        <InputsBtnTerciary :disabled="loadingSave" :loading="loadingSave" :event="onDiscard"
-            :icon="recordStore.getPercentAnswered !== 'NaN' && usePolicie('edit_records')? 'mdi:trash-can-outline' : 'material-symbols:arrow-back'">
-            {{ recordStore.getPercentAnswered !== 'NaN' && usePolicie('edit_records') ? 'Descartar' : 'Volver a registros' }} </InputsBtnTerciary>
+        <InputsBtnTerciary
+            :disabled="loadingSave"
+            :loading="loadingSave"
+            :event="onDiscard"
+            :icon="
+                recordStore.getPercentAnswered !== 'NaN' && usePolicie('edit_records')
+                    ? 'mdi:trash-can-outline'
+                    : 'material-symbols:arrow-back'
+            "
+        >
+            {{ recordStore.getPercentAnswered !== 'NaN' && usePolicie('edit_records') ? 'Descartar' : 'Volver a registros' }}
+        </InputsBtnTerciary>
 
         <v-dialog v-model="exitDialog" width="600">
             <template v-slot:activator="{ props }">
-                <InputsBtnSecondary v-if="recordStore.getPercentAnswered !== 'NaN' && usePolicie('edit_records')" :loading="loadingSave"
-                    :disabled="loadingSave" :event="onExitDialog" icon="material-symbols:save-outline">
+                <InputsBtnSecondary
+                    v-if="recordStore.getPercentAnswered !== 'NaN' && usePolicie('edit_records')"
+                    :loading="loadingSave"
+                    :disabled="loadingSave"
+                    :event="onExitDialog"
+                    icon="material-symbols:save-outline"
+                >
                     Guardar y salir
                 </InputsBtnSecondary>
             </template>
@@ -148,7 +174,8 @@ const saveAnswers = ({ answers, percent }, fn_1 = null, fn_2 = null) => {
                 </v-card-text>
                 <v-divider></v-divider>
                 <v-card-text class="my-8 w-100 text-center">
-                    Al presionar "Salir" los cambios realizados se guardarán</v-card-text>
+                    Al presionar "Salir" los cambios realizados se guardarán</v-card-text
+                >
                 <v-card-actions>
                     <v-spacer></v-spacer>
                     <InputsBtnSecondary class="px-4" :event="() => (exitDialog = false)"> Cancelar </InputsBtnSecondary>
@@ -158,37 +185,57 @@ const saveAnswers = ({ answers, percent }, fn_1 = null, fn_2 = null) => {
         </v-dialog>
         <InputsBtnPrimary
             v-if="recordStore.currentSection?.next && recordStore.getPercentAnswered !== 'NaN' && usePolicie('edit_records')"
-            :disabled="loadingSave" :loading="loadingSave" :event="onNext" icon="gridicons:arrow-right">
+            :disabled="loadingSave"
+            :loading="loadingSave"
+            :event="onNext"
+            icon="gridicons:arrow-right"
+        >
             Guardar y continuar
         </InputsBtnPrimary>
         <v-dialog v-model="finishDialog" width="600">
             <template v-slot:activator="{ props }">
-                <InputsBtnPrimary v-if="!recordStore.currentSection?.next && recordStore.getPercentAnswered !== 'NaN' && usePolicie('edit_records')"
-                    :disabled="loadingSave" :loading="loadingSave" :event="onFinishDialog"
-                    icon="material-symbols:check-circle-outline">
+                <InputsBtnPrimary
+                    v-if="
+                        !recordStore.currentSection?.next &&
+                        recordStore.getPercentAnswered !== 'NaN' &&
+                        usePolicie('edit_records')
+                    "
+                    :disabled="loadingSave"
+                    :loading="loadingSave"
+                    :event="onFinishDialog"
+                    icon="material-symbols:check-circle-outline"
+                >
                     Finalizar
                 </InputsBtnPrimary>
             </template>
             <v-card class="py-2 text-text">
-                <v-card-text v-show="recordStore.getPercentAnswered != '100.0'"
-                    :style="'font-size: 18px !important; font-weight: 500;'">
+                <v-card-text
+                    v-show="recordStore.getPercentAnswered != '100.0'"
+                    :style="'font-size: 18px !important; font-weight: 500;'"
+                >
                 </v-card-text>
-                <v-card-text v-show="recordStore.getPercentAnswered == '100.0'"
-                    :style="'font-size: 18px !important; font-weight: 500;'">
+                <v-card-text
+                    v-show="recordStore.getPercentAnswered == '100.0'"
+                    :style="'font-size: 18px !important; font-weight: 500;'"
+                >
                     El registro se ha completado con exito
                 </v-card-text>
                 <v-divider></v-divider>
                 <v-card-text v-show="recordStore.getPercentAnswered == '100.0'" class="my-8 w-100 text-center">
-                    Al presionar "Finalizar" los cambios realizados se guardarán</v-card-text>
+                    Al presionar "Finalizar" los cambios realizados se guardarán</v-card-text
+                >
                 <div class="py-5 px-10 flex" v-show="recordStore.getPercentAnswered != '100.0' && !loadingSave">
                     <v-card-text class="text-center pb-10">Las siguientes preguntas no han sido contestadas</v-card-text>
                     <div class="flex body" style="max-height: 200px; overflow-y: scroll">
                         <template v-for="(item, index) of recordStore.getQuestionWithoutAnswer" :key="index">
                             <div v-show="item.valid" class="inline-flex items-center self-center">
-                                <Icon class="text-c_warning" icon="mingcute:warning-line" :width="18 + sessionStore.size"
-                                    :height="18 + sessionStore.size"></Icon>
-                                <v-card-text class="pa-0 px-1 mx-1 mt-1"
-                                    :style="'font-size:' + (12 + sessionStore.size) + 'px'">
+                                <Icon
+                                    class="text-c_warning"
+                                    icon="mingcute:warning-line"
+                                    :width="18 + sessionStore.size"
+                                    :height="18 + sessionStore.size"
+                                ></Icon>
+                                <v-card-text class="pa-0 px-1 mx-1 mt-1" :style="'font-size:' + (12 + sessionStore.size) + 'px'">
                                     {{ item.msg }}
                                 </v-card-text>
                             </div>

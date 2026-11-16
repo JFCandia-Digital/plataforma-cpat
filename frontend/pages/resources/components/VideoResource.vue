@@ -108,7 +108,6 @@ watch(
     </v-container>
 </template>
 
-
 <style lang="scss">
 .resource-item {
     position: relative;

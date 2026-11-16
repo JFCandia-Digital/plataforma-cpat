@@ -10,7 +10,7 @@ const props = defineProps({
     hideDetails: { type: Boolean, default: false },
     style: { type: String, default: 'width: 100%' },
     value: { type: String },
-    fetchedValue: { type: String }
+    fetchedValue: { type: String },
 })
 
 const text = ref(props.value)
@@ -19,9 +19,7 @@ const errorMsg = ref('')
 const label = ref(props.label)
 
 const updateText = () => {
-
     if (text.value) {
-
         validate()
         isValid.value && props.event(props.name, text.value)
         return
@@ -31,27 +29,38 @@ const updateText = () => {
     errorMsg.value = ''
 }
 
-watch(() => props.fetchedValue, (newValue) => {
-    text.value = newValue;
-});
+watch(
+    () => props.fetchedValue,
+    (newValue) => {
+        text.value = newValue
+    }
+)
 
 const validate = () => {
-
-    isValid.value = /^\S+@\S+\.\S+$/.test(text.value)
+    isValid.value = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(text.value)
     if (!isValid.value) errorMsg.value = 'El correo electrónico ingresado no es válido'
-    else { errorMsg.value = '' }
+    else {
+        errorMsg.value = ''
+    }
 }
-
 </script>
 
 <template>
-    <v-text-field class="text" :value="text" :error="!isValid" :style="props.style"
-        label="Correo" variant="outlined" maxLength="50" v-model="text"
+    <v-text-field
+        class="text"
+        :value="text"
+        :error="!isValid"
+        :style="props.style"
+        label="Correo"
+        variant="outlined"
+        maxLength="50"
+        v-model="text"
         :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
         @update:modelValue="updateText"
         :clearable="props.clereable"
         clear-icon="mdi:mdi-close"
-        :error-messages="errorMsg"></v-text-field>
+        :error-messages="errorMsg"
+    ></v-text-field>
 </template>
 
 <style lang="scss">

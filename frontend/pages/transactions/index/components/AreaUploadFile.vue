@@ -13,7 +13,8 @@ import { useAsync } from '~~/composables/useAsync'
 import { useTheme } from 'vuetify'
 import { useSessionStore } from '~~/stores/session.store'
 import { useAlertsStore } from '~/stores/alerts.store'
-import moment from 'moment-timezone';
+import moment from 'moment-timezone'
+import { isPeriodDisabled } from '~/utils/periodStatus'
 
 export default {
     props: {
@@ -60,7 +61,7 @@ export default {
                     modal_outperiod.value = true
                     clearFileInput()
                 }
-                throw 'ERROR: Error al obtener la url de subida:: ' + error
+                throw new Error('ERROR: Error al obtener la url de subida:: ' + error)
             }
             useAsync(fetch, success, failed, () => {})
         }
@@ -74,7 +75,7 @@ export default {
                 processingUpload.value = 92
             }
             const failed = (error) => {
-                throw 'ERROR: Error al cargar el archivo en S3:: ' + error
+                throw new Error('ERROR: Error al cargar el archivo en S3:: ' + error)
             }
             useAsync(fetch, success, failed, () => {})
         }
@@ -96,7 +97,7 @@ export default {
                 processingUpload.value = 0
                 clearFileInput()
 
-                throw 'ERROR: Error al obtener resultados de la carga del archivo de transacciones:: ' + error
+                throw new Error('ERROR: Error al obtener resultados de la carga del archivo de transacciones:: ' + err)
             }
             useAsync(fetch, success, failed, () => {})
         }
@@ -108,7 +109,7 @@ export default {
             }
 
             const failed = (err) => {
-                throw 'ERROR: Error al eliminar el archivo:: ' + err
+                throw new Error('ERROR: Error al eliminar el archivo:: ' + err)
             }
             useAsync(fetch, success, failed, () => {})
         }
@@ -226,13 +227,13 @@ export default {
             const success = (res) => {
                 const sessionStore = useSessionStore()
                 this.outTransactions = sessionStore?.period?.transacciones
-                this.outPeriod = (sessionStore?.period?.habilitado == false) ? true : false
-                let now = moment().tz("America/Santiago").format('YYYY-MM-DD HH:mm')
+                this.outPeriod = isPeriodDisabled(sessionStore?.period)
+                let now = moment().tz('America/Santiago').format('YYYY-MM-DD HH:mm')
                 this.fecha_actual = now
 
-                this.fecha_cierre = (sessionStore?.period?.fecha_fin) ?
-                moment.utc(sessionStore?.period?.fecha_fin).format('YYYY-MM-DD HH:mm')
-                : now;
+                this.fecha_cierre = sessionStore?.period?.fecha_fin
+                    ? moment.utc(sessionStore?.period?.fecha_fin).format('YYYY-MM-DD HH:mm')
+                    : now
 
                 if (res.message.nombre_original) {
                     this.processingUpload = 100
@@ -253,7 +254,9 @@ export default {
 
                 this.archiveData = res.message.nombre_original
                 this.nombre_archivo = res.message.nombre_archivo
-                sessionStore.setTransaction({ nombre_archivo: res.message.nombre_archivo })
+                sessionStore.setTransaction({
+                    nombre_archivo: res.message.nombre_archivo,
+                })
                 sessionStore.setTransactionGraph(!!(res.graphical_mode === 'activo'))
                 this.loading_upload = false
             }
@@ -264,7 +267,7 @@ export default {
                 }
                 this.loading_upload = false
 
-                throw 'ERROR: Error al obtener los datos de archivo:: ' + err
+                throw new Error('ERROR: Error al obtener los datos de archivo:: ' + err)
             }
             useAsync(fetch, success, failed, () => {})
         }
@@ -274,7 +277,7 @@ export default {
             ? moment.utc(sessionStore.period.fecha_fin).format('YYYY-MM-DD HH:mm')
             : now
         this.outTransactions = sessionStore?.period?.transacciones
-        this.outPeriod = sessionStore?.period?.habilitado == false
+        this.outPeriod = isPeriodDisabled(sessionStore?.period)
         this.loading_upload = !!(this.enable_upload && !this.outPeriod)
         getArchiveStatus()
     },
@@ -311,7 +314,10 @@ export default {
             error_file_extension
         }}</TextsTextSection>
     </div>
-    <div class="flex flex-col items-center justify-center content-center justify-items-center" v-show="loading_upload && enable_upload">
+    <div
+        class="flex flex-col items-center justify-center content-center justify-items-center"
+        v-show="loading_upload && enable_upload"
+    >
         <div style="width: 70px">
             <svg
                 version="1.1"
@@ -343,10 +349,7 @@ export default {
     </div>
     <div style="width: 100%; display: flex; justify-content: center">
         <!-- <text-main style="text-align: center; padding: 24px" v-show="outPeriod">Fuera de periodo definido</text-main> -->
-        <text-main
-            style="text-align: center; padding: 36px 0px 24px 0px"
-            v-show="!enable_upload && !outPeriod"
-        >
+        <text-main style="text-align: center; padding: 36px 0px 24px 0px" v-show="!enable_upload && !outPeriod">
             No cuenta con los permisos necesarios para subir archivos
         </text-main>
     </div>
@@ -371,24 +374,17 @@ export default {
     </div>
     <div v-show="!loading_upload" class="inline-flex items-center w-full">
         <div class="box-download" v-if="outPeriod">
-
             <div class="inline-flex gap-5" v-if="fecha_actual > fecha_cierre || fecha_actual == fecha_cierre">
                 <div style="width: auto">
-                    <TextsTextSection style="font-weight: 700; color: #373737">
-                        Fuera de periodo definido
-                    </TextsTextSection>
-                    <TextsTextSection style="font-size: 12">
-                        En la próxima apertura se podrán cargar datos.
-                    </TextsTextSection>
+                    <TextsTextSection style="font-weight: 700; color: #373737"> Fuera de periodo definido </TextsTextSection>
+                    <TextsTextSection style="font-size: 12px"> En la próxima apertura se podrán cargar datos. </TextsTextSection>
                 </div>
             </div>
             <div v-else>
                 <div class="inline-flex gap-5" v-if="archiveData">
                     <div style="width: auto">
-                        <TextsTextSection style="font-weight: 700; color: #373737">
-                            Nómina enviada
-                        </TextsTextSection>
-                        <TextsTextSection style="font-size: 12">
+                        <TextsTextSection style="font-weight: 700; color: #373737"> Nómina enviada </TextsTextSection>
+                        <TextsTextSection style="font-size: 12px">
                             La nómina de procedimientos administrativos y tramitaciones fue actualizada por tu institución
                         </TextsTextSection>
                     </div>
@@ -434,7 +430,8 @@ export default {
                     width: 700px;
                     padding: 18px 18px;
                     background-color: white;
-                    box-shadow: 0px 1.8860000371932983px 1.8860000371932983px 0px rgba(0, 0, 0, 0.3),
+                    box-shadow:
+                        0px 1.8860000371932983px 1.8860000371932983px 0px rgba(0, 0, 0, 0.3),
                         0px 3.7720000743865967px 5.6579999923706055px 2.8289999961853027px rgba(0, 0, 0, 0.15);
                 "
                 class="flex flex-column justify-center"

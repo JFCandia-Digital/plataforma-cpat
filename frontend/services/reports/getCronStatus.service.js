@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { loadAbort } from '~~/utils/loadAbort.utility'
-import { useSessionStore } from '~~/stores/session.store'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 /**
  *
  * Solicitud de datos de notificaciones
@@ -8,26 +8,13 @@ import { useSessionStore } from '~~/stores/session.store'
  */
 export const getCronStatusService = (id) => {
     const controller = loadAbort()
-    const sessionStore = useSessionStore()
-    const rut = sessionStore.user.rut
-    const id_institution = sessionStore.profile.oae_id
-    const profile_id = sessionStore.profile?.profile?.profile_id
-    const path=  '/reports/jobs/'
+    const path = '/reports/jobs/'
 
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + path
 
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token,
-            'oae': `${id_institution}`,
-            'rut': `${rut}`,
-            'perfil': `${profile_id}`,
-        },
-    }
+    const config = { headers: sessionAuthHeaders() }
     return {
-        call: axios.get(url+id, config),
+        call: axios.get(url + id, config),
         controller,
     }
 }

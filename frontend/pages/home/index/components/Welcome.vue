@@ -1,4 +1,5 @@
 <script setup>
+import { useHelpContent } from '~/composables/useHelpContent'
 import { getPeriodsStatusService } from '~/services/periods/getPeriodsStatus.service'
 import { getPeriodStateAdapter } from '~/adapters/periods/getPeriodState.adapter'
 import { getComplianceStatus } from '~/services/periods/getComplianceStatus.service'
@@ -11,16 +12,7 @@ import moment from '~/utils/customMoment'
 import { TransitionsSlideX } from '#components'
 const sessionStore = useSessionStore()
 const compliance = ref({})
-const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data, pending, error, refresh } = await useFetch(API_BASE + '/contenidos/ayuda/' + 1, {
-    headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + token,
-        'oae': `${sessionStore.profile.oae_id}`,
-        'rut': `${sessionStore.user.rut}`,
-        'perfil': `${sessionStore.profile?.profile?.profile_id}`,
-    },
-})
+const { data, pending, error, refresh } = await useHelpContent(1)
 
 onMounted(() => {
     getPeriodData()
@@ -32,13 +24,20 @@ const getPeriodData = () => {
     const fetch = async () =>
         await callToFetchPeriodData(getPeriodsStatusService(sessionStore.profile.oae_id, sessionStore.user.rut))
     const success = (res) => {
-        sessionStore.setPeriodActive({ ...sessionStore.period, ...getPeriodStateAdapter(res) })
+        sessionStore.setPeriodActive({
+            ...sessionStore.period,
+            ...getPeriodStateAdapter(res),
+        })
         if (!getPeriodStateAdapter(res)?.habilitado) {
-            sessionStore.setPeriodActive({ ...sessionStore.period, habilitado: false, periodo_abierto: false })
+            sessionStore.setPeriodActive({
+                ...sessionStore.period,
+                habilitado: false,
+                periodo_abierto: false,
+            })
         }
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener datos del periodo:: ' + err
+        throw new Error('ERROR: No se han podido obtener datos del periodo:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -49,7 +48,7 @@ const getCompliance = () => {
         compliance.value = res.estado ? res : {}
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener datos del periodo:: ' + err
+        throw new Error('ERROR: No se han podido obtener datos del periodo:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -63,14 +62,14 @@ const getAbrev = () => {
 }
 
 const profileName = ref([
-    { id: 1, name: 'Administrador(a)'},
-    { id: 2, name: 'Coordinador(a) de Transformación Digital'},
-    { id: 3, name: 'Autoridad Institucional'},
-    { id: 4, name: 'Editor(a)'},
-    { id: 5, name: 'Encargado(a) del indicador'},
-    { id: 6, name: 'Invitado(a) General'},
-    { id: 7, name: 'Invitado(a) Ministerial'},
-    { id: 8, name: 'Invitado(a) Institucional'}
+    { id: 1, name: 'Administrador(a)' },
+    { id: 2, name: 'Coordinador(a) de Transformación Digital' },
+    { id: 3, name: 'Autoridad Institucional' },
+    { id: 4, name: 'Editor(a)' },
+    { id: 5, name: 'Encargado(a) del indicador' },
+    { id: 6, name: 'Invitado(a) General' },
+    { id: 7, name: 'Invitado(a) Ministerial' },
+    { id: 8, name: 'Invitado(a) Institucional' },
 ])
 </script>
 
@@ -97,7 +96,10 @@ const profileName = ref([
                                                 }}
                                             </h2>
                                             <v-chip color="c_primary" variant="outlined">
-                                                {{ profileName.find((obj) => obj.id == sessionStore.profile?.profile?.profile_id)?.name }}
+                                                {{
+                                                    profileName.find((obj) => obj.id == sessionStore.profile?.profile?.profile_id)
+                                                        ?.name
+                                                }}
                                                 -
                                                 {{ sessionStore.profile.oae }}
                                             </v-chip>

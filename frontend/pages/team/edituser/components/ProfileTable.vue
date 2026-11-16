@@ -1,4 +1,6 @@
 <script setup>
+import { useAlertsStore } from '~/stores/alerts.store'
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { Icon } from '@iconify/vue'
 import { VDataTable } from 'vuetify/labs/VDataTable'
 import { getUserbyIdService } from '~/services/users/getUserbyId.service'
@@ -7,6 +9,7 @@ import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { useSessionStore } from '~/stores/session.store'
 import ProfileActionsTable from './ProfileActionsTable.vue'
+const alertsStore = useAlertsStore()
 
 const sessionStore = useSessionStore()
 const route = useRoute()
@@ -27,7 +30,7 @@ onMounted(() => {
     const profileLogued = sessionStore.currentProfile.name
     const rutLogued = sessionStore.currentUser.rut
 
-    if (rutLogued === parseInt(user_id.value) && profileLogued == 'coordinador_de_transformacion_digital') {
+    if (rutLogued === Number.parseInt(user_id.value) && profileLogued == 'coordinador_de_transformacion_digital') {
         cannotDelete.value = true
     }
 })
@@ -39,20 +42,8 @@ const getUserData = () => {
         items.value = getProfilesTableAdapter(res.roles).filter((obj) => obj.oae_id == sessionStore.profile.oae_id)
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener el usuario por rut',
-            })
-        }
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
+        showApiErrors(alertsStore, err, 'No se han podido obtener el usuario por rut')
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -71,7 +62,8 @@ const headers = [
         <v-col>
             <p v-show="!loading" style="text-align: end">
                 Mostrando {{ (numPage - 1) * itemsPerPage + 1 }} -
-                {{ numPage * itemsPerPage > items.length ? items.length : numPage * itemsPerPage }} de {{ items.length }}
+                {{ numPage * itemsPerPage > items.length ? items.length : numPage * itemsPerPage }}
+                de {{ items.length }}
             </p>
         </v-col>
     </v-row>

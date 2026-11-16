@@ -64,7 +64,7 @@ const getNotification = () => {
         showModal.value = true
     }
     const failed = (err) => {
-        throw 'No se ha podido obtener la notificacion:: ' + err
+        throw new Error('No se ha podido obtener la notificacion:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -77,7 +77,7 @@ const getUsers = () => {
         getNotification()
     }
     const failed = (err) => {
-        throw 'No se ha podido obtener la notificacion:: ' + err
+        throw new Error('No se ha podido obtener la notificacion:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -89,7 +89,7 @@ const getProfiles = () => {
         getUsers()
     }
     const failed = (err) => {
-        throw 'No se ha podido obtener la notificacion:: ' + err
+        throw new Error('No se ha podido obtener la notificacion:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

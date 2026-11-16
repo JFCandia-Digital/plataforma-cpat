@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { loadAbort } from '~~/utils/loadAbort.utility'
-import { useSessionStore } from '~~/stores/session.store'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 
 /**
  *
@@ -10,24 +10,11 @@ import { useSessionStore } from '~~/stores/session.store'
  */
 export const patchResourceService = (body) => {
     const controller = loadAbort()
-    const sessionStore = useSessionStore()
-    const rut = sessionStore.user.rut
-    const id_institution = sessionStore.profile.oae_id
-    const profile_id= sessionStore.profile?.profile?.profile_id
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/contenidos/documentos'
 
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token,
-            'oae':`${id_institution}` ,
-            'rut':`${rut}`,
-            'perfil':`${profile_id}` ,
-        },
-    }
+    const config = { headers: sessionAuthHeaders({ json: true }) }
     return {
-        call: axios.patch(url , body,config),
+        call: axios.patch(url, body, config),
         controller,
     }
 }

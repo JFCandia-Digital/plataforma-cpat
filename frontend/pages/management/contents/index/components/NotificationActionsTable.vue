@@ -31,7 +31,7 @@ const deleteResourceData = () => {
         props.reloadTable()
     }
     const failed = (err) => {
-        throw 'No se ha podido eliminar el registro:: ' + err
+        throw new Error('No se ha podido eliminar el registro:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

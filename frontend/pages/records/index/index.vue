@@ -1,4 +1,5 @@
 <script setup>
+import { useHelpContent } from '~/composables/useHelpContent'
 import { safeRichText } from '~/helpers/richText'
 import RecordsTable from './components/RecordsTable'
 import RecordTypes from './components/RecordTypes'
@@ -12,7 +13,10 @@ const sessionStore = useSessionStore()
 const oaes_list = ref([])
 // const Header = ref([])
 const oae_id = ref(sessionStore.profile?.oae_id)
-const filterOae = ref({ name: sessionStore.profile.oae, value: sessionStore.profile.oae_id })
+const filterOae = ref({
+    name: sessionStore.profile.oae,
+    value: sessionStore.profile.oae_id,
+})
 const profile_id = ref(sessionStore.profile?.profile?.profile_id)
 
 const hasParams = ref(false)
@@ -20,21 +24,7 @@ const profiles = [1, 7, 6]
 const recordStore = useRecordStore()
 const router = useRouter()
 
-const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const {
-    data: datatitle,
-    pending,
-    error,
-    refresh,
-} = await useFetch(API_BASE + '/contenidos/ayuda/' + 11, {
-    headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + token,
-        'oae': `${sessionStore.profile.oae_id}`,
-        'rut': `${sessionStore.user.rut}`,
-        'perfil': `${sessionStore.profile?.profile?.profile_id}`,
-    },
-})
+const { data: datatitle, pending, error, refresh } = await useHelpContent(11)
 
 onMounted(() => {
     // getInfo()
@@ -61,14 +51,17 @@ onBeforeMount(() => {
 
 const [loadingGetOaes, callToFetchGetOaes] = useFetchAndLoad()
 const getOaes = () => {
-    if([1,6,7].includes(Number(profile_id.value))){
+    if ([1, 6, 7].includes(Number(profile_id.value))) {
         const fetch = async () => await callToFetchGetOaes(getRecordsOAE())
         const success = (res) => {
             const data = res
-            oaes_list.value = data.map((obj) => ({ name: obj.value, value: obj.key }))
+            oaes_list.value = data.map((obj) => ({
+                name: obj.value,
+                value: obj.key,
+            }))
         }
         const failed = (err) => {
-            throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+            throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
         }
         useAsync(fetch, success, failed, () => {})
     }
@@ -113,12 +106,13 @@ const updateOaeFilter = () => {
             <TransitionsSlideX>
                 <v-row justify="space-between">
                     <v-col sm="12">
-                        <TextsTitleSection v-show="datatitle?.items?.[0]?.title">{{ datatitle?.items?.[0]?.title }} </TextsTitleSection>
+                        <TextsTitleSection v-show="datatitle?.items?.[0]?.title"
+                            >{{ datatitle?.items?.[0]?.title }}
+                        </TextsTitleSection>
                         <TextsTextSection v-show="datatitle?.items?.[0]" style="margin: 8px 0px !important">
                             <!-- {{ datatitle.items[0].content }} -->
                             <div v-html="safeRichText(datatitle?.items?.[0]?.content)"></div>
-                        </TextsTextSection
-                        >
+                        </TextsTextSection>
                         <!-- <TextsTitleSection>{{ Header.title }}</TextsTitleSection>
                             <TextsTextSection class="mt-5">{{ Header.content  }}</TextsTextSection> -->
                         <TextsSubtitleSection class="mt-6">¿Cuáles son los tipos de registros?</TextsSubtitleSection>

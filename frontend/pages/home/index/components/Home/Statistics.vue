@@ -51,7 +51,6 @@
     </CardsSection>
 </template>
 
-
 <script setup>
 /** composables */
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
@@ -80,7 +79,7 @@ const getStats = () => {
         stats.value.general = data.items
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las estadisticas generales:: ' + err
+        throw new Error('ERROR: No se han podido obtener las estadisticas generales:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

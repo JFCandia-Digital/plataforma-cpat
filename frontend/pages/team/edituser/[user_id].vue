@@ -1,12 +1,13 @@
 <script setup>
+import UserPersonalFields from '~/components/management/UserPersonalFields.vue'
+import UserAssignmentFields from '~/components/management/UserAssignmentFields.vue'
+import { useUserFormOptions } from '~/composables/useUserFormOptions'
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { getUserbyIdService } from '~/services/users/getUserbyId.service'
-import { getProfilesService } from '~/services/users/getProfiles.service'
-import { getInstitutionsService } from '~/services/users/getInstitutions.service'
 import { putUsersService } from '~/services/users/putUsers.service'
 import { patchProfileService } from '~/services/users/patchProfile.service'
 import { deleteUsersService } from '~/services/users/deleteUsers.service'
-import { getProfilesAdapter } from '~/adapters/users/getProfiles.adapter'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useSessionStore } from '~/stores/session.store'
 import { useAsync } from '~/composables/useAsync'
@@ -22,9 +23,11 @@ const user_id = ref(route.params?.user_id)
 
 const formData = ref({})
 const profile_id = ref(null)
-const profile_list = ref([])
 const oae_id = ref(null)
-const oaes_list = ref([])
+const { profile_list, oaes_list, loadingGetOaes, getProfiles, getOaes } = useUserFormOptions({
+    allowedProfileIds: [3, 4, 8],
+    onOaesLoaded: () => (oae_id.value = sessionStore.profile.oae_id),
+})
 const cannotEdit = ref(false)
 
 onBeforeMount(() => {
@@ -43,7 +46,7 @@ onMounted(() => {
     const profileLogued = sessionStore.currentProfile.name
     const rutLogued = sessionStore.currentUser.rut
 
-    if (rutLogued === parseInt(user_id.value) && profileLogued == 'coordinador_de_transformacion_digital') {
+    if (rutLogued === Number.parseInt(user_id.value) && profileLogued == 'coordinador_de_transformacion_digital') {
         cannotEdit.value = true
     }
 })
@@ -70,20 +73,8 @@ const putDataUser = () => {
         })
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido editar el usuario',
-            })
-        }
-        throw 'ERROR: No se han podido editar el usuario:: ' + err
+        showApiErrors(alertsStore, err, 'No se han podido editar el usuario')
+        throw new Error('ERROR: No se han podido editar el usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -102,20 +93,7 @@ const changeUserProfile = () => {
         // getDataUser()
     }
     const failed = (err) => {
-        // if (err?.response && err.response?.data) {
-        //     Object.keys(err.response.data).map((obj) => {
-        //         alertsStore.setAlert({
-        //             type: 'failed',
-        //             text: err.response.data[obj],
-        //         })
-        //     })
-        // } else {
-        //     alertsStore.setAlert({
-        //         type: 'failed',
-        //         text: 'No se ha podido asignar el perfil al usuario',
-        //     })
-        // }
-        throw 'ERROR: No se ha podido asignar el perfil al usuario:: ' + err
+        throw new Error('ERROR: No se ha podido asignar el perfil al usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -147,75 +125,8 @@ const getDataUser = () => {
         // console.log(perfil.value)
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener el usuario por rut',
-            })
-        }
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
-
-const [loadingGetProfile, callToFetchGetProfile] = useFetchAndLoad()
-const getProfiles = () => {
-    const fetch = async () => await callToFetchGetProfile(getProfilesService())
-    const success = (res) => {
-        const data = getProfilesAdapter(res.Items)
-        profile_list.value = data
-            .map((obj) => ({ title: obj.label, value: obj.profile_id }))
-            .filter((obj) => obj.value == 3 || obj.value == 4 || obj.value == 8)
-    }
-    const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener perfiles',
-            })
-        }
-        throw 'ERROR: No se han podido obtener perfiles:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
-
-const [loadingGetOaes, callToFetchGetOaes] = useFetchAndLoad()
-const getOaes = () => {
-    const fetch = async () => await callToFetchGetOaes(getInstitutionsService())
-    const success = (res) => {
-        const data = res.Items
-        oaes_list.value = data.map((obj) => ({ title: obj.descripcion, value: obj.id }))
-        oae_id.value = sessionStore.profile.oae_id
-    }
-    const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener las instituciones',
-            })
-        }
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        showApiErrors(alertsStore, err, 'No se han podido obtener el usuario por rut')
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -231,84 +142,23 @@ const getOaes = () => {
                         <v-form>
                             <TextsTitleSection>Editar usuario</TextsTitleSection>
                             <div v-if="Object.keys(formData).length">
-                                <TextsSubtitleSection class="mt-5">Datos personales</TextsSubtitleSection>
-                                <v-row class="my-0">
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <InputsText
-                                            :name="'rut'"
-                                            :label="'Rut'"
-                                            :event="setFormData"
-                                            :value="`${formData?.rut} - ${formData?.digito_verificador}`"
-                                            :disabled="false"
-                                        ></InputsText>
-                                    </v-col>
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <InputsEmail
-                                            :name="'correo'"
-                                            :label="'Correo'"
-                                            :event="setFormData"
-                                            :value="formData?.correo"
-                                            :disabled="!sessionStore.profile.profile.policies.includes('edit_team') || cannotEdit"
-                                        ></InputsEmail>
-                                    </v-col>
-                                </v-row>
-                                <v-row class="my-0">
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <InputsText
-                                            :name="'nombres'"
-                                            :label="'Nombres'"
-                                            :event="setFormData"
-                                            :value="formData?.nombres"
-                                            :disabled="sessionStore.profile.profile.policies.includes('edit_team') && !cannotEdit"
-                                        ></InputsText>
-                                    </v-col>
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <InputsText
-                                            :name="'apellidos'"
-                                            :label="'Apellidos'"
-                                            :event="setFormData"
-                                            :value="formData?.apellidos"
-                                            :disabled="sessionStore.profile.profile.policies.includes('edit_team') && !cannotEdit"
-                                        ></InputsText>
-                                    </v-col>
-                                </v-row>
+                                <UserPersonalFields
+                                    :formData="formData"
+                                    :setFormData="setFormData"
+                                    :emailDisabled="!sessionStore.profile.profile.policies.includes('edit_team') || cannotEdit"
+                                    :namesDisabled="sessionStore.profile.profile.policies.includes('edit_team') && !cannotEdit"
+                                />
 
                                 <TextsSubtitleSection class="mt-0">Asignación de perfil e institución</TextsSubtitleSection>
-                                <v-row class="my-0">
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <v-select
-                                            v-model="profile_id"
-                                            class="filter-select"
-                                            density="compact"
-                                            hide-detail
-                                            :items="profile_list"
-                                            variant="outlined"
-                                            menu-icon="mdi:mdi-chevron-down"
-                                            label="Selecciona Perfil"
-                                            clearable
-                                            clear-icon="mdi:mdi-close"
-                                            no-data-text="No hay registros"
-                                            :disabled="!sessionStore.profile.profile.policies.includes('edit_team') || cannotEdit"
-                                        ></v-select>
-                                    </v-col>
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <v-autocomplete
-                                            v-model="oae_id"
-                                            class="filter-select"
-                                            :items="oaes_list"
-                                            density="compact"
-                                            hide-detail
-                                            label="Selecciona Institución"
-                                            variant="outlined"
-                                            menu-icon="mdi:mdi-chevron-down"
-                                            disabled
-                                            clearable
-                                            clear-icon="mdi:mdi-close"
-                                            :loading="loadingGetOaes"
-                                            no-data-text="No hay registros"
-                                        ></v-autocomplete>
-                                    </v-col>
-                                </v-row>
+                                <UserAssignmentFields
+                                    v-model:profileId="profile_id"
+                                    v-model:oaeId="oae_id"
+                                    :profileList="profile_list"
+                                    :oaesList="oaes_list"
+                                    :profileDisabled="!sessionStore.profile.profile.policies.includes('edit_team') || cannotEdit"
+                                    oaeDisabled
+                                    :oaeLoading="loadingGetOaes"
+                                />
                                 <v-row
                                     justify="space-between"
                                     v-if="sessionStore.profile.profile.policies.includes('edit_team') && !cannotEdit"

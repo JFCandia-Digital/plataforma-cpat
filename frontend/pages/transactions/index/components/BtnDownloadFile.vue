@@ -13,16 +13,15 @@ const [loading, callToFetch] = useFetchAndLoad()
 const onDownloadFile = () => {
     const fetch = async () => await callToFetch(getUrlDownloadFileService())
     const success = (res) => {
-
         // const data = getProcessesDetailAdapter(res)
-         if (res.message) {
+        if (res.message) {
             errorMessage.value = res.message[0]
-         } else {
-              window.open(res, '_blank')
-          }
+        } else {
+            window.open(res, '_blank')
+        }
     }
     const failed = (err) => {
-        throw 'Error al obtener la url del archivo de descarga:: ' + err
+        throw new Error('Error al obtener la url del archivo de descarga:: ' + err)
     }
 
     useAsync(fetch, success, failed, () => {})
@@ -33,17 +32,19 @@ const onDownloadFile = () => {
     <div class="box-download">
         <div class="inline-flex gap-5">
             <div style="width: auto">
-                <TextsTextSection style="font-weight: 700; color: #373737"
-                    >Planilla base transacciones</TextsTextSection
-                >
+                <TextsTextSection style="font-weight: 700; color: #373737">Planilla base transacciones</TextsTextSection>
                 <TextsTextSection style="font-size: 12"
                     >Para cada mes debe completar los datos de transacciones según corresponda.</TextsTextSection
                 >
             </div>
         </div>
-        <InputsBtnPrimary v-if="sessionStore.profile.profile.policies.includes('download_transactions')" :event="onDownloadFile">Descargar planilla</InputsBtnPrimary>
+        <InputsBtnPrimary v-if="sessionStore.profile.profile.policies.includes('download_transactions')" :event="onDownloadFile"
+            >Descargar planilla</InputsBtnPrimary
+        >
     </div>
-    <div style="color: #e22c2c ;position: relative;top:-18px" :v-show="errorMessage">{{ errorMessage }}</div>
+    <div style="color: #e22c2c; position: relative; top: -18px" :v-show="errorMessage">
+        {{ errorMessage }}
+    </div>
 </template>
 
 <style lang="scss">

@@ -10,7 +10,7 @@ export const getPeriodsOaesDetailAdapter = (inputData) => {
             oae: item.oae,
             state: item.estado,
             enabled: item.habilitado,
-            ministerio: item.ministerio
+            ministerio: item.ministerio,
         })
     }
 

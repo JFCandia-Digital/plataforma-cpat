@@ -12,7 +12,7 @@ const initial_state = {
         created_at: '--/--/----',
         new_record: false,
         edit_type_record: true,
-        loadForm: false
+        loadForm: false,
     },
     animate_section: false,
     answers_unsaved: false,
@@ -37,7 +37,6 @@ export const useRecordStore = defineStore('record', {
         },
 
         setRecord(newRecord) {
-
             this.record = newRecord != null && newRecord != 'undefined' ? newRecord : initial_state
             this.saveRecord()
         },
@@ -46,12 +45,10 @@ export const useRecordStore = defineStore('record', {
             this.saveRecord()
         },
         setInfo(newInfo) {
-
             this.record = { ...this.record, info: newInfo }
             this.saveRecord()
         },
         saveAnswers() {
-
             this.record = { ...this.record, answers_unsaved: false }
             this.saveRecord()
         },
@@ -80,7 +77,10 @@ export const useRecordStore = defineStore('record', {
             this.saveRecord()
         },
         setAlternatives(newAlternatives) {
-            const proccessAlternatives = processesAlternatives({ ...this.record, alternatives: newAlternatives })
+            const proccessAlternatives = processesAlternatives({
+                ...this.record,
+                alternatives: newAlternatives,
+            })
             this.record = { ...this.record, alternatives: proccessAlternatives }
             this.saveRecord()
         },
@@ -103,16 +103,16 @@ export const useRecordStore = defineStore('record', {
             // Convertir el objeto en un array de nuevo para reinsertar los elementos en el lugar deseado
             const answersArray = Object.values(clonedAnswers)
 
-            answersArray.map((obj) => {
+            answersArray.forEach((obj) => {
                 const largo = (obj.indice + '').length
                 const exist = this.record.questions.find((el) => el.id_pregunta == obj.id_pregunta && el.indice == obj.indice)
                 const questionBase = this.record.questions.find(
-                    (el) => el.id_pregunta == parseInt((obj.id_pregunta + '').slice(0, -largo))
+                    (el) => el.id_pregunta == Number.parseInt((obj.id_pregunta + '').slice(0, -largo))
                 )
 
                 if (obj.indice && obj.indice != 1 && !exist && questionBase.clonable) {
                     const question = this.record.questions.find(
-                        (el) => parseInt((obj.id_pregunta + '').slice(0, -largo)) == el.id_pregunta
+                        (el) => Number.parseInt((obj.id_pregunta + '').slice(0, -largo)) == el.id_pregunta
                     )
                     this.addQuestionDuplicate(question?.id_pregunta, question?.id_pregunta_padre, true, obj.indice)
                 }
@@ -125,7 +125,7 @@ export const useRecordStore = defineStore('record', {
             const question = this.record.questions[index]
             let newQuestion = {
                 ...question,
-                id_pregunta: parseInt(String(question?.id_pregunta_base) + indice),
+                id_pregunta: Number.parseInt(String(question?.id_pregunta_base) + indice),
                 etiqueta_pregunta: question?.etiqueta_pregunta + '-' + indice,
                 id_pregunta_padre: idPreguntaPadre,
                 multiple: false,
@@ -139,18 +139,15 @@ export const useRecordStore = defineStore('record', {
             let idPreguntasHijas = []
             if (newQuestion?.alternativas?.length) {
                 for (let alternative of newQuestion?.alternativas) {
-
-
-
                     idPreguntasHijas = [...idPreguntasHijas, JSON.parse(alternative.id_preguntas_hijas)]
                     const idPreguntasHijasQuestion = JSON.parse(alternative.id_preguntas_hijas)
 
                     const newAlternative = {
                         ...alternative,
-                        id_alternativa: parseInt(String(alternative?.id_alternativa) + indice),
+                        id_alternativa: Number.parseInt(String(alternative?.id_alternativa) + indice),
                         id_alternativa_selected: alternative?.id_alternativa,
                         id_preguntas_hijas: idPreguntasHijasQuestion.length
-                            ? JSON.stringify(idPreguntasHijasQuestion.map((obj) => parseInt(String(obj) + indice)))
+                            ? JSON.stringify(idPreguntasHijasQuestion.map((obj) => Number.parseInt(String(obj) + indice)))
                             : '[]',
                     }
 
@@ -184,7 +181,7 @@ export const useRecordStore = defineStore('record', {
                     id_pregunta: newQuestion.id_pregunta,
                     origin: 'default',
                     id_preguntas_hijas: JSON.parse(alternative?.id_preguntas_hijas) || [],
-                    show: alternative.labels == '' ? false : true,
+                    show: alternative.labels != '',
                 }
                 this.record.alternatives.push(newAlternative)
             }
@@ -204,12 +201,10 @@ export const useRecordStore = defineStore('record', {
 
                         this.record.questions.splice(index, 1)
                         this.processesActiveQuestions()
-
                     }
                 }
                 this.saveRecord()
             }
-
         },
         removeAlternativesByIdQuestion(id_pregunta) {
             const newAlternatives = []
@@ -223,44 +218,42 @@ export const useRecordStore = defineStore('record', {
         },
         processesActiveQuestions() {
             const activeQuestions = processesActivesQuestionsFn(this.record)
-            this.record.questions.map((obj) => {
+            this.record.questions.forEach((obj) => {
                 const active_question = activeQuestions.find((el) => el?.id_pregunta == obj?.id_pregunta)
-                if (!!active_question) return (obj.show = true)
-                else return (obj.show = false)
+                obj.show = !!active_question
             })
-
 
             if (!this.record.info.loadForm) {
                 const newAnswers = []
-
 
                 for (let answer of this.record.answers) {
                     const activeQuestion = activeQuestions.find(
                         (obj) => obj?.id_pregunta == answer?.id_pregunta && obj?.indice == answer?.indice
                     )
 
-
-                    if (!!activeQuestion) newAnswers.push(answer)
+                    if (activeQuestion) newAnswers.push(answer)
                     else continue
                 }
-                this.record = { ...this.record, active_questions: activeQuestions, answers: newAnswers }
+                this.record = {
+                    ...this.record,
+                    active_questions: activeQuestions,
+                    answers: newAnswers,
+                }
             } else {
-
                 this.record = { ...this.record, active_questions: activeQuestions }
             }
             this.saveRecord()
         },
         setAnswers(newAnswers) {
-
             const formatNewAnswers = newAnswers.map((obj) => {
                 if (!obj.hasOwnProperty('fecha_creacion') && this.record.info.created_at != initial_state.info.created_at) {
                     if (newAnswers.length === 1) {
-
-                        obj.fecha_creacion = customMoment(this.record.info.created_at).utcOffset('-0300').format('YYYY-MM-DD HH:mm:ss')
+                        obj.fecha_creacion = customMoment(this.record.info.created_at)
+                            .utcOffset('-0300')
+                            .format('YYYY-MM-DD HH:mm:ss')
                     } else {
                         obj.fecha_creacion = customMoment(this.record.info.created_at).format('YYYY-MM-DD HH:mm:ss')
                     }
-
                 }
 
                 if (obj.indice) {
@@ -269,7 +262,7 @@ export const useRecordStore = defineStore('record', {
 
                         const formatAnswer = {
                             ...obj,
-                            id_pregunta: parseInt(obj.id_pregunta + '' + obj.indice),
+                            id_pregunta: Number.parseInt(obj.id_pregunta + '' + obj.indice),
                             metadata: {
                                 texto_libre: text_split,
                                 id_alternativas_escogidas: obj?.metadata?.id_alternativas_escogidas,
@@ -285,20 +278,17 @@ export const useRecordStore = defineStore('record', {
             this.saveRecord()
         },
         setAnswer(newAnswer) {
-
             const index = this.record.answers.findIndex((obj) => obj?.id_pregunta == newAnswer?.id_pregunta)
             const oldAnswer = index != -1 ? this.record.answers[index] : null
 
-           // ajustar setAnswer; comparar responde anterior vs nueva. Solo marca cambios si hay modificación real.
+            // ajustar setAnswer; comparar responde anterior vs nueva. Solo marca cambios si hay modificación real.
             if (oldAnswer && !hasAnswerChanged(oldAnswer, newAnswer)) {
                 return
             }
 
             if (index != -1) {
-
                 if (handleRenderException(newAnswer, this.record.answers)) {
-
-                    this.record.answers = [...this.record.answers.filter(item => item.id_pregunta !== newAnswer?.id_pregunta)]
+                    this.record.answers = [...this.record.answers.filter((item) => item.id_pregunta !== newAnswer?.id_pregunta)]
 
                     this.record.answers.push(newAnswer)
 
@@ -306,8 +296,7 @@ export const useRecordStore = defineStore('record', {
                     this.saveRecord()
                     return
                 } else {
-
-                    this.record.answers = [...this.record.answers.filter(item => item.id_pregunta !== newAnswer?.id_pregunta)]
+                    this.record.answers = [...this.record.answers.filter((item) => item.id_pregunta !== newAnswer?.id_pregunta)]
                 }
             }
             this.record.answers.push(newAnswer)
@@ -318,21 +307,23 @@ export const useRecordStore = defineStore('record', {
 
             const proccessAlternatives = processesAlternatives(this.record)
 
-            this.record = { ...this.record, alternatives: proccessAlternatives, info: { ...this.record.info, loadForm: false } }
+            this.record = {
+                ...this.record,
+                alternatives: proccessAlternatives,
+                info: { ...this.record.info, loadForm: false },
+            }
             this.saveRecord()
-
 
             this.processesActiveQuestions()
         },
         saveRecord() {
-
             process.client && window.localStorage.setItem('record', JSON.stringify(this.record))
         },
         enableDelete() {
             const recordInfo = { ...this.record.info, loadForm: false }
             this.setInfo(recordInfo)
             this.record = { ...this.record, answers_unsaved: true }
-        }
+        },
     },
     getters: {
         data() {
@@ -355,7 +346,7 @@ export const useRecordStore = defineStore('record', {
             return this.record.sections
         },
         loadSection() {
-            return this.record.loadSection;
+            return this.record.loadSection
         },
         currentSection() {
             return this.record.sections.find((obj) => obj.name == this.record.current_section)
@@ -383,9 +374,7 @@ export const useRecordStore = defineStore('record', {
             const answeredQuestions = this.record.answers.filter((obj) => {
                 const meta = obj?.metadata
                 const picked = Array.isArray(meta?.id_alternativas_escogidas) ? meta.id_alternativas_escogidas : []
-                const isValidQuestion = pool.find(
-                    (el) => el.id_pregunta == obj?.id_pregunta
-                )
+                const isValidQuestion = pool.find((el) => el.id_pregunta == obj?.id_pregunta)
                 if (isValidQuestion != undefined) {
                     if (obj.id_pregunta === 28) {
                         const alt = this.record.alternatives.find((item) => item.id_alternativa == picked[0])
@@ -393,16 +382,15 @@ export const useRecordStore = defineStore('record', {
                     } else {
                         return picked.length > 0 || meta?.texto_libre != ''
                     }
-
                 }
             })
 
             const uniqueAnsweredQuestions = answeredQuestions.reduce((accumulator, currentObject) => {
-                if (!accumulator.find(item => item.id_pregunta === currentObject.id_pregunta)) {
-                    accumulator.push(currentObject);
+                if (!accumulator.some((item) => item.id_pregunta === currentObject.id_pregunta)) {
+                    accumulator.push(currentObject)
                 }
-                return accumulator;
-            }, []);
+                return accumulator
+            }, [])
 
             const denom = pool.length
             if (!denom) return 0
@@ -411,7 +399,10 @@ export const useRecordStore = defineStore('record', {
         getQuestionWithoutAnswer() {
             const answeredQuestions = this.record.active_questions.filter((obj) => {
                 const isValidQuestion = this.record.answers.find(
-                    (el) => el?.id_pregunta == obj?.id_pregunta && !obj?.pregunta?.toLowerCase()?.includes('opcional') && obj?.habilitada
+                    (el) =>
+                        el?.id_pregunta == obj?.id_pregunta &&
+                        !obj?.pregunta?.toLowerCase()?.includes('opcional') &&
+                        obj?.habilitada
                 )
                 if (!isValidQuestion) return true
                 const picked = Array.isArray(isValidQuestion.metadata?.id_alternativas_escogidas)
@@ -422,7 +413,7 @@ export const useRecordStore = defineStore('record', {
 
             return answeredQuestions.map((obj) => {
                 const question = this.record.questions.find((el) => el.id_pregunta == obj.id_pregunta)
-                const formatSeccion = question?.seccion.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+                const formatSeccion = question?.seccion.replaceAll('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
                 return {
                     valid: !question.pregunta?.toLowerCase()?.includes('opcional') && question?.habilitada,
                     msg: 'Sección: ' + formatSeccion + ' - Pregunta Nª' + question?.etiqueta_pregunta,
@@ -436,28 +427,26 @@ const sortArray = (array) => {
     const index = array.findIndex((element) => element.etiqueta_pregunta == 24)
     const firstQuestions = array
         .slice(0, index)
-        .sort((a, b) => parseFloat(a.etiqueta_pregunta) - parseFloat(b.etiqueta_pregunta) && a.indice - b.indice)
+        .sort((a, b) => Number.parseFloat(a.etiqueta_pregunta) - Number.parseFloat(b.etiqueta_pregunta) && a.indice - b.indice)
 
     //Nueva modificacion para ordenar la pregunta 15 y sus clonadas correctamente
     let data = firstQuestions.concat(array.slice(index))
-    const pregunta15Index = data.findIndex(item => item.id_pregunta === 15);
+    const pregunta15Index = data.findIndex((item) => item.id_pregunta === 15)
     if (pregunta15Index > 0) {
-        const pregunta15Item = data[pregunta15Index];
-        const childItems = data.filter(item => item.id_pregunta_padre === 15);
-        const newData = data.filter(item => item.id_pregunta !== 15 && item.id_pregunta_padre !== 15);
-        newData.splice(pregunta15Index, 0, pregunta15Item);
-        newData.splice(pregunta15Index + 1, 0, ...childItems);
+        const pregunta15Item = data[pregunta15Index]
+        const childItems = data.filter((item) => item.id_pregunta_padre === 15)
+        const newData = data.filter((item) => item.id_pregunta !== 15 && item.id_pregunta_padre !== 15)
+        newData.splice(pregunta15Index, 0, pregunta15Item)
+        newData.splice(pregunta15Index + 1, 0, ...childItems)
 
-        return newData;
+        return newData
     } else {
         //Return anterior anterior
         return firstQuestions.concat(array.slice(index))
     }
 }
 
-
 const processesAlternatives = ({ alternatives, answers }) => {
-
     const ids_to_hide = new Set()
     alternatives.forEach((alternative) => {
         if (alternative?.acciones?.show?.alternativas?.length) {
@@ -493,22 +482,21 @@ const processesAlternatives = ({ alternatives, answers }) => {
 const handleException = (question, answers) => {
     if (question.id_pregunta_base === 86 && question?.indice === 1) {
         const answer = answers.find((obj) => obj?.id_pregunta === 85)
-        return (!!answer && answer?.metadata.texto_libre === "No se encuentra certificado")
+        return !!answer && answer?.metadata.texto_libre === 'No se encuentra certificado'
     }
     if (question.id_pregunta_base === 86 && question?.indice != 1) {
-        const answer = answers.find((obj) => obj?.id_pregunta === parseInt(85 + `${question.indice}`))
-        return (!!answer && answer?.metadata.texto_libre === "No se encuentra certificado")
+        const answer = answers.find((obj) => obj?.id_pregunta === Number.parseInt(85 + `${question.indice}`))
+        return !!answer && answer?.metadata.texto_libre === 'No se encuentra certificado'
     }
     if (question.id_pregunta_base === 90 && question?.indice === 1) {
         const answer = answers.find((obj) => obj?.id_pregunta === 89)
-        return (!!answer && answer?.metadata.texto_libre === "No se encuentra certificado")
+        return !!answer && answer?.metadata.texto_libre === 'No se encuentra certificado'
     }
     if (question.id_pregunta_base === 90 && question?.indice !== 1) {
-        const answer = answers.find((obj) => obj?.id_pregunta === parseInt(89 + `${question.indice}`))
-        return (!!answer && answer?.metadata.texto_libre === "No se encuentra certificado")
+        const answer = answers.find((obj) => obj?.id_pregunta === Number.parseInt(89 + `${question.indice}`))
+        return !!answer && answer?.metadata.texto_libre === 'No se encuentra certificado'
     }
 }
-
 
 //Function agregada para evitar el render visual
 const handleRenderException = (answer, answers) => {
@@ -554,7 +542,7 @@ const processesActivesQuestionsFn = ({ questions, alternatives, answers }) => {
                 pregunta: question?.pregunta,
                 etiqueta_pregunta: question?.etiqueta_pregunta,
                 tipo_pregunta_render: question?.tipo_pregunta_render,
-                habilitada: question?.habilitada
+                habilitada: question?.habilitada,
             })
             continue
         }
@@ -569,11 +557,11 @@ const processesActivesQuestionsFn = ({ questions, alternatives, answers }) => {
                     pregunta: question?.pregunta,
                     etiqueta_pregunta: question?.etiqueta_pregunta,
                     tipo_pregunta_render: question?.tipo_pregunta_render,
-                    habilitada: question?.habilitada
+                    habilitada: question?.habilitada,
                 })
-                continue;
+                continue
             } else {
-                continue;
+                continue
             }
         }
 
@@ -603,8 +591,7 @@ const processesActivesQuestionsFn = ({ questions, alternatives, answers }) => {
                     pregunta: question?.pregunta,
                     etiqueta_pregunta: question?.etiqueta_pregunta,
                     tipo_respuesta_render: question?.tipo_respuesta_render,
-                    habilitada: question?.habilitada
-
+                    habilitada: question?.habilitada,
                 })
                 continue
             }
@@ -623,8 +610,7 @@ const processesActivesQuestionsFn = ({ questions, alternatives, answers }) => {
                     pregunta: question?.pregunta,
                     etiqueta_pregunta: question?.etiqueta_pregunta,
                     tipo_pregunta_render: question?.tipo_pregunta_render,
-                    habilitada: question?.habilitada
-
+                    habilitada: question?.habilitada,
                 })
                 continue
             }
@@ -632,9 +618,6 @@ const processesActivesQuestionsFn = ({ questions, alternatives, answers }) => {
             // Se salta preguntas tipo "alternativa" que no tengan una respuesta valida
             if (!searchQuestionOfAlternative(parentAnswer.metadata, question, alternatives, baseClonable)) continue
         }
-
-
-
     }
 
     return activeQuestions
@@ -668,224 +651,99 @@ const searchQuestionOfAlternative = (
     }
 }
 
-const completeRegulatoryQuestions = (answers) => {
-    let ArrayKeys = [], Array12 = [], Array13 = [], Array65 = [], ArrayAll = [], KeysIndice = [], UniquesIndice = [], maxIndex = 1, rutCreador = '', fechaCreacion = ''
-    for (const a in answers) {
-        if ((/^12(\d{0,2})$/.test(answers[a].id_pregunta.toString())) && (answers[a].indice != 1)) {
-            Array12.push(answers[a]);
-            ArrayKeys.push(a);
-            maxIndex = (answers[a].indice > maxIndex) ? answers[a].indice : maxIndex;
-            KeysIndice.push(answers[a].indice);
-        }
-        if ((/^13(\d{0,2})$/.test(answers[a].id_pregunta.toString())) && (answers[a].indice != 1)) {
-            Array13.push(answers[a]);
-            ArrayKeys.push(a);
-            maxIndex = (answers[a].indice > maxIndex) ? answers[a].indice : maxIndex;
-            KeysIndice.push(answers[a].indice);
-        }
-        if ((/^65(\d{0,2})$/.test(answers[a].id_pregunta.toString())) && (answers[a].indice != 1)) {
-            Array65.push(answers[a]);
-            ArrayKeys.push(a);
-            maxIndex = (answers[a].indice > maxIndex) ? answers[a].indice : maxIndex;
-            KeysIndice.push(answers[a].indice);
-        }
-    }
-    UniquesIndice = KeysIndice.filter((value, index, self) => self.indexOf(value) === index)
-
-    /** Se buscan fechay  rut en todos los objetos */
-    Array12.map((arr) => {
-        fechaCreacion = arr.fecha_creacion
-        rutCreador = arr.rut_creador
-    })
-    Array13.map((arr) => {
-        fechaCreacion = arr.fecha_creacion
-        rutCreador = arr.rut_creador
-    })
-    Array65.map((arr) => {
-        fechaCreacion = arr.fecha_creacion
-        rutCreador = arr.rut_creador
-    })
-
-    /** Se completan preguntas en blanco para marco normativo (12,13,65) */
-    for (let index = 2; index <= maxIndex; index++) {
-        /** Se completan las preguntas 12 faltantes */
-        let metadata12 = { id_alternativas_escogidas: [], texto_libre: '' }
-        let objecto12 = Array12.filter(element => element.indice == index)
-
-        if (objecto12.length > 0) {
-            metadata12 = {
-                id_alternativas_escogidas: objecto12[0].metadata.id_alternativas_escogidas,
-                texto_libre: objecto12[0].metadata.texto_libre
-            }
-        }
-
-        if(UniquesIndice.includes(index)){
-            ArrayAll.push({
-                id_pregunta: (objecto12.length > 0) ? objecto12[0].id_pregunta : parseInt(`12${index}`),
-                metadata: metadata12,
-                indice: (objecto12.length > 0) ? objecto12[0].indice : index,
-                rut_creador: (objecto12.length > 0) ? objecto12[0].rut_creador : rutCreador,
-                fecha_creacion: (objecto12.length > 0) ? objecto12[0].fecha_creacion : fechaCreacion
-            });
-        }
-        /** Se completan las preguntas 13 faltantes */
-        let metadata13 = { id_alternativas_escogidas: [], texto_libre: '' }
-        let objecto13 = Array13.filter(element => element.indice == index)
-
-        if (objecto13.length > 0) {
-            metadata13 = {
-                id_alternativas_escogidas: objecto13[0].metadata.id_alternativas_escogidas,
-                texto_libre: objecto13[0].metadata.texto_libre
-            }
-        }
-
-        if(UniquesIndice.includes(index)){
-            ArrayAll.push({
-                id_pregunta: (objecto13.length > 0) ? objecto13[0].id_pregunta : parseInt(`13${index}`),
-                metadata: metadata13,
-                indice: (objecto13.length > 0) ? objecto13[0].indice : index,
-                rut_creador: (objecto13.length > 0) ? objecto13[0].rut_creador : rutCreador,
-                fecha_creacion: (objecto13.length > 0) ? objecto13[0].fecha_creacion : fechaCreacion
-            });
-        }
-
-        /** Se completan las preguntas 65 faltantes */
-        let metadata65 = { id_alternativas_escogidas: [], texto_libre: '' }
-        let objecto65 = Array65.filter(element => element.indice == index)
-
-        if (objecto65.length > 0) {
-            metadata65 = {
-                id_alternativas_escogidas: objecto65[0].metadata.id_alternativas_escogidas,
-                texto_libre: objecto65[0].metadata.texto_libre
-            }
-        }
-
-        if(UniquesIndice.includes(index)){
-            ArrayAll.push({
-                id_pregunta: (objecto65.length > 0) ? objecto65[0].id_pregunta : parseInt(`65${index}`),
-                metadata: metadata65,
-                indice: (objecto65.length > 0) ? objecto65[0].indice : index,
-                rut_creador: (objecto65.length > 0) ? objecto65[0].rut_creador : rutCreador,
-                fecha_creacion: (objecto65.length > 0) ? objecto65[0].fecha_creacion : fechaCreacion
-            });
-        }
-    }
-
-    for (const ars in answers) {
-        for (const ak in ArrayKeys) {
-            if (ArrayKeys[ak] == ars) {
-                delete answers[ars]
+/**
+ * Agrupa por prefijo las respuestas de preguntas clonadas (indice distinto de 1) cuyo id es
+ * el prefijo seguido de hasta dos dígitos, p. ej. 12, 123 o 1210 para el prefijo 12.
+ */
+const collectClonedAnswers = (answers, prefixes) => {
+    const groups = Object.fromEntries(prefixes.map((prefix) => [prefix, []]))
+    const keys = []
+    const indices = []
+    let maxIndex = 1
+    for (const key in answers) {
+        const answer = answers[key]
+        const id = answer.id_pregunta.toString()
+        for (const prefix of prefixes) {
+            if (new RegExp(String.raw`^${prefix}(\d{0,2})$`).test(id) && answer.indice != 1) {
+                groups[prefix].push(answer)
+                keys.push(key)
+                maxIndex = Math.max(maxIndex, Number(answer.indice) || 0)
+                indices.push(answer.indice)
             }
         }
     }
-
-    for (const aal in ArrayAll) {
-        answers.push(ArrayAll[aal]);
-    }
-
-    return answers;
+    const uniqueIndices = indices.filter((value, index, self) => self.indexOf(value) === index)
+    return { groups, keys, uniqueIndices, maxIndex }
 }
 
-const completePaymentQuestions = (answers) => {
-    let ArrayKeys = [], Array16 = [], Array17 = [], ArrayAll = [], KeysIndice = [], UniquesIndice = [], maxIndex = 1, rutCreador = '', fechaCreacion = ''
-
-    for (const a in answers) {
-        if ((/^16(\d{0,2})$/.test(answers[a].id_pregunta.toString())) && (answers[a].indice != 1)) {
-            Array16.push(answers[a]);
-            ArrayKeys.push(a);
-            maxIndex = (answers[a].indice > maxIndex) ? answers[a].indice : maxIndex;
-            KeysIndice.push(answers[a].indice);
-        }
-        if ((/^17(\d{0,2})$/.test(answers[a].id_pregunta.toString())) && (answers[a].indice != 1)) {
-            Array17.push(answers[a]);
-            ArrayKeys.push(a);
-            maxIndex = (answers[a].indice > maxIndex) ? answers[a].indice : maxIndex;
-            KeysIndice.push(answers[a].indice);
+/** Copia la respuesta existente para ese índice o crea una en blanco con el rut y fecha de respaldo. */
+const buildClonedAnswer = (prefix, index, group, getFallback) => {
+    const existing = group.find((element) => element.indice == index)
+    if (existing) {
+        return {
+            id_pregunta: existing.id_pregunta,
+            metadata: {
+                id_alternativas_escogidas: existing.metadata.id_alternativas_escogidas,
+                texto_libre: existing.metadata.texto_libre,
+            },
+            indice: existing.indice,
+            rut_creador: existing.rut_creador,
+            fecha_creacion: existing.fecha_creacion,
         }
     }
-
-    UniquesIndice = KeysIndice.filter((value, index, self) => self.indexOf(value) === index)
-
-    /** Se buscan fecha y rut en todos los objetos */
-    Array16.map((arr) => {
-        fechaCreacion = arr.fecha_creacion
-        rutCreador = arr.rut_creador
-    })
-    Array17.map((arr) => {
-        fechaCreacion = arr.fecha_creacion
-        rutCreador = arr.rut_creador
-    })
-
-    /** Se completan preguntas en blanco para marco normativo (16,17) */
-    for (let index = 2; index <= maxIndex; index++) {
-        /** Se completan las preguntas 16 faltantes */
-        let metadata16 = { id_alternativas_escogidas: [], texto_libre: '' }
-        let objecto16 = Array16.filter(element => element.indice == index)
-
-        if (objecto16.length > 0) {
-            metadata16 = {
-                id_alternativas_escogidas: objecto16[0].metadata.id_alternativas_escogidas,
-                texto_libre: objecto16[0].metadata.texto_libre
-            }
-        }
-
-        if(UniquesIndice.includes(index)){
-            ArrayAll.push({
-                id_pregunta: (objecto16.length > 0) ? objecto16[0].id_pregunta : parseInt(`16${index}`),
-                metadata: metadata16,
-                indice: (objecto16.length > 0) ? objecto16[0].indice : index,
-                rut_creador: (objecto16.length > 0) ? objecto16[0].rut_creador : Array17[0].rut_creador,
-                fecha_creacion: (objecto16.length > 0) ? objecto16[0].fecha_creacion : Array17[0].fecha_creacion
-            });
-        }
-
-
-        /** Se completan las preguntas 17 faltantes */
-        let metadata17 = { id_alternativas_escogidas: [], texto_libre: '' }
-        let objecto17 = Array17.filter(element => element.indice == index)
-
-        if (objecto17.length > 0) {
-            metadata17 = {
-                id_alternativas_escogidas: objecto17[0].metadata.id_alternativas_escogidas,
-                texto_libre: objecto17[0].metadata.texto_libre
-            }
-        }
-
-        if(UniquesIndice.includes(index)){
-            ArrayAll.push({
-                id_pregunta: (objecto17.length > 0) ? objecto17[0].id_pregunta : parseInt(`17${index}`),
-                metadata: metadata17,
-                indice: (objecto17.length > 0) ? objecto17[0].indice : index,
-                rut_creador: (objecto17.length > 0) ? objecto17[0].rut_creador : Array16[0].rut_creador,
-                fecha_creacion: (objecto17.length > 0) ? objecto17[0].fecha_creacion : Array16[0].fecha_creacion
-            });
-        }
-
+    const fallback = getFallback(prefix)
+    return {
+        id_pregunta: Number.parseInt(`${prefix}${index}`),
+        metadata: { id_alternativas_escogidas: [], texto_libre: '' },
+        indice: index,
+        rut_creador: fallback.rut_creador,
+        fecha_creacion: fallback.fecha_creacion,
     }
-
-    for (const ars in answers) {
-        for (const ak in ArrayKeys) {
-            if (ArrayKeys[ak] == ars) {
-                delete answers[ars]
-            }
-        }
-    }
-
-    for (const aal in ArrayAll) {
-        answers.push(ArrayAll[aal]);
-    }
-
-    return answers;
 }
+
+/**
+ * Completa en blanco las preguntas clonables que faltan en cada índice usado por el grupo,
+ * reemplazando las respuestas originales por la lista completa (al final de answers).
+ * getFallback(prefix, groups) entrega el rut_creador y la fecha_creacion de las que se crean.
+ */
+const completeClonableQuestions = (answers, prefixes, getFallback) => {
+    const { groups, keys, uniqueIndices, maxIndex } = collectClonedAnswers(answers, prefixes)
+    const completed = []
+    for (let index = 2; index <= maxIndex; index++) {
+        if (!uniqueIndices.includes(index)) continue
+        for (const prefix of prefixes) {
+            completed.push(buildClonedAnswer(prefix, index, groups[prefix], (p) => getFallback(p, groups)))
+        }
+    }
+
+    for (const key of keys) {
+        delete answers[key]
+    }
+    answers.push(...completed)
+    return answers
+}
+
+/** Marco normativo (12, 13, 65): las preguntas nuevas usan el rut y fecha de la última respuesta encontrada. */
+const completeRegulatoryQuestions = (answers) =>
+    completeClonableQuestions(answers, [12, 13, 65], (_prefix, groups) => {
+        const last = [...groups[12], ...groups[13], ...groups[65]].at(-1)
+        return last
+            ? { rut_creador: last.rut_creador, fecha_creacion: last.fecha_creacion }
+            : { rut_creador: '', fecha_creacion: '' }
+    })
+
+/** Pagos (16, 17): una pregunta nueva toma el rut y fecha de la primera respuesta de la otra pregunta del par. */
+const completePaymentQuestions = (answers) =>
+    completeClonableQuestions(answers, [16, 17], (prefix, groups) => (prefix === 16 ? groups[17][0] : groups[16][0]))
 
 const typeInput = {
     'select-option': 'alternative',
     'select-option-integration': 'alternative',
     'select-option-no-search': 'alternative',
-    'text': 'text',
-    'number': 'text',
-    'decimal': 'text',
-    'date': 'text',
+    text: 'text',
+    number: 'text',
+    decimal: 'text',
+    date: 'text',
     'text-area': 'text',
     'radio-button': 'alternative',
     'radio-button-card': 'alternative',

@@ -1,7 +1,8 @@
 <script setup>
 import { safeRichText } from '~/helpers/richText'
 import { usePolicie, blockedByMissingTeam } from '~/composables/usePolicie'
-import PeriodsTable from './components/PeriodsTable.vue'
+import PeriodsTable from '~/components/management/PeriodsTable.vue'
+import PeriodsActionsTable from './components/PeriodsActionsTable.vue'
 import { useSessionStore } from '~/stores/session.store'
 import { useRouter } from '#imports'
 
@@ -50,7 +51,7 @@ const createNewPeriod = () => {
                         </TextsTextSection>
 
                         <TextsSubtitleSection class="my-5">Buscar Periodos de actualización</TextsSubtitleSection>
-                        <periods-table />
+                        <periods-table :actionsComponent="PeriodsActionsTable" />
                     </v-col>
                 </v-row>
             </TransitionsSlideX>

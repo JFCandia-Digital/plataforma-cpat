@@ -1,4 +1,5 @@
 <script setup>
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { Icon } from '@iconify/vue'
 import { VDataTable } from 'vuetify/labs/VDataTable'
 import { getUserbyIdService } from '~/services/users/getUserbyId.service'
@@ -45,7 +46,7 @@ const getUserData = () => {
         props.newProfile && items.value.push({ ...props.newProfile, temp: true })
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -54,7 +55,11 @@ const [loadingCreateUser, callToFetchCreateUser] = useFetchAndLoad()
 const createDataUser = () => {
     const fetch = async () =>
         await callToFetchCreateUser(
-            postUsersService({ ...props.formData, perfil_id: props.newProfile?.profile_id, oae_id: props.newProfile?.oae_id })
+            postUsersService({
+                ...props.formData,
+                perfil_id: props.newProfile?.profile_id,
+                oae_id: props.newProfile?.oae_id,
+            })
         )
     const success = (res) => {
         props.clearNewProfile()
@@ -64,20 +69,8 @@ const createDataUser = () => {
         })
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'Ha habido un error al agregar el nuevo perfil al usuario',
-            })
-        }
-        throw 'ERROR: No se han podido crear el usuario:: ' + err
+        showApiErrors(alertsStore, err, 'Ha habido un error al agregar el nuevo perfil al usuario')
+        throw new Error('ERROR: No se han podido crear el usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

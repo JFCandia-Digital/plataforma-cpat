@@ -1,26 +1,36 @@
 name: deploy
 
-# Solo staging. Los workflows de cert no se tocan y siguen filtrando esa rama.
+# Cada push a main despliega a staging lo que cambió. A mano (workflow_dispatch)
+# despliega todo. Sin concurrency: un helm upgrade que se cruza falla a la
+# vista y se vuelve a correr; una ejecución en espera cancelada se saltaría
+# sus cambios sin avisar.
 on:
   push:
-    branches: [staging]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      artifacts: ${{ steps.detect.outputs.artifacts }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Carpetas con deploy.yaml que cambiaron: backend, frontend o ambas.
+      - id: detect
+        uses: digital-gob-cl/infra-ctw-github-actions/detect-artifacts@v3
+
+  # backend son cinco servicios con una sola imagen (cpat/api): el API la
+  # construye y los workers la reutilizan. El Dockerfile usa la raíz como contexto.
   api:
+    needs: changes
+    if: contains(fromJson(needs.changes.outputs.artifacts), 'backend')
     uses: digital-gob-cl/infra-ctw-github-actions/.github/workflows/helm-deploy.yml@v3
     with:
-      # Contexto en la raíz: backend/Dockerfile copia pyproject.toml y backend/.
       working-directory: .
       config-file: backend/deploy.yaml
-      environment: staging
-    secrets: inherit
-
-  front:
-    uses: digital-gob-cl/infra-ctw-github-actions/.github/workflows/helm-deploy.yml@v3
-    with:
-      working-directory: frontend
-      config-file: frontend/deploy.yaml
       environment: staging
     secrets: inherit
 
@@ -34,5 +44,15 @@ jobs:
     with:
       working-directory: .
       config-file: backend/deploy/workers/${{ matrix.worker }}.yaml
+      environment: staging
+    secrets: inherit
+
+  front:
+    needs: changes
+    if: contains(fromJson(needs.changes.outputs.artifacts), 'frontend')
+    uses: digital-gob-cl/infra-ctw-github-actions/.github/workflows/helm-deploy.yml@v3
+    with:
+      working-directory: frontend
+      config-file: frontend/deploy.yaml
       environment: staging
     secrets: inherit

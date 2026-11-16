@@ -70,7 +70,11 @@ const invalidSession = async () => {
 
     const fetch = async () => await callToFetch(exchangeCodeService(code))
     const success = (data) => {
-        sessionStore.tokenFormatted({ token: data.access_token, refresh_token: data.refresh_token, rut: data.rut })
+        sessionStore.tokenFormatted({
+            token: data.access_token,
+            refresh_token: data.refresh_token,
+            rut: data.rut,
+        })
         getUserInfo()
     }
     const failed = (error) => {

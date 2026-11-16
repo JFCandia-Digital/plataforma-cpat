@@ -13,7 +13,6 @@ const props = defineProps({
     disabled: { type: Boolean, default: true },
     outerLabel: { type: Boolean, default: false },
     hint: { type: String },
-
 })
 
 const text = ref(props.value ? props.value : null)
@@ -49,40 +48,38 @@ const validate = () => {
         <p class="label-description mb-2" :style="'var(--darkText)'">{{ hint }}</p>
 
         <v-text-field
-          v-bind:aria-label="props.label"
-          class="text"
-          :value="text"
-          :disabled="!props.disabled"
-          :style="props.style"
-          :error="!isValid"
-          variant="outlined"
-          v-model="text"
-          :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
-          @update:modelValue="updateText"
-          :clearable="props.clereable"
-          clear-icon="mdi:mdi-close"
-          :error-messages="errorMsg"
+            v-bind:aria-label="props.label"
+            class="text"
+            :value="text"
+            :disabled="!props.disabled"
+            :style="props.style"
+            :error="!isValid"
+            variant="outlined"
+            v-model="text"
+            :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
+            @update:modelValue="updateText"
+            :clearable="props.clereable"
+            clear-icon="mdi:mdi-close"
+            :error-messages="errorMsg"
         ></v-text-field>
-
     </template>
-<template v-else>
-
-    <v-text-field
-        class="text"
-        :value="text"
-        :disabled="!props.disabled"
-        :style="props.style"
-        :error="!isValid"
-        :label="props.label"
-        variant="outlined"
-        v-model="text"
-        :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
-        @update:modelValue="updateText"
-        :clearable="props.clereable"
-        clear-icon="mdi:mdi-close"
-        :error-messages="errorMsg"
-    ></v-text-field>
-</template>
+    <template v-else>
+        <v-text-field
+            class="text"
+            :value="text"
+            :disabled="!props.disabled"
+            :style="props.style"
+            :error="!isValid"
+            :label="props.label"
+            variant="outlined"
+            v-model="text"
+            :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
+            @update:modelValue="updateText"
+            :clearable="props.clereable"
+            clear-icon="mdi:mdi-close"
+            :error-messages="errorMsg"
+        ></v-text-field>
+    </template>
 </template>
 
 <style lang="scss">

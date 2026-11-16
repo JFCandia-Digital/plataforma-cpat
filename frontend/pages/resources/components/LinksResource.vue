@@ -90,7 +90,6 @@ const onNavigate = (link) => {
     </v-container>
 </template>
 
-
 <style lang="scss">
 .resource-link {
     .v-card {

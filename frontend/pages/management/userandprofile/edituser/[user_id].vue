@@ -1,10 +1,11 @@
 <script setup>
+import UserPersonalFields from '~/components/management/UserPersonalFields.vue'
+import UserAssignmentFields from '~/components/management/UserAssignmentFields.vue'
+import { useUserFormOptions } from '~/composables/useUserFormOptions'
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { getUserbyIdService } from '~/services/users/getUserbyId.service'
-import { getProfilesService } from '~/services/users/getProfiles.service'
-import { getInstitutionsService } from '~/services/users/getInstitutions.service'
 import { putUsersService } from '~/services/users/putUsers.service'
-import { getProfilesAdapter } from '~/adapters/users/getProfiles.adapter'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useSessionStore } from '~/stores/session.store'
 import { useAsync } from '~/composables/useAsync'
@@ -20,9 +21,8 @@ const user_id = ref(route.params?.user_id)
 
 const formData = ref({})
 const profile_id = ref(null)
-const profile_list = ref([])
 const oae_id = ref(null)
-const oaes_list = ref([])
+const { profile_list, oaes_list, getProfiles, getOaes } = useUserFormOptions()
 const isEditUser = ref(false)
 
 const newProfile = ref(null)
@@ -76,20 +76,8 @@ const putDataUser = () => {
         })
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'Ha habido un error al actualizar al usuario',
-            })
-        }
-        throw 'ERROR: No se han podido editar el usuario:: ' + err
+        showApiErrors(alertsStore, err, 'Ha habido un error al actualizar al usuario')
+        throw new Error('ERROR: No se han podido editar el usuario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -110,33 +98,7 @@ const getDataUser = () => {
         oae_id.value = res.oae_id ?? firstRole.oae_id
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
-
-const [loadingGetProfile, callToFetchGetProfile] = useFetchAndLoad()
-const getProfiles = () => {
-    const fetch = async () => await callToFetchGetProfile(getProfilesService())
-    const success = (res) => {
-        const data = getProfilesAdapter(res.Items)
-        profile_list.value = data.map((obj) => ({ title: obj.label, value: obj.profile_id }))
-    }
-    const failed = (err) => {
-        throw 'ERROR: No se han podido obtener perfiles:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
-
-const [loadingGetOaes, callToFetchGetOaes] = useFetchAndLoad()
-const getOaes = () => {
-    const fetch = async () => await callToFetchGetOaes(getInstitutionsService())
-    const success = (res) => {
-        const data = res.Items
-        oaes_list.value = data.map((obj) => ({ title: obj.descripcion, value: obj.id }))
-    }
-    const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -152,44 +114,7 @@ const getOaes = () => {
                         <v-form>
                             <TextsTitleSection>Editar usuario</TextsTitleSection>
                             <div v-if="Object.keys(formData).length">
-                                <TextsSubtitleSection class="mt-5">Datos personales</TextsSubtitleSection>
-                                <v-row class="my-0">
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <InputsText
-                                            :name="'rut'"
-                                            :label="'Rut'"
-                                            :event="setFormData"
-                                            :value="`${formData?.rut} - ${formData?.digito_verificador}`"
-                                            :disabled="false"
-                                        ></InputsText>
-                                    </v-col>
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <InputsEmail
-                                            :name="'correo'"
-                                            :label="'Correo'"
-                                            :event="setFormData"
-                                            :value="formData?.correo"
-                                        ></InputsEmail>
-                                    </v-col>
-                                </v-row>
-                                <v-row class="my-0">
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <InputsText
-                                            :name="'nombres'"
-                                            :label="'Nombres'"
-                                            :event="setFormData"
-                                            :value="formData?.nombres"
-                                        ></InputsText>
-                                    </v-col>
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <InputsText
-                                            :name="'apellidos'"
-                                            :label="'Apellidos'"
-                                            :event="setFormData"
-                                            :value="formData?.apellidos"
-                                        ></InputsText>
-                                    </v-col>
-                                </v-row>
+                                <UserPersonalFields :formData="formData" :setFormData="setFormData" />
                                 <v-row justify="space-between" class="my-0">
                                     <v-col cols="auto" class="my-0"></v-col>
                                     <v-col cols="auto" class="my-0 py-0">
@@ -201,38 +126,12 @@ const getOaes = () => {
                                 </v-row>
                                 <v-divider class="mt-10"></v-divider>
                                 <TextsSubtitleSection class="mt-4">Asignación de perfil e institución</TextsSubtitleSection>
-                                <v-row class="my-0">
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <v-select
-                                            v-model="profile_id"
-                                            class="filter-select"
-                                            density="compact"
-                                            hide-detail
-                                            :items="profile_list"
-                                            variant="outlined"
-                                            menu-icon="mdi:mdi-chevron-down"
-                                            label="Selecciona Perfil"
-                                            clearable
-                                            clear-icon="mdi:mdi-close"
-                                            no-data-text="No hay registros"
-                                        ></v-select>
-                                    </v-col>
-                                    <v-col cols="auto" sm="12" md="6">
-                                        <v-autocomplete
-                                            v-model="oae_id"
-                                            class="filter-select"
-                                            :items="oaes_list"
-                                            density="compact"
-                                            hide-detail
-                                            label="Selecciona Institución"
-                                            variant="outlined"
-                                            menu-icon="mdi:mdi-chevron-down"
-                                            clearable
-                                            clear-icon="mdi:mdi-close"
-                                            no-data-text="No hay registros"
-                                        ></v-autocomplete>
-                                    </v-col>
-                                </v-row>
+                                <UserAssignmentFields
+                                    v-model:profileId="profile_id"
+                                    v-model:oaeId="oae_id"
+                                    :profileList="profile_list"
+                                    :oaesList="oaes_list"
+                                />
                                 <v-row justify="space-between" class="my-0">
                                     <v-col cols="auto"></v-col>
                                     <v-col cols="auto" class="my-0 py-0">

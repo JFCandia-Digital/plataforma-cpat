@@ -61,7 +61,9 @@ const loadPreview = async (item) => {
     }
     previewLoading.value[item.id] = true
     try {
-        const { data, headers } = await axios.get(previewUrl(item), { responseType: 'blob' })
+        const { data, headers } = await axios.get(previewUrl(item), {
+            responseType: 'blob',
+        })
         const ctype = String(headers['content-type'] || data.type || '')
         if (!data || data.size === 0 || ctype.includes('json') || ctype.includes('html')) {
             previewFailed.value[item.id] = true
@@ -178,7 +180,15 @@ onBeforeUnmount(() => {
                     <p>No hay recursos para mostrar</p>
                 </div>
             </v-col>
-            <v-col cols="12" sm="6" md="4" lg="3" class="py-0 my-5" v-for="(resource, index) of handleFilterItems" :key="resource.id || index">
+            <v-col
+                cols="12"
+                sm="6"
+                md="4"
+                lg="3"
+                class="py-0 my-5"
+                v-for="(resource, index) of handleFilterItems"
+                :key="resource.id || index"
+            >
                 <div class="resource-item h-100">
                     <VuePDF
                         v-if="pdfReferences[resource.id]?.pdf"
@@ -198,7 +208,9 @@ onBeforeUnmount(() => {
                     </div>
 
                     <div class="resource-item-content mb-5">
-                        <p class="mb-4 font-weight-medium">{{ formatDate(resource.publication_date) }}</p>
+                        <p class="mb-4 font-weight-medium">
+                            {{ formatDate(resource.publication_date) }}
+                        </p>
                         <h2 class="mb-2">{{ resource.title }}</h2>
                         <div class="document-description" v-html="safeRichText(resource.doc_description)"></div>
                     </div>
@@ -211,7 +223,6 @@ onBeforeUnmount(() => {
         </v-row>
     </v-container>
 </template>
-
 
 <style lang="scss">
 .textLayer {

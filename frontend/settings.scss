@@ -1,16 +1,17 @@
-@forward 'vuetify/settings' with ($button-color: green,
-  $button-font-weight: 700);
+@forward 'vuetify/settings' with (
+    $button-color: green,
+    $button-font-weight: 700
+);
 
 //modificación global del color disabled segun el propuesto en el docs
 .v-input--disabled.v-text-field {
-  .v-input__control {
-    color: #4D4D4D;
-    border: 1px thin #a6a6a6 !important;
-    background-color: #e0e0e0 !important;
-  }
+    .v-input__control {
+        color: #4d4d4d;
+        border: 1px thin #a6a6a6 !important;
+        background-color: #e0e0e0 !important;
+    }
 }
 
-
 .v-field--disabled {
-  opacity: 1 !important;
+    opacity: 1 !important;
 }

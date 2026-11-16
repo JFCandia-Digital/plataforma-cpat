@@ -49,7 +49,7 @@ const deleteUserData = (data) => {
             type: 'failed',
             text: 'Ha habido un error al eliminar al usuario',
         })
-        throw 'No se ha podido eliminar el registro:: ' + err
+        throw new Error('No se ha podido eliminar el registro:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -71,13 +71,11 @@ const deleteUserData = (data) => {
                         />
                     </template>
                     <v-card class="py-2 text-text">
-                        <v-card-text :style="'font-size: 18px !important; font-weight: 500;'">
-                            Eliminar usuario
-                        </v-card-text>
+                        <v-card-text :style="'font-size: 18px !important; font-weight: 500;'"> Eliminar usuario </v-card-text>
                         <v-divider></v-divider>
-                        <v-card-text class="mt-8 w-100 text-center py-1" style="font-size: 16px;">
-                            ¿Estas seguro que deseas eliminar al usuario<br>
-                            <p style="font-weight: 500;">{{ props.item?.full_name }}?</p>
+                        <v-card-text class="mt-8 w-100 text-center py-1" style="font-size: 16px">
+                            ¿Estas seguro que deseas eliminar al usuario<br />
+                            <p style="font-weight: 500">{{ props.item?.full_name }}?</p>
                         </v-card-text>
                         <v-card-text :style="'font-size: 14px'" class="w-100 text-center py-1">
                             {{ props.item?.profile }}
@@ -87,7 +85,11 @@ const deleteUserData = (data) => {
                         </v-card-text>
                         <v-card-actions>
                             <v-spacer></v-spacer>
-                            <InputsBtnSecondary  style="border: none;box-shadow: initial;" class="px-4" :event="() => (deleteUserDialog = false)">
+                            <InputsBtnSecondary
+                                style="border: none; box-shadow: initial"
+                                class="px-4"
+                                :event="() => (deleteUserDialog = false)"
+                            >
                                 Cancelar
                             </InputsBtnSecondary>
                             <InputsBtnPrimary class="px-4" :event="deleteAllUserData"> Eliminar usuario</InputsBtnPrimary>

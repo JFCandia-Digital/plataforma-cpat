@@ -5,7 +5,17 @@
                 <v-card-text class="px-0 pt-0" :style="'font-size: 18px !important; font-weight: 500;'"
                     >¿Dónde empezar?</v-card-text
                 >
-                <v-icon size="small" @click="()=> {dialog = false ; oneCTD = false}" icon="mdi:mdi-close" color="text-title"></v-icon>
+                <v-icon
+                    size="small"
+                    @click="
+                        () => {
+                            emit('closeModal')
+                            oneCTD = false
+                        }
+                    "
+                    icon="mdi:mdi-close"
+                    color="text-title"
+                ></v-icon>
             </v-card-title>
             <v-card-text />
             <div class="mx-0">
@@ -49,22 +59,22 @@
 <script setup>
 import { useSessionStore } from '~/stores/session.store'
 import { useRouter } from '#imports'
-import { onMounted } from 'vue';
+import { onMounted } from 'vue'
 const sessionStore = useSessionStore()
 const router = useRouter()
 const oneCTD = ref(false)
 
 const props = defineProps({
-    dialog: { type: Boolean, required: true, default: false},
+    dialog: { type: Boolean, required: true, default: false },
 })
+const emit = defineEmits(['closeModal'])
 
 onMounted(() => {
     oneCTD.value = Number(sessionStore.profile?.profile?.profile_id) === 2 && sessionStore.period?.teamCount === 0
 })
 
-
 const goingTo = (path) => {
-    oneCTD.value =false
+    oneCTD.value = false
     router.push(path)
     sessionStore.setRoute(path)
 }

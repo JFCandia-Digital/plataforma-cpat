@@ -28,9 +28,7 @@ export default defineNuxtPlugin(() => {
                 'service.namespace': 'cpat',
             }),
         })
-        provider.addSpanProcessor(
-            new BatchSpanProcessor(new OTLPTraceExporter({ url }))
-        )
+        provider.addSpanProcessor(new BatchSpanProcessor(new OTLPTraceExporter({ url })))
         provider.register()
         registerInstrumentations({
             instrumentations: [new DocumentLoadInstrumentation()],

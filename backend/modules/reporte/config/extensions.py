@@ -7,5 +7,5 @@ from backend.shared.redis_client import get_redis
 
 ma = Marshmallow()
 
-conn = get_redis()
+conn = get_redis(decode_responses=False)
 queue = Queue(os.getenv("QUEUE_NAME", "reportes"), connection=conn)

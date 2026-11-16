@@ -12,10 +12,30 @@ const resolvePath = (path: string) => r(currentDir, path)
 // runtimeConfig.public no va ninguna URL. En `yarn dev` estos prefijos se reenvían al API (mismos que el ingress).
 const apiDev = process.env.API_DEV_PROXY || 'http://localhost:8000'
 const apiPrefixes = [
-    '/oauth', '/refresh', '/logout', '/auth/exchange', '/auth/local',
-    '/instituciones', '/usuarios', '/perfiles', '/periodos', '/estado-periodo', '/contenidos', '/caracterizacion',
-    '/ayuda', '/reports', '/transacciones', '/auditoria', '/grupos', '/carga-masiva', '/tareas-programadas',
-    '/integracion', '/superset', '/actualizacion-codigos', '/proceso', '/estado-cumplimiento',
+    '/oauth',
+    '/refresh',
+    '/logout',
+    '/auth/exchange',
+    '/auth/local',
+    '/instituciones',
+    '/usuarios',
+    '/perfiles',
+    '/periodos',
+    '/estado-periodo',
+    '/contenidos',
+    '/caracterizacion',
+    '/ayuda',
+    '/reports',
+    '/transacciones',
+    '/auditoria',
+    '/grupos',
+    '/carga-masiva',
+    '/tareas-programadas',
+    '/integracion',
+    '/superset',
+    '/actualizacion-codigos',
+    '/proceso',
+    '/estado-cumplimiento',
 ]
 // Logout de ClaveÚnica: en cert lo responde nginx (frontend/nginx.conf); en local, la regla de $development.
 const claveUnicaLogout = 'https://accounts.claveunica.gob.cl/api/v1/accounts/app/logout'
@@ -31,7 +51,9 @@ export default defineNuxtConfig({
             ),
         },
         routeRules: {
-            '/auth/logout-claveunica': { redirect: { to: localLogout, statusCode: 302 } },
+            '/auth/logout-claveunica': {
+                redirect: { to: localLogout, statusCode: 302 },
+            },
         },
     },
     ssr: false,
@@ -49,7 +71,7 @@ export default defineNuxtConfig({
     },
     modules: ['@pinia/nuxt'],
     pinia: {
-        // Sin auto-import de stores: recordssss.store.js duplica useRecordStore y pisaría al real.
+        // Sin auto-import de stores: se importan explícitamente.
         storesDirs: [],
     },
     hooks: {
@@ -104,8 +126,8 @@ export default defineNuxtConfig({
         },
         server: {
             hmr: {
-                clientPort: 3000
-            }
-        }
+                clientPort: 3000,
+            },
+        },
     },
 })

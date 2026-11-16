@@ -7,7 +7,7 @@ export const getScheduledTasksAdapter = (inputData) => {
             fecha_creacion: item.fecha_creacion,
             fecha_evento: item.fecha_evento,
             nombre_script: item.nombre,
-            estado: item.estado
+            estado: item.estado,
         })
     }
 

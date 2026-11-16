@@ -1,20 +1,12 @@
 export const setAnswer = (value, question, answers, rut, alternatives, fecha_creacion) => {
-
     let metadata
 
-
     if (value != '' && value != null && value != [] && value != undefined) {
-
         metadata = formatSetAnswer[question.tipo_respuesta_render](value, question, alternatives)
-
     } else if (value == '' && question.id == 2) {
-
         metadata = answers.find((obj) => obj.id_pregunta == 2).metadata
-
     } else {
-
         metadata = { id_alternativas_escogidas: [], texto_libre: '' }
-
     }
 
     if (answers.map((item) => item.id_pregunta).includes(question?.id_pregunta)) {
@@ -41,11 +33,24 @@ export const setAnswer = (value, question, answers, rut, alternatives, fecha_cre
     }
 }
 
+// En preguntas clonadas (indice > 1) el id de la alternativa lleva el índice como sufijo
+// (1 dígito hasta el 9, 2 desde el 10): se quita para obtener el id de la alternativa base.
+const getBaseAlternativeId = (alternative, indice) => {
+    if (indice > 1) {
+        const suffixLength = indice >= 10 ? 2 : 1
+        return Number.parseInt(alternative.toString().slice(0, -suffixLength), 10)
+    }
+    return alternative
+}
+
 const formatSetAnswer = {
     'select-option': (value, { alternativas }, alternatives) => {
         const alternative = alternatives.find((obj) => obj.labels == value)
 
-        return { id_alternativas_escogidas: [alternative?.id_alternativa], texto_libre: alternative?.labels }
+        return {
+            id_alternativas_escogidas: [alternative?.id_alternativa],
+            texto_libre: alternative?.labels,
+        }
     },
     'select-option-integration': (value, { alternativas, indice, id_pregunta }, alternatives) => {
         let alternative
@@ -56,11 +61,10 @@ const formatSetAnswer = {
             alternative = alter.find((element) => element.id_pregunta == id_pregunta)
         } else if (id_pregunta === 64 || ~~(id_pregunta / 10) === 64 || ~~(id_pregunta / 100) === 64) {
             alternative = alternatives.find((obj) => obj.labels == value)
-           // console.log(alternative, '---------->')
-
+            // console.log(alternative, '---------->')
         } else {
             alternative = alternatives.find((obj) => obj.labels == value && obj.id_pregunta == id_pregunta)
-           // console.log(alternative, '---------->')
+            // console.log(alternative, '---------->')
         }
 
         return {
@@ -85,30 +89,42 @@ const formatSetAnswer = {
                     : undefined,
         }
     },
-    'text': (value, { id_pregunta, indice }, alternatives) => {
+    text: (value, { id_pregunta, indice }, alternatives) => {
         const alternative = alternatives.find((obj) => obj.id_pregunta == id_pregunta)?.id_alternativa
-        const id_alternativa = indice > 1 ? indice >= 10 ? parseInt(alternative.toString().slice(0, -2), 10):parseInt(alternative.toString().slice(0, -1), 10)  : alternative
+        const id_alternativa = getBaseAlternativeId(alternative, indice)
         return { id_alternativas_escogidas: [id_alternativa], texto_libre: value }
     },
-    'number': (value, { id_pregunta }, alternatives) => {
+    number: (value, { id_pregunta }, alternatives) => {
         const id_alternativa = alternatives.find((obj) => obj.id_pregunta == id_pregunta)?.id_alternativa
         return { id_alternativas_escogidas: [id_alternativa], texto_libre: value }
     },
-    'decimal': (value, { id_pregunta }, alternatives) => {
+    decimal: (value, { id_pregunta }, alternatives) => {
         const alternative = alternatives.find((obj) => obj.id_pregunta == id_pregunta)
-        return { id_alternativas_escogidas: [alternative?.id_alternativa], texto_libre: value }
+        return {
+            id_alternativas_escogidas: [alternative?.id_alternativa],
+            texto_libre: value,
+        }
     },
-    'date': (value, { id_pregunta }, alternatives) => {
+    date: (value, { id_pregunta }, alternatives) => {
         const alternative = alternatives.find((obj) => obj.id_pregunta == id_pregunta)
-        return { id_alternativas_escogidas: [alternative?.id_alternativa], texto_libre: value }
+        return {
+            id_alternativas_escogidas: [alternative?.id_alternativa],
+            texto_libre: value,
+        }
     },
     'text-area': (value, { id_pregunta }, alternatives) => {
         const alternative = alternatives.find((obj) => obj.id_pregunta == id_pregunta)
-        return { id_alternativas_escogidas: [alternative?.id_alternativa], texto_libre: value }
+        return {
+            id_alternativas_escogidas: [alternative?.id_alternativa],
+            texto_libre: value,
+        }
     },
     'radio-button': (value, { alternativas }, alternatives) => {
         const alternative = alternatives.find((obj) => obj.id_alternativa == value)
-        return { id_alternativas_escogidas: [alternative?.id_alternativa], texto_libre: alternative?.labels }
+        return {
+            id_alternativas_escogidas: [alternative?.id_alternativa],
+            texto_libre: alternative?.labels,
+        }
     },
     'radio-button-card': (value, { alternativas }, alternatives) => {
         const alternative = alternatives.find((obj) => obj.id_alternativa == value)
@@ -123,6 +139,9 @@ const formatSetAnswer = {
         }
     },
     'multiple-options': (value, { alternativas }, alternatives) => {
-        return { id_alternativas_escogidas: [...Object.values(value)], texto_libre: '' }
+        return {
+            id_alternativas_escogidas: Object.values(value),
+            texto_libre: '',
+        }
     },
 }

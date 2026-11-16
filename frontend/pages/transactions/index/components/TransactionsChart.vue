@@ -1,16 +1,18 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, onBeforeUnmount } from 'vue'
 import Chart from 'chart.js/auto'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { getTransactionsService, getArchivosService } from '~~/services/transactions'
 import { getTransactionsAdapter } from '~~/adapters/transactions/getTransactions.adapter.js'
 import { useSessionStore } from '~~/stores/session.store'
 import { useAsync } from '~/composables/useAsync'
+import { isPeriodDisabled } from '~/utils/periodStatus'
 
 const sessionStore = useSessionStore()
 const [loading, callToFetch] = useFetchAndLoad()
 
 const refreshChart = ref(0)
+const chartCanvas = ref(null)
 const resData = ref(null)
 const loadingChart = ref(null)
 const outPeriod = ref(false)
@@ -19,10 +21,17 @@ const hasTransactions = ref(true)
 
 const nombre_archivo = ref(null)
 
+// Instancia de Chart.js: se destruye al desmontar para liberar el canvas y sus listeners.
+let chartInstance = null
+
 onMounted(() => {
     loadingChart.value = true
-    outPeriod.value = (sessionStore?.period?.habilitado == false) ? true : false
+    outPeriod.value = isPeriodDisabled(sessionStore?.period)
     getDataChart()
+})
+
+onBeforeUnmount(() => {
+    chartInstance?.destroy()
 })
 
 const getDataChart = () => {
@@ -31,17 +40,18 @@ const getDataChart = () => {
     const success = (res) => {
         let data = getTransactionsAdapter(res)
         resData.value = data.datasets
-        hasTransactions.value = (data?.datasets) ? true : false
+        hasTransactions.value = Boolean(data?.datasets)
         config.value.data = data
-        const myChart = new Chart(process.client && document.getElementById('myChart'), config.value)
+        chartInstance?.destroy()
+        chartInstance = new Chart(process.client && chartCanvas.value, config.value)
         loadingChart.value = false
     }
     const failed = (err) => {
-        loadingChart.value = false;
-        if (err?.response?.data?.message == "Fuera del periodo definido"){
-            outPeriod.value = true;
+        loadingChart.value = false
+        if (err?.response?.data?.message == 'Fuera del periodo definido') {
+            outPeriod.value = true
         }
-        throw 'Error al obtener los datos de transacciones:: ' + err
+        throw new Error('Error al obtener los datos de transacciones:: ' + err)
     }
 
     useAsync(fetch, success, failed, () => {})
@@ -93,9 +103,7 @@ const config = ref({
 <template>
     <!-- hasTransactions: {{ hasTransactions }} -->
     <div v-if="!hasTransactions">
-        <text-main style="text-align: center; padding: 24px">
-            No se han cargado transacciones para está institución
-        </text-main>
+        <text-main style="text-align: center; padding: 24px"> No se han cargado transacciones para está institución </text-main>
     </div>
     <div v-else>
         <div v-if="!outPeriod">
@@ -104,18 +112,21 @@ const config = ref({
                 <!-- La institución cargó el archivo de transacciones -->
                 <div v-if="showGraph">
                     <!-- gráfico activo -->
-                    <canvas
-                        style="width: 700px; height: 350px; margin: 24px 0px;"
-                        :key="refreshChart"
-                        id="myChart"
-                    ></canvas>
+                    <canvas style="width: 700px; height: 350px; margin: 24px 0px" :key="refreshChart" ref="chartCanvas"></canvas>
                 </div>
                 <div v-if="!showGraph">
                     <!-- gráfico inactivo -->
                     <canvas
-                        style="width: 700px; height: 350px; margin: 24px 0px; opacity: 0.4;cursor:not-allowed; pointer-events: none"
+                        style="
+                            width: 700px;
+                            height: 350px;
+                            margin: 24px 0px;
+                            opacity: 0.4;
+                            cursor: not-allowed;
+                            pointer-events: none;
+                        "
                         :key="refreshChart"
-                        id="myChart"
+                        ref="chartCanvas"
                     ></canvas>
                 </div>
             </div>
@@ -128,9 +139,9 @@ const config = ref({
         <div v-if="outPeriod">
             <!-- Periodo cerrado -->
             <canvas
-                style="width: 700px; height: 350px; margin: 24px 0px; opacity: 0.4;cursor:not-allowed; pointer-events: none"
+                style="width: 700px; height: 350px; margin: 24px 0px; opacity: 0.4; cursor: not-allowed; pointer-events: none"
                 :key="refreshChart"
-                id="myChart"
+                ref="chartCanvas"
             ></canvas>
         </div>
     </div>

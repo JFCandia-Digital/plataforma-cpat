@@ -1,9 +1,8 @@
 export const getRecordsAdapter = (inputData) => {
     const outputData = []
-    if(!inputData?.items) return outputData
+    if (!inputData?.items) return outputData
 
     for (let c of inputData.items) {
-
         const recordType = [
             { value: 'PA', desc: 'PA no Trámite' },
             { value: 'PT', desc: 'PA Trámite' },
@@ -21,7 +20,7 @@ export const getRecordsAdapter = (inputData) => {
             state: c.estado == 'Eliminado' ? 'Borrado' : c.estado,
             updated_at: c.fecha_actualizacion,
             created_at: c.fecha_creacion,
-            digital: c.digital
+            digital: c.digital,
         })
     }
 

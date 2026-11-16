@@ -10,7 +10,6 @@ const props = defineProps({
     hideDetails: { type: Boolean, default: false },
     style: { type: String, default: 'width: 100%' },
     value: { type: String },
-
 })
 
 const text = ref(props.value)
@@ -45,7 +44,7 @@ const updateText = () => {
 
 .textth .v-label {
     opacity: 0.8;
-    font-weight: 400 ;
+    font-weight: 400;
 }
 
 .v-field__outline__start,

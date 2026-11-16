@@ -55,7 +55,7 @@ onBeforeMount(async () => {
                             <br />
                             que necesitas?
                         </TextsSubtitleSection>
-                        <img src="/img/help.svg" alt="Imagen de soporte" class="w-100 img-help" />
+                        <img src="/img/help.svg" alt="" class="w-100 img-help" />
 
                         <a href="https://digital.gob.cl/contactanos/" target="_blank"
                             ><InputsBtnSecondary :loading="false" :disabled="false"

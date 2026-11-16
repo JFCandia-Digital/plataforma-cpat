@@ -14,29 +14,25 @@ onMounted(() => {
 const getData = () => {
     const fetch = async () => await callToFetchCreateUser(getMailService())
     const success = (res) => {
-
-       data.value=res.items
+        data.value = res.items
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
-
-
 </script>
 
 <template>
     <v-container fluid class="pa-0 rounded-0" style="margin-top: 20px" v-if="!loadingCreateUser">
-        <CardsSection v-for="(item, index) in data" :key="index"  class="card-desk" variant="outlined">
-            <h2 class="mt-3">{{item.title}}</h2>
+        <CardsSection v-for="(item, index) in data" :key="index" class="card-desk" variant="outlined">
+            <h2 class="mt-3">{{ item.title }}</h2>
             <TextsTextSection class="mt-3 mb-3">{{ item.content }}</TextsTextSection>
         </CardsSection>
     </v-container>
 
     <div class="mt-5 mx-0 px-0" v-if="loadingCreateUser">
-            <v-skeleton-loader type="article"></v-skeleton-loader>
-
+        <v-skeleton-loader type="article"></v-skeleton-loader>
     </div>
 </template>
 

@@ -1,6 +1,6 @@
-
 import axios from 'axios'
 import { loadAbort } from '~~/utils/loadAbort.utility'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 import { useSessionStore } from '~~/stores/session.store'
 
 /**
@@ -19,20 +19,9 @@ export const getRecordsOAE = () => {
     if (!FILTRO_PA_PROFILE_IDS.includes(profile_id)) {
         return { call: Promise.resolve({ data: [] }), controller }
     }
-    const id_institution = sessionStore.profile.oae_id
-    const rut = sessionStore.user.rut
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/caracterizacion/filtro-pa'
 
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token,
-            'oae': `${id_institution}`,
-            'rut': `${rut}`,
-            'perfil':`${sessionStore.profile?.profile?.profile_id }`,
-        },
-    }
+    const config = { headers: sessionAuthHeaders() }
 
     return {
         call: axios.get(url, config),

@@ -1,4 +1,5 @@
 <script setup>
+import { useHelpContent } from '~/composables/useHelpContent'
 import { safeRichText } from '~/helpers/richText'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import UserTable from './components/UserTable'
@@ -9,16 +10,7 @@ const tab = ref(null)
 
 import { useSessionStore } from '~/stores/session.store'
 const sessionStore = useSessionStore()
-const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data, pending, error, refresh } = await useFetch(API_BASE + '/contenidos/ayuda/' + 3, {
-    headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + token,
-        'oae': `${sessionStore.profile.oae_id}`,
-        'rut': `${sessionStore.user.rut}`,
-        'perfil': `${sessionStore.profile?.profile?.profile_id}`,
-    },
-})
+const { data, pending, error, refresh } = await useHelpContent(3)
 
 onBeforeMount(() => {
     if (!usePolicie('view_management')) router.push('/auth/access-denied')

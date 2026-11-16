@@ -14,55 +14,41 @@ const props = defineProps({
 const view = ref('')
 const showDialog = ref(false)
 
-const getItems = () => {
-    const items = []
-    for (let i in props.items) {
-        const path = menuItems.find((obj) => obj.label == props.items[i])
-
-        if (!path || props.items[i] == 'Gestión') {
-            items.push({
-                title: props.items[i],
-                disabled: false,
-                color: parseInt(i) + 1 == props.items.length ? 'title' : 'text',
-                style: {
-                    'text-decoration': 'underline',
-                    'padding-left': '0',
-                    'font-weight': '500',
-                    'font-size': 16 + sessionStore.size + 'px',
-                    'cursor': parseInt(i) + 1 == props.items.length ? 'default' : 'pointer',
-                },
-            })
-        }
-
-        if (path?.label && props.items[i] != 'Gestión') {
-            items.push({
-                title: path.label,
-                disabled: false,
-                href: parseInt(i) + 1 == props.items.length ? null : path.path,
-                color: parseInt(i) + 1 == props.items.length ? 'title' : 'text',
-                path: path.path,
-                style: {
-                    'text-decoration': 'underline',
-                    'padding-left': '0',
-                    'font-weight': '500',
-                    'font-size': 16 + sessionStore.size + 'px',
-                    'cursor': parseInt(i) + 1 == props.items.length ? 'default' : 'pointer',
-                },
-                onClick: () => {
-                    if (recordStore.answersUnsaved) {
-                        showDialog.value = true
-                        view.value = path.path
-                    } else {
-                        router.push(path.path)
-                        sessionStore.setRoute(path.path)
-                    }
-                },
-            })
-        }
+const navigateTo = (route) => {
+    if (recordStore.answersUnsaved) {
+        showDialog.value = true
+        view.value = route
+        return
     }
-
-    return items
+    router.push(route)
+    sessionStore.setRoute(route)
 }
+
+const getItemStyle = (isLast) => ({
+    'text-decoration': 'underline',
+    'padding-left': '0',
+    'font-weight': '500',
+    'font-size': 16 + sessionStore.size + 'px',
+    cursor: isLast ? 'default' : 'pointer',
+})
+
+const buildItem = (label, isLast) => {
+    const path = menuItems.find((obj) => obj.label == label)
+    const base = { disabled: false, color: isLast ? 'title' : 'text', style: getItemStyle(isLast) }
+
+    if (!path || label == 'Gestión') return { ...base, title: label }
+    if (!path.label) return null
+
+    return {
+        ...base,
+        title: path.label,
+        href: isLast ? null : path.path,
+        path: path.path,
+        onClick: () => navigateTo(path.path),
+    }
+}
+
+const getItems = () => props.items.map((label, index) => buildItem(label, index === props.items.length - 1)).filter(Boolean)
 const onExit = () => {
     showDialog.value = false
     recordStore.removeRecord()
@@ -76,12 +62,7 @@ const onExit = () => {
         <template v-for="(item, index) in getItems()" :key="index">
             <v-dialog v-model="showDialog" width="600">
                 <template v-slot:activator="{ props }">
-                    <v-breadcrumbs-item
-                        :disabled="item.disabled"
-                        :color="item.color"
-                        :style="item.style"
-                        @click="item.onClick"
-                    >
+                    <v-breadcrumbs-item :disabled="item.disabled" :color="item.color" :style="item.style" @click="item.onClick">
                         {{ item.title }}
                     </v-breadcrumbs-item>
                 </template>
@@ -90,14 +71,10 @@ const onExit = () => {
                         ¿Estás seguro de querer salir del registro?
                     </v-card-text>
                     <v-divider></v-divider>
-                    <v-card-text class="my-8 w-100 text-center">
-                        Hay respuestas sin guardar en el registro actual
-                    </v-card-text>
+                    <v-card-text class="my-8 w-100 text-center"> Hay respuestas sin guardar en el registro actual </v-card-text>
                     <v-card-actions>
                         <v-spacer></v-spacer>
-                        <InputsBtnSecondary class="px-4" :event="() => (showDialog = false)">
-                            Cancelar
-                        </InputsBtnSecondary>
+                        <InputsBtnSecondary class="px-4" :event="() => (showDialog = false)"> Cancelar </InputsBtnSecondary>
                         <InputsBtnPrimary class="px-4" :event="onExit"> Salir</InputsBtnPrimary>
                     </v-card-actions>
                 </v-card>

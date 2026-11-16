@@ -30,22 +30,17 @@ const newProfile = ref(null)
 onBeforeMount(() => {
     setTimeout(() => {
         getData()
-
-
     }, 500)
 })
-
-
 
 const openDownload = () => {
     window.open(downloadlink.value, '_blank')
 }
 
 const [loadingGetUser, callToFetchGetUser] = useFetchAndLoad()
-const getData= () => {
+const getData = () => {
     const fetch = async () => await callToFetchGetUser(getResourcesByIdService(resource_id.value))
     const success = (res) => {
-
         formData.value = res.items[0]
         filename.value = res.items[0].doc_title
         profile_id.value = res.profile_id
@@ -54,24 +49,22 @@ const getData= () => {
         downloadFile(resource_id.value, filename.value.split('.')[0])
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
 
 const discard = () => {
-
     router.push('/resources')
     sessionStore.setRoute('/resources')
 }
 
 onBeforeMount(() => {
-    if (!usePolicie('view_resources')|| blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
+    if (!usePolicie('view_resources') || blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
 })
 
-const downloadFile = (id , name) => {
-
-    const fetch = async () => await callToFetchGetUser(getResourceDownloadService(id, name,type.value))
+const downloadFile = (id, name) => {
+    const fetch = async () => await callToFetchGetUser(getResourceDownloadService(id, name, type.value))
     const success = (res) => {
         if (res.url) {
             downloadlink.value = res.url
@@ -79,11 +72,10 @@ const downloadFile = (id , name) => {
         // window.open(res, '_blank')
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener el URL:: ' + err
+        throw new Error('ERROR: No se han podido obtener el URL:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
-
 </script>
 
 <template>
@@ -94,19 +86,11 @@ const downloadFile = (id , name) => {
                 <v-row justify="space-between">
                     <v-col sm="12">
                         <v-form>
-                            <TextsTitleSection>{{formData.title}}</TextsTitleSection>
-
+                            <TextsTitleSection>{{ formData.title }}</TextsTitleSection>
                         </v-form>
                         <v-row v-if="Object.keys(formData).length">
-                            <v-col style="margin-top:16px">
-
-                                <div v-html="safeRichText(formData.doc_description)">
-
-                                </div>
-
-
-
-
+                            <v-col style="margin-top: 16px">
+                                <div v-html="safeRichText(formData.doc_description)"></div>
                             </v-col>
                         </v-row>
                         <v-row v-if="!Object.keys(formData).length">
@@ -116,12 +100,20 @@ const downloadFile = (id , name) => {
                         </v-row>
                     </v-col>
                     <v-row justify="end">
-                                    <v-col cols="auto" style="display: flex; gap: 8px; margin: 24px 0px 0px 0px">
-                                        <InputsBtnSecondary :event="discard" style="min-width: 100px;"> Atrás </InputsBtnSecondary>
-                                        <InputsBtnPrimary v-if="usePolicie('download_resources')" :event="openDownload" style="min-width: 100px;"> Descargar </InputsBtnPrimary>
-                                      <InputsBtnPrimaryDisabled v-if="!usePolicie('download_resources')" style="min-width: 100px;">Descargar</InputsBtnPrimaryDisabled>
-                                    </v-col>
-                                </v-row>
+                        <v-col cols="auto" style="display: flex; gap: 8px; margin: 24px 0px 0px 0px">
+                            <InputsBtnSecondary :event="discard" style="min-width: 100px"> Atrás </InputsBtnSecondary>
+                            <InputsBtnPrimary
+                                v-if="usePolicie('download_resources')"
+                                :event="openDownload"
+                                style="min-width: 100px"
+                            >
+                                Descargar
+                            </InputsBtnPrimary>
+                            <InputsBtnPrimaryDisabled v-if="!usePolicie('download_resources')" style="min-width: 100px"
+                                >Descargar</InputsBtnPrimaryDisabled
+                            >
+                        </v-col>
+                    </v-row>
                 </v-row>
             </TransitionsSlideX>
         </CardsSection>

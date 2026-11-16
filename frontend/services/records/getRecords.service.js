@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { loadAbort } from '~~/utils/loadAbort.utility'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 import { useSessionStore } from '~~/stores/session.store'
 /**
  *
@@ -8,29 +9,18 @@ import { useSessionStore } from '~~/stores/session.store'
  *
  */
 export const getRecordsService = (oae_id, rut) => {
-
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     const controller = loadAbort()
     const sessionStore = useSessionStore()
     const configParams =
         oae_id == '*'
             ? {
-                path: '',
-                header: sessionStore.profile.oae_id,
-            }
+                  path: '',
+                  header: sessionStore.profile.oae_id,
+              }
             : { path: `/${oae_id}`, header: oae_id }
 
-
     let url = API_BASE + '/caracterizacion'
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            'oae': `${sessionStore.profile.oae_id}`,
-            'rut': rut,
-            'Authorization': 'Bearer ' + token,
-            'perfil': `${sessionStore.profile?.profile?.profile_id}`,
-        },
-    }
+    const config = { headers: sessionAuthHeaders({ rut }) }
     return {
         call: axios.get(url + configParams.path, config),
         controller,

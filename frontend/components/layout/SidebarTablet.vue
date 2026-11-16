@@ -1,82 +1,13 @@
 <script setup>
+import { useSidebarMenu } from '~/composables/useSidebarMenu'
+import ConfirmDeleteDialog from '~/components/management/ConfirmDeleteDialog.vue'
 import { usePolicie } from '~/composables/usePolicie'
 import { Icon } from '@iconify/vue'
-import { logoutRedirectService } from '~/services/auth/logoutRedirect.service'
-import { useSessionStore } from '~~/stores/session.store'
-import { useRecordStore } from '~/stores/record.store'
-import { useRouter } from 'nuxt/app'
 import { menuItems } from '../layout/menu'
 
-const sessionStore = useSessionStore()
-const recordStore = useRecordStore()
-const showSubmenu = ref(false)
-const router = useRouter()
-const localPath = ref(null)
-const refresh = ref(0)
+const { sessionStore, isCtdProfile, showSubmenu, refresh, showModalConfirm, toogleSubmenu, onDialog, onExit } = useSidebarMenu()
 
-const showModalConfirm = ref(false)
-const view = ref('')
-
-onMounted(() => {
-    localPath.value = window.process && window.location.pathname
-    if (sessionStore.route.includes('management')) showSubmenu.value = true
-    setTimeout(() => {
-        refresh.value++
-    }, 1500)
-})
-
-const toogleSubmenu = () => {
-    showSubmenu.value = !showSubmenu.value
-}
-
-const onDialog = (item) => {
-    if(item.path != null){
-        if (recordStore.answersUnsaved) {
-            showModalConfirm.value = true
-            view.value = item.path
-        } else {
-            onClick(item)
-        }
-        return
-    }
-    toogleSubmenu();
-}
-
-const onClick = (item) => {
-    if (item?.logout) {
-        logoutRedirectService()
-        router.push(item?.path)
-        sessionStore.setRoute(item?.path)
-    }
-
-    if (item.path) {
-        if(!item.path.includes('management')){
-            showSubmenu.value = false
-        }
-
-        router.push(item.path)
-        sessionStore.setRoute(item.path)
-    } else {
-        toogleSubmenu()
-    }
-}
-
-const onExit = () => {
-    showModalConfirm.value = false
-    recordStore.removeRecord()
-    router.push(view.value)
-    sessionStore.setRoute(view.value)
-}
-
-const isNewCTD = () => {
-    return (
-        !!sessionStore.profile?.profile?.profile_id &&
-        !!sessionStore.profile?.profile?.profile_id &&
-        sessionStore.profile?.profile?.profile_id == 2 &&
-        ( sessionStore.period?.teamCount === 0)
-    )
-}
-
+const isNewCTD = () => isCtdProfile() && sessionStore.period?.teamCount === 0
 </script>
 
 <template>
@@ -97,16 +28,14 @@ const isNewCTD = () => {
                         sessionStore.route == '/auth/profile'
                             ? item.show_profile
                             : isNewCTD()
-                            ? item.first_time_ctd
-                            : item.show_sidebar
+                              ? item.first_time_ctd
+                              : item.show_sidebar
                     "
                     v-show="sessionStore.route != '/auth/profile' ? usePolicie(item.policie, sessionStore.all) : true"
                     @click="onDialog(item, index)"
                     class="my-3 pa-0"
                     :class="sessionStore.route != item.path ? 'bg-bgPrimary' : 'bg-c_primary'"
-                    :style="
-                        'font-size: ' + (12 + sessionStore.size) + 'px; font-weight: 400; border-radius: 16px !important'
-                    "
+                    :style="'font-size: ' + (12 + sessionStore.size) + 'px; font-weight: 400; border-radius: 16px !important'"
                     :key="index"
                     :value="item.name"
                 >
@@ -149,8 +78,8 @@ const isNewCTD = () => {
                                     sessionStore.route == '/auth/profile'
                                         ? item.show_profile
                                         : isNewCTD()
-                                        ? item.first_time_ctd
-                                        : item.show_sidebar
+                                          ? item.first_time_ctd
+                                          : item.show_sidebar
                                 "
                                 v-show="usePolicie(subitem.policie)"
                                 @click="() => onDialog(subitem, subindex)"
@@ -184,22 +113,11 @@ const isNewCTD = () => {
             </template>
         </v-list>
     </v-container>
-    <v-dialog v-model="showModalConfirm" width="600">
-        <v-card class="py-2 text-text">
-            <v-card-text :style="'font-size: 18px !important; font-weight: 500;'">
-                ¿Estás seguro de querer salir del registro?
-            </v-card-text>
-            <v-divider></v-divider>
-            <v-card-text class="my-8 w-100 text-center">
-                Hay respuestas sin guardar en el registro actual
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer></v-spacer>
-                <InputsBtnSecondary class="px-4" :event="() => (showModalConfirm = false)">
-                    Cancelar
-                </InputsBtnSecondary>
-                <InputsBtnPrimary class="px-4" :event="() => onExit()"> Salir</InputsBtnPrimary>
-            </v-card-actions>
-        </v-card>
-    </v-dialog>
+    <ConfirmDeleteDialog
+        v-model="showModalConfirm"
+        title="¿Estás seguro de querer salir del registro?"
+        detail="Hay respuestas sin guardar en el registro actual"
+        confirmLabel="Salir"
+        :onConfirm="onExit"
+    />
 </template>

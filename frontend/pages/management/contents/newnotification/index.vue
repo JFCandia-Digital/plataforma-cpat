@@ -37,15 +37,16 @@ onBeforeMount(() => {
 })
 
 const enabledSaveData = ref(false)
+const isFormValid = () => {
+    const { titulo, pagina } = formData.value
+    if (titulo == null || titulo == '') return false
+    if (pagina == null || pagina == '') return false
+    if (body.value == null || body.value == '' || body.value == '\n') return false
+    return true
+}
+
 const validateForm = () => {
-
-    const { titulo, button_link, button_title , pagina} = formData.value
-
-    if (titulo == null || titulo == '') return (enabledSaveData.value = false)
-    if (pagina == null || pagina == '') return (enabledSaveData.value = false)
-    if (body.value == null || body.value == '' || body.value == '\n') return (enabledSaveData.value = false)
-
-    enabledSaveData.value = true
+    enabledSaveData.value = isFormValid()
 }
 
 const saveData = () => {
@@ -67,21 +68,17 @@ const createResource = () => {
     }
     const fetch = async () => await callToFetchCreateUser(postInstructionsService(body_))
     const success = (res) => {
-
         router.push('/management/contents')
         alertsStore.setAlert({
             type: 'success',
             text: 'Instrucción creada exitosamente',
         })
-
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
-
-
 
 const discard = () => {
     router.push('/management/contents')
@@ -116,11 +113,9 @@ const clearFileInput = () => {
                                     </v-col>
                                 </v-row>
 
-                                <v-row style="margin-bottom: 24px;">
+                                <v-row style="margin-bottom: 24px">
                                     <v-col>
-                                        <TextsTextSection style="font-weight: bold" class="mt-0">
-                                            Descripción
-                                        </TextsTextSection>
+                                        <TextsTextSection style="font-weight: bold" class="mt-0"> Descripción </TextsTextSection>
                                     </v-col>
                                 </v-row>
                                 <QuillEditor
@@ -132,23 +127,12 @@ const clearFileInput = () => {
                                     @textChange="validateForm()"
                                 />
 
-                                <v-row style="margin-bottom: 24px;">
+                                <v-row style="margin-bottom: 24px">
                                     <v-col>
-                                        <v-radio-group
-      v-model="is_active"
-      inline
-    >
-      <v-radio
-        label="Option 1"
-        value="radio-1"
-        :color="'c_primary'"
-      ></v-radio>
-      <v-radio
-        label="Option 2"
-        value="radio-2"
-        :color="'c_primary'"
-      ></v-radio>
-    </v-radio-group>
+                                        <v-radio-group v-model="is_active" inline>
+                                            <v-radio label="Option 1" value="radio-1" :color="'c_primary'"></v-radio>
+                                            <v-radio label="Option 2" value="radio-2" :color="'c_primary'"></v-radio>
+                                        </v-radio-group>
                                     </v-col>
                                 </v-row>
                                 <v-row justify="end">

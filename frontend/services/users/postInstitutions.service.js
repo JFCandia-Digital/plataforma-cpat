@@ -9,9 +9,13 @@ export const postInstitutionsService = () => {
     const controller = loadAbort()
     const url = API_BASE + '/instituciones/'
     return {
-        call: axios.post(url, {}, {
-            headers: sessionAuthHeaders({ json: true }),
-        }),
+        call: axios.post(
+            url,
+            {},
+            {
+                headers: sessionAuthHeaders({ json: true }),
+            }
+        ),
         controller,
     }
 }

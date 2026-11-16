@@ -82,7 +82,12 @@ export default defineNuxtPlugin(() => {
                         const { data } = await axios.post(
                             `${base}/refresh`,
                             {},
-                            { headers: { Authorization: `Bearer ${refresh}`, 'Content-Type': 'application/json' } }
+                            {
+                                headers: {
+                                    Authorization: `Bearer ${refresh}`,
+                                    'Content-Type': 'application/json',
+                                },
+                            }
                         )
                         const next = data?.access_token || data?.token
                         if (next && process.client) {

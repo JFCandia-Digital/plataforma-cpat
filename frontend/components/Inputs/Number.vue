@@ -13,7 +13,6 @@ const props = defineProps({
     disabled: { type: Boolean, default: true },
     hint: { type: String },
     outerLabel: { type: Boolean, default: false },
-
 })
 
 const text = ref(props.value)
@@ -29,7 +28,7 @@ const updateText = () => {
     if (text.value) {
         validate()
         format()
-        isValid.value && props.event(props.name, text.value.replace(/\./g, ''))
+        isValid.value && props.event(props.name, text.value.replaceAll('.', ''))
         return
     }
     props.event(props.name, '')
@@ -38,7 +37,7 @@ const updateText = () => {
 }
 
 const validate = () => {
-    const regex = props.outerLabel ?  /^(1|[2-9.])+[0-9.]*$/ :   /^[0-9.]+$/
+    const regex = props.outerLabel ? /^(1|[2-9.])+[0-9.]*$/ : /^[0-9.]+$/
     isValid.value = regex.test(text.value)
     if (!isValid.value) {
         errorMsg.value = 'El número ingresado no es válido'
@@ -48,22 +47,20 @@ const validate = () => {
     }
 }
 
-const handleKeyDown=(event)=>{
+const handleKeyDown = (event) => {
     const regex = props.outerLabel ? /^(1|[2-9.])+[0-9.]*$/ : /^[0-9.]+$/
-    const keyCode = event.code;
-    const isNumeric = /\d/.test(keyCode);
-    const isBackspace = keyCode === 'Backspace';
-    const isValidKey = isNumeric || isBackspace ||regex.test(keyCode);
+    const keyCode = event.code
+    const isNumeric = /\d/.test(keyCode)
+    const isBackspace = keyCode === 'Backspace'
+    const isValidKey = isNumeric || isBackspace || regex.test(keyCode)
     if (!isValidKey) {
-        event.preventDefault();
+        event.preventDefault()
     }
-
-
 }
 
 const format = () => {
     text.value = text.value.replace(/[^0-9.]/g, '').replace(/\D/g, '')
-    text.value = new Intl.NumberFormat().format(text.value).replace(/,/g, '.')
+    text.value = new Intl.NumberFormat().format(text.value).replaceAll(',', '.')
 }
 </script>
 
@@ -73,45 +70,41 @@ const format = () => {
         <p class="label-description mb-2" :style="'var(--darkText)'">{{ hint }}</p>
 
         <v-text-field
-        v-bind:aria-label="props.label"
-        class="text"
-        :value="text"
-        :error="!isValid"
-        :style="props.style"
-        variant="outlined"
-        maxLength="15"
-        v-model="text"
-        :disabled="!props.disabled"
-        :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
-        @keydown="handleKeyDown"
-        @update:modelValue="updateText"
-        :clearable="props.clereable"
-        clear-icon="mdi:mdi-close"
-        :error-messages="errorMsg"
-    ></v-text-field>
-
-
+            v-bind:aria-label="props.label"
+            class="text"
+            :value="text"
+            :error="!isValid"
+            :style="props.style"
+            variant="outlined"
+            maxLength="15"
+            v-model="text"
+            :disabled="!props.disabled"
+            :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
+            @keydown="handleKeyDown"
+            @update:modelValue="updateText"
+            :clearable="props.clereable"
+            clear-icon="mdi:mdi-close"
+            :error-messages="errorMsg"
+        ></v-text-field>
     </template>
     <template v-else>
-
-
-    <v-text-field
-        class="text"
-        :value="text"
-        :error="!isValid"
-        :style="props.style"
-        :label="props.label"
-        variant="outlined"
-        maxLength="15"
-        v-model="text"
-        :disabled="!props.disabled"
-        :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
-        @update:modelValue="updateText"
-        :clearable="props.clereable"
-        clear-icon="mdi:mdi-close"
-        :error-messages="errorMsg"
-    ></v-text-field>
-</template>
+        <v-text-field
+            class="text"
+            :value="text"
+            :error="!isValid"
+            :style="props.style"
+            :label="props.label"
+            variant="outlined"
+            maxLength="15"
+            v-model="text"
+            :disabled="!props.disabled"
+            :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
+            @update:modelValue="updateText"
+            :clearable="props.clereable"
+            clear-icon="mdi:mdi-close"
+            :error-messages="errorMsg"
+        ></v-text-field>
+    </template>
 </template>
 
 <style lang="scss">

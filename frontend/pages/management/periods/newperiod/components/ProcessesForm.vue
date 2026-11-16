@@ -1,10 +1,10 @@
 <script setup>
-import ProcessesDialog from './ProcessesDialog.vue'
+import ProcessesDialog from '~/components/management/ProcessesDialog.vue'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { createPeriodsService } from '~/services/periods/createPeriods.service'
 import { useSessionStore } from '~/stores/session.store'
-import  InputCustomDate  from '~/components/Inputs/Date.vue'
+import InputCustomDate from '~/components/Inputs/Date.vue'
 import { getProfilesAdapter } from '~/adapters/users/getProfiles.adapter'
 import { useAlertsStore } from '~/stores/alerts.store'
 import { showApiErrors } from '~/utils/apiErrorMessages'
@@ -23,7 +23,7 @@ const formData = ref({
     transacciones: true,
     preguntas_deshabilitadas: [],
     perfil_cierre: null,
-    nivel_notificacion: null
+    nivel_notificacion: null,
 })
 const totalQuestions = ref(0)
 const saveError = ref('')
@@ -32,15 +32,15 @@ const setTotalQuestions = (total) => {
 }
 
 const setFormData = (name, value) => {
-    try{
+    try {
         if (value == '') value = null
         if (name == 'perfil_cierre') {
             formData.value[name] = dataProfiles.value.find((obj) => obj.name == value).id
             // return
-        }else if (name == 'nivel_notificacion') {
+        } else if (name == 'nivel_notificacion') {
             formData.value[name] = notificationType.value.find((obj) => obj.name == value).id
             // return
-        }else{
+        } else {
             formData.value[name] = value
         }
         validateForm()
@@ -57,7 +57,7 @@ const setDisabledQuestions = (disabledQuestions) => {
 const dataProfiles = ref([
     { id: 2, name: 'Coordinador de Transformación Digital' },
     { id: 3, name: 'Autoridad Institucional' },
-    { id: 1, name: 'Cumplimiento Fase de preparación' }
+    { id: 1, name: 'Cumplimiento Fase de preparación' },
 ])
 
 const notificationType = ref([
@@ -87,7 +87,14 @@ const createPeriod = () => {
     delete _form.hora_inicio
 
     const fetch = async () =>
-        await callToFetchCreatePeriod(createPeriodsService(sessionStore.profile.oae_id, sessionStore.user.rut, sessionStore.profile?.profile?.profile_id, _form))
+        await callToFetchCreatePeriod(
+            createPeriodsService(
+                sessionStore.profile.oae_id,
+                sessionStore.user.rut,
+                sessionStore.profile?.profile?.profile_id,
+                _form
+            )
+        )
     const success = (data) => {
         router.push('/management/periods')
         sessionStore.setRoute('/management/periods')
@@ -97,15 +104,11 @@ const createPeriod = () => {
         })
     }
     const failed = (err) => {
-        const messages = showApiErrors(
-            alertsStore,
-            err,
-            'Ha habido un error al crear el periodo de actualización'
-        )
+        const messages = showApiErrors(alertsStore, err, 'Ha habido un error al crear el periodo de actualización')
         saveError.value = messages.join(' ')
-        throw 'ERROR: No se han podido crear el periodo de actualización:: ' + err
+        throw new Error('ERROR: No se han podido crear el periodo de actualización:: ' + err)
     }
-    useAsync(fetch, success, failed, () => { })
+    useAsync(fetch, success, failed, () => {})
 }
 
 const validForm = ref(false)
@@ -128,7 +131,7 @@ const validateForm = () => {
                 :label="'Nombre del periodo'"
                 :event="setFormData"
                 :value="''"
-                style="font-weight: 400;"
+                style="font-weight: 400"
             ></InputsText>
             <ProcessesDialog
                 :setTotalQuestions="setTotalQuestions"
@@ -139,17 +142,15 @@ const validateForm = () => {
                 v-model="formData.transacciones"
                 class="switch mt-6"
                 label="Mostrar módulo de transacciones"
-                color="#007805" inset
-                style="opacity: 1 !important"
+                color="#007805"
+                inset
             ></v-switch>
         </v-col>
     </v-row>
 
     <v-row>
         <v-col>
-            <TextsSmallTextSection>
-                Plazos del periodo
-            </TextsSmallTextSection>
+            <TextsSmallTextSection> Plazos del periodo </TextsSmallTextSection>
         </v-col>
     </v-row>
 
@@ -203,9 +204,7 @@ const validateForm = () => {
 
     <v-row>
         <v-col>
-            <TextsSmallTextSection>
-                Perfil responsable de cerrar periodo
-            </TextsSmallTextSection>
+            <TextsSmallTextSection> Perfil responsable de cerrar periodo </TextsSmallTextSection>
         </v-col>
     </v-row>
     <v-row>
@@ -223,9 +222,7 @@ const validateForm = () => {
     </v-row>
     <v-row>
         <v-col>
-            <TextsSmallTextSection>
-                Grupo Institucional a notificar
-            </TextsSmallTextSection>
+            <TextsSmallTextSection> Grupo Institucional a notificar </TextsSmallTextSection>
         </v-col>
     </v-row>
     <v-row>
@@ -243,13 +240,7 @@ const validateForm = () => {
     </v-row>
     <v-row justify="space-between">
         <v-col cols="12" v-if="saveError">
-            <v-alert
-                variant="outlined"
-                color="c_error"
-                density="comfortable"
-                role="alert"
-                class="mb-2"
-            >
+            <v-alert variant="outlined" color="c_error" density="comfortable" role="alert" class="mb-2">
                 {{ saveError }}
             </v-alert>
         </v-col>
@@ -337,7 +328,5 @@ const validateForm = () => {
 .radio-module .v-selection-control-group {
     display: flex;
     align-items: center;
-
-
 }
 </style>

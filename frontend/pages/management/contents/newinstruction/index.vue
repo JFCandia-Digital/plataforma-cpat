@@ -7,6 +7,7 @@ import { useAlertsStore } from '~/stores/alerts.store'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 
 import { useAsync } from '~/composables/useAsync'
+import { apiErrorText } from '~/utils/apiErrorMessages'
 import { useSessionStore } from '~/stores/session.store'
 const alertsStore = useAlertsStore()
 const sessionStore = useSessionStore()
@@ -36,15 +37,16 @@ onBeforeMount(() => {
 })
 
 const enabledSaveData = ref(false)
+const isFormValid = () => {
+    const { titulo, pagina } = formData.value
+    if (titulo == null || titulo == '') return false
+    if (pagina == null || pagina == '') return false
+    if (body.value == null || body.value == '' || body.value == '\n') return false
+    return true
+}
+
 const validateForm = () => {
-
-    const { titulo, pagina} = formData.value
-
-    if (titulo == null || titulo == '') return (enabledSaveData.value = false)
-    if (pagina == null || pagina == '') return (enabledSaveData.value = false)
-    if (body.value == null || body.value == '' || body.value == '\n') return (enabledSaveData.value = false)
-
-    enabledSaveData.value = true
+    enabledSaveData.value = isFormValid()
 }
 
 const saveData = () => {
@@ -66,25 +68,18 @@ const createResource = () => {
     }
     const fetch = async () => await callToFetchCreateUser(postInstructionsService(body_))
     const success = (res) => {
-
         router.push('/management/contents')
         alertsStore.setAlert({
             type: 'success',
             text: 'Instrucción creada exitosamente',
         })
-
     }
     const failed = (err) => {
-        const raw = err?.response?.data
-        const text = raw && typeof raw === 'object'
-            ? Object.values(raw).flat().join(' ')
-            : (typeof raw === 'string' ? raw : 'No se ha podido crear el enunciado')
+        const text = apiErrorText(err, 'No se ha podido crear el enunciado')
         alertsStore.setAlert({ type: 'failed', text })
     }
     useAsync(fetch, success, failed, () => {})
 }
-
-
 
 const discard = () => {
     router.push('/management/contents')
@@ -153,15 +148,11 @@ const clearFileInput = () => {
                                             :value="formData?.pagina"
                                         ></InputsNumber>
                                     </v-col>
-
                                 </v-row>
 
-
-                                <v-row style="margin-bottom: 24px;">
+                                <v-row style="margin-bottom: 24px">
                                     <v-col>
-                                        <TextsTextSection style="font-weight: bold" class="mt-0">
-                                            Descripción
-                                        </TextsTextSection>
+                                        <TextsTextSection style="font-weight: bold" class="mt-0"> Descripción </TextsTextSection>
                                     </v-col>
                                 </v-row>
                                 <QuillEditor

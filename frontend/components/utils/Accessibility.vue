@@ -8,7 +8,7 @@ const size = ref(sessionStore.size)
 
 const toggleTheme = () => {
     theme.global.name.value = theme.global.current.value.dark ? 'lightTheme' : 'darkTheme'
-    document.documentElement.setAttribute('data-theme', theme.global.name.value)
+    document.documentElement.dataset.theme = theme.global.name.value
     sessionStore.toggleTheme(theme.global.name.value)
 }
 
@@ -41,7 +41,12 @@ const increaseLetterSize = () => {
             "
             @click="toggleTheme"
         >
-            <Icon :width="20 + sessionStore.size" :height="20 + sessionStore.size" icon="material-symbols:contrast" aria-label="Contraste" />
+            <Icon
+                :width="20 + sessionStore.size"
+                :height="20 + sessionStore.size"
+                icon="material-symbols:contrast"
+                aria-label="Contraste"
+            />
         </v-btn>
         <v-btn
             aria-label="Disminuir fuente"
@@ -66,7 +71,6 @@ const increaseLetterSize = () => {
                 :height="20 + sessionStore.size"
                 icon="material-symbols:text-decrease"
                 aria-label="Disminuir fuente"
-
             />
         </v-btn>
         <v-btn

@@ -19,11 +19,9 @@ const isValid = ref(true)
 const errorMsg = ref('')
 
 const updateText = () => {
-
-
     if (text.value) {
         validate()
-         props.event(props.name, text.value)
+        props.event(props.name, text.value)
         return
     }
     props.event(props.name, '')
@@ -64,7 +62,7 @@ const validate = () => {
 
 .text .v-label {
     opacity: 0.8;
-   font-weight: 400;
+    font-weight: 400;
 }
 
 .v-field__outline__start,

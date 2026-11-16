@@ -9,9 +9,13 @@ export const postTeamService = (oae_id, rut) => {
     const controller = loadAbort()
     const url = API_BASE + '/grupos'
     return {
-        call: axios.patch(url, { rut: Number(rut) }, {
-            headers: sessionAuthHeaders({ json: true, oae: oae_id }),
-        }),
+        call: axios.patch(
+            url,
+            { rut: Number(rut) },
+            {
+                headers: sessionAuthHeaders({ json: true, oae: oae_id }),
+            }
+        ),
         controller,
     }
 }

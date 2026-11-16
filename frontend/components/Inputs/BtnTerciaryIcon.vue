@@ -28,12 +28,7 @@ const clicked = () => {
         :icon="props.icon"
         class="pa-1"
     >
-        <Icon
-            v-if="props.icon"
-            :width="sessionStore.size + 20"
-            :height="sessionStore.size + 20"
-            :icon="props.icon"
-        ></Icon>
+        <Icon v-if="props.icon" :width="sessionStore.size + 20" :height="sessionStore.size + 20" :icon="props.icon"></Icon>
     </v-btn>
 </template>
 

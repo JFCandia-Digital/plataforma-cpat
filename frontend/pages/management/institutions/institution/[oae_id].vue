@@ -24,7 +24,7 @@ onMounted(() => {
 const [loading, callToFetch] = useFetchAndLoad()
 
 onBeforeMount(() => {
-    if (!usePolicie('view_management')|| blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
+    if (!usePolicie('view_management') || blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
 })
 
 const getData = () => {
@@ -38,9 +38,9 @@ const getData = () => {
         }
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener institución por id:: ' + err
+        throw new Error('ERROR: No se han podido obtener institución por id:: ' + err)
     }
-    useAsync(fetch, success, failed, () => { })
+    useAsync(fetch, success, failed, () => {})
 }
 
 const backPage = () => {
@@ -77,9 +77,9 @@ const saveInstitution = () => {
             type: 'failed',
             text: 'Error al modificar la institución',
         })
-        throw 'ERROR: No se han podido guardar institución:: ' + err
+        throw new Error('ERROR: No se han podido guardar institución:: ' + err)
     }
-    useAsync(fetch, success, failed, () => { })
+    useAsync(fetch, success, failed, () => {})
 }
 </script>
 
@@ -92,10 +92,9 @@ const saveInstitution = () => {
                     <v-col sm="12" class="ma-0">
                         <v-form>
                             <TextsTitleSection>Registro de instituciones</TextsTitleSection>
-                            <TextsTextSection class="mt-5 ma-0">Morem ipsum dolor sit amet, consectetur adipiscing elit.
-                                Nunc vulputate libero et velit interdum,
-                                ac aliquet odio mattis.Morem ipsum dolor sit amet, consectetur adipiscing elit. Nunc
-                                vulputate
+                            <TextsTextSection class="mt-5 ma-0"
+                                >Morem ipsum dolor sit amet, consectetur adipiscing elit. Nunc vulputate libero et velit interdum,
+                                ac aliquet odio mattis.Morem ipsum dolor sit amet, consectetur adipiscing elit. Nunc vulputate
                                 libero et velit interdum, ac aliquet odio mattis.Morem ipsum dolor sit amet, consectetur
                                 adipiscing elit. Nunc vulputate libero et velit interdum, ac aliquet odio mattis.
                                 <div v-if="Object.keys(oaeData).length">
@@ -109,27 +108,40 @@ const saveInstitution = () => {
 
                                     <v-row class="mt-5">
                                         <v-col cols="auto" sm="12">
-                                            <InputsText label="Nombre de Ministerio" :value="oaeData?.padre_descripcion"
-                                                :disabled="false"></InputsText>
+                                            <InputsText
+                                                label="Nombre de Ministerio"
+                                                :value="oaeData?.padre_descripcion"
+                                                :disabled="false"
+                                            ></InputsText>
                                         </v-col>
                                     </v-row>
                                     <v-row class="mt-2">
                                         <v-col cols="auto" sm="12">
-                                            <InputsText label="Nombre de la Intitución" :value="oaeData?.descripcion"
-                                                :name="'descripcion'" :event="setFormData" :enabled="true"></InputsText>
+                                            <InputsText
+                                                label="Nombre de la Intitución"
+                                                :value="oaeData?.descripcion"
+                                                :name="'descripcion'"
+                                                :event="setFormData"
+                                                :enabled="true"
+                                            ></InputsText>
                                         </v-col>
                                     </v-row>
                                     <v-row class="mt-2">
                                         <v-col cols="auto" sm="12">
-                                            <InputsText label="Siglas de la institución" :value="oaeData?.sigla || '--'"
-                                                :disabled="false"></InputsText>
+                                            <InputsText
+                                                label="Siglas de la institución"
+                                                :value="oaeData?.sigla || '--'"
+                                                :disabled="false"
+                                            ></InputsText>
                                         </v-col>
                                     </v-row>
-                                    <TextsTextSection class="font-weight-black">¿Es parte del indicador de transformación digital?</TextsTextSection>
+                                    <TextsTextSection class="font-weight-black"
+                                        >¿Es parte del indicador de transformación digital?</TextsTextSection
+                                    >
 
                                     <v-radio-group v-model="is_part" inline>
-                                        <v-radio  class="font-weight-black" label="Si" value="true" :color="'c_primary'"></v-radio>
-                                        <v-radio  class="font-weight-black" label="No" value="" :color="'c_primary'"></v-radio>
+                                        <v-radio class="font-weight-black" label="Si" value="true" :color="'c_primary'"></v-radio>
+                                        <v-radio class="font-weight-black" label="No" value="" :color="'c_primary'"></v-radio>
                                     </v-radio-group>
                                 </div>
                                 <div class="mt-5 mx-0 px-0" v-if="!Object.keys(oaeData).length">

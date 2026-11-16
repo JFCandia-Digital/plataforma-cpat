@@ -9,21 +9,21 @@ function unwrapResult(result) {
 
 export const useAsync = (asyncFn, successFn, failedFn, returnFn) => {
     let isActive = true
-        // onBeforeUnmount(() => {
-        //     returnFn && returnFn()
-        //     isActive = false
-        // })
-        ; (async () => {
+    // onBeforeUnmount(() => {
+    //     returnFn && returnFn()
+    //     isActive = false
+    // })
+    ;(async () => {
+        try {
+            const result = await asyncFn()
+            if (!isActive) return
+            successFn(unwrapResult(result))
+        } catch (error) {
             try {
-                const result = await asyncFn()
-                if (!isActive) return
-                successFn(unwrapResult(result))
-            } catch (error) {
-                try {
-                    if (isActive) failedFn(error)
-                } catch (_ignored) {
-                    /* failedFn no debe tumbar la vista */
-                }
+                if (isActive) failedFn(error)
+            } catch (_ignored) {
+                /* failedFn no debe tumbar la vista */
             }
-        })()
+        }
+    })()
 }

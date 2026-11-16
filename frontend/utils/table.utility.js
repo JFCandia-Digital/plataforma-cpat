@@ -1,11 +1,9 @@
-import { menuItems } from "~/components/layout/menu"
-
 export const getSelectOptions = (data, column) => {
     //console.log({data, column})
     const labeltype = {
-        "PA no Trámite": "Procedimiento FC",
-        "PA Trámite": "Procedimiento FE",
-        "Trámite": "Otras tramitaciones"
+        'PA no Trámite': 'Procedimiento FC',
+        'PA Trámite': 'Procedimiento FE',
+        Trámite: 'Otras tramitaciones',
     }
 
     if (column == 'type_record_label') {
@@ -19,7 +17,13 @@ export const getSelectOptions = (data, column) => {
                 return { name: labeltype[obj] }
             })
     } else if (column === 'digital') {
-        const response = [...new Set(data.map((items) => { return items[column] ? 'Sí' : 'No' }))];
+        const response = [
+            ...new Set(
+                data.map((items) => {
+                    return items[column] ? 'Sí' : 'No'
+                })
+            ),
+        ]
         return response
             .sort((a, b) => b - a)
             .map((obj) => {
@@ -36,7 +40,6 @@ export const getSelectOptions = (data, column) => {
                 return { name: obj }
             })
     }
-
 }
 
 export const getSelectOptionsInto = (data, column) => {
@@ -60,7 +63,9 @@ export const onFilterTable = (data, { textFilter, selectFilters = null }, into =
 
     // Cada palabra del buscador debe aparecer en algún campo de la fila.
     // "campo:valor" busca el valor solo en ese campo.
-    const words = String(textFilter ?? '').split(' ').filter(Boolean)
+    const words = String(textFilter ?? '')
+        .split(' ')
+        .filter(Boolean)
     for (const word of words) {
         if (word.includes(':')) {
             const [field, ...rest] = word.split(':')
@@ -68,9 +73,7 @@ export const onFilterTable = (data, { textFilter, selectFilters = null }, into =
             handleData = handleData.filter((obj) => toSearchText(obj[field]).includes(value))
         } else {
             const term = toSearchText(word)
-            handleData = handleData.filter((obj) =>
-                Object.keys(obj).some((field) => toSearchText(obj[field]).includes(term))
-            )
+            handleData = handleData.filter((obj) => Object.keys(obj).some((field) => toSearchText(obj[field]).includes(term)))
         }
     }
 
@@ -91,34 +94,25 @@ export const onFilterTable = (data, { textFilter, selectFilters = null }, into =
     return handleData
 }
 
-
 export const onFilterTableInstitution = (data, { textFilter, selectFilters = null }, into = null) => {
     let handleData = [...data]
 
     if (textFilter) {
         if (textFilter.includes(' ')) {
-
             for (let t in textFilter.split(' ')) {
-
                 if (textFilter.split(' ')[t].includes(':')) {
-
                     handleData = (!t ? data : handleData).filter((obj) =>
                         obj[textFilter.split(' ')[t].split(':')[0]]
                             .toLowerCase()
                             .includes(textFilter.split(' ')[t].split(':')[1].toLowerCase())
                     )
                 } else {
-
                     handleData = (!t ? data : handleData).filter((obj) =>
                         Object.keys(obj).some((field) => {
-
                             if (obj[field] != null) {
-                                return (obj[field].toString().toLowerCase().includes(textFilter.split(' ')[t].toLowerCase()))
+                                return obj[field].toString().toLowerCase().includes(textFilter.split(' ')[t].toLowerCase())
                             }
-
-                        }
-
-                        )
+                        })
                     )
                 }
             }

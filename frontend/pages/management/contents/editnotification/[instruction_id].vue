@@ -40,16 +40,18 @@ onMounted(() => {
 })
 
 onBeforeMount(() => {
-    if (!usePolicie('view_management')|| blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
+    if (!usePolicie('view_management') || blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
 })
 
 const enabledSaveData = ref(false)
+const isFormValid = () => {
+    if (titulo.value == null || titulo.value == '') return false
+    if (body.value == null || body.value == '' || body.value == '\n') return false
+    return true
+}
+
 const validateForm = () => {
-    if (titulo.value == null || titulo.value == '') return (enabledSaveData.value = false)
-
-    if (body.value == null || body.value == '' || body.value == '\n') return (enabledSaveData.value = false)
-
-    enabledSaveData.value = true
+    enabledSaveData.value = isFormValid()
 }
 
 const saveData = () => {
@@ -79,7 +81,7 @@ const updateResource = () => {
         })
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -95,7 +97,7 @@ const getData = (id_) => {
         //body.value = res.items[0].body
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -127,8 +129,8 @@ const discard = () => {
                                                 !sessionStore.size
                                                     ? 'compact'
                                                     : sessionStore.size == 2
-                                                    ? 'comfortable'
-                                                    : 'default'
+                                                      ? 'comfortable'
+                                                      : 'default'
                                             "
                                             v-model="titulo"
                                             clear-icon="mdi:mdi-close"
@@ -144,7 +146,7 @@ const discard = () => {
                                     </v-col>
                                 </v-row>
                                 <QuillEditor
-                                    ref ="myEditor"
+                                    ref="myEditor"
                                     theme="snow"
                                     toolbar="essential"
                                     contentType="text"
@@ -220,7 +222,7 @@ const discard = () => {
     border-radius: 10px;
     width: 100%;
     height: 150px;
-    background:var(--softPrimary);
+    background: var(--softPrimary);
     margin-top: 24px;
     margin-bottom: 24px;
     padding: 24px;

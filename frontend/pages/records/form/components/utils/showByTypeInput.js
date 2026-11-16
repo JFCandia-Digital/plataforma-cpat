@@ -8,7 +8,7 @@ export const showByTypeInput = {
     'select-option-no-search': ({ tipo_respuesta_render }) => {
         return tipo_respuesta_render == 'select-option-no-search'
     },
-    'text': ({ tipo_respuesta_render, tipo_validacion }) => {
+    text: ({ tipo_respuesta_render, tipo_validacion }) => {
         return tipo_respuesta_render == 'text' && tipo_validacion == 'text'
     },
     'validacion-nombre': ({ tipo_respuesta_render, tipo_validacion }) => {
@@ -18,13 +18,13 @@ export const showByTypeInput = {
         return tipo_respuesta_render == 'text' && tipo_validacion == 'validacion_url'
     },
 
-    'decimal': ({ tipo_respuesta_render, tipo_validacion }) => {
-        return tipo_respuesta_render == 'decimal'  && tipo_validacion == 'text'
+    decimal: ({ tipo_respuesta_render, tipo_validacion }) => {
+        return tipo_respuesta_render == 'decimal' && tipo_validacion == 'text'
     },
-    'number': ({ tipo_respuesta_render }) => {
+    number: ({ tipo_respuesta_render }) => {
         return tipo_respuesta_render == 'number'
     },
-    'date': ({ tipo_respuesta_render }) => {
+    date: ({ tipo_respuesta_render }) => {
         return tipo_respuesta_render == 'date'
     },
     'text-area': ({ tipo_respuesta_render }) => {
@@ -45,10 +45,10 @@ export const typeInput = {
     'select-option': 'alternative',
     'select-option-integration': 'alternative',
     'select-option-no-search': 'alternative',
-    'text': 'text',
-    'number': 'text',
-    'decimal': 'text',
-    'date': 'text',
+    text: 'text',
+    number: 'text',
+    decimal: 'text',
+    date: 'text',
     'text-area': 'text',
     'radio-button': 'alternative',
     'radio-button-card': 'alternative',

@@ -5,7 +5,7 @@ import { useSessionStore } from '~/stores/session.store'
 const sessionStore = useSessionStore()
 
 onBeforeMount(() => {
-    if (!usePolicie('view_periods')|| blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
+    if (!usePolicie('view_periods') || blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
 })
 </script>
 

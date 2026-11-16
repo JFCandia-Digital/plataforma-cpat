@@ -36,10 +36,14 @@ onBeforeMount(() => {
 })
 
 const enabledSaveData = ref(false)
+const isFormValid = () => {
+    if (titulo.value == null || titulo.value == '') return false
+    if (body.value == null || body.value == '' || body.value == '\n') return false
+    return true
+}
+
 const validateForm = () => {
-    if (titulo.value == null || titulo.value == '') return (enabledSaveData.value = false)
-    if (body.value == null || body.value == '' || body.value == '\n') return (enabledSaveData.value = false)
-    enabledSaveData.value = true
+    enabledSaveData.value = isFormValid()
 }
 
 const saveData = () => {
@@ -70,9 +74,7 @@ const updateResource = () => {
     }
     const failed = (err) => {
         const raw = err?.response?.data
-        const text = raw && typeof raw === 'object'
-            ? Object.values(raw).flat().join(' ')
-            : 'No se ha podido guardar el enunciado'
+        const text = raw && typeof raw === 'object' ? Object.values(raw).flat().join(' ') : 'No se ha podido guardar el enunciado'
         alertsStore.setAlert({ type: 'failed', text })
     }
     useAsync(fetch, success, failed, () => {})
@@ -90,14 +92,14 @@ const getData = (id_) => {
         body.value = res.items[0].content
         if (sectionIdContents.includes(id_)) {
             if (resource_id.value == 18) {
-                boxes.value = getFormatSection(JSON.parse(res.items[0].content.replace(/\n/g, '')))
+                boxes.value = getFormatSection(JSON.parse(res.items[0].content.replaceAll('\n', '')))
             } else {
-                boxes.value = JSON.parse(res.items[0].content.replace(/\n/g, ''))
+                boxes.value = JSON.parse(res.items[0].content.replaceAll('\n', ''))
             }
         }
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -154,8 +156,8 @@ const updateObjectText = (value, index, type) => {
                                                     !sessionStore.size
                                                         ? 'compact'
                                                         : sessionStore.size == 2
-                                                        ? 'comfortable'
-                                                        : 'default'
+                                                          ? 'comfortable'
+                                                          : 'default'
                                                 "
                                                 v-model="titulo"
                                                 clear-icon="mdi:mdi-close"
@@ -307,8 +309,8 @@ const updateObjectText = (value, index, type) => {
                                                 !sessionStore.size
                                                     ? 'compact'
                                                     : sessionStore.size == 2
-                                                    ? 'comfortable'
-                                                    : 'default'
+                                                      ? 'comfortable'
+                                                      : 'default'
                                             "
                                             v-model="titulo"
                                             clear-icon="mdi:mdi-close"
@@ -383,7 +385,6 @@ const updateObjectText = (value, index, type) => {
         </v-container>
     </template>
 </template>
-
 
 <style lang="scss">
 @use './settings';

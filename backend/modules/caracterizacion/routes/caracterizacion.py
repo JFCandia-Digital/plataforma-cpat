@@ -64,7 +64,6 @@ from backend.modules.caracterizacion.utils.exceptions import IncompatibleData, I
 from marshmallow.exceptions import ValidationError
 from marshmallow import fields
 from backend.modules.caracterizacion.bussines.instituciones import (
-    load_rnt_data,
     get_instituciones_code_and_name,
     get_pas_filter,
     carga_ctd_data,
@@ -83,7 +82,7 @@ audit = AuditContext(queue_name=os.getenv("QUEUE_NAME_AUDIT", "auditoria"))
 
 blp = Blueprint("Caracterizacion", __name__, description="Operaciones de reporte")
 
-conn = get_redis()
+conn = get_redis(decode_responses=False)
 queue = Queue(os.getenv("QUEUE_NAME", "rnt_integracion"), connection=conn)
 
 
@@ -443,80 +442,6 @@ def list_pas_filter(headers):
         return {"message": "No se encontraron OAEs"}, 204
     # logger.info('Retornando datos de filtro-pa')
     return [{"key": k, "value": v} for k, v in oaes_dict.items()], 200
-
-
-########################
-
-### Integración con RNT
-
-########################
-
-
-@blp.route("/integracion/tramites", methods=["POST"])
-@jwt_required()
-@check_permission(PermissionEnum.CREATE, ModuleEnum.MANAGEMENT)
-def integracion_rnt():
-    """
-    Genera un job asincrono para cargar los tramites desde RNT
-    """
-    # logger.info('Iniciando tarea')
-
-    task = queue.enqueue(
-        load_rnt_data, job_timeout=os.getenv("JOB_TIME_OUT", 1800), result_ttl=os.environ.get("JOB_TTL_TIME", 5000)
-    )
-    # logger.info(task.id)
-    return {"task_id": task.id}, 202
-
-
-@blp.route("/integracion/tramites/<task_id>", methods=["DELETE"])
-@jwt_required()
-@check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
-def remove_job(task_id):
-    try:
-        # logger.info(f'Cancelando job: {task_id}')
-        conn = get_redis()
-        job = Job.fetch(task_id, connection=conn)
-        job.cancel()
-        # logger.info('Job Cancelado')
-        job.delete()
-        # logger.info('Job eliminado desde la cola')
-        return {"message": "ok"}, 200
-    except Exception as e:
-        logger.exception("Error al cancelar Job")
-        return {"message": str(e)}, 304
-
-
-@blp.route("/integracion/tramites/<task_id>/status", methods=["GET"])
-@jwt_required()
-@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
-def task_status(task_id):
-    """
-    Job para integracion
-    """
-
-    try:
-        job = Job.fetch(task_id, connection=conn)
-
-        status = job.get_status(refresh=True)
-        # logger.info(f"Estado de trabajo: {status}")
-
-        if status is not None:
-            if status == "failed":
-                return {"estado": "Failed", "avance": job.meta}, 502
-
-            elif status == "finished":
-                # logger.info(job)
-                return {"estado": "Finished", "resultado": job.result, "avance": 100}, 200
-
-            else:
-                # logger.info(f"Job Meta: {job.meta}")
-                avance = 0 if job.meta == {} else job.meta["avance"]
-                return {"estado": "Executing", "avance": avance, "resultado": {}}, 200
-
-        return {"estado": "Not Available"}, 503
-
-    except NoSuchJobError:
-        return {"message": f"La tarea con id: {task_id} no se encuentra registrada."}, 404
 
 
 @blp.route("/integracion/data/<service>", methods=["GET"])

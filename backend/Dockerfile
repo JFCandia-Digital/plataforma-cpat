@@ -3,39 +3,26 @@ FROM python:3.13 as python-base
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=off \
-    PIP_DISABLE_PIP_VERSION_CHECK=on \
-    POETRY_VIRTUALENVS_IN_PROJECT=true \
-    POETRY_NO_INTERACTION=1 \
     PYSETUP_PATH="/opt/pysetup" \
     VENV_PATH="/opt/pysetup/.venv" \
-    POETRY_VERSION=1.8.5 \
-    POETRY_VENV="/opt/poetry-venv" \
+    PATH="/opt/pysetup/.venv/bin:$PATH" \
     PYTHONPATH="/opt/cpat" \
-    FORCE_HTTPS=false
+    FORCE_HTTPS=false \
+    OTEL_SDK_DISABLED=true
 
-RUN python3 -m venv $POETRY_VENV \
-    && $POETRY_VENV/bin/pip install -U pip setuptools \
-    && $POETRY_VENV/bin/pip install poetry==${POETRY_VERSION}
-
-ENV PATH="${PATH}:${POETRY_VENV}/bin"
+# Copia el binario oficial de UV (ultrarrápido y ligero)
+COPY --from=ghcr.io/astral-sh/uv:0.6.3 /uv /bin/uv
 
 WORKDIR $PYSETUP_PATH
-COPY pyproject.toml poetry.lock ./
-# Exactamente el lock (poetry aborta si no corresponde a pyproject.toml), sin el grupo dev.
-# Solo dependencias de terceros: backend/shared llega con COPY backend (PYTHONPATH=/opt/cpat).
-RUN poetry install --no-root --no-ansi --only main
 
-# OpenTelemetry (trazas OTLP → Alloy → Tempo) viene en el lock. Logs: stdout → Alloy → Loki.
-# En el notebook OTEL_SDK_DISABLED=true; cert lo prende en Helm.
-# pip del venv fijo: el que trae la imagen base suele tener CVEs (pip-audit los reporta).
-RUN /opt/pysetup/.venv/bin/pip install --no-cache-dir pip==26.2.2
-ENV OTEL_SDK_DISABLED=true
+# uv sync instala exactamente el lockfile en $VENV_PATH sin las dependencias de dev
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --frozen --no-dev --no-editable
 
 COPY backend/docker-entrypoint.sh /docker-entrypoint.sh
 COPY backend/gunicorn_conf.py /gunicorn_conf.py
 COPY backend /opt/cpat/backend
-# Equivalente Debian del Dockerfile.infra de ra-backend (Alpine adduser -u 10001).
-# El namespace cpat exige runAsNonRoot. Puerto 8000, por encima de 1024.
+
 RUN chmod +x /docker-entrypoint.sh \
     && groupadd -g 10001 appgroup \
     && useradd -u 10001 -g 10001 -M -s /usr/sbin/nologin appuser \
@@ -45,4 +32,4 @@ WORKDIR /opt/cpat
 USER 10001
 EXPOSE 8000
 ENTRYPOINT ["sh", "/docker-entrypoint.sh"]
-CMD gunicorn --config /gunicorn_conf.py backend.wsgi:application
+CMD ["gunicorn", "--config", "/gunicorn_conf.py", "backend.wsgi:application"]

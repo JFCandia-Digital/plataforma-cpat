@@ -1,18 +1,14 @@
 <script setup>
-import { getPeriodsStatusService } from '~/services/periods/getPeriodsStatus.service'
-import { getPeriodStateAdapter } from '~/adapters/periods/getPeriodState.adapter'
+import { usePeriodStatus } from '~/composables/usePeriodStatus'
 import { logoutRedirectService } from '~/services/auth/logoutRedirect.service'
 import { useSessionStore } from '~/stores/session.store'
 import { useRecordStore } from '~/stores/record.store'
 import { useRouter, useRoute } from '#imports'
-import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
-import { useAsync } from '~/composables/useAsync'
 import { Icon } from '@iconify/vue'
-import { getTeamService } from '~/services/team/getTeam.service'
-import { getTeamAdapter } from '~/adapters/team/getTeam.adapter'
 import { sessionHasOaeAndPerfil } from '~~/utils/sessionAuthHeaders'
 
 const sessionStore = useSessionStore()
+const { loadPeriodStatus } = usePeriodStatus()
 const recordStore = useRecordStore()
 const router = useRouter()
 const route = useRoute()
@@ -20,7 +16,7 @@ const route = useRoute()
 const isProfilePicker = () => route.path === '/auth/profile' || sessionStore.route === '/auth/profile'
 const showDialog = ref(false)
 const lastPath = ref('')
-const browserType = ref('');
+const browserType = ref('')
 
 const logout = () => {
     logoutRedirectService()
@@ -34,51 +30,18 @@ const returnDynamicText = (text = '', length = 20) => {
 
 onMounted(() => {
     getPeriodData()
-    const navigator = window.navigator.userAgent.toLowerCase();
-    if(navigator.includes('chrome')){
-        browserType.value = 'chrome';
+    const navigator = window.navigator.userAgent.toLowerCase()
+    if (navigator.includes('chrome')) {
+        browserType.value = 'chrome'
     } else {
-        browserType.value = 'safari';
+        browserType.value = 'safari'
     }
 })
 
-const [loadingTeamData, callToFetchTeamData] = useFetchAndLoad()
-const getTeamCount = () => {
-    const fetch = async () => await callToFetchTeamData(getTeamService(sessionStore.profile.oae_id, sessionStore.user.rut))
-    const success = (data) => {
-        const formatData = getTeamAdapter(data.Items)
-        const count = formatData.filter((obj) => obj.perfil_id===3 ||  obj.perfil_id===4||  obj.perfil_id===8).length
-        sessionStore.setPeriodActive({ ...sessionStore.period, teamCount: count })
-        sessionStore.setTeamOae({ ...sessionStore.team, teamOae: formatData })
-
-    }
-    const failed = (err) => {
-        throw 'ERROR: No se han podido obtener registros de equipos de trabajo:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
-}
-
-const [loadingPeriodData, callToFetchPeriodData] = useFetchAndLoad()
 const getPeriodData = () => {
     // /auth/profile aún no eligió OAE+perfil. Pegarle al API arma ?oae_id=undefined y, en GET de documento, 401 sin Bearer.
     if (isProfilePicker() || !sessionHasOaeAndPerfil(sessionStore.profile)) return
-    const fetch = async () =>
-        await callToFetchPeriodData(getPeriodsStatusService(sessionStore.profile.oae_id, sessionStore.user.rut))
-    const success = (res) => {
-        if (!res) return
-        sessionStore.setPeriodActive({ ...sessionStore.period, ...getPeriodStateAdapter(res) })
-        if (!getPeriodStateAdapter(res)?.habilitado) {
-            sessionStore.setPeriodActive({...sessionStore.period,  habilitado: false, periodo_abierto:false ,})
-        }
-        // Perfil 1 admin y 6 invitado general no arman equipo de trabajo.
-        if (![1, 6].includes(Number(sessionStore.profile?.profile?.profile_id))) {
-            getTeamCount()
-        }
-    }
-    const failed = (err) => {
-        throw 'ERROR: No se han podido obtener datos del periodo:: ' + err
-    }
-    useAsync(fetch, success, failed, () => {})
+    loadPeriodStatus({ withTeam: true })
 }
 
 const goingTo = (path) => {
@@ -114,7 +77,7 @@ const onExit = () => {
     <v-container :style="'height: 90px'" fluid class="bg-bgPrimary pa-1">
         <v-row justify="space-between">
             <v-col cols="auto" class="d-flex px-5 mx-2 py-6">
-                <img src="/img/CPAT_logotipo.svg" alt="Logo CPAT" :class="browserType"/>
+                <img src="/img/CPAT_logotipo.svg" alt="Logo CPAT" :class="browserType" />
             </v-col>
             <v-col cols="auto" class="px-10 gap-10 py-0 inline-flex items-center">
                 <v-dialog v-model="showDialog" width="600">

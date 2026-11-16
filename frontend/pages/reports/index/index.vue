@@ -42,7 +42,11 @@ onMounted(() => {
     // Si se refrescó la página con un reporte en proceso, se retoma la consulta de estado.
     const processing = sessionStore.reportsprocessing
     if (processing?.cron_id) {
-        if (!processing.started_at) sessionStore.setReportsProcessing({ ...processing, started_at: Date.now() })
+        if (!processing.started_at)
+            sessionStore.setReportsProcessing({
+                ...processing,
+                started_at: Date.now(),
+            })
         getStatus()
     }
 })
@@ -51,8 +55,7 @@ onBeforeUnmount(() => {
     clearTimeout(pollTimer)
 })
 
-if (!usePolicie('view_reports') || blockedByMissingTeam(sessionStore.period))
-    router.push('/auth/access-denied')
+if (!usePolicie('view_reports') || blockedByMissingTeam(sessionStore.period)) router.push('/auth/access-denied')
 
 const getReports = () => {
     const fetch = async () => await callToFetch(getReportsService())
@@ -84,36 +87,32 @@ const getReports = () => {
 
 const formatFilter = (input) => {
     let procesedfilter = []
+    const options = input[1].options
     switch (input[0]) {
         case 'Mes':
-            for (let i = 0; i < input[1].options.length; i++) {
-                let aux = { value: input[1].options[i].mes_id, title: input[1].options[i].mes }
-                procesedfilter.push(aux)
+            for (const option of options) {
+                procesedfilter.push({ value: option.mes_id, title: option.mes })
             }
-            break;
+            break
         case 'Periodo':
-            for (let i = 0; i < input[1].options.length; i++) {
-                let aux = { value: input[1].options[i].id, title: input[1].options[i].periodo }
-                procesedfilter.push(aux)
+            for (const option of options) {
+                procesedfilter.push({ value: option.id, title: option.periodo })
             }
-            break;
+            break
         case 'Fecha':
-            for (let i = 0; i < input[1].options.length; i++) {
-                let item = input[1].options[i]
+            for (const item of options) {
                 procesedfilter.push({
                     value: { year: item.year, month: item.month },
-                    title: item.label && item.year ? `${item.label} ${item.year}` : (item.fecha || item)
+                    title: item.label && item.year ? `${item.label} ${item.year}` : item.fecha || item,
                 })
             }
-            break;
+            break
         default:
             console.log('pase al default')
-            for (let i = 0; i < input[1].options.length; i++) {
-                let aux = { value: input[1].options[i], title: input[1].options[i] }
-                procesedfilter.push(aux)
+            for (const option of options) {
+                procesedfilter.push({ value: option, title: option })
             }
-            break;
-
+            break
     }
     return procesedfilter
 }
@@ -121,78 +120,92 @@ const formatFilter = (input) => {
 // Reportes con intento de exportación: desde ahí se muestran los "Campo obligatorio".
 const showErrors = ref({})
 
+// Un filtro "de texto" (no numérico) es el tipo de reporte; uno numérico es año/mes/período.
+const isText = (value) => Number.isNaN(Number(value))
+
+const removeNullKeys = (obj) => {
+    Object.keys(obj).forEach((k) => obj[k] == null && delete obj[k])
+    return obj
+}
+
+const hasMissingFilters = (report, selected) =>
+    Object.entries(report?.filtros || {}).some((entry, index) => Validate(entry, selected?.[index]).length > 0)
+
+const buildOneFilterParams = (filters, format) => {
+    const textFirst = isText(filters[0])
+    const aux = removeNullKeys({
+        filters: textFirst ? filters[0] : null,
+        year: textFirst ? null : filters[0],
+    })
+    aux['format'] = format
+    return aux
+}
+
+const buildTwoFiltersParams = (report, filters, format) => {
+    const names = Object.keys(report?.filtros || {})
+    const pick = (name) => filters[names.indexOf(name)]
+    const textFirst = isText(filters[0])
+    const fecha = pick('Fecha')
+    return {
+        filters: pick('Seleccione tipo de reporte') || (textFirst ? filters[0] : filters[1]),
+        year: fecha?.year ?? (textFirst ? filters[1] : filters[0]),
+        ...(fecha?.month && { month: fecha.month }),
+        format,
+    }
+}
+
+const buildThreeFiltersParams = (filters, format) => {
+    const textFirst = isText(filters[0])
+    return {
+        filters: textFirst ? filters[0] : filters[1],
+        year: textFirst ? filters[2] : filters[0],
+        month: textFirst ? filters[1] : filters[0],
+        format,
+    }
+}
+
+// Arma los parámetros del reporte según cuántos filtros quedaron seleccionados.
+const buildReportParams = (report, filters, format) => {
+    if (filters == null) return {}
+    removeNullKeys(filters)
+    const builders = {
+        0: () => ({ format }),
+        1: () => buildOneFilterParams(filters, format),
+        2: () => buildTwoFiltersParams(report, filters, format),
+        3: () => buildThreeFiltersParams(filters, format),
+    }
+    return builders[Object.keys(filters).length]?.() ?? {}
+}
+
 const saveDatacsv = (id, format) => {
     // Filtros obligatorios según `required` de cada reporte (cpat.reportes.filtros).
     const report = reports.value?.find((r) => r.id === id)
-    const hasMissing = Object.entries(report?.filtros || {}).some(
-        (entry, index) => Validate(entry, selectedType.value[`${id}`]?.[index]).length > 0
-    )
-    if (hasMissing) {
+    const filters = selectedType.value[`${id}`]
+    if (hasMissingFilters(report, filters)) {
         showErrors.value[id] = true
         return
     }
 
-    const filters = selectedType.value[`${id}`]
-    let aux = {}
+    const aux = buildReportParams(report, filters, format)
 
-    if (!(filters == undefined || filters == null)) {
-        Object.keys(filters || {}).forEach((k) => filters[k] == null && delete filters[k])
-
-        if (Object.keys(filters || {})?.length == 0) {
-            aux['format'] = format
-        }
-
-        if (Object.keys(filters || {})?.length == 1) {
-            aux = {
-                filters: isNaN(filters[0]) ? filters[0] : null,
-                year: isNaN(filters[0]) ? null : filters[0],
-            }
-            Object.keys(aux || {}).forEach((k) => aux[k] == null && delete aux[k])
-            aux['format'] = format
-        }
-
-        //if (Object.keys(filters || {})?.length == 2) {
-        //    aux = {
-        //        filters: isNaN(filters[0]) ? filters[0] : filters[1],
-        //        year: isNaN(filters[0]) ? filters[1] : filters[0],
-        //    }
-        //    aux['format'] = format
-        //}
-        if (Object.keys(filters || {})?.length == 2) {
-            const names = Object.keys(reports.value?.find((r) => r.id === id)?.filtros || {})
-            const pick = (name) => filters[names.indexOf(name)]
-            aux = {
-                filters: pick('Seleccione tipo de reporte') || (isNaN(filters[0]) ? filters[0] : filters[1]),
-                year: pick('Fecha')?.year ?? (isNaN(filters[0]) ? filters[1] : filters[0]),
-                ...(pick('Fecha')?.month && { month: pick('Fecha').month }),
-                format
-            }
-        }
-
-        if (Object.keys(filters || {})?.length == 3) {
-            aux = {
-                filters: isNaN(filters[0]) ? filters[0] : filters[1],
-                year: isNaN(filters[0]) ? filters[2] : filters[0],
-                month: isNaN(filters[0]) ? filters[1] : filters[0],
-            }
-            aux['format'] = format
-        }
-    }
-
-    if([17,18].includes(id)){
-        aux.period = isNaN(filters[0]) ? filters[1] : filters[0]
+    if ([17, 18].includes(id)) {
+        aux.period = isText(filters[0]) ? filters[1] : filters[0]
     }
 
     aux['format'] = format
     const fetch = async () => await callToFetch(getReportsUrlService(id, aux))
     const success = (data) => {
-        sessionStore.setReportsProcessing({ id: id, cron_id: data.job_id, started_at: Date.now() })
+        sessionStore.setReportsProcessing({
+            id: id,
+            cron_id: data.job_id,
+            started_at: Date.now(),
+        })
 
         // window.open(data.link, '_blank')
         getStatus()
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido descargar el reporte:: ' + err
+        throw new Error('ERROR: No se han podido descargar el reporte:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -218,7 +231,10 @@ const getStatus = () => {
     const fetch = async () => await callToFetch(getCronStatusService(sessionStore.reportsprocessing.cron_id))
     const success = (data) => {
         if (data.status == 'finished') {
-            sessionStore.setReportsResult({ id: sessionStore.reportsprocessing.id, url: data.result })
+            sessionStore.setReportsResult({
+                id: sessionStore.reportsprocessing.id,
+                url: data.result,
+            })
             alertsStore.setAlert({
                 type: 'success',
                 text: 'Reporte procesado',
@@ -226,7 +242,10 @@ const getStatus = () => {
             sessionStore.setReportsProcessing([])
             return
         } else if (['failed', 'error', 'stopped', 'canceled'].includes(data.status)) {
-            sessionStore.setReportsResult({ id: sessionStore.reportsprocessing.id, url: data.result })
+            sessionStore.setReportsResult({
+                id: sessionStore.reportsprocessing.id,
+                url: data.result,
+            })
             alertsStore.setAlert({
                 type: 'failed',
                 text: data.error || 'Error al procesar el reporte',
@@ -258,7 +277,7 @@ const getStatus = () => {
         sessionStore.setReportsProcessing([])
         sessionStore.setReportsResult([])
 
-        throw 'ERROR: Error al obtener el reporte:: ' + err
+        throw new Error('ERROR: Error al obtener el reporte:: ' + err)
     }
 
     useAsync(fetch, success, failed, () => {})
@@ -269,7 +288,7 @@ const validateButton = (item, selectedType) => {
         return true
     }
 
-    if (item.requeridos?.length == 1 && isNaN(selectedType[`${item.id}`][0]) && item.requeridos[0] == 'Año') {
+    if (item.requeridos?.length == 1 && Number.isNaN(Number(selectedType[`${item.id}`][0])) && item.requeridos[0] == 'Año') {
         return true
     }
 
@@ -312,7 +331,7 @@ const validateButton = (item, selectedType) => {
                                 <TextsSubtitleSection class="my-2">{{ item.nombre }}</TextsSubtitleSection>
                                 <TextsTextSection>{{ item.descripcion }}</TextsTextSection>
 
-                                <div  v-for="(item2, index2) in Object.entries(item.filtros || {})">
+                                <div v-for="(item2, index2) in Object.entries(item.filtros || {})">
                                     <v-select
                                         v-if="item.filtros !== null"
                                         :label="!!item2[0] ? item2[0] : ''"
@@ -320,9 +339,13 @@ const validateButton = (item, selectedType) => {
                                         class="my-3 select"
                                         :style="'width: 100%'"
                                         variant="outlined"
-                                        :density="!sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'"
+                                        :density="
+                                            !sessionStore.size ? 'compact' : sessionStore.size == 2 ? 'comfortable' : 'default'
+                                        "
                                         v-model="selectedType[item.id][index2]"
-                                        :error-messages="showErrors[item.id] ? Validate(item2, selectedType[item.id][index2]) : []"
+                                        :error-messages="
+                                            showErrors[item.id] ? Validate(item2, selectedType[item.id][index2]) : []
+                                        "
                                         :clearable="false"
                                         :items="formatFilter(item2)"
                                         item-title="title"

@@ -12,7 +12,11 @@ const props = defineProps({
 })
 
 const editTypeRecord = () => {
-    recordStore.setInfo({ ...recordStore.info, new_record: false, loading: true })
+    recordStore.setInfo({
+        ...recordStore.info,
+        new_record: false,
+        loading: true,
+    })
     router.push('/records/type')
     sessionStore.setRoute('/records/type')
 }

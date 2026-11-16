@@ -10,8 +10,6 @@ import { mdi } from 'vuetify/iconsets/mdi'
 import '@mdi/font/css/materialdesignicons.css'
 import '@fortawesome/fontawesome-free/css/all.css'
 
-
-
 export default defineNuxtPlugin((nuxtApp) => {
     const lightTheme = {
         dark: false,

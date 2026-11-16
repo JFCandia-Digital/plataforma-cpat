@@ -1,4 +1,5 @@
 <script setup>
+import { useHelpContent } from '~/composables/useHelpContent'
 import { safeRichText } from '~/helpers/richText'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
@@ -10,25 +11,17 @@ import { useRouter } from '#imports'
 const router = useRouter()
 
 const sessionStore = useSessionStore()
-const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data, pending, error, refresh } = await useFetch( API_BASE + '/contenidos/ayuda/'+9, {
-    headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token,
-            'oae':`${sessionStore.profile.oae_id}` ,
-            'rut':`${sessionStore.user.rut}`,
-            'perfil':`${sessionStore.profile?.profile?.profile_id }` ,
-        },
-})
-
-
+const { data, pending, error, refresh } = await useHelpContent(9)
 
 const alertsStore = useAlertsStore()
 const backup_url = ref(null)
 
 const [loadingBackup, callToFetchBackup] = useFetchAndLoad()
 const createBackup = () => {
-    const fetch = async () => await callToFetchBackup(createBackupService(sessionStore.profile.oae_id, sessionStore.user.rut, sessionStore.profile?.profile?.profile_id))
+    const fetch = async () =>
+        await callToFetchBackup(
+            createBackupService(sessionStore.profile.oae_id, sessionStore.user.rut, sessionStore.profile?.profile?.profile_id)
+        )
     const success = (data) => {
         backup_url.value = data
         alertsStore.setAlert({
@@ -41,7 +34,7 @@ const createBackup = () => {
             type: 'failed',
             text: 'Ha habido un error al generar la versión',
         })
-        throw 'ERROR: No se han podido correr el proceso de backup:: ' + err
+        throw new Error('ERROR: No se han podido correr el proceso de backup:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -58,8 +51,8 @@ onBeforeMount(() => {
             <TransitionsSlideX>
                 <v-row class="ma-0" justify="space-between">
                     <v-col class="pa-0">
-                        <TextsTitleSection v-show="data">{{data.items[0].title}} </TextsTitleSection>
-                        <TextsTextSection  v-show="data" class="my-5">
+                        <TextsTitleSection v-show="data">{{ data.items[0].title }} </TextsTitleSection>
+                        <TextsTextSection v-show="data" class="my-5">
                             <span v-html="safeRichText(data.items[0].content)"></span>
                         </TextsTextSection>
                         <InputsBtnPrimary :disabled="loadingBackup" :icon="'clarity:backup-restore-line'" :event="createBackup">

@@ -1,8 +1,7 @@
 import os
 import logging
-from rq import Queue, Connection
+from rq import Queue, Worker
 
-from backend.workers.sin_client_list import Worker
 from backend.app import create_app
 from backend.shared.redis_client import get_redis
 
@@ -19,6 +18,5 @@ if __name__ == "__main__":
     logger.info(f"Escuchando la cola: {queue_name}")
 
     queue = Queue(queue_name, connection=redis_conn)
-    with Connection(redis_conn):
-        worker = Worker([queue])
-        worker.work()
+    worker = Worker([queue], connection=redis_conn)
+    worker.work()

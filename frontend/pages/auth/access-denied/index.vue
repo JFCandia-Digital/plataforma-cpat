@@ -15,13 +15,11 @@ onMounted(() => {
 <template>
     <v-row no-gutters>
         <v-col cols="12" md="6" align-self="center" class="d-flex flex-column mt-0">
-            <img src="/img/ups.svg" alt="Imagen de error" />
+            <img src="/img/ups.svg" alt="" />
         </v-col>
         <v-col cols="12" md="6" align-self="center" class="d-flex flex-column mb-10 mt-0 items-center">
             <div class="my-5 text">
-                <v-card-text class="title text-c_primary pa-0">
-                    Al parecer no tienes acceso para ver esta pagina
-                </v-card-text>
+                <v-card-text class="title text-c_primary pa-0"> Al parecer no tienes acceso para ver esta pagina </v-card-text>
                 <v-card-text class="px-0">
                     Puedes escribir a tramites@digital.gob.cl o llamar a la mesa de ayuda 600 360 33 03
                 </v-card-text>

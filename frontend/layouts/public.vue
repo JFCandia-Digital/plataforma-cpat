@@ -24,7 +24,7 @@
     </v-app>
 </template>
 <style lang="scss">
-.hiddenCanvasElement{
+.hiddenCanvasElement {
     display: none !important;
 }
 </style>

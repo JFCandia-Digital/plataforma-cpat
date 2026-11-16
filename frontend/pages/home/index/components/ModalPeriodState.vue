@@ -41,38 +41,46 @@ const openDialog = () => {
             </v-row>
             <v-divider></v-divider>
             <v-card-text class="mt-8 w-100 py-1">
-                El "estado de la institución" corresponde al avance que ésta lleve en un proceso de actualización de la plataforma del CPAT. Pueden indicarse los siguientes estados:
+                El "estado de la institución" corresponde al avance que ésta lleve en un proceso de actualización de la plataforma
+                del CPAT. Pueden indicarse los siguientes estados:
             </v-card-text>
 
             <v-card-text class="mt-0 ml-4">
-                <b>&bull; Estado "No hay un período de actualización disponible":</b> Cuando no exista un período de actualización de la plataforma, la información podrá visualizarse,
-                pero no editarse.
+                <b>&bull; Estado "No hay un período de actualización disponible":</b>
+                Cuando no exista un período de actualización de la plataforma, la información podrá visualizarse, pero no
+                editarse.
             </v-card-text>
 
             <v-card-text class="mt-0 ml-4">
-                <b>&bull; Estado "En proceso":</b> Cuando existe un período de actualización de la plataforma, en el cual se puede ingresar y/o editar
-                la información de la nómina de registros. Cuando todos los registros se encuentren en 100% de completitud se habilitará un botón para validar
-                la nómina y enviar a la autoridad institucional o a la Secretaría de Gobierno Digital (SGD) según corresponda al proceso.
+                <b>&bull; Estado "En proceso":</b> Cuando existe un período de actualización de la plataforma, en el cual se puede
+                ingresar y/o editar la información de la nómina de registros. Cuando todos los registros se encuentren en 100% de
+                completitud se habilitará un botón para validar la nómina y enviar a la autoridad institucional o a la Secretaría
+                de Gobierno Digital (SGD) según corresponda al proceso.
             </v-card-text>
 
             <v-card-text class="mt-0 ml-4">
-                <b>&bull;  Estado "El validación de la autoridad": </b> Cuando el Coordinador(a) de Transformación digital envía la nómina a validación de la autoridad institucional.
-                En esta etapa la autoridad debe ingresar y formalizar la nómina enviando a la SGD.
+                <b>&bull; Estado "El validación de la autoridad": </b> Cuando el Coordinador(a) de Transformación digital envía la
+                nómina a validación de la autoridad institucional. En esta etapa la autoridad debe ingresar y formalizar la nómina
+                enviando a la SGD.
             </v-card-text>
 
             <v-card-text class="mt-0 ml-4">
-                <b>&bull;Estado "Rechazado por la Autoridad": </b> Cuando la autoridad institucional no aprueba la nómina y rechaza su formalización, esto habilita nuevamente el
-                flujo de edición para los perfiles de editores y coordinadores de transformación digital.
+                <b>&bull;Estado "Rechazado por la Autoridad": </b> Cuando la autoridad institucional no aprueba la nómina y
+                rechaza su formalización, esto habilita nuevamente el flujo de edición para los perfiles de editores y
+                coordinadores de transformación digital.
             </v-card-text>
 
             <v-card-text class="mt-0 ml-4">
-                <b>&bull;Estado "Nómina Formalizada": </b> Cuando la autoridad institucional aprueba la nómina y la formaliza enviándola a Gobierno Digital. Este envío marca
-                el cumplimiento del hito de la fase de preparación de la implementación de la Ley de Transformación Digital. En este estado la institución no puede hacer más modificaciones en la plataforma.
+                <b>&bull;Estado "Nómina Formalizada": </b> Cuando la autoridad institucional aprueba la nómina y la formaliza
+                enviándola a Gobierno Digital. Este envío marca el cumplimiento del hito de la fase de preparación de la
+                implementación de la Ley de Transformación Digital. En este estado la institución no puede hacer más
+                modificaciones en la plataforma.
             </v-card-text>
 
             <v-card-text class="mt-0 ml-4">
-                <b>&bull;Estado "Nómina actualizada": </b> Cuando el Coordinador de Transformación Digital envía la actualización de la nómina oficial a Gobierno Digital.
-                En este estado la institución no puede hacer más modificaciones en la plataforma.
+                <b>&bull;Estado "Nómina actualizada": </b> Cuando el Coordinador de Transformación Digital envía la actualización
+                de la nómina oficial a Gobierno Digital. En este estado la institución no puede hacer más modificaciones en la
+                plataforma.
             </v-card-text>
 
             <v-card-actions>

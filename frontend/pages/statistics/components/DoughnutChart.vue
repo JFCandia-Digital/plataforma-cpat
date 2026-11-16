@@ -1,4 +1,3 @@
-
 <template>
     <div ref="wrapperRef" class="chart-wrapper" :style="{ height: `${height}px`, width: '100%', margin: 'auto' }">
         <canvas ref="canvasRef" />

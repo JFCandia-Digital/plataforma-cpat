@@ -25,7 +25,6 @@
     </CardsSection>
 </template>
 
-
 <script setup>
 import { safeRichText } from '~/helpers/richText'
 /** services */

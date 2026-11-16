@@ -29,7 +29,7 @@ const recordStore = useRecordStore()
                 <div>
                     <v-progress-linear
                         class="mt-0"
-                        :model-value="parseInt(recordStore.getPercentAnswered)"
+                        :model-value="Number.parseInt(recordStore.getPercentAnswered)"
                         bg-color="bg-softHighlight"
                         color="c_primary"
                     ></v-progress-linear>
@@ -38,7 +38,7 @@ const recordStore = useRecordStore()
         </v-row>
         <v-row v-bind="tooltip" justify="space-between" class="mt-0 pt-0">
             <v-col cols="auto" class="pt-0 mt-1">
-                <TextsTextSection class="font-bold text-12">0%</TextsTextSection>
+                <p class="pa-0 ma-0 text-text font-bold" :style="{ fontSize: sessionStore.size + 16 + 'px' }">0%</p>
             </v-col>
             <v-col cols="auto" class="pt-0 mt-1" v-if="recordStore.getPercentAnswered !== 'NaN'">
                 <div class="percent-number">
@@ -46,16 +46,16 @@ const recordStore = useRecordStore()
                 </div>
             </v-col>
             <v-col cols="auto" class="pt-0 mt-1">
-                <TextsTextSection class="font-bold text-12">100%</TextsTextSection>
+                <p class="pa-0 ma-0 text-text font-bold" :style="{ fontSize: sessionStore.size + 16 + 'px' }">100%</p>
             </v-col>
         </v-row>
         <v-row class="mt-0 pt-0">
             <v-col>
                 <div class="inline-flex gap-10">
-                    <TextsTextSection class="font-bold text-14">Última actualización:</TextsTextSection>
-                    <TextsTextSection class="font-normal text-14">{{
-                        moment(recordStore.info.update_at).format('DD MMMM [del] YYYY - HH:mm')
-                    }}</TextsTextSection>
+                    <p class="pa-0 ma-0 text-text font-bold text-14">Última actualización:</p>
+                    <p class="pa-0 ma-0 text-text font-normal text-14">
+                        {{ moment(recordStore.info.update_at).format('DD MMMM [del] YYYY - HH:mm') }}
+                    </p>
                 </div>
             </v-col>
         </v-row>

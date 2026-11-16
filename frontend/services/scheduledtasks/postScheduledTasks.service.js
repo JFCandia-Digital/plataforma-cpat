@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { loadAbort } from '~~/utils/loadAbort.utility'
-import { useSessionStore } from '~~/stores/session.store'
+import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 /**
  *
  * Solicitud de datos del usuario
@@ -9,22 +9,9 @@ import { useSessionStore } from '~~/stores/session.store'
  */
 export const postSchedulinHistoricalTasks = (body) => {
     const controller = loadAbort()
-    const sessionStore = useSessionStore()
-    const id_institution = sessionStore.profile.oae_id
-    const rut = sessionStore.user.rut
-    const profile_id= sessionStore.profile?.profile?.profile_id
 
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/tareas-programadas/tareas/historico'
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token,
-            'oae': `${id_institution}`,
-            'rut': `${rut}`,
-            'perfil':`${profile_id}` ,
-        },
-    }
+    const config = { headers: sessionAuthHeaders({ json: true }) }
 
     return {
         call: axios.post(url, {}, config),
@@ -37,22 +24,9 @@ export const postSchedulinHistoricalTasks = (body) => {
  */
 export const postSchedulingNightlyTask = (body) => {
     const controller = loadAbort()
-    const sessionStore = useSessionStore()
-    const id_institution = sessionStore.profile.oae_id
-    const rut = sessionStore.user.rut
-    const profile_id= sessionStore.profile?.profile?.profile_id
 
-    const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
     let url = API_BASE + '/tareas-programadas/tareas/nocturna'
-    const config = {
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token,
-            'oae': `${id_institution}`,
-            'rut': `${rut}`,
-            'perfil':`${profile_id}` ,
-        },
-    }
+    const config = { headers: sessionAuthHeaders({ json: true }) }
 
     return {
         call: axios.post(url, {}, config),

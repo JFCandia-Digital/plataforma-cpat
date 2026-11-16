@@ -27,7 +27,8 @@ const deleteUser = () => {
 
 const [loadingDeleteUser, callToFetchDeleteUser] = useFetchAndLoad()
 const deleteUserData = () => {
-    const fetch = async () => await callToFetchDeleteUser(
+    const fetch = async () =>
+        await callToFetchDeleteUser(
             deleteUsersService(sessionStore.profile.oae_id, sessionStore.user.rut, user_id.value, props.item)
         )
 
@@ -44,7 +45,7 @@ const deleteUserData = () => {
             type: 'failed',
             text: 'Ha ocurrido un error al eliminar el perfil',
         })
-        throw 'No se ha podido eliminar el registro:: ' + err
+        throw new Error('No se ha podido eliminar el registro:: ' + err)
     }
 
     useAsync(fetch, success, failed, () => {})

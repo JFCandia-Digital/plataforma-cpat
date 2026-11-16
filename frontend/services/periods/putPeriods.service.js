@@ -7,7 +7,12 @@ export const putPeriodsService = (oae_id, rut, profile_id, period_id, data) => {
     const url = API_BASE + '/periodos/' + period_id + currentPeriodQuery()
     return {
         call: axios.put(url, data, {
-            headers: sessionAuthHeaders({ json: true, rut, oae: oae_id, perfil: profile_id }),
+            headers: sessionAuthHeaders({
+                json: true,
+                rut,
+                oae: oae_id,
+                perfil: profile_id,
+            }),
         }),
         controller,
     }

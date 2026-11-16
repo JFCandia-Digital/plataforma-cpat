@@ -1,4 +1,5 @@
 <script setup>
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 
 import { getUploadUrlTransactionsService } from '~/services/upload/getUploadUrlTransactions.service'
@@ -20,8 +21,8 @@ const fileInput = ref(null)
 const showModal = ref(false)
 const archiveData = ref(null)
 const errorMessage = ref(null)
-const oaes_list = ref(null);
-const selected_oae = ref(null);
+const oaes_list = ref(null)
+const selected_oae = ref(null)
 const nombre_archivo = ref(null)
 const loadingfetch = ref(false)
 const showModalSucces = ref(false)
@@ -36,21 +37,13 @@ const [loadingGetOaes, callToFetchGetOaes] = useFetchAndLoad()
 onBeforeMount(() => {
     if (!usePolicie('view_management')) router.push('/auth/access-denied')
     setTimeout(() => {
-
         getOaes()
-
     }, 500)
 })
 
 const enabledSaveData = ref(false)
 const validateForm = () => {
-
-    if (state.file == null || selected_oae.value === null) {
-        return (enabledSaveData.value = false)
-    }else {
-        enabledSaveData.value = true
-    }
-
+    enabledSaveData.value = state.file != null && selected_oae.value !== null
 }
 
 const saveData = () => {
@@ -61,23 +54,14 @@ const getOaes = () => {
     const fetch = async () => await callToFetchGetOaes(getInstitutionsService())
     const success = (res) => {
         const data = res.Items
-        oaes_list.value = data.map((obj) => ({ title: obj.descripcion, value: obj.id }))
+        oaes_list.value = data.map((obj) => ({
+            title: obj.descripcion,
+            value: obj.id,
+        }))
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'No se han podido obtener las instituciones',
-            })
-        }
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        showApiErrors(alertsStore, err, 'No se han podido obtener las instituciones')
+        throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -86,18 +70,16 @@ const downloadValidateFile = (url) => {
     window.open(url[0][0].url[0], '_blank')
 }
 
-
-
-
 const [loadingCreateUser, callToFetchCreateUser] = useFetchAndLoad()
 const [loadingUrl, callToFetchUrl] = useFetchAndLoad()
 const createResource = () => {
-    const fetch = async () => await callToFetchCreateUser(postUploadTransactionService(nombre_archivo.value , selected_oae.value.value))
+    const fetch = async () =>
+        await callToFetchCreateUser(postUploadTransactionService(nombre_archivo.value, selected_oae.value.value))
     const success = (res) => {
         //sessionStore.setContent('proceedings')
-        loadingfetch.value=false
+        loadingfetch.value = false
         //router.push('/management/upload')
-        showModalSucces.value=true
+        showModalSucces.value = true
         //sessionStore.setContent('proceedings')
         alertsStore.setAlert({
             type: 'success',
@@ -105,7 +87,7 @@ const createResource = () => {
         })
     }
     const failed = (err) => {
-        loadingfetch.value=false
+        loadingfetch.value = false
         showModal.value = true
         errorMessage.value = err.response.data
         alertsStore.setAlert({
@@ -113,16 +95,15 @@ const createResource = () => {
             text: 'Error al cargar procedimientos',
         })
 
-        throw 'ERROR: No se han podido realizar la carga masiva:: ' + err
+        throw new Error('ERROR: No se han podido realizar la carga masiva:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
 
 const uploadFile = () => {
-    loadingfetch.value=true
+    loadingfetch.value = true
     const fetch = async () => await callToFetchUrl(getUploadUrlTransactionsService(nombre_archivo.value))
     const success = (res) => {
-
         let upload_link = res.url[0]
 
         uploadFileService(upload_link, state.file)
@@ -132,12 +113,12 @@ const uploadFile = () => {
         }, 1000)
     }
     const failed = (err) => {
-        loadingfetch.value=false
+        loadingfetch.value = false
         alertsStore.setAlert({
             type: 'failed',
             text: 'Error al subir el archivo',
         })
-        throw 'ERROR: No se han podido crear el recurso:: ' + err
+        throw new Error('ERROR: No se han podido crear el recurso:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -155,7 +136,7 @@ const downloadTemplate = () => {
             type: 'failed',
             text: 'Error al cargar la plantilla',
         })
-        throw 'ERROR: No se han podido obtener la plantilla:: ' + err
+        throw new Error('ERROR: No se han podido obtener la plantilla:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -260,7 +241,7 @@ const clearFileInput = () => {
                                     que se encuentra completa y sin errores debes adjunta el archivo</TextsTextSection
                                 >
 
-                                <v-row >
+                                <v-row>
                                     <v-col class="py-0 mb-3">
                                         <TextsTextSection style="font-weight: bold" class="mt-4 mb-2">
                                             1. Descarga la planilla de carga
@@ -302,10 +283,9 @@ const clearFileInput = () => {
                                             menu-icon="mdi:mdi-chevron-down"
                                             clear-icon="mdi:mdi-close"
                                             no-data-text="No hay registros"
-                                           :loading="true"
-                                           clearable
+                                            :loading="true"
+                                            clearable
                                         ></v-autocomplete>
-
                                     </v-col>
                                 </v-row>
                                 <v-row>
@@ -335,10 +315,11 @@ const clearFileInput = () => {
                                             display: flex;
                                             align-items: center;
                                             text-align: center;
-                                            color:#000000 !important;
+                                            color: #000000 !important;
                                         "
-                                        >Arrastra archivo para subirlo o haz clic para seleccionarlo</div
                                     >
+                                        Arrastra archivo para subirlo o haz clic para seleccionarlo
+                                    </div>
 
                                     <TextsTextSection
                                         v-show="error_file_extension !== ''"
@@ -416,7 +397,8 @@ const clearFileInput = () => {
                         width: 700px;
                         padding: 18px 18px;
                         background-color: white;
-                        box-shadow: 0px 1.8860000371932983px 1.8860000371932983px 0px rgba(0, 0, 0, 0.3),
+                        box-shadow:
+                            0px 1.8860000371932983px 1.8860000371932983px 0px rgba(0, 0, 0, 0.3),
                             0px 3.7720000743865967px 5.6579999923706055px 2.8289999961853027px rgba(0, 0, 0, 0.15);
                     "
                     class="flex flex-column justify-center"
@@ -432,8 +414,7 @@ const clearFileInput = () => {
                             >
                         </div>
                         <div class="flex mt-5 flex-wrap justify-center w-full items-center" v-show="true">
-
-                                <div
+                            <div
                                 class="flex flex-column"
                                 style="
                                     background-color: #e7f0f9;
@@ -450,12 +431,11 @@ const clearFileInput = () => {
                                     ><u>Atención:</u></TextsTitleSection
                                 >
                                 <TextsTextSection style="font-size: 12px">
-                                    Para mayor información de sus errores en la planilla, se descargará un documento con
-                                    el detalle de estos. Una vez corregido los errores, debe cargar nuevamente la
-                                    planilla de transacciones.
+                                    Para mayor información de sus errores en la planilla, se descargará un documento con el
+                                    detalle de estos. Una vez corregido los errores, debe cargar nuevamente la planilla de
+                                    transacciones.
                                 </TextsTextSection>
                             </div>
-
                         </div>
                     </div>
                     <div class="inline-flex justify-between">
@@ -489,7 +469,8 @@ const clearFileInput = () => {
                         width: 700px;
                         padding: 18px 18px;
                         background-color: white;
-                        box-shadow: 0px 1.8860000371932983px 1.8860000371932983px 0px rgba(0, 0, 0, 0.3),
+                        box-shadow:
+                            0px 1.8860000371932983px 1.8860000371932983px 0px rgba(0, 0, 0, 0.3),
                             0px 3.7720000743865967px 5.6579999923706055px 2.8289999961853027px rgba(0, 0, 0, 0.15);
                     "
                     class="flex flex-column justify-center"
@@ -501,8 +482,8 @@ const clearFileInput = () => {
                     <div class="w-full flex flex-column text-center justify-center" style="padding: 16px">
                         <div class="w-auto">
                             <TextsTitleSection style="font-size: 16px; white-space: normal">
-                                La planilla de carga masiva de procedimientos y tramitaciones, ha sido cargada exitosamente
-                                en la plataforma.
+                                La planilla de carga masiva de procedimientos y tramitaciones, ha sido cargada exitosamente en la
+                                plataforma.
                             </TextsTitleSection>
                         </div>
                     </div>
@@ -559,7 +540,7 @@ const clearFileInput = () => {
     border-radius: 10px;
     width: 100%;
     height: 150px;
-    background:var(--softPrimary);
+    background: var(--softPrimary);
     margin-top: 24px;
     margin-bottom: 24px;
     padding: 24px;

@@ -15,10 +15,9 @@ const props = defineProps({
     value: { type: String },
     labelBold: { type: Boolean, default: true },
     disabled: { type: Boolean, default: true },
-    outerLabel: {type: Boolean, default: false},
-    hint: { type: String, },
+    outerLabel: { type: Boolean, default: false },
+    hint: { type: String },
     noDataText: { type: Boolean, default: 'No hay resultados' },
-
 })
 
 const selected = ref(props.value)
@@ -27,18 +26,20 @@ const updateSelected = () => {
     props.event(props.name, selected.value ? selected.value : '')
 }
 
-watch(() => props.value, (newValue) => {
-    selected.value = newValue;
-});
-
+watch(
+    () => props.value,
+    (newValue) => {
+        selected.value = newValue
+    }
+)
 </script>
 
 <template>
     <template v-if="outerLabel">
-         <p class="label-question mb-2">{{ label }}</p>
-         <p class="label-description mb-2">{{ hint }}</p>
+        <p class="label-question mb-2">{{ label }}</p>
+        <p class="label-description mb-2">{{ hint }}</p>
 
-            <v-select
+        <v-select
             v-bind:aria-label="props.label"
             class="select"
             :class="props.labelBold ? ' label-bold' : ''"
@@ -54,10 +55,7 @@ watch(() => props.value, (newValue) => {
             clear-icon="mdi:mdi-close"
             :disabled="!props.disabled"
             :no-data-text="props.noDataText"
-
         ></v-select>
-
-
     </template>
     <template v-else>
         <v-select
@@ -78,11 +76,9 @@ watch(() => props.value, (newValue) => {
             color="c_primary"
             base-color="darkText"
             :no-data-text="props.noDataText"
-
         ></v-select>
     </template>
 </template>
-
 
 <style lang="scss">
 @use './settings';

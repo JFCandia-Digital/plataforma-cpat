@@ -46,7 +46,7 @@ const getRecordSchema = () => {
     const fetch = async () =>
         await callToFetchRecordSchema(getRecordSchemaService(ca_id.value, sessionStore.profile.oae_id, sessionStore.user.rut))
     const success = (res) => {
-        if (![1,6,7].includes(profile_id) && res.id_institucion != codeOae.value) {
+        if (![1, 6, 7].includes(profile_id) && res.id_institucion != codeOae.value) {
             return failed()
         }
 
@@ -81,7 +81,7 @@ const getRecordSchema = () => {
         })
         router.push('/records')
         sessionStore.setRoute('/records')
-        throw 'No se ha podido obtener la estructura del formulario:: ' + err
+        throw new Error('No se ha podido obtener la estructura del formulario:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -107,7 +107,7 @@ const getRecordAnswer = () => {
             })
             router.push('/records')
             sessionStore.setRoute('/records')
-            throw 'No se han podido obtener las respuestas del formulario:: ' + err
+            throw new Error('No se han podido obtener las respuestas del formulario:: ' + err)
         }
     }
     useAsync(fetch, success, failed, () => {})
@@ -119,12 +119,12 @@ const getRecordType = () => {
     const success = (res) => {
         const item = res?.items?.[0]
         if (item?.content) {
-            const data = JSON.parse(String(item.content).replace(/\n/g, ''))
+            const data = JSON.parse(String(item.content).replaceAll('\n', ''))
             recordDescription.value = data
         }
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -137,15 +137,15 @@ const getSectionText = () => {
         const item = res?.items?.[0]
         if (item?.content) {
             let JSON_description = {}
-            const data = JSON.parse(String(item.content).replace(/\n/g, ''))
+            const data = JSON.parse(String(item.content).replaceAll('\n', ''))
             data.forEach((element) => {
-                JSON_description[element.seccion] = element.contenido.replace(/\n/g, '')
+                JSON_description[element.seccion] = element.contenido.replaceAll('\n', '')
             })
             sectionDescriptions.value = JSON_description
         }
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
+        throw new Error('ERROR: No se han podido obtener las instituciones:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }

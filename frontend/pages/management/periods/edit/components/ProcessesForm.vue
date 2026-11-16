@@ -1,7 +1,7 @@
 <script setup>
 import moment from '~/utils/customMoment'
 import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
-import ProcessesDialog from './ProcessesDialog.vue'
+import ProcessesDialog from '~/components/management/ProcessesDialog.vue'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useAsync } from '~/composables/useAsync'
 import { getPeriodsDetailService } from '~/services/periods/getPeriodsDetail.service'
@@ -56,10 +56,10 @@ const getDataPeriod = () => {
         const formatData = getPeriodsDetailAdapter(res)
         period_start_date.value = moment.utc(formatData.start_date).format('YYYY-MM-DD HH:mm')
         period_end_date.value = moment.utc(formatData.end_date).format('YYYY-MM-DD HH:mm')
-        periodData.value = formatData;
+        periodData.value = formatData
 
-        const [startDate, startTime] =moment.utc(periodData.value.start_date).format('YYYY-MM-DD HH:mm').split(' ');
-        const [endDate, endTime] =moment.utc(periodData.value.end_date).format('YYYY-MM-DD HH:mm').split(' ');
+        const [startDate, startTime] = moment.utc(periodData.value.start_date).format('YYYY-MM-DD HH:mm').split(' ')
+        const [endDate, endTime] = moment.utc(periodData.value.end_date).format('YYYY-MM-DD HH:mm').split(' ')
 
         formData.value.nombre = periodData.value.period_name
         formData.value.transacciones = periodData.value.transaction
@@ -70,10 +70,9 @@ const getDataPeriod = () => {
         formData.value.nivel_notificacion = periodData.value.nivel
         formData.value.hora_inicio = startTime
         formData.value.hora_fin = endTime
-
     }
     const failed = (err) => {
-        throw 'ERROR: No se ha podido obtener información del periodo:: ' + err
+        throw new Error('ERROR: No se ha podido obtener información del periodo:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -96,10 +95,10 @@ const putPeriods = () => {
 
     let fecha_inicio = moment.utc(formData.value.fecha_inicio + ' ' + formData.value.hora_inicio).format('YYYY-MM-DD HH:mm')
     let fecha_fin = moment.utc(formData.value.fecha_fin + ' ' + formData.value.hora_fin).format('YYYY-MM-DD HH:mm')
-    let current_date = moment().format('YYYY-MM-DD HH:mm');
+    let current_date = moment().format('YYYY-MM-DD HH:mm')
 
-    if(period_start_date.value != fecha_inicio){
-        if(current_date > fecha_inicio){
+    if (period_start_date.value != fecha_inicio) {
+        if (current_date > fecha_inicio) {
             saveError.value = 'La fecha de inicio no puede ser menor a la fecha actual'
             alertsStore.setAlert({
                 type: 'failed',
@@ -107,7 +106,7 @@ const putPeriods = () => {
             })
             return
         }
-        if(current_date > period_start_date.value){
+        if (current_date > period_start_date.value) {
             saveError.value = 'El periodo ya inició, no se puede modificar la fecha de inicio'
             alertsStore.setAlert({
                 type: 'failed',
@@ -117,8 +116,8 @@ const putPeriods = () => {
         }
     }
 
-    if(period_end_date.value != fecha_fin){
-        if(current_date > period_end_date.value){
+    if (period_end_date.value != fecha_fin) {
+        if (current_date > period_end_date.value) {
             saveError.value = 'Periodo cerrado, no se puede modificar la fecha de cierre'
             alertsStore.setAlert({
                 type: 'failed',
@@ -126,7 +125,7 @@ const putPeriods = () => {
             })
             return
         }
-        if(current_date > fecha_fin){
+        if (current_date > fecha_fin) {
             saveError.value = 'La fecha de cierre no puede ser menor a la fecha actual'
             alertsStore.setAlert({
                 type: 'failed',
@@ -136,27 +135,33 @@ const putPeriods = () => {
         }
     }
 
-    if(!Number.isInteger(formData.value.nivel_notificacion)){
+    if (!Number.isInteger(formData.value.nivel_notificacion)) {
         saveError.value = 'Seleccione un tipo de institución a notificar'
         alertsStore.setAlert({
             type: 'failed',
             text: saveError.value,
         })
-        return;
+        return
     }
 
     const formValue = {
         ...formData.value,
         fecha_inicio: `${formData.value.fecha_inicio}T${formData.value.hora_inicio.substring(0, 5)}`,
-        fecha_fin: `${formData.value.fecha_fin}T${formData.value.hora_fin.substring(0,5)}`
-    };
+        fecha_fin: `${formData.value.fecha_fin}T${formData.value.hora_fin.substring(0, 5)}`,
+    }
 
     delete formValue.hora_fin
     delete formValue.hora_inicio
 
     const fetch = async () =>
         await callToFetchPutPeriods(
-            putPeriodsService(sessionStore.profile.oae_id, sessionStore.user.rut, sessionStore.profile?.profile?.profile_id,  process_id.value, formValue)
+            putPeriodsService(
+                sessionStore.profile.oae_id,
+                sessionStore.user.rut,
+                sessionStore.profile?.profile?.profile_id,
+                process_id.value,
+                formValue
+            )
         )
     const success = (data) => {
         router.push('/management/periods')
@@ -167,13 +172,9 @@ const putPeriods = () => {
         })
     }
     const failed = (err) => {
-        const messages = showApiErrors(
-            alertsStore,
-            err,
-            'Ha habido un error al actualizar el periodo'
-        )
+        const messages = showApiErrors(alertsStore, err, 'Ha habido un error al actualizar el periodo')
         saveError.value = messages.join(' ')
-        throw 'ERROR: No se han podido actualizar el periodo:: ' + err
+        throw new Error('ERROR: No se han podido actualizar el periodo:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
 }
@@ -186,7 +187,6 @@ const validateForm = () => {
     if (fecha_inicio > fecha_fin) validForm.value = false
     if (!formData.value?.perfil_cierre) validForm.value = false
     if (!Number.isInteger(formData.value.nivel_notificacion)) validForm.value = false
-
 }
 </script>
 
@@ -204,7 +204,6 @@ const validateForm = () => {
             ></InputsText>
             <ProcessesDialog :setDisabledQuestions="setDisabledQuestions" :formData="formData" />
             <v-switch
-            style="opacity: 1 !important;"
                 v-model="formData.transacciones"
                 class="switch mt-6"
                 label="Mostrar módulo de transacciones"
@@ -216,39 +215,58 @@ const validateForm = () => {
 
     <v-row>
         <v-col>
-            <TextsSmallTextSection>
-                Plazos del periodo
-            </TextsSmallTextSection>
+            <TextsSmallTextSection> Plazos del periodo </TextsSmallTextSection>
         </v-col>
     </v-row>
 
     <v-row v-if="Object.keys(periodData).length">
         <v-col sm="6">
-            <InputsDate :type="'date'"  :name="'fecha_inicio'" :label="'Fecha de inicio'" :event="setFormData"
-                :value="formData?.fecha_inicio"></InputsDate>
+            <InputsDate
+                :type="'date'"
+                :name="'fecha_inicio'"
+                :label="'Fecha de inicio'"
+                :event="setFormData"
+                :value="formData?.fecha_inicio"
+            ></InputsDate>
         </v-col>
         <v-col sm="6">
-            <InputsDate :name="'hora_inicio'" :label="'Hora de inicio'"
-                :event="setFormData" :value="formData?.hora_inicio" :type="'time'"></InputsDate>
+            <InputsDate
+                :name="'hora_inicio'"
+                :label="'Hora de inicio'"
+                :event="setFormData"
+                :value="formData?.hora_inicio"
+                :type="'time'"
+            ></InputsDate>
         </v-col>
     </v-row>
 
     <v-row v-if="Object.keys(periodData).length">
         <v-col sm="6">
-            <InputsDate  :type="'date'" :name="'fecha_fin'" :label="'Fecha de término'"
-                :start="formData?.fecha_inicio" :event="setFormData" :value="formData?.fecha_fin"></InputsDate>
+            <InputsDate
+                :type="'date'"
+                :name="'fecha_fin'"
+                :label="'Fecha de término'"
+                :start="formData?.fecha_inicio"
+                :event="setFormData"
+                :value="formData?.fecha_fin"
+            ></InputsDate>
         </v-col>
         <v-col sm="6">
-            <InputsDate :start="`${formData.fecha_inicio}T${formData.hora_inicio}`" :name="'hora_fin'" :label="'Hora de término'"
-                :event="setFormData" :value="formData?.hora_fin" :type="'time'" :initial-date="formData.fecha_fin"></InputsDate>
+            <InputsDate
+                :start="`${formData.fecha_inicio}T${formData.hora_inicio}`"
+                :name="'hora_fin'"
+                :label="'Hora de término'"
+                :event="setFormData"
+                :value="formData?.hora_fin"
+                :type="'time'"
+                :initial-date="formData.fecha_fin"
+            ></InputsDate>
         </v-col>
     </v-row>
 
     <v-row>
         <v-col>
-            <TextsSmallTextSection>
-                Perfil responsable de cerrar periodo
-            </TextsSmallTextSection>
+            <TextsSmallTextSection> Perfil responsable de cerrar periodo </TextsSmallTextSection>
         </v-col>
     </v-row>
 
@@ -268,9 +286,7 @@ const validateForm = () => {
 
     <v-row>
         <v-col>
-            <TextsSmallTextSection>
-                Grupo Institucional a notificar
-            </TextsSmallTextSection>
+            <TextsSmallTextSection> Grupo Institucional a notificar </TextsSmallTextSection>
         </v-col>
     </v-row>
 
@@ -288,17 +304,9 @@ const validateForm = () => {
         </v-col>
     </v-row>
 
-
-
     <v-row justify="space-between">
         <v-col cols="12" v-if="saveError">
-            <v-alert
-                variant="outlined"
-                color="c_error"
-                density="comfortable"
-                role="alert"
-                class="mb-2"
-            >
+            <v-alert variant="outlined" color="c_error" density="comfortable" role="alert" class="mb-2">
                 {{ saveError }}
             </v-alert>
         </v-col>
@@ -373,6 +381,5 @@ const validateForm = () => {
 
 .switch .v-switch__thumb {
     color: white !important;
-
 }
 </style>

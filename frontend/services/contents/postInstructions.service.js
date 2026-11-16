@@ -7,7 +7,7 @@ function asHelpDoc(body) {
         title: body.title ?? body.titulo,
         content: body.content ?? body.contenido,
         module: body.module || 'ayuda',
-        section: body.section != null ? String(body.section) : (body.pagina != null ? String(body.pagina) : ''),
+        section: String(body.section ?? body.pagina ?? ''),
         is_active: body.is_active !== false && body.is_active !== 'false',
         ...(body.id != null && Number.isFinite(Number(body.id)) ? { id: Number(body.id) } : {}),
     }

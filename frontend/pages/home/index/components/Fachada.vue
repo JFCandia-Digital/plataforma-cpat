@@ -32,11 +32,17 @@ const handleDialog = (value) => {
 }
 
 const showPeriodState = () => {
-    const profileAccepted = ['administrador', 'autoridad_institucional', 'coordinador_de_transformacion_digital', 'editor', 'invitado_institucional', 'invitado_general']
+    const profileAccepted = [
+        'administrador',
+        'autoridad_institucional',
+        'coordinador_de_transformacion_digital',
+        'editor',
+        'invitado_institucional',
+        'invitado_general',
+    ]
     return profileAccepted.includes(sessionStore.profile?.profile?.name)
 }
 </script>
-
 
 <template>
     <v-row v-if="isNewCTD()">

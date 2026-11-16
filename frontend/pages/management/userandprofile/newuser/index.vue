@@ -1,8 +1,7 @@
 <script setup>
-import { getProfilesService } from '~/services/users/getProfiles.service'
-import { getInstitutionsService } from '~/services/users/getInstitutions.service'
+import { useUserFormOptions } from '~/composables/useUserFormOptions'
+import { showApiErrors } from '~/utils/apiErrorMessages'
 import { postUsersService } from '~/services/users/postUsers.service'
-import { getProfilesAdapter } from '~/adapters/users/getProfiles.adapter'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { useSessionStore } from '~/stores/session.store'
 import { useAlertsStore } from '~/stores/alerts.store'
@@ -16,9 +15,8 @@ const router = useRouter()
 
 const formData = ref({})
 const profile_id = ref(null)
-const profile_list = ref([])
 const oae_id = ref(null)
-const oaes_list = ref([])
+const { profile_list, oaes_list, getProfiles, getOaes } = useUserFormOptions()
 
 onBeforeMount(() => {
     if (!usePolicie('view_management')) {
@@ -32,11 +30,14 @@ onBeforeMount(() => {
 })
 
 const setFormData = (name, value) => {
-
     if (name == 'rut') {
         const [rut, digito_verificador] = value.split('-')
-        formData.value.rut = String(rut || '').replace(/\./g, '').replace(/\s/g, '')
-        formData.value.digito_verificador = String(digito_verificador || '').trim().slice(-1)
+        formData.value.rut = String(rut || '')
+            .replaceAll('.', '')
+            .replace(/\s/g, '')
+        formData.value.digito_verificador = String(digito_verificador || '')
+            .trim()
+            .slice(-1)
     } else {
         const updateForm = { ...formData.value, [name]: value }
         formData.value = updateForm
@@ -45,16 +46,20 @@ const setFormData = (name, value) => {
 }
 
 const enabledSaveData = ref(false)
-const validateForm = () => {
+const isFormValid = () => {
     const { rut, digito_verificador, nombres, apellidos, correo } = formData.value
-    if (rut == null || rut == '' || rut.length < 7) return (enabledSaveData.value = false)
-    if (digito_verificador == null || digito_verificador == '') return (enabledSaveData.value = false)
-    if (nombres == null || nombres == '') return (enabledSaveData.value = false)
-    if (apellidos == null || apellidos == '') return (enabledSaveData.value = false)
-    if (correo == null || correo == '') return (enabledSaveData.value = false)
-    if (profile_id.value == null || profile_id.value == '') return (enabledSaveData.value = false)
-    if (oae_id.value == null || oae_id.value == '') return (enabledSaveData.value = false)
-    enabledSaveData.value = true
+    if (rut == null || rut == '' || rut.length < 7) return false
+    if (digito_verificador == null || digito_verificador == '') return false
+    if (nombres == null || nombres == '') return false
+    if (apellidos == null || apellidos == '') return false
+    if (correo == null || correo == '') return false
+    if (profile_id.value == null || profile_id.value == '') return false
+    if (oae_id.value == null || oae_id.value == '') return false
+    return true
+}
+
+const validateForm = () => {
+    enabledSaveData.value = isFormValid()
 }
 
 const saveData = () => {
@@ -64,7 +69,13 @@ const saveData = () => {
 const [loadingCreateUser, callToFetchCreateUser] = useFetchAndLoad()
 const createDataUser = () => {
     const fetch = async () =>
-        await callToFetchCreateUser(postUsersService({ ...formData.value, perfil_id: profile_id.value, oae_id: oae_id.value }))
+        await callToFetchCreateUser(
+            postUsersService({
+                ...formData.value,
+                perfil_id: profile_id.value,
+                oae_id: oae_id.value,
+            })
+        )
     const success = (res) => {
         router.push('/management/userandprofile')
         sessionStore.setRoute('/management/userandprofile')
@@ -74,48 +85,10 @@ const createDataUser = () => {
         })
     }
     const failed = (err) => {
-        if (err?.response && err.response?.data) {
-            Object.keys(err.response.data).map((obj) => {
-                alertsStore.setAlert({
-                    type: 'failed',
-                    text: err.response.data[obj],
-                })
-            })
-        } else {
-            alertsStore.setAlert({
-                type: 'failed',
-                text: 'Ha habido un error al crear al usuario',
-            })
-        }
-        throw 'ERROR: No se han podido crear el usuario:: ' + err
+        showApiErrors(alertsStore, err, 'Ha habido un error al crear al usuario')
+        throw new Error('ERROR: No se han podido crear el usuario:: ' + err)
     }
-    useAsync(fetch, success, failed, () => { })
-}
-
-const [loadingGetProfile, callToFetchGetProfile] = useFetchAndLoad()
-const getProfiles = () => {
-    const fetch = async () => await callToFetchGetProfile(getProfilesService())
-    const success = (res) => {
-        const data = getProfilesAdapter(res.Items)
-        profile_list.value = data.map((obj) => ({ title: obj.label, value: obj.profile_id }))
-    }
-    const failed = (err) => {
-        throw 'ERROR: No se han podido obtener perfiles:: ' + err
-    }
-    useAsync(fetch, success, failed, () => { })
-}
-
-const [loadingGetOaes, callToFetchGetOaes] = useFetchAndLoad()
-const getOaes = () => {
-    const fetch = async () => await callToFetchGetOaes(getInstitutionsService())
-    const success = (res) => {
-        const data = res.Items
-        oaes_list.value = data.map((obj) => ({ title: obj.descripcion, value: obj.id }))
-    }
-    const failed = (err) => {
-        throw 'ERROR: No se han podido obtener las instituciones:: ' + err
-    }
-    useAsync(fetch, success, failed, () => { })
+    useAsync(fetch, success, failed, () => {})
 }
 
 const [loadingUserData, callToFetchUserData] = useFetchAndLoad()
@@ -127,9 +100,9 @@ const getUserData = () => {
         formData.value.apellidos = res?.apellidos
     }
     const failed = (err) => {
-        throw 'ERROR: No se han podido obtener el usuario por rut:: ' + err
+        throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
-    useAsync(fetch, success, failed, () => { })
+    useAsync(fetch, success, failed, () => {})
 }
 </script>
 
@@ -146,37 +119,67 @@ const getUserData = () => {
                                 <TextsSubtitleSection class="mt-5">Datos personales</TextsSubtitleSection>
                                 <v-row class="my-0">
                                     <v-col cols="auto" sm="12" md="6">
-                                        <InputsNumberRut :complete="getUserData" :name="'rut'" :label="'Rut'"
-                                            :event="setFormData" :value="null"></InputsNumberRut>
+                                        <InputsNumberRut
+                                            :complete="getUserData"
+                                            :name="'rut'"
+                                            :label="'Rut'"
+                                            :event="setFormData"
+                                            :value="null"
+                                        ></InputsNumberRut>
                                     </v-col>
                                     <v-col cols="auto" sm="12" md="6">
-                                        <InputsEmail :fetched-value="formData?.correo" :name="'correo'" :label="'Correo'"
-                                            :event="setFormData" :value="formData?.correo">
+                                        <InputsEmail
+                                            :fetched-value="formData?.correo"
+                                            :name="'correo'"
+                                            :label="'Correo'"
+                                            :event="setFormData"
+                                            :value="formData?.correo"
+                                        >
                                         </InputsEmail>
                                     </v-col>
                                 </v-row>
                                 <v-row class="my-0">
                                     <v-col cols="auto" sm="12" md="6">
-                                        <InputsText :fetched-value="formData?.nombres" :name="'nombres'" :label="'Nombres'"
-                                            :event="(key, value) => setFormData(key, value)" :value="formData?.nombres">
+                                        <InputsText
+                                            :fetched-value="formData?.nombres"
+                                            :name="'nombres'"
+                                            :label="'Nombres'"
+                                            :event="(key, value) => setFormData(key, value)"
+                                            :value="formData?.nombres"
+                                        >
                                         </InputsText>
                                     </v-col>
                                     <v-col cols="auto" sm="12" md="6">
-                                        <InputsText :fetched-value="formData?.apellidos" :name="'apellidos'"
-                                            :label="'Apellidos'" :event="setFormData" :value="formData?.apellidos">
+                                        <InputsText
+                                            :fetched-value="formData?.apellidos"
+                                            :name="'apellidos'"
+                                            :label="'Apellidos'"
+                                            :event="setFormData"
+                                            :value="formData?.apellidos"
+                                        >
                                         </InputsText>
                                     </v-col>
                                 </v-row>
-                                <TextsTextSection class="mt-0 font-weight-black"> Asignación de perfil
-                                    e institución
+                                <TextsTextSection class="mt-0 font-weight-black">
+                                    Asignación de perfil e institución
                                 </TextsTextSection>
                                 <v-row class="my-0">
                                     <v-col cols="auto" sm="12" md="6">
-                                        <v-select v-model="profile_id" class="filter-select" density="compact"
-                                            no-data-text="No hay registros" hide-detail @update:modelValue="validateForm"
-                                            :items="profile_list" variant="outlined" menu-icon="mdi:mdi-chevron-down"
-                                            label="Selecciona Perfil" clearable clear-icon="mdi:mdi-close"
-                                            style="font-weight: 400"></v-select>
+                                        <v-select
+                                            v-model="profile_id"
+                                            class="filter-select"
+                                            density="compact"
+                                            no-data-text="No hay registros"
+                                            hide-detail
+                                            @update:modelValue="validateForm"
+                                            :items="profile_list"
+                                            variant="outlined"
+                                            menu-icon="mdi:mdi-chevron-down"
+                                            label="Selecciona Perfil"
+                                            clearable
+                                            clear-icon="mdi:mdi-close"
+                                            style="font-weight: 400"
+                                        ></v-select>
                                     </v-col>
                                     <v-col cols="auto" sm="12" md="6">
                                         <v-autocomplete
@@ -214,7 +217,6 @@ const getUserData = () => {
         </CardsSection>
     </v-container>
 </template>
-
 
 <style lang="scss">
 @use './settings';

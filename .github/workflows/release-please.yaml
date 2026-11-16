@@ -1,28 +1,20 @@
 name: release-please
 
-# cert sigue igual: un push a cert abre el PR de release y, al mergearlo,
-# crea el tag vX.Y.Z y el GitHub Release.
-# staging usa otro manifest y una versión previa (vX.Y.Z-rc.N) para no
-# mover la versión de cert. El deploy de staging no espera este PR.
 on:
   push:
-    branches:
-      - cert
-      - staging
+    branches: [main]
 
 permissions:
   contents: write
   pull-requests: write
 
 jobs:
-
   release-please:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-
-    - name: release-please
-      uses: googleapis/release-please-action@v4
-      with:
-        target-branch: ${{ github.ref_name }}
-        config-file: ${{ github.ref_name == 'cert' && 'release-please-config.json' || 'release-please-config-staging.json' }}
-        manifest-file: ${{ github.ref_name == 'cert' && '.release-please-manifest.json' || '.release-please-manifest-staging.json' }}
+      # Con el GITHUB_TOKEN por defecto, GitHub no dispara los workflows que
+      # escuchan los eventos que este crea (release: published), para evitar
+      # ejecuciones recursivas. release-deploy.yml nunca correría.
+      - uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}

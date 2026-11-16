@@ -1,21 +1,12 @@
 <script setup>
+import { useHelpContent } from '~/composables/useHelpContent'
 import { safeRichText } from '~/helpers/richText'
-import UploadTable from './components/UploadTable'
-import ProceedingsTable from './components/ProceedingsTable.vue'
+import UploadTable from '~/components/management/UploadTable.vue'
 import { useSessionStore } from '~/stores/session.store'
 import { useRouter } from '#imports'
 const router = useRouter()
 const sessionStore = useSessionStore()
-const { token } = process.client && JSON.parse(sessionStorage.getItem('session'))
-const { data, pending, error, refresh } = await useFetch( API_BASE + '/contenidos/ayuda/'+10, {
-    headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token,
-            'oae':`${sessionStore.profile.oae_id}` ,
-            'rut':`${sessionStore.user.rut}`,
-            'perfil':`${sessionStore.profile?.profile?.profile_id }` ,
-        },
-})
+const { data, pending, error, refresh } = await useHelpContent(10)
 
 onBeforeMount(() => {
     if (!usePolicie('view_management')) router.push('/auth/access-denied')
@@ -31,8 +22,8 @@ const tab_upload = ref(sessionStore.content)
             <TransitionsSlideX>
                 <v-row class="ma-0" justify="space-between">
                     <v-col class="pa-0">
-                        <TextsTitleSection v-show="data">{{data.items[0].title}}</TextsTitleSection>
-                        <TextsTextSection  v-show="data" class="mt-2">
+                        <TextsTitleSection v-show="data">{{ data.items[0].title }}</TextsTitleSection>
+                        <TextsTextSection v-show="data" class="mt-2">
                             <span v-html="safeRichText(data.items[0].content)"></span>
                         </TextsTextSection>
                         <v-card class="mt-5 bg-main" elevation="0">
@@ -48,10 +39,20 @@ const tab_upload = ref(sessionStore.content)
                             </v-tabs>
                             <v-window v-model="tab_upload">
                                 <v-window-item class="" value="users">
-                                    <UploadTable />
+                                    <UploadTable
+                                        modulo="usuarios"
+                                        contentKey="users"
+                                        newPath="/management/upload/newupload"
+                                        buttonLabel="Cargar usuario"
+                                    />
                                 </v-window-item>
                                 <v-window-item class="" value="proceedings">
-                                    <ProceedingsTable />
+                                    <UploadTable
+                                        modulo="caracterizacion"
+                                        contentKey="proceedings"
+                                        newPath="/management/upload/newproceeding"
+                                        buttonLabel="Cargar procedimiento"
+                                    />
                                 </v-window-item>
                             </v-window>
                         </v-card>

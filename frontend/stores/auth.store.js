@@ -14,9 +14,9 @@ export const useAuthStore = defineStore('auth', {
         setToken(token) {
             this.session = { ...this.session, token }
             process.client && window.sessionStorage.setItem('session', JSON.stringify(this.session))
-        }
+        },
     },
     getters: {
-        currentToken: (state) => state.auth.token
+        currentToken: (state) => state.auth.token,
     },
 })

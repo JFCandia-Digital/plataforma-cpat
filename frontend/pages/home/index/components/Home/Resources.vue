@@ -18,7 +18,6 @@
     </CardsSection>
 </template>
 
-
 <script setup>
 import { useRouter } from '#imports'
 import { useSessionStore } from '~/stores/session.store'

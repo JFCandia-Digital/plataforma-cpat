@@ -71,8 +71,6 @@ onBeforeUnmount(() => {
 })
 </script>
 
-
-
 <style scoped>
 .chart-wrapper {
     height: 400px;

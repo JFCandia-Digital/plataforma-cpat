@@ -7,7 +7,6 @@ import { useSessionStore } from '~~/stores/session.store'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { Icon } from '@iconify/vue'
 
-
 const reloadChart = ref(0)
 const archiveFilename = ref(null)
 const showFinalStep = ref(false)
@@ -18,9 +17,7 @@ const errorMessage = ref(null)
 
 const [loading, callToFetch] = useFetchAndLoad()
 
-onMounted(() => {
-
-})
+onMounted(() => {})
 
 const setShowFinalStep = (value) => {
     showFinalStep.value = true
@@ -38,14 +35,13 @@ const DeleteFile = () => {
 }
 
 const openValidateModal = (item) => {
-
-    if (item.response.data.message=="Error: no se encuentra el archivo indicado"){
+    if (item.response.data.message == 'Error: no se encuentra el archivo indicado') {
         errorMessage.value = item.response.data.message
-    }else{
-    item.response.data && (showModal.value = true)
+    } else {
+        item.response.data && (showModal.value = true)
 
-    errorMessage.value = item.response.data}
-
+        errorMessage.value = item.response.data
+    }
 
     /* stateStore.setModal({
         show: true,
@@ -95,10 +91,10 @@ const closeModal = () => {
                 <div class="line-styled"></div>
             </div>
             <div class="d-flex flex-column gap-2 w-full">
-                <TextsSubtitleSection style="color: var(--darkText) !important;"> Descargue planilla de transacciones </TextsSubtitleSection>
+                <TextsSubtitleSection color="var(--darkText)"> Descargue planilla de transacciones </TextsSubtitleSection>
                 <TextsTextSection>
-                    La siguiente planilla contiene la nómina de procedimientos administrativos y tramitaciones y sus canales de atención
-                    informados en la sección de Registro de procedimientos y tramitaciones de su institución.
+                    La siguiente planilla contiene la nómina de procedimientos administrativos y tramitaciones y sus canales de
+                    atención informados en la sección de Registro de procedimientos y tramitaciones de su institución.
                 </TextsTextSection>
                 <div>
                     <btn-download-file />
@@ -113,13 +109,12 @@ const closeModal = () => {
                 <div class="line-styled"></div>
             </div>
             <div>
-                <TextsSubtitleSection style="color: var(--darkText) !important;"> Complete y cargue planilla de transacciones </TextsSubtitleSection>
+                <TextsSubtitleSection color="var(--darkText)"> Complete y cargue planilla de transacciones </TextsSubtitleSection>
                 <TextsTextSection>
-                    En la planilla no deben existir campos en blanco, si durante un período (mes) no hubo transacciones
-                    debe indicar "0", en el caso de que no cuente con un registro de información debe indicar "Sin
-                    información". La planilla no debe ser modificada, no puede agregar ni eliminar canales (filas) ni
-                    meses (columnas). Si se altera la planilla o existen campos en blanco, no podrá cargar la planilla
-                    en la plataforma.
+                    En la planilla no deben existir campos en blanco, si durante un período (mes) no hubo transacciones debe
+                    indicar "0", en el caso de que no cuente con un registro de información debe indicar "Sin información". La
+                    planilla no debe ser modificada, no puede agregar ni eliminar canales (filas) ni meses (columnas). Si se
+                    altera la planilla o existen campos en blanco, no podrá cargar la planilla en la plataforma.
                 </TextsTextSection>
                 <div v-show="true">
                     <area-upload-file
@@ -127,8 +122,12 @@ const closeModal = () => {
                         :validateFile="openValidateModal"
                         :showDeleteFile="DeleteFile"
                     />
-                    <TextsTextSection style="color: red !important ; width:100%; display:flex; justify-content: center;" v-if="errorMessage ==='Error: no se encuentra el archivo indicado'">
-                        {{errorMessage}}
+                    <TextsTextSection
+                        color="red"
+                        style="width: 100%; display: flex; justify-content: center"
+                        v-if="errorMessage === 'Error: no se encuentra el archivo indicado'"
+                    >
+                        {{ errorMessage }}
                     </TextsTextSection>
                 </div>
             </div>
@@ -141,10 +140,10 @@ const closeModal = () => {
                 <div :class="showFinalStep ? 'line-styled' : 'last-line-styled'"></div>
             </div>
             <div style="width: 100%">
-                <TextsSubtitleSection style="color: var(--darkText) !important;"> Visualice las transacciones informadas </TextsSubtitleSection>
+                <TextsSubtitleSection color="var(--darkText)"> Visualice las transacciones informadas </TextsSubtitleSection>
                 <TextsTextSection>
-                    En el siguiente gráfico se visualizan las transacciones por mes y canal transaccional, en base a la
-                    última planilla cargada en el paso anterior.
+                    En el siguiente gráfico se visualizan las transacciones por mes y canal transaccional, en base a la última
+                    planilla cargada en el paso anterior.
                 </TextsTextSection>
                 <div class="w-full d-flex justify-center" style="margin: 3px 0px; padding: 5px 0px; height: auto">
                     <div class="flex justify-center" style="max-width: 700px; width: 100%">
@@ -161,9 +160,11 @@ const closeModal = () => {
                 <div style="margin-left: 22px; width: 4px; background-color: #0f69c4"></div>
             </div>
             <div class="d-flex flex-column" style="padding: 0px 0px 7px 0px; gap: 2px; width: 100%">
-                <TextsSubtitleSection style="color: var(--darkText) !important;">Transacciones informadas con éxito</TextsSubtitleSection>
+                <TextsSubtitleSection color="var(--darkText)">Transacciones informadas con éxito</TextsSubtitleSection>
                 <TextsTextSection
-                    >Si tu institución ya ha completado el módulo de registro de procedimientos administrativos y tramitaciones, el/la coordinador(a) deberá acceder al módulo de inicio y enviar la información de actualización.</TextsTextSection
+                    >Si tu institución ya ha completado el módulo de registro de procedimientos administrativos y tramitaciones,
+                    el/la coordinador(a) deberá acceder al módulo de inicio y enviar la información de
+                    actualización.</TextsTextSection
                 >
                 <div class="inline-flex justify-between mt-5">
                     <div></div>
@@ -191,7 +192,8 @@ const closeModal = () => {
                         width: 700px;
                         padding: 18px 18px;
                         background-color: white;
-                        box-shadow: 0px 1.8860000371932983px 1.8860000371932983px 0px rgba(0, 0, 0, 0.3),
+                        box-shadow:
+                            0px 1.8860000371932983px 1.8860000371932983px 0px rgba(0, 0, 0, 0.3),
                             0px 3.7720000743865967px 5.6579999923706055px 2.8289999961853027px rgba(0, 0, 0, 0.15);
                     "
                     class="flex flex-column justify-center"
@@ -215,9 +217,7 @@ const closeModal = () => {
                                 >
                                     <div class="w-auto inline-flex" style="gap: 10px; padding: 10px 0px">
                                         <img src="/img/info.svg" alt="info-icon" />
-                                        <TextsTextSection style="font-size: 12px; font-weight: 700">{{
-                                            item
-                                        }}</TextsTextSection>
+                                        <TextsTextSection style="font-size: 12px; font-weight: 700">{{ item }}</TextsTextSection>
                                     </div>
                                 </div>
                             </div>
@@ -239,9 +239,9 @@ const closeModal = () => {
                                     ><u>Atención:</u></TextsTitleSection
                                 >
                                 <TextsTextSection style="font-size: 12px">
-                                    Para mayor información de sus errores en la planilla, se descargará un documento con
-                                    el detalle de estos. Una vez corregido los errores, debe cargar nuevamente la
-                                    planilla de transacciones.
+                                    Para mayor información de sus errores en la planilla, se descargará un documento con el
+                                    detalle de estos. Una vez corregido los errores, debe cargar nuevamente la planilla de
+                                    transacciones.
                                 </TextsTextSection>
                             </div>
                         </div>
@@ -277,7 +277,8 @@ const closeModal = () => {
                         width: 700px;
                         padding: 18px 18px;
                         background-color: white;
-                        box-shadow: 0px 1.8860000371932983px 1.8860000371932983px 0px rgba(0, 0, 0, 0.3),
+                        box-shadow:
+                            0px 1.8860000371932983px 1.8860000371932983px 0px rgba(0, 0, 0, 0.3),
                             0px 3.7720000743865967px 5.6579999923706055px 2.8289999961853027px rgba(0, 0, 0, 0.15);
                     "
                     class="flex flex-column justify-center"
@@ -289,8 +290,8 @@ const closeModal = () => {
                     <div class="w-full flex flex-column text-center justify-center" style="padding: 16px">
                         <div class="w-auto">
                             <TextsTitleSection style="font-size: 16px; white-space: normal">
-                                La planilla de transacciones por mes y canal transaccional, ha sido cargada exitosamente
-                                en la plataforma.
+                                La planilla de transacciones por mes y canal transaccional, ha sido cargada exitosamente en la
+                                plataforma.
                             </TextsTitleSection>
                         </div>
                     </div>
