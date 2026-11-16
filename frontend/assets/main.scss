@@ -100,28 +100,33 @@ html[data-theme='darkTheme'] {
     gap: 0 20px;
 }
 
-.max-w-700px {
-    max-width: 700px !important;
-}
+// Utilidades que deben ganarle a los estilos de componentes de Vuetify
+// (p. ej. .v-card-text { font-weight: 400 }): ":root" sube la especificidad
+// a (0,2,0) sin recurrir a important.
+:root {
+    .max-w-700px {
+        max-width: 700px;
+    }
 
-.font-normal {
-    font-weight: 400 !important;
-}
-.font-medium {
-    font-weight: 500 !important;
-}
-.font-bold {
-    font-weight: 700 !important;
-}
+    .font-normal {
+        font-weight: 400;
+    }
+    .font-medium {
+        font-weight: 500;
+    }
+    .font-bold {
+        font-weight: 700;
+    }
 
-.text-14 {
-    font-size: 14px !important;
-}
-.text-16 {
-    font-size: 16px !important;
-}
-.text-18 {
-    font-size: 18px !important;
+    .text-14 {
+        font-size: 14px;
+    }
+    .text-16 {
+        font-size: 16px;
+    }
+    .text-18 {
+        font-size: 18px;
+    }
 }
 
 .cursor-pointer {
