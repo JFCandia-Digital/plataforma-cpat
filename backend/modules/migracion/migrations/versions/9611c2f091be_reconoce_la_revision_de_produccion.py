@@ -1,0 +1,31 @@
+"""reconoce la revision que ya tiene la base de produccion
+
+La base clonada esta marcada en 9611c2f091be. Ese id no estaba en el
+repositorio, asi que alembic upgrade head se detiene antes de correr
+cualquier archivo. El esquema ya tiene las columnas y tablas que el
+codigo lee (periodos.nivel_notificacion, brechas_instituciones) y la
+funcion f_chequeo_digital. Rehacer desde a3c7e91f5b2d la cadena de cert
+volveria a archivar funciones que en esta base siguen en cpat.
+
+Esta revision queda despues de e7c1a9b04d22 y no cambia objetos. En la
+base nueva, upgrade head termina porque ya esta parada aqui. En staging,
+que esta en e7c1a9b04d22, solo avanza la marca.
+
+Revision ID: 9611c2f091be
+Revises: e7c1a9b04d22
+Create Date: 2026-11-17 12:30:00.000000
+
+"""
+
+revision = "9611c2f091be"
+down_revision = "e7c1a9b04d22"
+branch_labels = None
+depends_on = None
+
+
+def upgrade() -> None:
+    pass
+
+
+def downgrade() -> None:
+    pass
