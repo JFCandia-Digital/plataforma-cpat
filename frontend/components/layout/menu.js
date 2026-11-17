@@ -182,7 +182,7 @@ export const menuItems = [
     },
     {
         label: 'Reportes',
-        path: '/reports',
+        path: '/reportes',
         icon: 'mdi:file-document-outline',
         policie: ['view_reports'],
         submenu: null,

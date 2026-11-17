@@ -21,7 +21,7 @@ class ModuleEnum(str, Enum):
     MANAGEMENT = "management"
     RECORDS = "records"
     TRANSACTIONS = "transactions"
-    REPORTS = "reports"
+    REPORTS = "reportes"
     RESOURCES = "resources"
     HELP = "help"
     STATISTICS = "statistics"
