@@ -167,6 +167,12 @@ def create_app():
                 return jsonify(message="Perfil o institución no asignados al usuario.", error="perfil_invalido"), 403
         return None
 
+    @app.get("/sesion/acceso")
+    def sesion_acceso():
+        # nginx lo consulta antes de servir /reportes. No está en endpoints_publicos:
+        # exigir_jwt ya rechazó la petición si el token falta o no vale.
+        return "", 204
+
     @app.get("/health")
     def health():
         return jsonify(status="ok", app="cpat-backend"), 200

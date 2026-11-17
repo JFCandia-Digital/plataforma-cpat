@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { useFetchAndLoad } from '~/composables/useFetchAndLoad'
 import { refreshTokenService } from '~~/services/auth/auth.service'
+import { writeReportesAccessCookie } from '~~/utils/reportesAccessCookie'
 
 const [loading, callToFetch] = useFetchAndLoad()
 
@@ -60,11 +61,13 @@ export const useSessionStore = defineStore('session', {
         setSession(newSession) {
             this.session = newSession
             process.client && window.sessionStorage.setItem('session', JSON.stringify(this.session))
+            writeReportesAccessCookie(newSession?.token || '')
         },
         removeSession() {
             this.stopRefreshInterval()
             this.session = initial_State
             process.client && window.sessionStorage.setItem('session', JSON.stringify(this.session))
+            writeReportesAccessCookie('')
         },
         setRoute(newRoute) {
             this.session = { ...this.session, route: newRoute }
@@ -79,6 +82,7 @@ export const useSessionStore = defineStore('session', {
                 ...(newRefreshToken ? { refresh_token: newRefreshToken } : {}),
             }
             process.client && window.sessionStorage.setItem('session', JSON.stringify(this.session))
+            writeReportesAccessCookie(newToken || '')
         },
         setProfile(newProfile) {
             this.session = { ...this.session, profile: newProfile }
