@@ -1,4 +1,96 @@
-# Change Log
+# Changelog
+
+## [4.2.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.1.2...backend-v4.2.0) (2026-11-17)
+
+
+### Nuevas Funcionalidades
+
+* agrega el esquema que cert ya tenia ([bb02754](https://github.com/digital-gob-cl/plataforma-cpat/commit/bb02754562aa599cb188d3374d051588a8eb52c5))
+* **backend:** trazas con las consultas a postgres y un span por job de rq ([989e6ad](https://github.com/digital-gob-cl/plataforma-cpat/commit/989e6ad6a1f0d9ad076507d92defcf7f91146bbc))
+* **backend:** trazas con las consultas a postgres y un span por job de rq ([e67473d](https://github.com/digital-gob-cl/plataforma-cpat/commit/e67473d016ade4ebebd203be4d76cb8c4f635ee4))
+* **cert:** el API recibe ENV desde la variable de GitHub ([c5cbdca](https://github.com/digital-gob-cl/plataforma-cpat/commit/c5cbdcac42b3207cbd9ed5f10b6a74b2f3df8537))
+* **cert:** el API recibe URL_GESTOR_CODIGO desde GitHub ([be24388](https://github.com/digital-gob-cl/plataforma-cpat/commit/be24388dbef42c2189a8ca7db41ed0ec12381407))
+* despliega pre-staging con helm-deploy v3. ([ca07c52](https://github.com/digital-gob-cl/plataforma-cpat/commit/ca07c529c77b86e5c6d816e47a550ed2b83e634d))
+* **root:** estructura inicial monorepo backend-frontend, just check en verde ([6e18a6f](https://github.com/digital-gob-cl/plataforma-cpat/commit/6e18a6fe5406a3d86e4bf8d4bae8523b62f6ee44))
+* **root:** monorepo con despliegue a staging en main y releases a production ([992f5e7](https://github.com/digital-gob-cl/plataforma-cpat/commit/992f5e70ba837f6c2f8cef8e697b658772163047))
+
+
+### Correcciones de Errores
+
+* **administracion:** el ctd solo crea usuarios en su institución ([66a6b96](https://github.com/digital-gob-cl/plataforma-cpat/commit/66a6b96c28a6905b0688eed6967d82ea7c1aa23e))
+* **administracion:** limita delete /usuarios/&lt;user_id&gt; a la institución propia ([b9e1390](https://github.com/digital-gob-cl/plataforma-cpat/commit/b9e13904bc9bf4c9e3210ec8a73d0e122acab79f))
+* **administracion:** limita los datos de get /usuarios/&lt;user_id&gt; a la institución propia ([e2ac14a](https://github.com/digital-gob-cl/plataforma-cpat/commit/e2ac14a768feaed91bdb92f1b1c43ea0c4f13b56))
+* **administracion:** limita put /usuarios/&lt;user_id&gt; a la institución propia ([83fc12f](https://github.com/digital-gob-cl/plataforma-cpat/commit/83fc12fb674076442040b9e61c435a0cfa73ffc3))
+* **administracion:** valida el cambio de perfil en patch /usuarios/&lt;user_id&gt; ([7010424](https://github.com/digital-gob-cl/plataforma-cpat/commit/701042416471a3cb53e5e21c26b8c8d28bbcc9bd))
+* agrega timeout a las llamadas http y avisa al codificador por rq ([062c3d1](https://github.com/digital-gob-cl/plataforma-cpat/commit/062c3d16471b840cf6b3f385916ad6ece3f813e9))
+* arranca el worker rq sin client list ([8740070](https://github.com/digital-gob-cl/plataforma-cpat/commit/87400706a72817dbecee77cc78e30dbe82aa6226))
+* arranca el worker rq sin client list ([ac4cfcd](https://github.com/digital-gob-cl/plataforma-cpat/commit/ac4cfcd4ee6aa7fae54c7f82e9508cd8283b67bf))
+* **backend:** fix reportes y update rq 2.8 ([ba2eb2a](https://github.com/digital-gob-cl/plataforma-cpat/commit/ba2eb2a657689b6939a1668e03e879f0b03d721f))
+* **caracterizacion:** limita delete de registros a la institución propia ([c69b294](https://github.com/digital-gob-cl/plataforma-cpat/commit/c69b294ecdce773b79c66e5725865d99b0b49dce))
+* **caracterizacion:** purga transacciones en la institución del pa al eliminar como admin ([05a9e18](https://github.com/digital-gob-cl/plataforma-cpat/commit/05a9e18a014b9e065b4c83e61207c50596bccee2))
+* **caracterizacion:** purga transacciones solo después del commit de save_respuestas ([2748392](https://github.com/digital-gob-cl/plataforma-cpat/commit/2748392b83f3c51563c0a75dd2581e10c80e2b2a))
+* **caracterizacion:** valida la institución en get de respuestas del formulario ([37b14bd](https://github.com/digital-gob-cl/plataforma-cpat/commit/37b14bd79276874a6f2504dc2e12e1351c725c6c))
+* **cert:** /refresh no valida el header rut como token de acceso ([15a219b](https://github.com/digital-gob-cl/plataforma-cpat/commit/15a219b28fff792ebca38aa12c878725f14557d9))
+* **cert:** abrir el formulario del registro y no mandar perfil nulo ([89231d3](https://github.com/digital-gob-cl/plataforma-cpat/commit/89231d3f12749d2f7b77f7d810c3b436979b09c4))
+* **cert:** apply.py acepta cualquier head único de la cadena ([8fa312b](https://github.com/digital-gob-cl/plataforma-cpat/commit/8fa312b01e4e22a3f12eacc289a37cc2f182aa68))
+* **cert:** check_permission en auditoría ([77da443](https://github.com/digital-gob-cl/plataforma-cpat/commit/77da443cf31e0c8a0aa528ced1503877e45665e9))
+* **cert:** check_permission en caracterizacion, transacciones y reportes ([b249e33](https://github.com/digital-gob-cl/plataforma-cpat/commit/b249e33ef50e53b9e882f03c33bf2c4bc22cc082))
+* **cert:** check_permission en carga masiva y tareas programadas ([68baab0](https://github.com/digital-gob-cl/plataforma-cpat/commit/68baab0684162d5f72268818f463ced00e08a6a3))
+* **cert:** check_permission en estado-periodo y endpoints restantes de administración ([5d2ef70](https://github.com/digital-gob-cl/plataforma-cpat/commit/5d2ef70a48e0d6c4dd9150f3c00044d9496afd06))
+* **cert:** check_permission falla cerrado y protege escrituras de contenido ([8611546](https://github.com/digital-gob-cl/plataforma-cpat/commit/861154632fc6230b970ea41cdb779e8811fd77cc))
+* **cert:** CSP connect-src para el source map de Swagger ([91e0d0e](https://github.com/digital-gob-cl/plataforma-cpat/commit/91e0d0e7dfe37330a1fbbfc24bd1a4fb5c5d941a))
+* **cert:** el primer request del worker no deja colgado el contrato ([c3eec27](https://github.com/digital-gob-cl/plataforma-cpat/commit/c3eec277905a867530c70535deebfe1c1b33ddec))
+* **cert:** el smoke manda Current-path como el SPA ([e03e939](https://github.com/digital-gob-cl/plataforma-cpat/commit/e03e939c9e1cd0ed03fad99a878b8afc2ca0feb7))
+* **cert:** el smoke manda Current-path como el SPA ([361c56c](https://github.com/digital-gob-cl/plataforma-cpat/commit/361c56c46c6399b32f46a8f35eba255a3996892a))
+* **cert:** elimina /envio_notificacion y /caracterizacion/verificar-registros ([838b960](https://github.com/digital-gob-cl/plataforma-cpat/commit/838b960e3441ddeb386702d382f6b75e73e2af2e))
+* **cert:** migración que quita accesos de Gestión a perfiles no admin ([93c53c0](https://github.com/digital-gob-cl/plataforma-cpat/commit/93c53c03a54be234e95ded5fc79182e32b4eab42))
+* **cert:** protege GET /usuarios/&lt;user_id&gt; con check_permission y self_param ([092b261](https://github.com/digital-gob-cl/plataforma-cpat/commit/092b2616e4175ef128964808c0b24bc1584a3711))
+* **cert:** quita TIME_FORMAT solo-hora del chart de cert ([4bd365a](https://github.com/digital-gob-cl/plataforma-cpat/commit/4bd365a0af3427e1d6e7603d04afd4a2dbe0571b))
+* **cert:** quita TIME_FORMAT solo-hora del chart de cert ([741c064](https://github.com/digital-gob-cl/plataforma-cpat/commit/741c064275ee131f62f92bbdd8f17e5e10884cf9))
+* **cert:** save_respuestas no deja el registro sin respuestas ([769108c](https://github.com/digital-gob-cl/plataforma-cpat/commit/769108ce0e3c326f111b175ecca7b0ea9601bf43))
+* **cert:** save_respuestas no deja el registro sin respuestas ([c2e86c8](https://github.com/digital-gob-cl/plataforma-cpat/commit/c2e86c8003439047e6b1c8d3ee89f6aff89012c0))
+* **cert:** separa /usuarios por método y agrega check_permission ([6ff28a7](https://github.com/digital-gob-cl/plataforma-cpat/commit/6ff28a7f3ef5a4449f60b676cd31506c5ba27433))
+* **cert:** separa handlers de instituciones, perfiles y grupos con check_permission ([534e171](https://github.com/digital-gob-cl/plataforma-cpat/commit/534e1716508361308c3db2d58449b5e6222ebc05))
+* **cert:** separa handlers de periodos y carga masiva con check_permission ([7f6cc39](https://github.com/digital-gob-cl/plataforma-cpat/commit/7f6cc39b563828041b9ca0bdf20cca16530cb6b3))
+* **cert:** Swagger en /docs con CSP que deja ver la UI ([ef7ca99](https://github.com/digital-gob-cl/plataforma-cpat/commit/ef7ca993ce6f5167ec76c7aece312427f26d466d))
+* conecta valkey con tls y usuario ([e407dfd](https://github.com/digital-gob-cl/plataforma-cpat/commit/e407dfd2618fc5d85edcf79ebf06f6de1819f37c))
+* corre el api con el uid 10001 ([f437770](https://github.com/digital-gob-cl/plataforma-cpat/commit/f437770955fe841d934da1005cc5099289e66d8d))
+* corrige nombres no definidos detectados por ruff ([4d14733](https://github.com/digital-gob-cl/plataforma-cpat/commit/4d14733bf2b3f98d2fe7de165a92ffd9e52bcb1e))
+* **deps:** construye la imagen desde poetry.lock y fija opentelemetry ([0182b84](https://github.com/digital-gob-cl/plataforma-cpat/commit/0182b84cc2e83dd590daea5b1315c339345081eb))
+* **deps:** construye la imagen desde poetry.lock y fija opentelemetry ([4fffbab](https://github.com/digital-gob-cl/plataforma-cpat/commit/4fffbab5d7e09fa5c59c28501da2824cbe885ae0))
+* el seed avanza la secuencia con el tipo de setval ([fb43d20](https://github.com/digital-gob-cl/plataforma-cpat/commit/fb43d20d8013e0cadb09e4e2db5a4a40f0838fd0))
+* la readiness consulta la base y valkey ([4782068](https://github.com/digital-gob-cl/plataforma-cpat/commit/4782068087c6caed100cde1c2bd1bf32167566fa))
+* la sonda del worker espera el blpop de rq ([4396a1e](https://github.com/digital-gob-cl/plataforma-cpat/commit/4396a1e10d716467017dcf6c21633e79800f1731))
+* la sonda del worker espera el blpop de rq ([d516d97](https://github.com/digital-gob-cl/plataforma-cpat/commit/d516d97f1e6a4c748ab081bc70e4da96f5ee5902))
+* **local:** reportes y S3 usan las llaves del .env sin pisar el rol de cert ([0d8050e](https://github.com/digital-gob-cl/plataforma-cpat/commit/0d8050e259ed827e8c976b97436b8a7040be9f7d))
+* migra solo al arrancar el api ([509216b](https://github.com/digital-gob-cl/plataforma-cpat/commit/509216b92bb178976b74e9e8fd2e6ccd6ecd094a))
+* **migracion:** quita el drop previo en la migración de f_detecta_cierre ([cde20dd](https://github.com/digital-gob-cl/plataforma-cpat/commit/cde20dde3aab41670e6332aac8225bbe72aac680))
+* **migracion:** quita el drop previo en la migración de f_detecta_cierre ([b47256f](https://github.com/digital-gob-cl/plataforma-cpat/commit/b47256fec35a83cf7645af67e9e5c84a5e81e6ff))
+* permite upgrade head en una base vacia ([c417bd8](https://github.com/digital-gob-cl/plataforma-cpat/commit/c417bd8446ab7812256b61ff92224f3ab1960aff))
+* quita el fallback dev, el log de la clave y el proxy a alloy ([2c1b138](https://github.com/digital-gob-cl/plataforma-cpat/commit/2c1b13841c7ea88c080327624c4e5e8ec33d590f))
+* reconoce production como produccion ([d7ad522](https://github.com/digital-gob-cl/plataforma-cpat/commit/d7ad5220cc4680916f719146532f9ef3e222fd9e))
+
+
+### Mejoras de Rendimiento
+
+* **migracion:** reescribe f_chequeo_digital sin f_nomina_diagnostico ([6111f68](https://github.com/digital-gob-cl/plataforma-cpat/commit/6111f68ed65e7a541e63576a01f2fd6ff9272825))
+* **migracion:** reescribe las funciones de reportes con cursores como consultas por conjuntos ([bceeeb2](https://github.com/digital-gob-cl/plataforma-cpat/commit/bceeeb23606f6f3b8891ce6b5cb0b40ee32a6d4e))
+* **migracion:** reescribe las funciones de reportes con cursores como consultas por conjuntos ([0c49882](https://github.com/digital-gob-cl/plataforma-cpat/commit/0c49882f7b282a31fb1bc9beb933ee8f8a47300c))
+
+
+### Refactorización
+
+* **backend:** renombra el timeout de rnt al del catálogo de certificados de pisee ([db2131d](https://github.com/digital-gob-cl/plataforma-cpat/commit/db2131dd2ad566832e1471b13a912470874a9b51))
+* **backend:** renombra el timeout de rnt al del catálogo de certificados de pisee ([fbcbc55](https://github.com/digital-gob-cl/plataforma-cpat/commit/fbcbc55e13a51a1973c9274be3ea9003d74c8125))
+* **cert:** Helm y Docker quedan junto a cada aplicación ([f80d1d8](https://github.com/digital-gob-cl/plataforma-cpat/commit/f80d1d8d79e97e90a882e0df03a4c514647b2d74))
+* **cert:** los conectores quedan en backend/libs ([4a78d06](https://github.com/digital-gob-cl/plataforma-cpat/commit/4a78d06aa3722cb2c936a8bdf4447400a8b3aee2))
+* **cert:** paquete backend y autenticacion de devel ([e9c6da9](https://github.com/digital-gob-cl/plataforma-cpat/commit/e9c6da9a4b819ce2fb8dc4db1eaff52b829f4ea8))
+* **cert:** una sola cadena Alembic en el módulo migracion ([4eb1fb2](https://github.com/digital-gob-cl/plataforma-cpat/commit/4eb1fb2b23862139d16dd11d30b853bbb0e9595d))
+* renombra api y front a backend y frontend ([8ecdb64](https://github.com/digital-gob-cl/plataforma-cpat/commit/8ecdb64d3cd74baf23273851e72e6915de125d59))
+* renombra api y front a backend y frontend ([d0457da](https://github.com/digital-gob-cl/plataforma-cpat/commit/d0457dacb20b1021e83658608be93564638409d0))
+* **root:** elimina la carga rnt sin uso en front y back ([fec7c28](https://github.com/digital-gob-cl/plataforma-cpat/commit/fec7c28df58f0018ad711200219a029a2d26c50c))
+
+## Change Log
 
 Change log de todos los cambios relacionados al Back end de CPAT (monolito `backend/`).
 Las versiones van sincronizadas con `frontend/CHANGELOG.md`: misma versión y fecha cuando un cambio toca ambos lados.
