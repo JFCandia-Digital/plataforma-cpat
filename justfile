@@ -51,7 +51,7 @@ down:
 
 # Sigue los logs de un servicio
 [group('docker')]
-logs service="cpat-api":
+logs service="cpat-backend":
     {{ compose }} logs -f {{ service }}
 
 # Estado de los contenedores
@@ -62,7 +62,7 @@ ps:
 # Abre una shell en el contenedor del API
 [group('docker')]
 shell:
-    {{ compose }} exec cpat-api bash
+    {{ compose }} exec cpat-backend bash
 
 # Instala dependencias y activa los hooks de pre-commit
 [group('calidad')]
@@ -115,17 +115,17 @@ audit:
 # Aplica las migraciones (apply.py, igual que en cert); requiere el API arriba
 [group('migraciones')]
 migrate:
-    {{ compose }} exec -w {{ migrations }} cpat-api python apply.py
+    {{ compose }} exec -w {{ migrations }} cpat-backend python apply.py
 
 # Crea una revisión de Alembic vacía
 [group('migraciones')]
 migration message:
-    {{ compose }} exec -w {{ migrations }} cpat-api alembic revision -m "{{ message }}"
+    {{ compose }} exec -w {{ migrations }} cpat-backend alembic revision -m "{{ message }}"
 
 # Revisión de Alembic aplicada en la base
 [group('migraciones')]
 db-current:
-    {{ compose }} exec -w {{ migrations }} cpat-api alembic current
+    {{ compose }} exec -w {{ migrations }} cpat-backend alembic current
 
 # Instala las dependencias del front
 [group('frontend')]
