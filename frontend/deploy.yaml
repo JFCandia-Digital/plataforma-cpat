@@ -1,4 +1,4 @@
-service_name: cpat-front
-repository: cpat/front
+service_name: cpat-frontend
+repository: cpat/frontend
 region: [us-west-2]
 dockerfile: Dockerfile

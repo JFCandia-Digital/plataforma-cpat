@@ -46,7 +46,7 @@ El ciclo de vida del monorepo está estandarizado en el `justfile`. Ejecuta `jus
 * `just down`: Baja todos los contenedores (incluye workers y Postgres local; los volúmenes se mantienen).
 * `just ps`: Muestra el estado de los contenedores.
 * `just front-dev`: Ejecuta únicamente el frontend en modo desarrollo.
-* `just logs [servicio]`: Sigue los logs en tiempo real (ej. `just logs cpat-api`).
+* `just logs [servicio]`: Sigue los logs en tiempo real (ej. `just logs cpat-backend`).
 
 ### Calidad y pruebas
 * `just test`: Ejecuta la suite de pruebas del backend con `uv run pytest`.

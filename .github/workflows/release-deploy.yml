@@ -91,7 +91,7 @@ jobs:
   # image-tag: el SHA que staging ya subió a ECR (no se reconstruye).
   # image-alias-tag: agrega la versión (v4.1.3) al mismo digest y production
   # despliega con ese tag.
-  api:
+  backend:
     needs: resolve
     if: needs.resolve.outputs.service == 'backend'
     uses: digital-gob-cl/infra-ctw-github-actions/.github/workflows/helm-deploy.yml@v3
@@ -104,7 +104,7 @@ jobs:
     secrets: inherit
 
   workers:
-    needs: [resolve, api]
+    needs: [resolve, backend]
     strategy:
       fail-fast: false
       matrix:
@@ -118,7 +118,7 @@ jobs:
       image-alias-tag: ${{ needs.resolve.outputs.version }}
     secrets: inherit
 
-  front:
+  frontend:
     needs: resolve
     if: needs.resolve.outputs.service == 'frontend'
     uses: digital-gob-cl/infra-ctw-github-actions/.github/workflows/helm-deploy.yml@v3

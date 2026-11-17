@@ -1,5 +1,5 @@
-service_name: cpat-api
-repository: cpat/api
+service_name: cpat-backend
+repository: cpat/backend
 region: [us-west-2]
 # El contexto es la raíz del repo: el Dockerfile copia pyproject.toml y backend/.
 dockerfile: backend/Dockerfile

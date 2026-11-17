@@ -88,7 +88,7 @@ export default defineNuxtConfig({
         define: {
             __OTEL_ENABLED__: JSON.stringify(process.env.OTEL_SDK_DISABLED === 'false'),
             __OTEL_ENDPOINT__: JSON.stringify(process.env.OTEL_EXPORTER_OTLP_ENDPOINT || '/otlp'),
-            __OTEL_SERVICE_NAME__: JSON.stringify(process.env.OTEL_SERVICE_NAME || 'cpat-front'),
+            __OTEL_SERVICE_NAME__: JSON.stringify(process.env.OTEL_SERVICE_NAME || 'cpat-frontend'),
             __CPAT_ENV__: JSON.stringify(process.env.ENV || 'dev'),
         },
         optimizeDeps: {

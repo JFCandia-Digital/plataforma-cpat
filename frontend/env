@@ -9,6 +9,6 @@ API_DEV_PROXY=http://localhost:8000
 # Trazas del navegador. En el notebook quedan apagadas.
 OTEL_SDK_DISABLED=true
 OTEL_EXPORTER_OTLP_ENDPOINT=
-OTEL_SERVICE_NAME=cpat-front
+OTEL_SERVICE_NAME=cpat-frontend
 
 REFRESH_INTERVAL_SECONDS=30
