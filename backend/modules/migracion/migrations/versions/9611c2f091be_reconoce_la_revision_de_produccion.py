@@ -7,9 +7,10 @@ codigo lee (periodos.nivel_notificacion, brechas_instituciones) y la
 funcion f_chequeo_digital. Rehacer desde a3c7e91f5b2d la cadena de cert
 volveria a archivar funciones que en esta base siguen en cpat.
 
-Esta revision queda despues de e7c1a9b04d22 y no cambia objetos. En la
-base nueva, upgrade head termina porque ya esta parada aqui. En staging,
-que esta en e7c1a9b04d22, solo avanza la marca.
+Esta revision queda despues de e7c1a9b04d22 y no cambia objetos. Un dump
+limpio de la production antigua trae esta misma marca y el esquema de la
+166: apply.py, si falta modulos.url_path, devuelve la marca a 30d97ecce7f6
+antes de upgrade head para que corran las migraciones 167-190.
 
 Revision ID: 9611c2f091be
 Revises: e7c1a9b04d22
