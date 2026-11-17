@@ -80,10 +80,12 @@ test *args:
 
 # Dependencias del backend para el CI compartido (devsecopsWorkflows/Test).
 # El runner no tiene pg_config: psycopg2 no se compila y se usa psycopg2-binary (grupo dev).
+# --frozen usa uv.lock tal cual: en el PR de release-please, el pyproject sube de
+# versión y sin --frozen uv vuelve a resolver, para lo que compila psycopg2 y falla.
 [group('calidad')]
 [working-directory('backend')]
 install-dev:
-    uv sync --no-install-package psycopg2
+    uv sync --frozen --no-install-package psycopg2
 
 # Tests con cobertura; el CI compartido corre esta receta. --no-sync: no reinstala psycopg2
 [group('calidad')]
