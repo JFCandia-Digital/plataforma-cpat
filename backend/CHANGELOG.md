@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.1](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.2.0...backend-v4.2.1) (2026-11-17)
+
+
+### Correcciones de Errores
+
+* **migracion:** reconoce la revision que ya tiene la base de produccion ([e498541](https://github.com/digital-gob-cl/plataforma-cpat/commit/e498541fe503cf39c1ae0533a38a902eca8e9b5f))
+* **migracion:** reconoce la revision que ya tiene la base de produccion ([6218f8e](https://github.com/digital-gob-cl/plataforma-cpat/commit/6218f8ed73642899723fa19fb97d51d3caaf6ef7))
+
 ## [4.2.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.1.2...backend-v4.2.0) (2026-11-17)
 
 
