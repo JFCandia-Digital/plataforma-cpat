@@ -47,13 +47,3 @@ Notas:
 - La copia lleva datos personales (`cpat.usuarios`). Solo vive en el `emptyDir` del pod y se borra con él.
 
 El ensayo del 2026-11-17 aplicó las 24 migraciones sin errores y dejó la vista, la columna, las funciones y el índice idénticos a staging.
-
-## Diferencias con staging que no vienen de las migraciones
-
-Vienen del origen de cada base: staging partió de cert y production de la production antigua. Ninguna migración las toca:
-
-- `cpat.accesos`: el perfil 6 ve y descarga en el módulo 6 (reportes) en production, no en staging.
-- `cpat.doc_ayuda`: 24 filas en production, 23 en staging.
-- `cpat.f_calculo_brechas`, `cpat.f_max_correlativo_pa` y `historico.f_guardado_historico` tienen otro cuerpo. Production tiene la versión de la production antigua.
-
-Si alguna debe quedar como en staging, el cambio va en una migración nueva, no a mano.
