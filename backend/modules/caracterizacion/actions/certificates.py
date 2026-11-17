@@ -13,7 +13,8 @@ certicados = Table("certificados", schema=schema)
 instituciones = Table("instituciones", schema=schema)
 procedimientos_administrativos = Table("procedimiento_administrativo", schema=schema)
 
-TIMEOUT = float(os.getenv("RNT_TIMEOUT") or 15)
+# Segundos de espera al catálogo de servicios de PISEE (ORG_CERTIFICATES_INTEGRATION_ENDPOINT).
+TIMEOUT = float(os.getenv("ORG_CERTIFICATES_INTEGRATION_TIMEOUT") or 15)
 
 cache = Cache(os.getenv("REDIS_HOST"), os.getenv("REDIS_PORT"), ttl=180, bd=10)
 
