@@ -22,9 +22,9 @@ jobs:
       - id: detect
         uses: digital-gob-cl/infra-ctw-github-actions/detect-artifacts@v3
 
-  # backend son cinco servicios con una sola imagen (cpat/api): el API la
+  # backend son cinco servicios con una sola imagen (cpat/backend): el API la
   # construye y los workers la reutilizan. El Dockerfile usa la raíz como contexto.
-  api:
+  backend:
     needs: changes
     if: contains(fromJson(needs.changes.outputs.artifacts), 'backend')
     uses: digital-gob-cl/infra-ctw-github-actions/.github/workflows/helm-deploy.yml@v3
@@ -35,7 +35,7 @@ jobs:
     secrets: inherit
 
   workers:
-    needs: api
+    needs: backend
     strategy:
       fail-fast: false
       matrix:
@@ -47,7 +47,7 @@ jobs:
       environment: staging
     secrets: inherit
 
-  front:
+  frontend:
     needs: changes
     if: contains(fromJson(needs.changes.outputs.artifacts), 'frontend')
     uses: digital-gob-cl/infra-ctw-github-actions/.github/workflows/helm-deploy.yml@v3

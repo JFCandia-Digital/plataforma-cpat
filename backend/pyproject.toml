@@ -1,5 +1,5 @@
 [project]
-name = "cpat-api"
+name = "cpat-backend"
 version = "4.1.2"
 description = "API monolito CPAT — un proyecto, un Docker"
 readme = "../README.md"

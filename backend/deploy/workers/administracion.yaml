@@ -1,4 +1,4 @@
 service_name: cpat-worker-administracion
-repository: cpat/api
+repository: cpat/backend
 region: [us-west-2]
 dockerfile: backend/Dockerfile

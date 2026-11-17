@@ -169,7 +169,7 @@ def create_app():
 
     @app.get("/health")
     def health():
-        return jsonify(status="ok", app="cpat-api"), 200
+        return jsonify(status="ok", app="cpat-backend"), 200
 
     @app.get("/ready")
     def ready():
@@ -182,7 +182,7 @@ def create_app():
             get_redis().ping()
         except Exception as exc:
             logging.getLogger(__name__).warning("ready no disponible: %s", type(exc).__name__)
-            return jsonify(status="not-ready", app="cpat-api"), 503
-        return jsonify(status="ready", app="cpat-api"), 200
+            return jsonify(status="not-ready", app="cpat-backend"), 503
+        return jsonify(status="ready", app="cpat-backend"), 200
 
     return app
