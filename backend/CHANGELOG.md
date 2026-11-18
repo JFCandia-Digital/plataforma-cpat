@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.3.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.2.1...backend-v4.3.0) (2026-11-17)
+
+
+### Nuevas Funcionalidades
+
+* **migracion:** agrega llave_api y descripcion_api a preguntas ([a55749e](https://github.com/digital-gob-cl/plataforma-cpat/commit/a55749e3750b60b90107caf8144cc9f83987448d))
+
+
+### Correcciones de Errores
+
+* **backend:** cambia el módulo reports a reportes ([f0809d9](https://github.com/digital-gob-cl/plataforma-cpat/commit/f0809d96f7cc38c3a41224016575cffe9b0ece02))
+
 ## [4.2.1](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.2.0...backend-v4.2.1) (2026-11-17)
 
 
