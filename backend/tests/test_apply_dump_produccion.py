@@ -3,9 +3,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
-MIGRATIONS = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "modules", "migracion", "migrations")
-)
+MIGRATIONS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "modules", "migracion", "migrations"))
 if MIGRATIONS not in sys.path:
     sys.path.insert(0, MIGRATIONS)
 
