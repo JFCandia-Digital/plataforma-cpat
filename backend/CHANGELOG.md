@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.3](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.3.2...backend-v4.3.3) (2026-11-18)
+
+
+### Correcciones de Errores
+
+* **migracion:** un dump con la marca vieja corre las migraciones 167-190 ([3e63884](https://github.com/digital-gob-cl/plataforma-cpat/commit/3e638846bb644c50b4ce900a75b1c38321f484ea))
+
 ## [4.3.2](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.3.1...backend-v4.3.2) (2026-11-18)
 
 
