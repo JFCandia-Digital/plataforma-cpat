@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.3.1](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.3.0...backend-v4.3.1) (2026-11-18)
+
+
+### Correcciones de Errores
+
+* /reportes solo responde si el token es valido ([7d08c58](https://github.com/digital-gob-cl/plataforma-cpat/commit/7d08c58d21ba404e639f849fa11b0f5b81190cd6))
+* **backend:** el trace id en cada línea de log, para enlazar trazas y logs en grafana ([f98a867](https://github.com/digital-gob-cl/plataforma-cpat/commit/f98a86788f1bd7679a83863c35bb808f14cc0eaa))
+* **backend:** el trace id en cada línea de log, para enlazar trazas y logs en grafana ([66d6f2b](https://github.com/digital-gob-cl/plataforma-cpat/commit/66d6f2bb53730ef572587b065b7bfd957261026d))
+
 ## [4.3.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.2.1...backend-v4.3.0) (2026-11-17)
 
 
