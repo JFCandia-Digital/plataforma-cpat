@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.2](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.3.1...backend-v4.3.2) (2026-11-18)
+
+
+### Correcciones de Errores
+
+* **backend:** el listado de reportes no usa options contra el proxy ([85681d8](https://github.com/digital-gob-cl/plataforma-cpat/commit/85681d8713f104f18fb689bbae57fd64889f95d3))
+* **backend:** el listado de reportes no usa options contra el proxy ([697f5a0](https://github.com/digital-gob-cl/plataforma-cpat/commit/697f5a0a425aaf3dceba0ee825792bfb5a382b9a))
+
 ## [4.3.1](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.3.0...backend-v4.3.1) (2026-11-18)
 
 
