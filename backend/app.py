@@ -13,6 +13,7 @@ from flask_cors import CORS
 from flask_jwt_extended import JWTManager, get_jwt_identity
 from flask_smorest import Api
 from flask_talisman import Talisman
+from sqlalchemy import event
 from backend.shared.db_connector.connector import DbConnector
 from backend.shared.jwt_connector.connector import jwtConfigs, verificar_token_en_before_request
 
@@ -34,6 +35,15 @@ from backend.modules.transaccion.routes.transaccion import blp as transaccion_bl
 def _header_int(nombre):
     valor = (request.headers.get(nombre) or "").strip()
     return int(valor) if valor.isdigit() else None
+
+
+def fijar_search_path(dbapi_connection, _connection_record):
+    # options=-c en la URI es un parámetro de arranque y RDS Proxy lo rechaza.
+    cursor = dbapi_connection.cursor()
+    try:
+        cursor.execute("SET search_path TO cpat")
+    finally:
+        cursor.close()
 
 
 def create_app():
@@ -73,7 +83,6 @@ def create_app():
     app.config["SQLALCHEMY_DATABASE_URI"] = (
         f"postgresql+psycopg2://{os.getenv('DB_USER')}:{os.getenv('DB_PASS')}@"
         f"{os.getenv('DB_HOST')}:{os.getenv('DB_PORT', '5432')}/{os.getenv('DB_DATABASE')}"
-        "?options=-csearch_path%3Dcpat"
     )
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
@@ -88,6 +97,9 @@ def create_app():
 
     cache.init_app(app)
     reporte_db.init_app(app)
+    with app.app_context():
+        if not event.contains(reporte_db.engine, "connect", fijar_search_path):
+            event.listen(reporte_db.engine, "connect", fijar_search_path)
     check_permission_ext.init_app(app)
 
     api = Api(app)
