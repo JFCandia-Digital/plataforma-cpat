@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.4](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.3.3...backend-v4.3.4) (2026-11-18)
+
+
+### Correcciones de Errores
+
+* **backend:** el reporte sube a s3 en la region del ambiente ([491db59](https://github.com/digital-gob-cl/plataforma-cpat/commit/491db59e37e134e0c4ce25f4d3cc9d1bb77f59c9))
+* **backend:** el reporte sube a s3 en la region del ambiente ([5509368](https://github.com/digital-gob-cl/plataforma-cpat/commit/55093683f649ecc6d3ddc5fd1c25eee7f558a7c5))
+
 ## [4.3.3](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.3.2...backend-v4.3.3) (2026-11-18)
 
 
