@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.2.1](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.2.0...frontend-v4.2.1) (2026-11-18)
+
+
+### Correcciones de Errores
+
+* /reportes solo responde si el token es valido ([7d08c58](https://github.com/digital-gob-cl/plataforma-cpat/commit/7d08c58d21ba404e639f849fa11b0f5b81190cd6))
+* /reportes solo responde si el token es valido ([a189f50](https://github.com/digital-gob-cl/plataforma-cpat/commit/a189f50580a7acc7e69c9de73b5e1df5bfbd1486))
+* **frontend:** renombra la página /reports a /reportes ([3fae2d2](https://github.com/digital-gob-cl/plataforma-cpat/commit/3fae2d2229ecba0e58d62c1d4e2644205cd4f2fa))
+
 ## [4.2.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.1.2...frontend-v4.2.0) (2026-11-17)
 
 
