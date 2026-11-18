@@ -50,37 +50,57 @@ def _s3_client(region: str):
 
 
 def _probe_client():
-    """GetBucketLocation / 301 de HeadBucket se consultan desde us-east-1 (API global)."""
-    return _s3_client("us-east-1")
+    """Solo si no hay AWS_REGION. Timeout corto: el este no sale del clúster."""
+    prefer_access_keys()
+    config = Config(
+        signature_version="s3v4",
+        connect_timeout=3,
+        read_timeout=3,
+        retries={"max_attempts": 1},
+        s3={"addressing_style": "virtual"},
+    )
+    try:
+        return boto3.client("s3", region_name="us-east-1", config=config)
+    except ProfileNotFound as exc:
+        raise RuntimeError("No hay credenciales de S3 en este proceso.") from exc
+
+
+def _region_from_probe(bucket: str) -> Optional[str]:
+    probe = _probe_client()
+    try:
+        resp = probe.head_bucket(Bucket=bucket)
+        return _headers_region(resp)
+    except ClientError as exc:
+        region = _headers_region(exc.response or {})
+        if region:
+            return region
+        try:
+            loc = probe.get_bucket_location(Bucket=bucket)
+            constraint = loc.get("LocationConstraint")
+            if not constraint:
+                return "us-east-1"
+            return _valid_region(constraint) or str(constraint)
+        except ClientError:
+            return None
+    except (NoCredentialsError, Exception):
+        logger.exception("No se pudo leer la región del bucket %s", bucket)
+        return None
 
 
 def bucket_region(bucket: Optional[str]) -> str:
-    """Región real del bucket. No usa el default us-east-1 de boto ni un AWS_REGION mentiroso."""
+    """Región para subir y firmar. AWS_REGION o AWS_DEFAULT_REGION mandan.
+
+    Cambiar de zona es cambiar esa variable en el values del ambiente. El probe
+    a us-east-1 solo corre si no hay variable: desde el clúster esa consulta no
+    tiene salida y deja el reporte colgado.
+    """
     if not bucket:
         return env_region() or _LAST_RESORT_REGION
     cached = _BUCKET_REGION_CACHE.get(bucket)
     if cached:
         return cached
 
-    region = None
-    probe = _probe_client()
-    try:
-        resp = probe.head_bucket(Bucket=bucket)
-        region = _headers_region(resp)
-    except ClientError as exc:
-        region = _headers_region(exc.response or {})
-        if not region:
-            try:
-                loc = probe.get_bucket_location(Bucket=bucket)
-                constraint = loc.get("LocationConstraint")
-                region = "us-east-1" if not constraint else _valid_region(constraint) or str(constraint)
-            except ClientError:
-                region = None
-    except (NoCredentialsError, Exception):
-        logger.exception("No se pudo leer la región del bucket %s", bucket)
-        region = None
-
-    region = region or env_region() or _LAST_RESORT_REGION
+    region = env_region() or _region_from_probe(bucket) or _LAST_RESORT_REGION
     _BUCKET_REGION_CACHE[bucket] = region
     return region
 
@@ -130,7 +150,7 @@ def generate_presigned_url(client_method: str, method_parameters: Dict[str, str]
     """
     Generate a presigned Amazon S3 URL that can be used to perform an action.
 
-    Firma en la región del bucket (Params['Bucket']), no en us-east-1.
+    Firma en la región de AWS_REGION, no en us-east-1.
     """
     bucket = (method_parameters or {}).get("Bucket")
     s3_client = create_s3_client(bucket)
