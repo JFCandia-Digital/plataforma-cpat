@@ -3,6 +3,7 @@ import logging
 from dotenv import load_dotenv
 from rq import Queue
 
+from backend.shared.otel_log_context import OtelContextFilter
 from backend.shared.redis_client import get_redis
 from backend.shared.rq_tracing import TracedWorker
 
@@ -15,7 +16,12 @@ for _nombre in ("backend.modules.caracterizacion.bussines", "backend.modules.adm
     _app_logger = logging.getLogger(_nombre)
     if not _app_logger.handlers:
         _handler = logging.StreamHandler()
-        _handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s | %(message)s"))
+        _handler.addFilter(OtelContextFilter())
+        _handler.setFormatter(
+            logging.Formatter(
+                "%(asctime)s %(levelname)s %(name)s | trace_id=%(otelTraceID)s span_id=%(otelSpanID)s | %(message)s"
+            )
+        )
         _app_logger.addHandler(_handler)
         _app_logger.setLevel(logging.INFO)
         # Evita duplicados si algún módulo llama logging.error() directo y Python auto-configura el root
