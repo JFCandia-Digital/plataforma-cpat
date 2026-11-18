@@ -38,6 +38,8 @@ class AuthModuleAlignmentTest(unittest.TestCase):
         self.assertNotIn("content_security_policy=False", text)
         self.assertIn("timedelta(hours=4)", text)
         self.assertIn("autenticacion_blp", text)
+        self.assertIn('"/sesion/acceso"', text)
+        self.assertNotIn('"sesion_acceso"', text.split("endpoints_publicos", 1)[1].split("if docs_habilitados", 1)[0])
         self.assertIn("auth_local_bp", text)
         self.assertNotIn("from backend.auth import", text)
         policy = (ROOT / "backend" / "swagger_policy.py").read_text()
