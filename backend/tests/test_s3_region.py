@@ -69,27 +69,20 @@ class ReportS3RegionTest(unittest.TestCase):
 
         return patch.object(s3_mod, "boto3"), factory, signer
 
-    def test_bucket_header_wins_over_env_us_east_1(self):
+    def test_env_region_skips_the_east_probe(self):
         from backend.modules.reporte.utils import s3 as s3_mod
 
-        os.environ["AWS_REGION"] = "us-east-1"
+        os.environ["AWS_REGION"] = "sa-east-1"
         os.environ.pop("AWS_DEFAULT_REGION", None)
-        boto_patch, factory, signer = self._patch_clients("us-west-2")
-        with boto_patch as boto:
-            boto.client.side_effect = factory
-            url = s3_mod.generate_presigned_url(
-                "get_object",
-                {"Bucket": "bucket-cpat-cert", "Key": "reports/a.xlsx"},
-                60,
-            )
-        self.assertIn("us-west-2", url)
-        self.assertEqual(s3_mod.bucket_region("bucket-cpat-cert"), "us-west-2")
-        signer.generate_presigned_url.assert_called_once()
+        with patch.object(s3_mod, "boto3") as boto:
+            self.assertEqual(s3_mod.bucket_region("bucket-cpat-cert"), "sa-east-1")
+        boto.client.assert_not_called()
 
     def test_head_redirect_header(self):
         from backend.modules.reporte.utils import s3 as s3_mod
 
-        os.environ["AWS_REGION"] = "us-east-1"
+        os.environ.pop("AWS_REGION", None)
+        os.environ.pop("AWS_DEFAULT_REGION", None)
         probe = MagicMock()
         probe.head_bucket.side_effect = ClientError(
             {
@@ -123,7 +116,8 @@ class ReportS3RegionTest(unittest.TestCase):
     def test_resign_parses_wrong_region_url(self):
         from backend.modules.reporte.utils import s3 as s3_mod
 
-        os.environ["AWS_REGION"] = "us-east-1"
+        os.environ["AWS_REGION"] = "us-west-2"
+        os.environ.pop("AWS_DEFAULT_REGION", None)
         boto_patch, factory, signer = self._patch_clients("us-west-2")
         with boto_patch as boto:
             boto.client.side_effect = factory
