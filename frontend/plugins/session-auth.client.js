@@ -2,6 +2,7 @@ import axios from 'axios'
 import { sessionAuthHeaders } from '~~/utils/sessionAuthHeaders'
 import { useSessionStore } from '~~/stores/session.store'
 import { currentPathHeader } from '~~/utils/currentPathHeader'
+import { writeReportesAccessCookie } from '~~/utils/reportesAccessCookie'
 
 const AUTH_SKIP = /\/auth\/local(?:\/|$)|\/auth\/exchange(?:\/|$)|\/oauth(?:\/|$)|\/callback\/claveunica|\/refresh(?:\/|$)/
 const S3_SKIP = /amazonaws\.com|\.s3[.-]/i
@@ -46,6 +47,15 @@ function applySession(config) {
 }
 
 export default defineNuxtPlugin(() => {
+    if (process.client) {
+        try {
+            const token = JSON.parse(sessionStorage.getItem('session') || '{}').token || ''
+            writeReportesAccessCookie(token)
+        } catch {
+            writeReportesAccessCookie('')
+        }
+    }
+
     axios.interceptors.request.use((config) => {
         const url = String(config.url || '')
         if (S3_SKIP.test(url)) return config
