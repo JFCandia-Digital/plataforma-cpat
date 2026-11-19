@@ -1,6 +1,7 @@
 import os, datetime
 from flask import redirect, request, Flask, Response, jsonify, g, make_response, send_file, has_request_context
 from flask_smorest import Blueprint, abort
+
 # from flask_jwt_extended import create_access_token, create_refresh_token
 import json, logging
 from datetime import datetime
@@ -66,7 +67,7 @@ from backend.modules.administracion.utils.helpers import strip_html
 from backend.modules.auditoria.utils.detail_builder import _build_user_profile_change_detail
 
 logger = logging.getLogger(__name__)
-audit  = AuditContext(queue_name=os.getenv("QUEUE_NAME_AUDIT", "auditoria"))
+audit = AuditContext(queue_name=os.getenv("QUEUE_NAME_AUDIT", "auditoria"))
 
 blp = Blueprint("Administracion", __name__, description="Operaciones de reporte")
 application_json = "application/json"
@@ -490,10 +491,10 @@ def update_user_profile(headers, user_id):
         return build_response(*rechazo)
     response, status_code = endpoints.patch(rut=user_id, body=body, headers=headers)
     detail = _build_user_profile_change_detail(
-            oae_id=body.get("oae_id"),
-            perfil_id_anterior=body.get("perfil_id"),
-            perfil_id_nuevo=body.get("a_perfil_id"),
-        )
+        oae_id=body.get("oae_id"),
+        perfil_id_anterior=body.get("perfil_id"),
+        perfil_id_nuevo=body.get("a_perfil_id"),
+    )
     body.clear()
     body.update(detail)
     return build_response(response, status_code)
@@ -531,10 +532,12 @@ def delete_user(headers, user_id):
             correo=recipient_email,
         )
         g.data = getattr(g, "data", {})
-        g.data.update({
-            "status": status,
-            "recipient": recipient_email,
-        })
+        g.data.update(
+            {
+                "status": status,
+                "recipient": recipient_email,
+            }
+        )
     return build_response(response, status_code)
 
 
@@ -594,10 +597,12 @@ def delete_group_member(headers):
             correo=recipient_email,
         )
         g.data = getattr(g, "data", {})
-        g.data.update({
-            "status": status,
-            "recipient": recipient_email,
-        })
+        g.data.update(
+            {
+                "status": status,
+                "recipient": recipient_email,
+            }
+        )
     return build_response(response, status_code)
 
 

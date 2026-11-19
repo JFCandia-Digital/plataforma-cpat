@@ -1,3 +1,4 @@
+import json
 import logging
 from collections import OrderedDict
 from backend.modules.auditoria.utils.db_queries import (
@@ -12,6 +13,7 @@ from backend.modules.auditoria.utils.db_queries import (
 
 logger = logging.getLogger(__name__)
 from backend.shared.db_connector.connector import DbConnector
+
 
 def _build_user_profile_change_detail(oae_id: int, perfil_id_anterior: int, perfil_id_nuevo: int) -> dict:
     detail = {
@@ -61,7 +63,7 @@ def _build_caracterizacion_detail(audit_record_id: int) -> list:
 
 def _build_caracterizacion_status_detail(pa_id: int) -> dict:
     query = """
-        SELECT 
+        SELECT
             id as procedimiento_id,
             codigo_procedimiento,
             estado
