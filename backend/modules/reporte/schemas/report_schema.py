@@ -1,18 +1,6 @@
 from marshmallow import Schema, fields
 from backend.modules.reporte.config.extensions import ma
 from backend.modules.reporte.models.report import Report
-from backend.modules.reporte.schemas.indicator_schema import IndicatorDetailScheme, IndicatorSchema
-
-
-class ReportDetailSchema(Schema):
-    """
-    Schema to represent the detail of a report.
-    """
-
-    id = fields.Int(dump_only=True)
-    name = fields.Str(dump_only=True)
-    view = fields.Str(dump_only=True)
-    indicators = fields.List(fields.Nested(IndicatorDetailScheme), dump_only=True)
 
 
 """
@@ -56,8 +44,6 @@ class ReportSchema(ma.SQLAlchemyAutoSchema):
     """
     Schema to represent a report (CRUD).
     """
-
-    indicators = ma.Nested(IndicatorSchema, many=True)
 
     class Meta:
         model = Report

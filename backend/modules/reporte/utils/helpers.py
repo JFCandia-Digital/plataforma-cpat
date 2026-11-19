@@ -75,22 +75,6 @@ def period_transactions_enabled(oae_id: int) -> bool:
     return True
 
 
-def rejoin_sql_by_clause(query: str, clause: str, extra: str) -> str:
-    """
-    Rejoin a SQL query by a given clause and extra.
-
-    :param query: The query to rejoin.
-    :param clause: The clause to rejoin.
-    :param extra: The extra to rejoin.
-    :return: The rejoin query.
-    """
-    split_query = query.split(clause, 1)
-    if len(split_query) == 1:
-        return query
-
-    return f"{split_query[0]}{clause} {extra} {split_query[1]}"
-
-
 def sanitize_filename(filename: str) -> str:
     """
     Sanitize a filename. Replace spaces with underscores.
