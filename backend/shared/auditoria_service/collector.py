@@ -84,9 +84,11 @@ class AuditContext(object):
                 periodo_id_calculated = data_detalle.get("current_cpat_period")
                 periodo_id_calculated = int(periodo_id_calculated) if periodo_id_calculated else None
                 id_record = data_detalle.get("id_record")
-                for key in ("status", "notification_msg"):
-                    if key in data_detalle:
-                        detalle_dict_record[key] = data_detalle[key]
+                for key, value in data_detalle.items():
+                    if key not in ("current_cpat_period", "id_record"):
+                        detalle_dict_record[key] = value
+            if "procedimiento_id" in detalle_dict_record:
+                detalle_dict_record.pop("pa_id", None)
             if "recipients" in detalle_dict_record:
                 detalle_dict_record["recipients"] = [r for r in detalle_dict_record["recipients"] if (r.get("correo"))]
         except (UnicodeDecodeError, json.JSONDecodeError) as e:

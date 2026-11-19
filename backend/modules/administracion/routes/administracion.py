@@ -1,11 +1,8 @@
-import os
-import datetime
-from flask import redirect, request, Flask, Response, jsonify, g, make_response, send_file
+import os, datetime
+from flask import redirect, request, Flask, Response, jsonify, g, make_response, send_file, has_request_context
 from flask_smorest import Blueprint, abort
-
 # from flask_jwt_extended import create_access_token, create_refresh_token
-import json
-import logging
+import json, logging
 from datetime import datetime
 from backend.modules.administracion.exceptions.custom_exceptions import S3ObjectNotFound, S3ActionsException
 from backend.modules.administracion.endpoints import (
@@ -65,9 +62,11 @@ from flask_jwt_extended import jwt_required
 from backend.shared.jwt_connector.connector import verificar_token_en_before_request
 from backend.shared.check_permission import check_permission
 from backend.shared.constantes import PermissionEnum, ModuleEnum
+from backend.modules.administracion.utils.helpers import strip_html
+from backend.modules.auditoria.utils.detail_builder import _build_user_profile_change_detail
 
 logger = logging.getLogger(__name__)
-audit = AuditContext(queue_name=os.getenv("QUEUE_NAME_AUDIT", "auditoria"))
+audit  = AuditContext(queue_name=os.getenv("QUEUE_NAME_AUDIT", "auditoria"))
 
 blp = Blueprint("Administracion", __name__, description="Operaciones de reporte")
 application_json = "application/json"
@@ -473,7 +472,7 @@ def update_user(headers, user_id):
 @use_args(security_validations.UserSecurityValidations(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.UPDATE, ModuleEnum.TEAM)
-@audit.web_audit(seccion="administracion/usuarios", method_to_filter=["GET"])
+@audit.web_audit(seccion="administracion/usuarios", method_to_filter=["GET"], audit_after=True)
 @logger_decorator
 def update_user_profile(headers, user_id):
     """
@@ -490,6 +489,13 @@ def update_user_profile(headers, user_id):
     if rechazo:
         return build_response(*rechazo)
     response, status_code = endpoints.patch(rut=user_id, body=body, headers=headers)
+    detail = _build_user_profile_change_detail(
+            oae_id=body.get("oae_id"),
+            perfil_id_anterior=body.get("perfil_id"),
+            perfil_id_nuevo=body.get("a_perfil_id"),
+        )
+    body.clear()
+    body.update(detail)
     return build_response(response, status_code)
 
 
@@ -517,13 +523,18 @@ def delete_user(headers, user_id):
         rut=user_id, oae_id=request.args["oae_id"], profile_id=request.args["perfil_id"]
     )
     if status_code == 200:
+        recipient_email = endpoints.db_manager.user_data.get("correo")
         status, response = send_data_to_notificator(
             status_code=status_code,
             notification_id=2,
             subject_parameters={},
-            correo=endpoints.db_manager.user_data.get("correo"),
+            correo=recipient_email,
         )
-        g.data = {"status": status, "notification_msg": response if status != 200 else ""}
+        g.data = getattr(g, "data", {})
+        g.data.update({
+            "status": status,
+            "recipient": recipient_email,
+        })
     return build_response(response, status_code)
 
 
@@ -574,14 +585,19 @@ def delete_group_member(headers):
     response, status_code = endpoints.delete(
         rut=request.args["rut"], perfil_id=request.args["perfil_id"], headers=headers
     )
+    recipient_email = endpoints.db_manager.user_data.get("correo")
     if status_code == 204:
         status, response = send_data_to_notificator(
             status_code=200,
             notification_id=2,
             subject_parameters={},
-            correo=endpoints.db_manager.user_data.get("correo"),
+            correo=recipient_email,
         )
-        g.data = {"status": status, "notification_msg": response if status != 200 else ""}
+        g.data = getattr(g, "data", {})
+        g.data.update({
+            "status": status,
+            "recipient": recipient_email,
+        })
     return build_response(response, status_code)
 
 
@@ -1030,6 +1046,7 @@ def send_auto_notification(send_notification_data):
         desired_auto_notification = find_auto_notifications(id=send_notification_data["notificationId"])[0]
         if desired_auto_notification["is_active"] is False:
             return {"message": "La notificación no está activa"}, 400
+        raw_body_formatted = str(desired_auto_notification["body"]).format(**send_notification_data["bodyParameters"])
         html_body = agregar_firma_correos(desired_auto_notification["body"])
 
         from backend.shared.entorno import es_produccion
@@ -1055,6 +1072,8 @@ def send_auto_notification(send_notification_data):
             recipients=recipients,
             notification=notification,
         )
+        if has_request_context():
+            g.data["body"] = strip_html(raw_body_formatted)
         return {"message": "La notificación fue enviada con éxito!"}, 200
     except Exception as e:
         return str(e), 500
