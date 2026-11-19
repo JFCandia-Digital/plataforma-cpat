@@ -36,7 +36,7 @@ def _build_user_profile_change_detail(oae_id: int, perfil_id_anterior: int, perf
             row = cursor.fetchone()
             if row:
                 detail.update(dict(row))
-    except Exception as e:
+    except Exception:
         logger.exception("Error al construir detalle de cambio de perfil")
     return detail
 
@@ -55,7 +55,7 @@ def _build_caracterizacion_detail(audit_record_id: int) -> list:
             cursor.execute(query, (audit_record_id,))
             rows = cursor.fetchall()
             return json.loads(json.dumps([dict(row) for row in rows], default=str))
-    except Exception as e:
+    except Exception:
         logger.exception("Error al construir detalle de caracterizacion")
         return []
 
@@ -75,7 +75,7 @@ def _build_caracterizacion_status_detail(pa_id: int) -> dict:
             row = cursor.fetchone()
             if row:
                 return dict(row)
-    except Exception as e:
+    except Exception:
         logger.exception("Error al construir detalle de cambio de estado")
     return {}
 
@@ -135,7 +135,7 @@ def _build_admin_create_user_detail(audit_record_id: int):
 
         detail.append(detail_dict)
         logger.info(f"Detalle de creacion de usuario: {detail}")
-    except Exception as e:
+    except Exception:
         logger.exception("Error al construir detalle de creacion de usuario")
         detail = []
 
@@ -182,7 +182,7 @@ def _build_admin_periods_modify_detail(audit_record_id: int):
         )
         logger.info(f"Detalle de actualizacion de periodos: {detail}")
 
-    except Exception as e:
+    except Exception:
         logger.exception("Error al construir detalle de actualizacion de periodos")
         detail = []
 
@@ -241,7 +241,7 @@ def _build_admin_periods_create_detail(audit_record_id: int):
         logger.info(f"Detalle de creacion de periodos: {detail}")
         detail.append(detail_dict)
 
-    except Exception as e:
+    except Exception:
         logger.exception("Error al construir detalle de creacion de periodos")
         detail = []
 
