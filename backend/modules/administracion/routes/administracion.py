@@ -63,7 +63,7 @@ from backend.shared.jwt_connector.connector import verificar_token_en_before_req
 from backend.shared.check_permission import check_permission
 from backend.shared.constantes import PermissionEnum, ModuleEnum
 from backend.modules.administracion.utils.helpers import strip_html
-from backend.modules.auditoria.utils.detail_builder import build_user_profile_change_detail
+from backend.modules.auditoria.utils.detail_builder import _build_user_profile_change_detail
 
 logger = logging.getLogger(__name__)
 audit  = AuditContext(queue_name=os.getenv("QUEUE_NAME_AUDIT", "auditoria"))
@@ -489,7 +489,7 @@ def update_user_profile(headers, user_id):
     if rechazo:
         return build_response(*rechazo)
     response, status_code = endpoints.patch(rut=user_id, body=body, headers=headers)
-    detail = build_user_profile_change_detail(
+    detail = _build_user_profile_change_detail(
             oae_id=body.get("oae_id"),
             perfil_id_anterior=body.get("perfil_id"),
             perfil_id_nuevo=body.get("a_perfil_id"),

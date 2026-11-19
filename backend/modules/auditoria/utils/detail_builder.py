@@ -13,7 +13,7 @@ from backend.modules.auditoria.utils.db_queries import (
 logger = logging.getLogger(__name__)
 from backend.shared.db_connector.connector import DbConnector
 
-def build_user_profile_change_detail(oae_id: int, perfil_id_anterior: int, perfil_id_nuevo: int) -> dict:
+def _build_user_profile_change_detail(oae_id: int, perfil_id_anterior: int, perfil_id_nuevo: int) -> dict:
     detail = {
         "oae_id": oae_id,
         "nombre_institucion": None,
