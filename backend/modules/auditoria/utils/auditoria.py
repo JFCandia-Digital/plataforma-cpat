@@ -183,7 +183,6 @@ class Auditoria:
 
             elif query_result is not None and query_result["seccion"] == "reporte/periodos/actualizar":
                 new_detail = _build_admin_periods_create_detail(registro_id)
-
         except Exception as e:
             logger.exception(f"Error al consultar el detalle del registro: {e}")
             raise AuditException("Error al solicitar el detalle del registro")
