@@ -12,6 +12,12 @@ una tabla temporal, se elimina antes del tipo y se vuelve a crear igual al final
 con EXECUTE (las tres columnas nuevas le salen en NULL). Sin CASCADE: si otro objeto depende del tipo, la
 migración falla en vez de borrarlo.
 
+f_transacciones_old(integer, integer, integer) también depende del tipo en
+staging, donde se creó a mano: ninguna migración la crea y nada del repo la usa.
+Se elimina con IF EXISTS en public y en cpat (la conexión de alembic no fija
+search_path, así que puede estar en cualquiera de los dos). No se recrea: su
+definición no está en el repo y el downgrade no la vuelve a crear.
+
 Los reportes del backend leen la función con SELECT *, pero exportan solo las
 columnas de su lista de orden: las nuevas no aparecen en los archivos.
 
@@ -471,6 +477,9 @@ def _recrear(tipo: str, funcion: str) -> None:
         """
     )
     op.execute(f"DROP FUNCTION IF EXISTS {FIRMA_RES}")
+    # Copia hecha a mano en staging que también depende del tipo; no se usa y no se recrea
+    op.execute("DROP FUNCTION IF EXISTS public.f_transacciones_old(integer, integer, integer)")
+    op.execute("DROP FUNCTION IF EXISTS cpat.f_transacciones_old(integer, integer, integer)")
     op.execute("DROP FUNCTION IF EXISTS cpat.f_transacciones(integer, integer, integer)")
     op.execute("DROP TYPE IF EXISTS cpat.t_transacciones")
     op.execute(tipo)
