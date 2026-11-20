@@ -1,5 +1,32 @@
 # Changelog
 
+## [4.4.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.3.4...backend-v4.4.0) (2026-11-20)
+
+
+### Nuevas Funcionalidades
+
+* **backend:** agrega busqueda_api a cpat.preguntas ([7c7cf84](https://github.com/digital-gob-cl/plataforma-cpat/commit/7c7cf84c9585afab1b5c02058fe196753949823d))
+* **backend:** agrega nivel_institucion, ministerio y codigo_ministerio a f_transacciones ([4baef0a](https://github.com/digital-gob-cl/plataforma-cpat/commit/4baef0a01c450fe073d9f4e3c02dce5c4f9cc01b))
+* **backend:** elimina cpat.indicadores y las vistas sin uso ([e9c1247](https://github.com/digital-gob-cl/plataforma-cpat/commit/e9c124789d05e7cdfa2b36634daa40e71c32f94d))
+* **backend:** elimina las funciones _res de public ([e755c41](https://github.com/digital-gob-cl/plataforma-cpat/commit/e755c419cbcfc09748786aa5ef6446139a8821a3))
+* **backend:** elimina public.codigos y public.f_actualiza_padre ([0ab50ae](https://github.com/digital-gob-cl/plataforma-cpat/commit/0ab50aef284ad82db45c4fa96c641a47af968398))
+* **backend:** fija los valores de busqueda_api en cpat.preguntas ([9f35958](https://github.com/digital-gob-cl/plataforma-cpat/commit/9f3595823103e76b0267ad7d445511c8060b41c9))
+* **backend:** migra la vista v_registros, su función generadora y los renombres de llave_api ([87a4e3a](https://github.com/digital-gob-cl/plataforma-cpat/commit/87a4e3a0da02c09830846bfab9e91195021e4448))
+
+
+### Correcciones de Errores
+
+* **backend:** agrega el import de json en detail_builder y aplica ruff format ([65b0f66](https://github.com/digital-gob-cl/plataforma-cpat/commit/65b0f669f01d62383bea200955fc4ad9505993a0))
+* **backend:** cambios en registros de auditoria ([d9825f4](https://github.com/digital-gob-cl/plataforma-cpat/commit/d9825f45766f060db3d314f402cee5e3bf42e583))
+* **backend:** cambios en registros de auditoria ([347ca7d](https://github.com/digital-gob-cl/plataforma-cpat/commit/347ca7d0649286b6ca6c36edd59a75652df08805))
+* **backend:** se editan los bloques except ([a572e27](https://github.com/digital-gob-cl/plataforma-cpat/commit/a572e2769cfa67210c84369c8d40f01479ce5b3f))
+* **backend:** usa logger.exception en bloques except ([a8f1f68](https://github.com/digital-gob-cl/plataforma-cpat/commit/a8f1f6866b81cbbd1f6d8f437901899bbd7e7466))
+
+
+### Refactorización
+
+* **backend:** elimina los endpoints y el modelo de indicadores de reportes ([a0e0385](https://github.com/digital-gob-cl/plataforma-cpat/commit/a0e038509839d9dbd60bab44082a5fdd1d7255a5))
+
 ## [4.3.4](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.3.3...backend-v4.3.4) (2026-11-18)
 
 
