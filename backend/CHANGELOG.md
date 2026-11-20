@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.5.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.4.0...backend-v4.5.0) (2026-11-20)
+
+
+### Nuevas Funcionalidades
+
+* **backend:** copia tooltip_descripcion a descripcion_api en cpat.preguntas ([779006e](https://github.com/digital-gob-cl/plataforma-cpat/commit/779006ee0fd8036f05c8f32c4f6539b63d386d0c))
+* **backend:** fija llave_api y busqueda_api de cpat.preguntas ([aa6de26](https://github.com/digital-gob-cl/plataforma-cpat/commit/aa6de26568675ef351e99d16f777c768a19465a3))
+* **backend:** publica las preguntas 11 y 42 como columnas sí/no en v_registros ([4a39581](https://github.com/digital-gob-cl/plataforma-cpat/commit/4a39581124b7e15ee27d6ea08a15677f0ed6cb90))
+
+
+### Correcciones de Errores
+
+* **backend:** elimina f_transacciones_old antes de recrear t_transacciones en la 0153 ([0aea9a8](https://github.com/digital-gob-cl/plataforma-cpat/commit/0aea9a87fc8b2212904224092116e64a8d07bf75))
+
 ## [4.4.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.3.4...backend-v4.4.0) (2026-11-20)
 
 
