@@ -1,7 +1,7 @@
 import json
 import logging
 import os, pytz
-
+from flask import g
 from datetime import datetime
 from json.decoder import JSONDecodeError
 from psycopg2 import IntegrityError, DataError
@@ -262,6 +262,8 @@ def create_procedimiento(procedimiento, perfil_id):
         with DbConnector(return_cursor=True) as cursor:
             cursor.execute(query.get_sql())
             result = cursor.fetchone()
+            g.data = getattr(g, "data", {})
+            g.data["codigo_procedimiento"] = codigo_procedimiento
             return result["id"]
     except (IntegrityError, UniqueViolation) as e:
         logger.exception(

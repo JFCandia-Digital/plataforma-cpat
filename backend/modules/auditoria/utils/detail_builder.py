@@ -1,3 +1,4 @@
+import json
 import logging
 from collections import OrderedDict
 from backend.modules.auditoria.utils.db_queries import (
@@ -11,104 +12,72 @@ from backend.modules.auditoria.utils.db_queries import (
 
 
 logger = logging.getLogger(__name__)
+from backend.shared.db_connector.connector import DbConnector
+
+
+def _build_user_profile_change_detail(oae_id: int, perfil_id_anterior: int, perfil_id_nuevo: int) -> dict:
+    detail = {
+        "oae_id": oae_id,
+        "nombre_institucion": None,
+        "perfil_id_anterior": perfil_id_anterior,
+        "nombre_perfil_anterior": None,
+        "perfil_id_nuevo": perfil_id_nuevo,
+        "nombre_perfil_nuevo": None,
+    }
+    query = """
+        SELECT
+            (SELECT descripcion FROM cpat.instituciones WHERE id = %s) AS nombre_institucion,
+            (SELECT etiqueta FROM cpat.perfiles WHERE id = %s) AS nombre_perfil_anterior,
+            (SELECT etiqueta FROM cpat.perfiles WHERE id = %s) AS nombre_perfil_nuevo
+    """
+    try:
+        with DbConnector(return_cursor=True) as cursor:
+            cursor.execute(query, (oae_id, perfil_id_anterior, perfil_id_nuevo))
+            row = cursor.fetchone()
+            if row:
+                detail.update(dict(row))
+    except Exception:
+        logger.exception("Error al construir detalle de cambio de perfil")
+    return detail
 
 
 def _build_caracterizacion_detail(audit_record_id: int) -> list:
+    query = """
+        SELECT p.pregunta, r.*
+        FROM cpat.respuestas r
+        JOIN cpat.preguntas p ON p.id_pregunta = r.id_pregunta
+        JOIN cpat.auditoria a ON a.registro_afectado = r.id_procedimiento
+        WHERE a.id = %s
+        ORDER BY p.secuencia
     """
-    Build the detail for the caracterizacion record.
-
-    Returns:
-        A dict with the detail of the caracterizacion record
-
-    ## Example
-    >>> _build_caracterizacion_detail(1)
-    [
-        {
-            "id_pregunta": 2,
-            "pregunta": "Question 1",
-            "texto_libre": "text 1",
-            "alternativas": [
-                {
-                    "id_alternativa": 10,
-                    "texto": "Ejemplo alternativa 1"
-                }
-            ]
-        },
-        {
-            "id_pregunta": 3,
-            "pregunta": "Question 2",
-            "texto_libre": "text 2",
-            "alternativas": [
-                {
-                    "id_alternativa": 11,
-                    "texto": "Ejemplo alternativa 2"
-                }
-            ]
-        },
-        {
-            "id_pregunta": 26,
-            "pregunta": "Question 3",
-            "texto_libre": "",
-            "alternativas": [
-                {
-                    "id_alternativa": 20,
-                    "texto": "Ejemplo alternativa 3"
-                },
-                {
-                    "id_alternativa": 21,
-                    "texto": "Ejemplo alternativa 4"
-                },
-                {
-                    "id_alternativa": 22,
-                    "texto": "Ejemplo alternativa 5"
-                }
-            ]
-        }
-    ]
-    """
-    logger.info("Construyendo query para detalle de caracterizacion.")
-
-    # Get the raw data for the audit record
-    audit_record_raw_data = get_record_raw_data(audit_record_id)
-    logger.info(f"Datos crudos de auditoria: {audit_record_raw_data}")
-
-    # Get the alternative labels
-    alternative_labels = get_alternative_labels_dict()
-    logger.info(f"Labels de alternativas: {alternative_labels}")
-
-    # Get the questions
-    questions = get_questions_dict()
-    logger.info(f"Preguntas: {questions}")
-
-    # Build the detail
-    detail = []
-
     try:
-        for question in audit_record_raw_data:
-            question_id = question["id_pregunta"]
-            question_text = questions[question_id]
-            question_free_text = question["metadata"]["texto_libre"]
-            question_alternatives = []
+        with DbConnector(return_cursor=True) as cursor:
+            cursor.execute(query, (audit_record_id,))
+            rows = cursor.fetchall()
+            return json.loads(json.dumps([dict(row) for row in rows], default=str))
+    except Exception:
+        logger.exception("Error al construir detalle de caracterizacion")
+        return []
 
-            for alternative_id in question["metadata"]["id_alternativas_escogidas"]:
-                alternative_text = alternative_labels[alternative_id]
-                question_alternatives.append({"id_alternativa": alternative_id, "texto": alternative_text})
 
-            detail.append(
-                OrderedDict(
-                    [
-                        ("id_pregunta", question_id),
-                        ("pregunta", question_text),
-                        ("texto_libre", question_free_text),
-                        ("alternativas", question_alternatives),
-                    ]
-                )
-            )
-    except Exception as e:
-        logger.error(f"Error al construir detalle de caracterizacion: {e}")
-        detail = []
-
-    return detail
+def _build_caracterizacion_status_detail(pa_id: int) -> dict:
+    query = """
+        SELECT
+            id as procedimiento_id,
+            codigo_procedimiento,
+            estado
+        FROM cpat.procedimiento_administrativo
+        WHERE id = %s
+    """
+    try:
+        with DbConnector(return_cursor=True) as cursor:
+            cursor.execute(query, (pa_id,))
+            row = cursor.fetchone()
+            if row:
+                return dict(row)
+    except Exception:
+        logger.exception("Error al construir detalle de cambio de estado")
+    return {}
 
 
 def _build_admin_create_user_detail(audit_record_id: int):
@@ -166,8 +135,8 @@ def _build_admin_create_user_detail(audit_record_id: int):
 
         detail.append(detail_dict)
         logger.info(f"Detalle de creacion de usuario: {detail}")
-    except Exception as e:
-        logger.error(f"Error al construir detalle de creacion de usuario: {e}")
+    except Exception:
+        logger.exception("Error al construir detalle de creacion de usuario")
         detail = []
 
     return detail
@@ -213,8 +182,8 @@ def _build_admin_periods_modify_detail(audit_record_id: int):
         )
         logger.info(f"Detalle de actualizacion de periodos: {detail}")
 
-    except Exception as e:
-        logger.error(f"Error al construir detalle de actualizacion de periodos: {e}")
+    except Exception:
+        logger.exception("Error al construir detalle de actualizacion de periodos")
         detail = []
 
     return detail
@@ -272,8 +241,8 @@ def _build_admin_periods_create_detail(audit_record_id: int):
         logger.info(f"Detalle de creacion de periodos: {detail}")
         detail.append(detail_dict)
 
-    except Exception as e:
-        logger.error(f"Error al construir detalle de creacion de periodos: {e}")
+    except Exception:
+        logger.exception("Error al construir detalle de creacion de periodos")
         detail = []
 
     return detail

@@ -76,6 +76,7 @@ from backend.shared.jwt_connector.connector import verificar_token_en_before_req
 from backend.shared.check_permission import check_permission
 from backend.shared.constantes import PermissionEnum, ModuleEnum
 import logging
+from backend.modules.auditoria.utils.detail_builder import _build_caracterizacion_status_detail
 
 logger = logging.getLogger(__name__)
 audit = AuditContext(queue_name=os.getenv("QUEUE_NAME_AUDIT", "auditoria"))
@@ -299,7 +300,7 @@ def list_all_forms(headers, oae_id, ca_id):
 @use_args(SecurityHeaders(), location="headers")
 @jwt_required()
 @check_permission(PermissionEnum.CREATE, ModuleEnum.RECORDS)
-@audit.web_audit(seccion="caracterizacion/registro")
+@audit.web_audit(seccion="caracterizacion/registro", audit_after=True)
 def create_crear_form(data, headers, oae_id):
     """
     Crea un procedimiento de tipo PA, PT o TR. Solo crea el procedimiento
@@ -409,6 +410,7 @@ def pa_type_patch(data, headers, oae_id, pa_id):
 @audit.web_audit(
     seccion="caracterizacion/registro-estado",
     check_http_codes_per_path={"path": "/caracterizacion/change_pa_status", "http_codes": [200]},
+    audit_after=True,
 )
 def change_pa_status(headers, args):
     """
@@ -418,7 +420,8 @@ def change_pa_status(headers, args):
     result = change_pa_status_procedimiento(
         id_procedimiento=pa_id, perfil_id=headers.get("perfil"), rut=headers.get("rut"), oae_id=headers.get("oae")
     )
-    g.data["id_record"] = str(pa_id)  # Para audit
+    g.data["id_record"] = str(pa_id)
+    g.data.update(_build_caracterizacion_status_detail(pa_id))
     return make_response(jsonify({"message": result}), 200)
 
 

@@ -3,7 +3,7 @@ from backend.modules.reporte.config.extensions import queue
 from flask import jsonify, request
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
-from backend.modules.reporte.service.report_api import ReportDetail, ReportList
+from backend.modules.reporte.service.report_api import ReportList
 from backend.modules.reporte.service.report_file_api import ReportFileContent
 from backend.modules.reporte.service.report_file_api_custom import ReportFileContentCustom
 from backend.modules.reporte.service.statistic import StatisticDetail, StatisticGeneral
@@ -45,8 +45,6 @@ def get_job_status(job_id):
 
 # Reports
 blp.route("/reports")(ReportList)
-# Report Detail
-blp.route("/reports/<int:report_id>")(ReportDetail)
 # Report File Content
 # blp.route('/reports/<int:report_id>/content')(ReportFileContent) old->api.add_resource(ReportFileContent, '/reports/<int:report_id>/content')
 blp.route("/reports/<int:report_id>/content")(ReportFileContentCustom)

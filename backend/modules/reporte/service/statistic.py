@@ -4,8 +4,8 @@ import json
 from sqlalchemy import or_
 from typing import Dict, List
 from webargs.flaskparser import use_args
-from backend.modules.reporte.models import Indicator, Report
-from backend.modules.reporte.schemas.report_schema import ReportDetailSchema, ReportDocumentSchema
+from backend.modules.reporte.models import Report
+from backend.modules.reporte.schemas.report_schema import ReportDocumentSchema
 from backend.modules.reporte.schemas.extra import ReportAPIQueryParameters, UserScopeHeaders
 from backend.modules.reporte.utils.queries import get_estadisticas, get_statictis_general
 from flask.views import MethodView
@@ -25,8 +25,6 @@ class StatisticDetail(MethodView):
     """
     statistics by institution
     """
-
-    # schema_class = ReportDetailSchema
 
     @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.HOME, ModuleEnum.STATISTICS))
     @use_args(UserScopeHeaders(), location="headers")

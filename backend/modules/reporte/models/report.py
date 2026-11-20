@@ -6,9 +6,8 @@ class Report(AuditModel):
     """
     Class to represent a Report in CPAT.
 
-    The CPAT platform has two types of reports. A statistics report with
-    indicators that can be displayed as numbers or parts of a whole.
-    A report can also be a downloadable document (consolidated).
+    Los reportes son documentos descargables (consolidados). Los reportes de
+    indicadores se eliminaron junto con cpat.indicadores (migración 0156).
     """
 
     # Table configuration
@@ -26,9 +25,6 @@ class Report(AuditModel):
     acronym = db.Column("acronimo", db.String(15), nullable=True)
     filters = db.Column("filtros", db.JSON, nullable=True)
     supported_formats = db.Column("formatos", db.JSON, nullable=True)
-    indicators = db.relationship(
-        "Indicator", backref="reports", lazy=True, cascade="all, delete", order_by="asc(Indicator.order)"
-    )
 
     def __str__(self):
         return self.name
