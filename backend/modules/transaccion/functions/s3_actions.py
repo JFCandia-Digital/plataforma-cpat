@@ -55,6 +55,28 @@ def get_s3_url(action: str, bucket_name: str, prefix: str, file_name: str):
     return url
 
 
+# Diagnóstico: consulta el bucket en S3 y registra lo que responde, comparando la región
+# real del bucket con la región con que se firman las URLs. No interrumpe el flujo.
+def diagnostico_bucket(bucket_name: str):
+    region_firma = _s3_region()
+    try:
+        response = _s3_client().head_bucket(Bucket=bucket_name)
+        meta = response.get("ResponseMetadata", {})
+        logger.info(
+            f"S3 head_bucket OK: bucket={bucket_name} status={meta.get('HTTPStatusCode')} "
+            f"region_bucket={meta.get('HTTPHeaders', {}).get('x-amz-bucket-region')} region_firma={region_firma}"
+        )
+    except ClientError as e:
+        meta = e.response.get("ResponseMetadata", {})
+        logger.error(
+            f"S3 head_bucket falló: bucket={bucket_name} status={meta.get('HTTPStatusCode')} "
+            f"code={e.response.get('Error', {}).get('Code')} message={e.response.get('Error', {}).get('Message')} "
+            f"region_bucket={meta.get('HTTPHeaders', {}).get('x-amz-bucket-region')} region_firma={region_firma}"
+        )
+    except Exception:
+        logger.exception(f"S3 head_bucket error inesperado: bucket={bucket_name} region_firma={region_firma}")
+
+
 # Función que sube un objeto a un bucket
 def put_s3_object(csv_data: b"bytes", bucket_name: str, prefix: str, file_name: str):
     logger.info(f'Entering "put_s3_object" function.')
