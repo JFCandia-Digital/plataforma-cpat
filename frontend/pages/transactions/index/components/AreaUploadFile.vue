@@ -68,8 +68,7 @@ export default {
 
         const uploadFile = ({ url, transaccion_id }) => {
             const fetch = async () => await callToFetch(uploadFileService(url, state.file))
-            const success = (url) => {
-                uploadFileService(url, state.file)
+            const success = () => {
                 getUploadFileStatus(transaccion_id)
                 nombre_archivo.value = transaccion_id
                 processingUpload.value = 92
