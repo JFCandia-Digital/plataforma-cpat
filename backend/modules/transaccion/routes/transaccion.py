@@ -4,6 +4,7 @@ from flask import redirect, request, Response, g, make_response, jsonify
 from flask_smorest import Blueprint, abort
 from waitress import serve
 import os, logging, uuid, json
+from urllib.parse import urlsplit
 from backend.modules.transaccion.functions import s3_actions
 from backend.modules.transaccion.functions.transactions import (
     Transactions,
@@ -345,12 +346,24 @@ def get_upload_url(headers, querystr):
     register_transaction = transactions.save_transaction(body, oae_id)
     if register_transaction:
         logger.debug(f"Resultado de la llamada a la base de datos: {register_transaction}")
-        url = s3_actions.get_s3_url(
-            action="put_object",
-            bucket_name=os.getenv("S3_BUCKET_NAME"),
-            prefix=PREFIX_CARGAS + str(oae_id),
-            file_name=transaction_id + EXTENSION_XLSX,
-        )
+        bucket_name = os.getenv("S3_BUCKET_NAME")
+        s3_actions.diagnostico_bucket(bucket_name)
+        try:
+            url = s3_actions.get_s3_url(
+                action="put_object",
+                bucket_name=bucket_name,
+                prefix=PREFIX_CARGAS + str(oae_id),
+                file_name=transaction_id + EXTENSION_XLSX,
+            )
+        except Exception:
+            logger.exception(
+                f"No se pudo generar la URL de subida a S3: bucket={bucket_name} "
+                f"transaccion={transaction_id} oae={oae_id}"
+            )
+            raise
+        # Solo host y path: el query string lleva la firma y el access key
+        url_partes = urlsplit(url)
+        logger.info(f"URL de subida generada: {url_partes.scheme}://{url_partes.netloc}{url_partes.path}")
         result = {"url": url, "transaccion_id": transaction_id}
         return result, 200
     else:
