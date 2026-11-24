@@ -56,3 +56,26 @@ jobs:
       config-file: frontend/deploy.yaml
       environment: staging
     secrets: inherit
+
+  # E2E de QA en Jenkins una vez desplegado todo, si el environment staging
+  # tiene QA_AFTER_DEPLOY ({"instance-id": "i-…", "command": "…"}): el comando corre
+  # en esa instancia por SSM. Nunca da el deploy por fallido: si algo sale mal
+  # (el comando, las llaves, la instancia) deja solo una advertencia y queda en
+  # verde; continue-on-error cubre lo demás (p. ej. que no baje la acción).
+  qa:
+    needs: [backend, workers, frontend]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && contains(needs.*.result, 'success') }}
+    runs-on: ubuntu-24.04
+    environment: staging
+    continue-on-error: true
+    steps:
+      # Las variables del environment solo se ven a nivel de step.
+      - uses: digital-gob-cl/infra-ctw-github-actions/ssm-run-command@v3
+        if: vars.QA_AFTER_DEPLOY != ''
+        with:
+          config:                ${{ vars.QA_AFTER_DEPLOY }}
+          aws-access-key-id:     ${{ secrets.QA_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.QA_AWS_SECRET_ACCESS_KEY }}
+          default-region:        us-west-2
+          comment:               QA staging ${{ github.sha }}
+          fail-on-error:         false
