@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.5.1](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.5.0...backend-v4.5.1) (2026-11-24)
+
+
+### Correcciones de Errores
+
+* **backend:** registra en el log el diagnóstico de s3 al generar la u… ([d9b9bde](https://github.com/digital-gob-cl/plataforma-cpat/commit/d9b9bdefcfae02abb184fe37d3e6194214aaba37))
+* **backend:** registra en el log el diagnóstico de s3 al generar la url de subida de transacciones ([bf0f6f4](https://github.com/digital-gob-cl/plataforma-cpat/commit/bf0f6f416f333cf176a2ccf16d2b2c69634ae628))
+
 ## [4.5.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.4.0...backend-v4.5.0) (2026-11-20)
 
 
