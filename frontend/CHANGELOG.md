@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.2](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.2.1...frontend-v4.2.2) (2026-11-23)
+
+
+### Correcciones de Errores
+
+* **frontend:** elimina el segundo put que se enviaba a /transactions … ([23f037e](https://github.com/digital-gob-cl/plataforma-cpat/commit/23f037ed673f797516e01a0da6483da34bf6afaf))
+* **frontend:** elimina el segundo put que se enviaba a /transactions tras subir el archivo a s3 ([1e763ce](https://github.com/digital-gob-cl/plataforma-cpat/commit/1e763ce7d7c53dd2af69e42736d19269404df80b))
+
 ## [4.2.1](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.2.0...frontend-v4.2.1) (2026-11-18)
 
 
