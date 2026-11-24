@@ -105,13 +105,13 @@ Archivo: `.github/workflows/release-please.yaml`. Corre en cada push a `main`.
 - La versión sale de los commits (Conventional Commits): `fix` sube el patch, `feat` el minor. Por eso commitlint importa: un tipo o un scope mal puesto cambia la versión o deja el cambio fuera de la release.
 - Al mergear el PR de release se crea el tag `backend-vX.Y.Z` o `frontend-vX.Y.Z` y su GitHub Release. Esa release es la que dispara `release-deploy`.
 - Archivos que lee y actualiza:
-  - `release-please-config.json`: componentes, secciones del changelog en español y `bootstrap-sha`.
+  - `release-please-config.json`: componentes y secciones del changelog en español.
   - `.release-please-manifest.json`: la versión actual de cada componente.
   - `backend/pyproject.toml` (release type `python`) y `frontend/package.json` (release type `node`): la versión dentro de cada artefacto.
   - `backend/CHANGELOG.md` y `frontend/CHANGELOG.md`.
 - Usa el secreto `RELEASE_PLEASE_TOKEN`, no el `GITHUB_TOKEN` por defecto. GitHub no dispara workflows a partir de eventos creados con el token por defecto, así que con él `release-deploy` nunca correría.
 
-**Punto de partida (`bootstrap-sha`).** Las releases anteriores usaban tags sin componente (`v4.1.2`). release-please busca `backend-v4.1.2` y `frontend-v4.1.2`, que no existen. Sin un punto de partida leería toda la historia del repositorio. `bootstrap-sha` apunta a `4bd9419` (la punta de `feat/monorepo` al iniciar este trabajo): la primera release incluye solo los commits posteriores. Después de la primera release ya no se usa y se puede quitar. Requiere que `feat/monorepo` entre a `main` con merge commit (ver [Corte](#corte-cutover)).
+**Punto de partida.** Las releases anteriores usaban tags sin componente (`v4.1.2`). Para la primera release por componente se usó `bootstrap-sha` en `release-please-config.json`, para que release-please no leyera toda la historia. Desde `backend-v4.2.0` y `frontend-v4.2.0` (2026-11-17) release-please parte de la última release de cada componente, así que `bootstrap-sha` se quitó.
 
 Las dos versiones parten en `4.1.2`, igual que el manifest.
 
@@ -164,10 +164,9 @@ La protección se eligió en vez de correr CI otra vez dentro de `deploy.yml`: e
 
 ## Corte (cutover)
 
-- `feat/monorepo` entra a `main` con un solo PR, mergeado con **merge commit** (no squash ni rebase). Así el commit de `bootstrap-sha` queda en la historia de `main`.
+- `feat/monorepo` entró a `main` con un solo PR (#66, 2026-11-16), mergeado con **merge commit** (no squash ni rebase).
 - **Orden:** primero se mergea el PR del monorepo y **después** se activa la protección de `main`. Ese PR no pasa el Quality Gate de Sonar (ver [Pendientes y decisiones](#pendientes-y-decisiones)); con la protección activa, el merge quedaría bloqueado.
 - El merge del PR del monorepo es la única vez que se despliega a staging sin `ci-cpat / ci-passed` en verde.
-- Pendiente: eliminar `docs/staging.md`. Registra la excepción del flujo anterior y queda reemplazado por este documento.
 
 ## Pendientes y decisiones
 
