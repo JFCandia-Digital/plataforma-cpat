@@ -72,10 +72,11 @@ jobs:
     continue-on-error: true
     steps:
       # Las variables del environment solo se ven a nivel de step.
-      - uses: digital-gob-cl/infra-ctw-github-actions/ssm-run-command@v3
+      - uses: digital-gob-cl/infra-ctw-github-actions/ssm-run-command@v-qa
         if: vars.QA_AFTER_DEPLOY != ''
         with:
           config:                ${{ vars.QA_AFTER_DEPLOY }}
+          args:                  DEPLOYMENT_ID=${{ github.sha }}
           aws-access-key-id:     ${{ secrets.QA_AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.QA_AWS_SECRET_ACCESS_KEY }}
           default-region:        us-west-2
