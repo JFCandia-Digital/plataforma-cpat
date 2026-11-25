@@ -19,6 +19,7 @@
   "packages": {
     "backend": {
       "release-type": "python",
+      "extra-files": [{ "type": "toml", "path": "uv.lock", "jsonpath": "$.package[?(@.name.value=='cpat-backend')].version" }],
       "component": "backend"
     },
     "frontend": {
