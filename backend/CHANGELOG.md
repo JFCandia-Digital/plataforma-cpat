@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.6.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.5.3...backend-v4.6.0) (2026-11-26)
+
+
+### Nuevas Funcionalidades
+
+* **frontend:** logout_web se lee al iniciar el contenedor, no al compilar ([ec70bad](https://github.com/digital-gob-cl/plataforma-cpat/commit/ec70bad0b91ed0450f8026b35b85f50c289dcba7))
+
+
+### Correcciones de Errores
+
+* **backend:** usa logging.exception en los except de administracion ([559a1e4](https://github.com/digital-gob-cl/plataforma-cpat/commit/559a1e4cc702b248f0da9e9216f213cd1f215144))
+
 ## [4.5.3](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.5.2...backend-v4.5.3) (2026-11-26)
 
 
