@@ -6,7 +6,9 @@ definePageMeta({ layout: 'public' })
 
 onBeforeMount(() => {
     sessionStore.removeSession()
-    redirectToLogoutWeb()
+    redirectToLogoutWeb().catch(() => {
+        /* LOGOUT_WEB no es una URL válida: se queda en esta página */
+    })
 })
 
 /**
