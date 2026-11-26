@@ -4,6 +4,13 @@ metadata:
   name: cpat-frontend
   title: CPAT Front
   description: Front Nuxt de CPAT.
+  links:
+    - url: https://argocd.staging.cpat.gobcl.digital/applications/argocd/cpat-frontend
+      title: "Argo CD staging: cpat-frontend"
+      icon: dashboard
+    - url: https://argocd.production.cpat.gobcl.digital/applications/argocd/cpat-frontend
+      title: "Argo CD production: cpat-frontend"
+      icon: dashboard
   annotations:
     github.com/project-slug: digital-gob-cl/plataforma-cpat
     backstage.io/source-location: url:https://github.com/digital-gob-cl/plataforma-cpat/tree/main/frontend/
