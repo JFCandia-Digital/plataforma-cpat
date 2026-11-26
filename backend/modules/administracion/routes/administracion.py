@@ -327,7 +327,7 @@ def connect_to_content_services(json_notification):
         else:
             return 503, response
     except Exception as e:
-        logging.error(f"ha ocurrido un error {e}")
+        logging.exception(f"ha ocurrido un error {e}")
         return 503, response
 
 
@@ -1146,7 +1146,7 @@ def verificar_existencia_tarea_nocturna(headers):
     try:
         return jsonify({"existe_tarea": existe_tarea_nocturna() is not None}), 200
     except Exception as e:
-        logging.error(f"Error: {e}")
+        logging.exception(f"Error: {e}")
         return jsonify({"existe_tarea": False}), 500
 
 
