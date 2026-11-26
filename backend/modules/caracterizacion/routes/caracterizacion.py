@@ -642,7 +642,15 @@ def handle_respuestas_put(formulario, headers, pa_id):
                     return make_response(jsonify({"message": rsp}), 500)
 
                 _encolar_aviso_codificador(pa_id)
-                return make_response(jsonify({"message": "Respuestas guardadas correctamente"}), 200)
+                return make_response(
+                    jsonify(
+                        {
+                            "message": "Respuestas guardadas correctamente",
+                            "fecha_actualizacion": result.get("fecha_actualizacion"),
+                        }
+                    ),
+                    200,
+                )
         else:
             return make_response(jsonify({"message": "Ha ocurrido un error en verificación pa"}), 500)
     else:

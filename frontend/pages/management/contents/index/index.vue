@@ -53,21 +53,21 @@ onBeforeMount(async () => {
                                     <v-tab class="tab_content" value="four">Ayuda</v-tab>
                                 </v-tabs>
                                 <v-window v-model="tab">
-                                    <v-window-item class="" value="one">
+                                    <v-window-item class="pt-4" value="one">
                                         <InstructionTable />
                                     </v-window-item>
 
-                                    <v-window-item class="" value="two">
+                                    <v-window-item class="pt-4" value="two">
                                         <NotificationsTable />
                                     </v-window-item>
 
-                                    <v-window-item class="" value="three">
+                                    <v-window-item class="pt-4" value="three">
                                         <ResourcesTable />
                                     </v-window-item>
-                                    <v-window-item class="" value="five">
+                                    <v-window-item class="pt-4" value="five">
                                         <DiagnosisTable />
                                     </v-window-item>
-                                    <v-window-item class="" value="four">
+                                    <v-window-item class="pt-4" value="four">
                                         <HelpList />
                                     </v-window-item>
                                 </v-window>

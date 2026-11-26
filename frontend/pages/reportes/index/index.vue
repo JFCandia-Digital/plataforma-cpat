@@ -108,7 +108,7 @@ const formatFilter = (input) => {
             }
             break
         default:
-            console.log('pase al default')
+            // console.log('pase al default')
             for (const option of options) {
                 procesedfilter.push({ value: option, title: option })
             }
