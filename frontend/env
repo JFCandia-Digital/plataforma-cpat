@@ -6,6 +6,9 @@ ENV=local
 # El front llama al API con rutas relativas; `yarn dev` las reenvía aquí (nuxt.config.ts → devProxy).
 API_DEV_PROXY=http://localhost:8000
 
+# Destino final tras el logout de ClaveÚnica (nuxt.config.ts → __LOGOUT_WEB__). No debe volver a /auth/logout.
+LOGOUT_WEB=
+
 # Trazas del navegador. En el notebook quedan apagadas.
 OTEL_SDK_DISABLED=true
 OTEL_EXPORTER_OTLP_ENDPOINT=

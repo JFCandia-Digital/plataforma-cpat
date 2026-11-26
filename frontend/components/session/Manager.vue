@@ -12,6 +12,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 /** services  */
 import { exchangeCodeService, getUserInfoService } from '~~/services/auth/auth.service'
+import { logoutRedirectService } from '~/services/auth/logoutRedirect.service'
 
 const [loading, callToFetch] = useFetchAndLoad()
 const sessionStore = useSessionStore()
@@ -21,10 +22,12 @@ const session = ref(null)
 // El code es de un solo uso: evita un segundo canje si watcher corre de nuevo mientras el primero está en curso
 let exchanging = false
 
+// Mismo cierre que el botón de salir: revoca en el API, cierra ClaveÚnica y termina en /auth/logout → LOGOUT_WEB.
+// logoutRedirectService va primero: lee el refresh_token de sessionStorage antes de que removeSession lo borre.
 useInactivityWatcher(() => {
     if (!sessionStore.logged) return
+    logoutRedirectService()
     sessionStore.removeSession()
-    window.location.href = '/'
 })
 
 /** START SESION MANAGER */

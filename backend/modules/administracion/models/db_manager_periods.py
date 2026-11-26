@@ -10,6 +10,7 @@ from backend.modules.administracion.utils.logger import logger_decorator
 from backend.modules.administracion.utils.period_overlap import overlap_forbidden_message
 from backend.modules.administracion.utils.responses_factory import ResponseFactory
 from backend.modules.administracion.utils.queries import Queries
+from backend.modules.administracion.validations.validate_users import PERFIL_ADMINISTRADOR
 
 from backend.modules.administracion.scripts.code_generator import close_period
 
@@ -505,9 +506,18 @@ class ComplianceStatus(BaseDBMaganer):
 
     @logger_decorator
     def get(self, cursor: object, **kwargs) -> tuple:
+        """
+        Cumplimiento de la institución oae_id (query string). El Administrador consulta cualquiera;
+        el resto, solo una institución donde tenga un perfil.
+        """
+        oae_id = kwargs["oae_id"]
+        logging.info(f"metodo usado desde Home para mostrar cumplimiento de la oae {oae_id}")
 
-        logging.info("metedo usado desde Home para mostrar cumplimiento")
+        if kwargs["perfil"] != PERFIL_ADMINISTRADOR:
+            cursor.execute(self.queries.get_rut_profile(rut=kwargs["rut"], oae=oae_id))
+            if not cursor.fetchone():
+                logging.warning(f"cumplimiento denegado: el rut {kwargs['rut']} no tiene perfil en la oae {oae_id}")
+                return ResponseFactory.forbidden("oae_id", "No tienes un perfil en la institución solicitada.")
 
-        cursor.execute(self.queries.get_compliance_status(oae_id=kwargs["headers"]["oae"]))
-        Compliance = cursor.fetchone()
-        return Compliance, 200
+        cursor.execute(self.queries.get_compliance_status(oae_id=oae_id))
+        return cursor.fetchone(), 200

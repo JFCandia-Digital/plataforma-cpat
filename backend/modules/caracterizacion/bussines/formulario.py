@@ -1058,6 +1058,23 @@ def update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_ac
         return {"error": str(e)}
 
 
+def get_fecha_procedimiento_administrativo(cursor, id_procedimiento):
+    """Fecha de actualización que ya tiene el procedimiento, sin modificarla (guardado de un Administrador)."""
+    try:
+        query_procedimiento = (
+            Query.from_(procedimientos)
+            .select(procedimientos.fecha_actualizacion)
+            .where(procedimientos.id == id_procedimiento)
+        )
+        cursor.execute(query_procedimiento.get_sql())
+        row = cursor.fetchone()
+        return {"success": True, "fecha_actualizacion": row["fecha_actualizacion"] if row else None}
+
+    except Exception as e:
+        logger.error(f"Error al obtener fecha de procedimiento: {e}")
+        return {"error": str(e)}
+
+
 def get_ids_preguntas_by_type(id_procedimiento: int) -> list:
     """
     Retorna una lista con IDs de la tabla preguntas.
@@ -1270,8 +1287,12 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                     _purge_transactions(oae_id=oae_id, rut=rut, perfil_id=perfil_id)
                 actualiza_estado_formulario(cursor, id_procedimiento, is_complete)
 
-                # Actualizamos la fecha del procedimiento administrativo
-                resultado_fecha = update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_update)
+                # Actualizamos la fecha del procedimiento administrativo, salvo que guarde un Administrador:
+                # sus cambios no cuentan como actualización del registro y se devuelve la fecha que ya tenía.
+                if perfil_id == PERFIL_ADMIN_ID:
+                    resultado_fecha = get_fecha_procedimiento_administrativo(cursor, id_procedimiento)
+                else:
+                    resultado_fecha = update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_update)
                 fecha_actualizacion = resultado_fecha.get("fecha_actualizacion")
 
                 # logger.info("Ejecucion de función de procedimientos digitales")

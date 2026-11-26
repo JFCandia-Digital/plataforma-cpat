@@ -498,5 +498,6 @@ class Queries(Tables):
             .select(self.periods_oaes.oae_id, self.periods_oaes.estado, self.periods_oaes.fecha_cierre)
             .where(self.periods_oaes.oae_id == oae_id)
             .where(self.periods_oaes.estado == 4)
+            .orderby(self.periods_oaes.periodo_id, order=Order.asc)
             .get_sql()
         )

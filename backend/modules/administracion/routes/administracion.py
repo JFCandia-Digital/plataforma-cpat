@@ -897,16 +897,24 @@ def period_status():
 @logger_decorator
 def compliance_status():
     """
-    Funcion que se encarga de devolver si hay un periodo abierto o no
+    Fase de preparación de la institución oae_id (query string): su periodo aprobado por la autoridad, si lo hay.
+    Rut y Perfil del header ya los validaron el hook de app.py (rut = el del JWT) y check_permission.
     """
     errors = validate_periods.ValidateComplianceStatus().validate(request.args)
     if errors:
         return build_response(errors, 400)
+    rut = (request.headers.get("Rut") or "").strip()
+    perfil = (request.headers.get("Perfil") or "").strip()
+    # check_permission ya los exige; si faltaran, se niega el acceso en vez de responder 500.
+    if not rut or not perfil.isdigit():
+        return build_response({"message": "Headers Rut y Perfil inválidos"}, 403)
     endpoints = periods_endpoints.PeriodStatusEndpoints(db_manager_periods.ComplianceStatus)
-    if request.method == "GET":
-        response, status_code = endpoints.get(
-            params=request.args, rut=request.headers.get("rut"), headers=request.headers
-        )
+    response, status_code = endpoints.get(
+        # ValidateComplianceStatus ya exige oae_id entero (400 si falta o no lo es).
+        oae_id=int(request.args.get("oae_id")),
+        rut=rut,
+        perfil=int(perfil),
+    )
     return build_response(response, status_code)
 
 

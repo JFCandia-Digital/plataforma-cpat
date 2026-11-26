@@ -60,6 +60,7 @@ class _SaveRespuestasBase(unittest.TestCase):
             mock.patch.object(formulario, "update_procedimiento_administrativo"),
             mock.patch.object(formulario, "actualiza_estado_formulario"),
             mock.patch.object(formulario, "update_fecha_procedimiento_administrativo"),
+            mock.patch.object(formulario, "get_fecha_procedimiento_administrativo"),
             mock.patch.object(formulario, "ejecutar_funcion_chequeo_digital"),
         ]
         for p in patches:
@@ -72,9 +73,11 @@ class _SaveRespuestasBase(unittest.TestCase):
     def _sql(self):
         return [str(c.args[0]) for c in self.cursor.execute.call_args_list]
 
-    def _save(self, form, ids):
+    def _save(self, form, ids, perfil_id=4):
         with mock.patch.object(formulario, "get_ids_preguntas_by_type", return_value=ids):
-            return formulario.save_respuestas(form, id_procedimiento=63180, rut=44444444, perfil_id=4, oae_id=219)
+            return formulario.save_respuestas(
+                form, id_procedimiento=63180, rut=44444444, perfil_id=perfil_id, oae_id=219
+            )
 
 
 class SaveRespuestasTest(_SaveRespuestasBase):
@@ -113,6 +116,26 @@ class SaveRespuestasTest(_SaveRespuestasBase):
         self.assertEqual(sql[-1], "COMMIT")
         self.purge.assert_not_called()
 
+    def test_no_administrador_actualiza_la_fecha_del_procedimiento(self):
+        for perfil_id in (2, 3, 4):
+            formulario.update_fecha_procedimiento_administrativo.reset_mock()
+            self.assertIn("success", self._save([_respuesta(2)], ids=[2], perfil_id=perfil_id))
+            formulario.update_fecha_procedimiento_administrativo.assert_called_once()
+            self.assertEqual(formulario.update_fecha_procedimiento_administrativo.call_args.args[1], 63180)
+
+    def test_administrador_no_actualiza_la_fecha_y_devuelve_la_anterior(self):
+        anterior = datetime.datetime(2026, 10, 1, 9, 0, 0)
+        formulario.get_fecha_procedimiento_administrativo.return_value = {
+            "success": True,
+            "fecha_actualizacion": anterior,
+        }
+        result = self._save([_respuesta(2)], ids=[2], perfil_id=formulario.PERFIL_ADMIN_ID)
+        self.assertIn("success", result)
+        self.assertEqual(result["fecha_actualizacion"], "2026-10-01T09:00:00")
+        self.assertEqual(self._sql()[-1], "COMMIT")
+        formulario.update_fecha_procedimiento_administrativo.assert_not_called()
+        self.assertEqual(formulario.get_fecha_procedimiento_administrativo.call_args.args[1], 63180)
+
     def test_guardado_devuelve_fecha_actualizacion(self):
         fecha = datetime.datetime(2026, 11, 25, 10, 30, 15)
         formulario.update_fecha_procedimiento_administrativo.return_value = {
@@ -137,6 +160,18 @@ class UpdateFechaProcedimientoTest(unittest.TestCase):
         result = formulario.update_fecha_procedimiento_administrativo(cursor, 63180, "2026-11-25T10:30:15+03:00")
         self.assertEqual(result, {"success": True, "fecha_actualizacion": fecha})
         self.assertIn("RETURNING", cursor.execute.call_args.args[0])
+
+
+class GetFechaProcedimientoTest(unittest.TestCase):
+    def test_lee_la_fecha_sin_modificarla(self):
+        fecha = datetime.datetime(2026, 10, 1, 9, 0, 0)
+        cursor = mock.MagicMock()
+        cursor.fetchone.return_value = _row(fecha_actualizacion=fecha)
+        result = formulario.get_fecha_procedimiento_administrativo(cursor, 63180)
+        self.assertEqual(result, {"success": True, "fecha_actualizacion": fecha})
+        sql = cursor.execute.call_args.args[0]
+        self.assertTrue(sql.startswith("SELECT"))
+        self.assertIn('"id"=63180', sql)
 
 
 class PurgaTransaccionesTrasCommitTest(_SaveRespuestasBase):
