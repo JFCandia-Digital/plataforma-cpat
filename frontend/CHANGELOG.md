@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.2.3](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.2.2...frontend-v4.2.3) (2026-11-26)
+
+
+### Correcciones de Errores
+
+* **frontend:** actualiza la última actualización del registro al guardar respuestas ([334e69f](https://github.com/digital-gob-cl/plataforma-cpat/commit/334e69f5852283f3cdf95a92d7a6aff837c38d5a))
+* **frontend:** evita que se corte el buscador en las pestañas de contenidos ([d3c0661](https://github.com/digital-gob-cl/plataforma-cpat/commit/d3c06614e4bc145e25298189a13b474f2244b564))
+* **frontend:** limpia los selectores de perfil e institución al editar un usuario ([9747b7c](https://github.com/digital-gob-cl/plataforma-cpat/commit/9747b7cc3b515ab7c3c3cb59860cc91c191d152d))
+
 ## [4.2.2](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.2.1...frontend-v4.2.2) (2026-11-23)
 
 
