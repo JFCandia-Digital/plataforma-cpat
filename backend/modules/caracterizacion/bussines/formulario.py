@@ -1045,9 +1045,13 @@ def update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_ac
             Query.update(procedimientos)
             .set(procedimientos.fecha_actualizacion, fecha_actualizacion)
             .where(procedimientos.id == id_procedimiento)
+            .returning(procedimientos.fecha_actualizacion)
         )
         cursor.execute(query_procedimiento.get_sql())
-        return {"success": True}
+        # Se devuelve la fecha tal como quedó en BD (no el string con el offset de TIME_FORMAT),
+        # igual que la entrega el GET del formulario.
+        row = cursor.fetchone()
+        return {"success": True, "fecha_actualizacion": row["fecha_actualizacion"] if row else None}
 
     except Exception as e:
         logger.error(f"Error al actualizar fecha de procedimiento: {e}")
@@ -1267,7 +1271,8 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                 actualiza_estado_formulario(cursor, id_procedimiento, is_complete)
 
                 # Actualizamos la fecha del procedimiento administrativo
-                update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_update)
+                resultado_fecha = update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_update)
+                fecha_actualizacion = resultado_fecha.get("fecha_actualizacion")
 
                 # logger.info("Ejecucion de función de procedimientos digitales")
                 ejecutar_funcion_chequeo_digital(cursor, id_procedimiento)
@@ -1276,7 +1281,8 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                 return {
                     "success": f"""id_preguntas modificadas: {str(id_preguntas_modificadas)} |
                        id_preguntas que no pertencen a este formulario
-                       (no modificadas): {str(id_preguntas_no_modificadas)}"""
+                       (no modificadas): {str(id_preguntas_no_modificadas)}""",
+                    "fecha_actualizacion": fecha_actualizacion.isoformat() if fecha_actualizacion else None,
                 }
 
             except Exception as e:

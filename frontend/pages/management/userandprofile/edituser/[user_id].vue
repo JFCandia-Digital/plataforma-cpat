@@ -94,8 +94,8 @@ const getDataUser = () => {
             perfil_id: perfilId,
             estado: res.estado !== false,
         }
-        profile_id.value = perfilId
-        oae_id.value = res.oae_id ?? firstRole.oae_id
+        // profile_id.value = perfilId
+        // oae_id.value = res.oae_id ?? firstRole.oae_id
     }
     const failed = (err) => {
         throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)

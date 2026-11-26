@@ -28,6 +28,8 @@ logger.setLevel(logging.INFO)
 
 redis_cache = Cache(os.getenv("REDIS_HOST"), os.getenv("REDIS_PORT"))
 
+PERFIL_ADMIN_ID = 1
+
 
 def _handle_cache(query_params, cache_key):
     needs_cache = query_params.get("cache", True)
@@ -57,33 +59,28 @@ class ReportList(MethodView):
         :param documents: List of document reports.
         :return: List of document reports with filters.
         """
-        try:
-            for document in filter(lambda item: isinstance(item.filters, dict), documents):
-                if "Año" in document.filters:
-                    document.filters["Año"]["options"] = get_available_years(report_name=document.name)
+        # Sin try/except: si una consulta de opciones falla, el error sube con su traceback.
+        # Antes se registraba y se devolvía None, y el 500 salía después como TypeError en dump_reports.
+        for document in filter(lambda item: isinstance(item.filters, dict), documents):
+            if "Año" in document.filters:
+                document.filters["Año"]["options"] = get_available_years(report_name=document.name)
 
-                if "Mes" in document.filters:
-                    document.filters["Mes"]["options"] = get_available_month()
+            if "Mes" in document.filters:
+                document.filters["Mes"]["options"] = get_available_month()
 
-                if "Periodo" in document.filters:
-                    document.filters["Periodo"]["options"] = get_available_periods_brecha()
+            if "Periodo" in document.filters:
+                document.filters["Periodo"]["options"] = get_available_periods_brecha()
 
-                if "Fecha" in document.filters:
-                    document.filters["Fecha"]["options"] = get_available_historic_dates()
+            if "Fecha" in document.filters:
+                document.filters["Fecha"]["options"] = get_available_historic_dates()
 
-                setattr(
-                    document,
-                    "required",
-                    [
-                        filter_name
-                        for filter_name, filter_data in document.filters.items()
-                        if filter_data.get("required")
-                    ],
-                )
+            setattr(
+                document,
+                "required",
+                [filter_name for filter_name, filter_data in document.filters.items() if filter_data.get("required")],
+            )
 
-            return documents
-        except Exception as e:
-            logger.error(e)
+        return documents
 
     @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.REPORTS, ModuleEnum.HOME))
     @use_args(ReportAPIQueryParameters(), location="query")
@@ -96,6 +93,8 @@ class ReportList(MethodView):
         oae = request.headers.get("oae")
         rut = request.headers.get("rut")
         profile = request.headers.get("perfil")
+        # El header llega como texto; check_permission ya validó que sea numérico.
+        is_admin = int(profile) == PERFIL_ADMIN_ID
         document = "doc" if "is_document" in query_params else "items"
         cache_key = f"{oae}-{rut}-{profile}-{document}"
         filter_oae = oae
@@ -103,7 +102,7 @@ class ReportList(MethodView):
         if data_cache:
             return data_cache
 
-        if "oaeId" in query_params and profile == 1:
+        if "oaeId" in query_params and is_admin:
             # logger.info('Entre a condición')
             filter_oae = query_params["oaeId"]
 
@@ -117,7 +116,7 @@ class ReportList(MethodView):
 
         # Workaround to hide DTI related reports
         logger.info(f"is_dti_institution: {is_dti_institution(oae=filter_oae)}")
-        if not is_dti_institution(oae=filter_oae) and profile != 1:
+        if not is_dti_institution(oae=filter_oae) and not is_admin:
             reports_stmt = reports_stmt.where(Report.acronym.notilike("%CB%"))
 
         # Workaround to hide transactions related reports

@@ -32,6 +32,7 @@ const saveAnswers = () => {
     const fetch = async () => await callToFetchSave(setRecordAnswerService(ca_id.value, answers, percent, oae_id, rut))
     const success = (res) => {
         recordStore.saveAnswers()
+        if (res?.fecha_actualizacion) recordStore.setInfo({ ...recordStore.info, update_at: res.fecha_actualizacion })
         alertsStore.setAlert({
             type: 'success',
             text: 'Preguntas guardadas exitosamente',
