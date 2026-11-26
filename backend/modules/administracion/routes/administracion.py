@@ -910,7 +910,8 @@ def compliance_status():
         return build_response({"message": "Headers Rut y Perfil inválidos"}, 403)
     endpoints = periods_endpoints.PeriodStatusEndpoints(db_manager_periods.ComplianceStatus)
     response, status_code = endpoints.get(
-        oae_id=int(request.args["oae_id"]),
+        # ValidateComplianceStatus ya exige oae_id entero (400 si falta o no lo es).
+        oae_id=int(request.args.get("oae_id")),
         rut=rut,
         perfil=int(perfil),
     )
