@@ -1266,8 +1266,10 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                     _purge_transactions(oae_id=oae_id, rut=rut, perfil_id=perfil_id)
                 actualiza_estado_formulario(cursor, id_procedimiento, is_complete)
 
-                # Actualizamos la fecha del procedimiento administrativo
-                update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_update)
+                # Actualizamos la fecha del procedimiento administrativo, salvo que guarde un Administrador:
+                # sus cambios no cuentan como actualización del registro.
+                if perfil_id != PERFIL_ADMIN_ID:
+                    update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_update)
 
                 # logger.info("Ejecucion de función de procedimientos digitales")
                 ejecutar_funcion_chequeo_digital(cursor, id_procedimiento)
