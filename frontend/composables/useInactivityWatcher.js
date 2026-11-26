@@ -1,7 +1,7 @@
 import { onMounted, onUnmounted } from 'vue'
 
-//30 minutos en milisegundos
-const INACTIVITY_TIME = 30 * 60 * 1000
+// TODO: temporal para probar el cierre por inactividad; volver a 30 * 60 * 1000 (30 minutos)
+const INACTIVITY_TIME = 1 * 60 * 1000
 const CHECK_TIME = 60 * 1000
 const EVENTS = ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll']
 
