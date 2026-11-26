@@ -1,5 +1,24 @@
 # Changelog
 
+## [4.4.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.3.0...frontend-v4.4.0) (2026-11-26)
+
+
+### Nuevas Funcionalidades
+
+* **frontend:** logout_web se lee al iniciar el contenedor, no al compilar ([ec70bad](https://github.com/digital-gob-cl/plataforma-cpat/commit/ec70bad0b91ed0450f8026b35b85f50c289dcba7))
+* **frontend:** logout_web se lee al iniciar el contenedor, no al compilar ([354fdad](https://github.com/digital-gob-cl/plataforma-cpat/commit/354fdad927bf5f0816548e816cf6d2b0327781fc))
+
+
+### Correcciones de Errores
+
+* **frontend:** la redirección a logout_web maneja el rechazo de la promesa ([58f702d](https://github.com/digital-gob-cl/plataforma-cpat/commit/58f702d173d121be2479941210ff27e42513acea))
+* **frontend:** manejar la promesa de la redirección final del logout ([ac14fe7](https://github.com/digital-gob-cl/plataforma-cpat/commit/ac14fe78d25fe587c07084c1eae483c88aa1b4f3))
+
+
+### Reversiones
+
+* manejar la promesa de la redirección final del logout ([8d6d29b](https://github.com/digital-gob-cl/plataforma-cpat/commit/8d6d29b04a70ea07a7491c40a41fa87e9d097151))
+
 ## [4.3.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.2.3...frontend-v4.3.0) (2026-11-26)
 
 
