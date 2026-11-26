@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.5.3](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.5.2...backend-v4.5.3) (2026-11-26)
+
+
+### Correcciones de Errores
+
+* **backend:** el guardado de respuestas de un administrador no actualiza la fecha del procedimiento ([5f77ec8](https://github.com/digital-gob-cl/plataforma-cpat/commit/5f77ec8923b9c5a0d23110d863f0be0ab61ea07f))
+* **backend:** estado-cumplimiento lee oae_id del query string con get ([9a020a4](https://github.com/digital-gob-cl/plataforma-cpat/commit/9a020a4fdb88b5051a63fc21a27c1a7d61819d37))
+* **backend:** estado-cumplimiento lee rut y perfil del header con get ([a9f8891](https://github.com/digital-gob-cl/plataforma-cpat/commit/a9f88915d52f19bdafe715718f3d510acb3ed5f2))
+* **backend:** estado-cumplimiento usa el oae_id de la url y valida el perfil del usuario ([ebb65a9](https://github.com/digital-gob-cl/plataforma-cpat/commit/ebb65a95ccd4b5750f167bc6b8de157352b6610d))
+* **backend:** ordena por periodo_id el cumplimiento de la institución ([41c1a8c](https://github.com/digital-gob-cl/plataforma-cpat/commit/41c1a8c6612a62ed05bb7eba6dbba8fccef40fe7))
+
 ## [4.5.2](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.5.1...backend-v4.5.2) (2026-11-26)
 
 
