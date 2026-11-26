@@ -1,3 +1,4 @@
+import datetime
 import os
 import sys
 import unittest
@@ -111,6 +112,31 @@ class SaveRespuestasTest(_SaveRespuestasBase):
         self.assertEqual(sum(q.startswith("INSERT") for q in sql), 2)
         self.assertEqual(sql[-1], "COMMIT")
         self.purge.assert_not_called()
+
+    def test_guardado_devuelve_fecha_actualizacion(self):
+        fecha = datetime.datetime(2026, 11, 25, 10, 30, 15)
+        formulario.update_fecha_procedimiento_administrativo.return_value = {
+            "success": True,
+            "fecha_actualizacion": fecha,
+        }
+        result = self._save([_respuesta(2)], ids=[2])
+        self.assertEqual(result["fecha_actualizacion"], "2026-11-25T10:30:15")
+
+    def test_sin_fecha_devuelve_none(self):
+        formulario.update_fecha_procedimiento_administrativo.return_value = {"error": "falla"}
+        result = self._save([_respuesta(2)], ids=[2])
+        self.assertIn("success", result)
+        self.assertIsNone(result["fecha_actualizacion"])
+
+
+class UpdateFechaProcedimientoTest(unittest.TestCase):
+    def test_devuelve_la_fecha_guardada_en_bd(self):
+        fecha = datetime.datetime(2026, 11, 25, 10, 30, 15)
+        cursor = mock.MagicMock()
+        cursor.fetchone.return_value = _row(fecha_actualizacion=fecha)
+        result = formulario.update_fecha_procedimiento_administrativo(cursor, 63180, "2026-11-25T10:30:15+03:00")
+        self.assertEqual(result, {"success": True, "fecha_actualizacion": fecha})
+        self.assertIn("RETURNING", cursor.execute.call_args.args[0])
 
 
 class PurgaTransaccionesTrasCommitTest(_SaveRespuestasBase):
