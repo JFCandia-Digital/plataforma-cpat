@@ -4,6 +4,43 @@ metadata:
   name: cpat-backend
   title: CPAT API
   description: API Flask (autenticación, administración, caracterización, contenidos, transacciones, reportes y auditoría) y sus workers.
+  links:
+    - url: https://argocd.staging.cpat.gobcl.digital/applications/argocd/cpat-backend
+      title: "Argo CD staging: cpat-backend"
+      icon: dashboard
+    - url: https://argocd.staging.cpat.gobcl.digital/applications/argocd/cpat-worker-administracion
+      title: "Argo CD staging: cpat-worker-administracion"
+      icon: dashboard
+    - url: https://argocd.staging.cpat.gobcl.digital/applications/argocd/cpat-worker-auditoria
+      title: "Argo CD staging: cpat-worker-auditoria"
+      icon: dashboard
+    - url: https://argocd.staging.cpat.gobcl.digital/applications/argocd/cpat-worker-caracterizacion
+      title: "Argo CD staging: cpat-worker-caracterizacion"
+      icon: dashboard
+    - url: https://argocd.staging.cpat.gobcl.digital/applications/argocd/cpat-worker-reporte
+      title: "Argo CD staging: cpat-worker-reporte"
+      icon: dashboard
+    - url: https://argocd.production.cpat.gobcl.digital/applications/argocd/cpat-backend
+      title: "Argo CD production: cpat-backend"
+      icon: dashboard
+    - url: https://argocd.production.cpat.gobcl.digital/applications/argocd/cpat-worker-administracion
+      title: "Argo CD production: cpat-worker-administracion"
+      icon: dashboard
+    - url: https://argocd.production.cpat.gobcl.digital/applications/argocd/cpat-worker-auditoria
+      title: "Argo CD production: cpat-worker-auditoria"
+      icon: dashboard
+    - url: https://argocd.production.cpat.gobcl.digital/applications/argocd/cpat-worker-caracterizacion
+      title: "Argo CD production: cpat-worker-caracterizacion"
+      icon: dashboard
+    - url: https://argocd.production.cpat.gobcl.digital/applications/argocd/cpat-worker-reporte
+      title: "Argo CD production: cpat-worker-reporte"
+      icon: dashboard
+    - url: https://staging.cpat.gobcl.digital/health
+      title: "Health staging"
+      icon: web
+    - url: https://production.cpat.gobcl.digital/health
+      title: "Health production"
+      icon: web
   annotations:
     github.com/project-slug: digital-gob-cl/plataforma-cpat
     backstage.io/source-location: url:https://github.com/digital-gob-cl/plataforma-cpat/tree/main/backend/

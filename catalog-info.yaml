@@ -9,7 +9,23 @@ metadata:
   description: Catálogo de Procedimientos Administrativos y Tramitaciones.
   links:
     - url: https://github.com/digital-gob-cl/plataforma-cpat
-      title: Repositorio
+      title: "Repositorio"
+      icon: github
+    - url: https://staging.cpat.gobcl.digital
+      title: "CPAT staging (VPN)"
+      icon: web
+    - url: https://production.cpat.gobcl.digital
+      title: "CPAT production (VPN)"
+      icon: web
+    - url: https://argocd.staging.cpat.gobcl.digital
+      title: "Argo CD staging (despliegues, VPN)"
+      icon: dashboard
+    - url: https://argocd.production.cpat.gobcl.digital
+      title: "Argo CD production (despliegues, VPN)"
+      icon: dashboard
+    - url: https://grafana.o11y.infra.gobcl.digital
+      title: "Grafana (métricas, logs y trazas, VPN)"
+      icon: dashboard
 spec:
   owner: group:default/cpat
 ---
