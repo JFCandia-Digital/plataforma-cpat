@@ -66,7 +66,8 @@ jobs:
     # Si se desplegó algo lo dice changes: un job saltado que llama a un
     # workflow reutilizable puede llegar a needs como success.
     needs: [changes, backend, workers, frontend]
-    if: ${{ !cancelled() && fromJson(needs.changes.outputs.artifacts)[0] != null && !contains(needs.*.result, 'failure') }}
+    if: false
+    # if: ${{ !cancelled() && fromJson(needs.changes.outputs.artifacts)[0] != null && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-24.04
     environment: staging
     continue-on-error: true
