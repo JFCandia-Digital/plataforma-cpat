@@ -10,13 +10,31 @@ onBeforeMount(() => {
 })
 
 /**
- * Página final del logout: lleva a LOGOUT_WEB (nuxt.config.ts → __LOGOUT_WEB__).
+ * LOGOUT_WEB del pod, que nginx publica en /runtime-config.json al iniciar (ver nginx.conf).
+ * Sin ese archivo (p. ej. `yarn dev`) o con el valor vacío, usa el fijado al compilar (__LOGOUT_WEB__).
+ */
+const logoutWebUrl = async () => {
+    try {
+        const response = await fetch('/runtime-config.json', { cache: 'no-store' })
+        if (response.ok) {
+            const { logoutWeb } = await response.json()
+            if (logoutWeb) return logoutWeb
+        }
+    } catch {
+        // Sin configuración en runtime: queda la de compilación.
+    }
+    return __LOGOUT_WEB__
+}
+
+/**
+ * Página final del logout: lleva a LOGOUT_WEB.
  * Si no está definida o apunta a esta misma página (loop del 4.0.14), se queda aquí.
  * replace: el botón atrás no vuelve a /auth/logout.
  */
-const redirectToLogoutWeb = () => {
-    if (!__LOGOUT_WEB__) return
-    const target = new URL(__LOGOUT_WEB__, window.location.origin)
+const redirectToLogoutWeb = async () => {
+    const logoutWeb = await logoutWebUrl()
+    if (!logoutWeb) return
+    const target = new URL(logoutWeb, window.location.origin)
     if (target.origin === window.location.origin && target.pathname === window.location.pathname) return
     window.location.replace(target.href)
 }
