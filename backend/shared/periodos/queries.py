@@ -75,6 +75,7 @@ def cumplimiento(oae_id: int) -> str:
         .select(pi.oae_id, pi.estado, pi.fecha_cierre)
         .where(pi.oae_id == oae_id)
         .where(pi.estado == 4)
+        .orderby(pi.periodo_id, order=Order.asc)
         .get_sql()
     )
 
