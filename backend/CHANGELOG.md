@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.5.2](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.5.1...backend-v4.5.2) (2026-11-26)
+
+
+### Correcciones de Errores
+
+* **backend:** corrige la detección del administrador y los errores ocultos en reportes ([237db3f](https://github.com/digital-gob-cl/plataforma-cpat/commit/237db3f5cc336ae94dfa0f9f619a6e90e8b4477c))
+* **backend:** el guardado de respuestas devuelve la fecha de actualización ([b67e386](https://github.com/digital-gob-cl/plataforma-cpat/commit/b67e386e42e96e4b1ade56d11210782be153d051))
+
 ## [4.5.1](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.5.0...backend-v4.5.1) (2026-11-24)
 
 
