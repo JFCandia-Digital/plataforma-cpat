@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.3.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.2.3...frontend-v4.3.0) (2026-11-26)
+
+
+### Nuevas Funcionalidades
+
+* **frontend:** redirige a logout_web al terminar el cierre de sesión ([fa6d0f0](https://github.com/digital-gob-cl/plataforma-cpat/commit/fa6d0f071d660c658c2cccc79d0d6679b9d1a88b))
+
+
+### Correcciones de Errores
+
+* **frontend:** el cierre por inactividad revoca la sesión y cierra claveúnica ([9a0dd69](https://github.com/digital-gob-cl/plataforma-cpat/commit/9a0dd6909af041b0be34929b5cb9cd1fa68056eb))
+
+
+### Reversiones
+
+* **frontend:** vuelve la inactividad a 30 minutos ([1b018dc](https://github.com/digital-gob-cl/plataforma-cpat/commit/1b018dc890bf4965000ed9f5abe4eafcbbde0058))
+
 ## [4.2.3](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.2.2...frontend-v4.2.3) (2026-11-26)
 
 
