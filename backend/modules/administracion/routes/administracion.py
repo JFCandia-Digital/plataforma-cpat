@@ -903,11 +903,16 @@ def compliance_status():
     errors = validate_periods.ValidateComplianceStatus().validate(request.args)
     if errors:
         return build_response(errors, 400)
+    rut = (request.headers.get("Rut") or "").strip()
+    perfil = (request.headers.get("Perfil") or "").strip()
+    # check_permission ya los exige; si faltaran, se niega el acceso en vez de responder 500.
+    if not rut or not perfil.isdigit():
+        return build_response({"message": "Headers Rut y Perfil inválidos"}, 403)
     endpoints = periods_endpoints.PeriodStatusEndpoints(db_manager_periods.ComplianceStatus)
     response, status_code = endpoints.get(
         oae_id=int(request.args["oae_id"]),
-        rut=request.headers["Rut"].strip(),
-        perfil=int(request.headers["Perfil"]),
+        rut=rut,
+        perfil=int(perfil),
     )
     return build_response(response, status_code)
 
