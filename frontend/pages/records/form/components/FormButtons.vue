@@ -105,6 +105,7 @@ const saveAnswers = ({ answers, percent }, fn_1 = null, fn_2 = null) => {
         )
     const success = (res) => {
         recordStore.saveAnswers()
+        if (res?.fecha_actualizacion) recordStore.setInfo({ ...recordStore.info, update_at: res.fecha_actualizacion })
         fn_1 && fn_1()
         fn_2 && fn_2()
         alertsStore.setAlert({
