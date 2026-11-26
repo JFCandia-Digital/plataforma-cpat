@@ -5,9 +5,21 @@ const sessionStore = useSessionStore()
 definePageMeta({ layout: 'public' })
 
 onBeforeMount(() => {
-    // Página final del logout: no redirigir a LOGOUT_WEB (apunta aquí mismo y genera un loop).
     sessionStore.removeSession()
+    redirectToLogoutWeb()
 })
+
+/**
+ * Página final del logout: lleva a LOGOUT_WEB (nuxt.config.ts → __LOGOUT_WEB__).
+ * Si no está definida o apunta a esta misma página (loop del 4.0.14), se queda aquí.
+ * replace: el botón atrás no vuelve a /auth/logout.
+ */
+const redirectToLogoutWeb = () => {
+    if (!__LOGOUT_WEB__) return
+    const target = new URL(__LOGOUT_WEB__, window.location.origin)
+    if (target.origin === window.location.origin && target.pathname === window.location.pathname) return
+    window.location.replace(target.href)
+}
 </script>
 
 <template>

@@ -90,6 +90,8 @@ export default defineNuxtConfig({
             __OTEL_ENDPOINT__: JSON.stringify(process.env.OTEL_EXPORTER_OTLP_ENDPOINT || '/otlp'),
             __OTEL_SERVICE_NAME__: JSON.stringify(process.env.OTEL_SERVICE_NAME || 'cpat-frontend'),
             __CPAT_ENV__: JSON.stringify(process.env.ENV || 'dev'),
+            // Destino final tras el logout de ClaveÚnica; se fija al compilar como las demás constantes.
+            __LOGOUT_WEB__: JSON.stringify(process.env.LOGOUT_WEB || ''),
         },
         optimizeDeps: {
             // Pre-empaquetadas al arrancar: si Vite las descubre a mitad de /auth/callback recarga la página y se pierde el token.
