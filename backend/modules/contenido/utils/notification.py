@@ -417,8 +417,6 @@ def delete_automatic_notification(id_notification: int) -> int:
     """
     Elimina una notificación
     """
-    logger.info(f"Borrando notificación con id {id_notification}")
-
     try:
         with DbConnector() as cursor:
             query = (
