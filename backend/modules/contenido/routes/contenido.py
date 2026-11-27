@@ -316,7 +316,7 @@ def get_download_signed_url(qry_string):
         raise PresignedUrlException(f"Error al obtener URL signed: {e}")
 
 
-@app.route("/contenidos/archivo/<id_doc>", methods=["GET"])
+@app.route("/contenidos/archivo/<uuid:id_doc>", methods=["GET"])
 @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.MANAGEMENT, ModuleEnum.RESOURCES, ModuleEnum.HELP))
 def servir_archivo_documento(id_doc):
     """Stream same-origin. vue-pdf no debe fetch al bucket (CORS + 400 de firma/región)."""
@@ -506,7 +506,7 @@ def get_all_docs_ayuda():
     return {"items": []}, 200
 
 
-@app.route("/contenidos/ayuda/<id>", methods=["DELETE"])
+@app.route("/contenidos/ayuda/<int:id>", methods=["DELETE"])
 @check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
 @audit.web_audit(seccion="/contenidos/ayuda/<id>")
 def delete_doc_ayuda(id):
@@ -568,7 +568,7 @@ def get_all_notifications():
 
 
 # Obtener un template específico por su ID
-@app.route("/contenidos/notificaciones/<template_id>", methods=["GET"])
+@app.route("/contenidos/notificaciones/<uuid:template_id>", methods=["GET"])
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
 def get_notification_by_id(template_id):
     logger.info(f"Obteniendo notificaciones por id:{template_id}")
