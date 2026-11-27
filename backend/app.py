@@ -85,6 +85,13 @@ def create_app():
         f"{os.getenv('DB_HOST')}:{os.getenv('DB_PORT', '5432')}/{os.getenv('DB_DATABASE')}"
     )
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+    # El proxy cierra al cliente a los 30 minutos. Este motor solo lo usa
+    # Reportes, así que la conexión se enfría y la siguiente consulta cae.
+    # pre_ping la descarta; recycle la renueva antes del corte.
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_pre_ping": True,
+        "pool_recycle": 1200,
+    }
 
     jwt = JWTManager(app)
     jwtConfigs(jwt)
