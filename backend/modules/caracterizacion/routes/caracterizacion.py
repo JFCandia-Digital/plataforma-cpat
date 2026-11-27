@@ -93,7 +93,7 @@ def _encolar_aviso_codificador(pa_id, eliminar=False):
     try:
         queue.enqueue(avisar_codificador, pa_id, eliminar=eliminar, job_timeout=60)
     except Exception as e:
-        logger.warning(f"No se pudo encolar el aviso al codificador (pa {pa_id}): {e!r}; se envía en línea")
+        logger.warning(f"No se pudo encolar el aviso al codificador: {e!r}; se envía en línea")
         avisar_codificador(pa_id, eliminar=eliminar)
 
 
