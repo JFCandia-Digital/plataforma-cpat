@@ -178,7 +178,6 @@ def before_request_func():
         # evitamos el error 500
         return error_response
 
-    metodo = request.method
     oae_request = request.headers.get("oae")
     current_cpat_period = fetch_preguntas_habilitadas(oae_request)
     current_cpat_period_id = current_cpat_period.get("periodo_id", 0)
