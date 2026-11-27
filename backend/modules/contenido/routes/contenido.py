@@ -711,13 +711,14 @@ def update_automatic_notification(notification, headers):
 
 @app.route("/contenidos/notificaciones_automaticas", methods=["DELETE"])
 @check_permission(PermissionEnum.DELETE, ModuleEnum.MANAGEMENT)
+@use_args({"id": fields.Int(required=True)}, location="query")
 @audit.web_audit(seccion="/contenidos/notificaciones_automaticas")
-def delete_automatic_notification_proxy():
+def delete_automatic_notification_proxy(querystr):
     """
     Servicio eliminar una notificacion automatica del modulo Contenidos
     """
     logger.info("Eliminando notificacion automatica")
-    id_notification = request.args.get("id")
+    id_notification = querystr["id"]
 
     delete_automatic_notification(id_notification)
 
