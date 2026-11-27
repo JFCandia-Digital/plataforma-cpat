@@ -431,7 +431,7 @@ def delete_automatic_notification(id_notification: int) -> int:
             cursor.execute(query.get_sql())
             retval = cursor.fetchone()
             if retval is None:
-                raise IdNotFound(f"Notificación con id {id} no encontrado")
+                raise IdNotFound(f"Notificación con id {id_notification} no encontrado")
     except IdNotFound:
         logger.exception(ID_NOT_FOUNG_MSG)
         raise IdNotFound(ID_NOT_FOUNG_MSG)
