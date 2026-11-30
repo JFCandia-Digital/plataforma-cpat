@@ -1,0 +1,10 @@
+# Hereda py313 y line-length 120 de la raíz; aquí las reglas propias de public-api.
+extend = "../ruff.toml"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "RUF", "ASYNC", "FAST", "PT"]
+ignore = []
+
+[lint.per-file-ignores]
+# assert y contraseñas de prueba son normales en los tests
+"tests/**" = ["S101", "S105", "S106"]

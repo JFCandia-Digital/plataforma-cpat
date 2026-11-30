@@ -1,0 +1,45 @@
+[project]
+name = "public-api"
+version = "0.0.0"
+description = "API pública de solo lectura del Catálogo de Procedimientos Administrativos y Tramitaciones (CPAT)"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.120",
+    "uvicorn[standard]>=0.38",
+    "pydantic>=2.12",
+    "pydantic-settings>=2.11",
+    "sqlalchemy[asyncio]>=2.0.44",
+    "psycopg[binary]>=3.2",
+    "tzdata>=2025.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "pytest-cov>=7.0",
+    "httpx2",
+    "mypy>=1.18",
+    "ruff==0.17.3",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "public_api"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not integration and not db_real'"
+markers = [
+    "integration: pruebas contra un Postgres desechable (fase 4)",
+    "db_real: pruebas de deriva contra la base local con el rol de la API (fase 4)",
+]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+packages = ["public_api"]

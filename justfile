@@ -129,6 +129,17 @@ migration message:
 db-current:
     {{ compose }} exec -w {{ migrations }} cpat-backend alembic current
 
+# Levanta la API pública en http://localhost:8001 (docs en /docs)
+[group('public-api')]
+public-api-up:
+    {{ compose }} --profile public-api up --build -d cpat-public-api
+
+# Tests de la API pública (acepta argumentos de pytest)
+[group('public-api')]
+[working-directory('public-api')]
+public-api-test *args:
+    uv run pytest {{ args }}
+
 # Instala las dependencias del front
 [group('frontend')]
 [working-directory('frontend')]
