@@ -117,7 +117,7 @@ def create_app():
     api.register_blueprint(auditoria_blp)
     api.register_blueprint(reporte_blp)
     api.register_blueprint(migracion_blp)
-    # PREFIX vacío: rutas /oauth, /callback/claveunica, /refresh.
+    # PREFIX vacío: rutas /oauth, /auth/callback, /refresh.
     api.register_blueprint(autenticacion_blp, url_prefix=os.getenv("PREFIX") or None)
 
     # app.register_blueprint(auth_local_bp)

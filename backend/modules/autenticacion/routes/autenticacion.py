@@ -17,7 +17,7 @@ blp = Blueprint("autenticacion", __name__, description="endpoints de autenticaci
 
 # Cookie que ata el state al navegador que inició el login (protección CSRF del flujo OAuth)
 STATE_COOKIE = "oauth_state"
-STATE_COOKIE_PATH = "/callback/claveunica"
+STATE_COOKIE_PATH = "/auth/callback"
 STATE_TTL = 600
 # Segundos en que un refresh_token ya usado se acepta de nuevo sin considerarlo robado (renovaciones simultáneas del front)
 REFRESH_GRACIA = 30
@@ -54,7 +54,7 @@ class UserOAuth(MethodView):
         return resp
 
 
-@blp.route("/callback/claveunica")
+@blp.route("/auth/callback")
 class UserOAuthCallback(MethodView):
     def get(self):
         authorization_code = request.args.get("code")
@@ -96,7 +96,7 @@ class UserOAuthCallback(MethodView):
                 # Los tokens no viajan en la URL: el SPA canjea este código de un solo uso en POST /auth/exchange
                 code = secrets.token_urlsafe(32)
                 cache.set(f"auth_code:{code}", str(user["rut"]), 60)
-                target = f"{os.getenv('BASE_URL')}auth/callback?code={code}"
+                target = f"{os.getenv('BASE_URL')}auth/waiting?code={code}"
 
         except Exception as e:
             logging.error(f"Callback ClaveÚnica falló: {e!r}")
