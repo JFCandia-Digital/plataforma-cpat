@@ -3,6 +3,7 @@ from urllib.parse import urlparse
 from flask import request
 from psycopg2 import sql
 from werkzeug.exceptions import Forbidden
+from backend.shared.check_permission.decorators import _jwt_identity
 from backend.shared.constantes import PermissionEnum
 from backend.shared.db_connector.connector import DbConnector
 
@@ -69,18 +70,21 @@ class CheckPermission:
         oae_id = request.headers.get("Oae")
         user_rut = request.headers.get("Rut")
         current_path = request.headers.get("Current-path")
-        logger.info(
-            f"check_permission {endpoint}: permiso={permission.value} modulos={sorted(modules)} "
-            f"default={default_module} perfil={profile_id} oae={oae_id} rut={user_rut} "
-            f"current_path={current_path}"
-        )
+        # Los headers vienen del cliente y no van al log sin validar (inyección en logs).
+        # El rut del log sale del JWT: exigir_jwt (app.py) ya exige que el header Rut coincida.
+        rut_log = _jwt_identity()
+        # logger.info(
+        #     f"check_permission {endpoint}: permiso={permission.value} modulos={sorted(modules)} "
+        #     f"default={default_module} rut={rut_log}"
+        # )
 
         if not all([profile_id, oae_id, user_rut]):
             logger.warning(f"check_permission {endpoint}: denegado, faltan headers Perfil/Oae/Rut")
             raise Forbidden("Faltan headers")
-        if not (profile_id.isdigit() and oae_id.isdigit()):
-            logger.warning(f"check_permission {endpoint}: denegado, Perfil/Oae no numéricos ({profile_id}/{oae_id})")
+        if not all(valor.isascii() and valor.isdigit() for valor in (profile_id, oae_id)):
+            logger.warning(f"check_permission {endpoint}: denegado, Perfil/Oae no numéricos")
             raise Forbidden("Headers inválidos")
+        profile_id, oae_id = int(profile_id), int(oae_id)
 
         path_module = self.module_from_path(current_path)
         module = path_module or default_module
@@ -112,20 +116,23 @@ class CheckPermission:
                 cursor.execute(query, params)
                 record = cursor.fetchone()
         except Exception:
-            logger.exception(f"check_permission {endpoint}: error consultando permisos {params}")
+            logger.exception(
+                f"check_permission {endpoint}: error consultando permisos "
+                f"(rut={rut_log} perfil={profile_id} oae={oae_id} módulo='{module}')"
+            )
             raise
 
         if not record:
-            logger.warning(
-                f"check_permission {endpoint}: denegado, rut={params['rut']} sin perfil {profile_id} "
-                f"en oae {oae_id} o sin acceso configurado al módulo '{module}'"
-            )
+            # logger.warning(
+            #     f"check_permission {endpoint}: denegado, rut={rut_log} sin perfil {profile_id} "
+            #     f"en oae {oae_id} o sin acceso configurado al módulo '{module}'"
+            # )
             raise Forbidden("Unauthorized")
         if not record.get("has_access"):
-            logger.warning(
-                f"check_permission {endpoint}: denegado, perfil {profile_id} tiene "
-                f"{permission.value}={record.get('has_access')} en '{module}'"
-            )
+            # logger.warning(
+            #     f"check_permission {endpoint}: denegado, perfil {profile_id} tiene "
+            #     f"{permission.value}={record.get('has_access')} en '{module}'"
+            # )
             raise Forbidden("Unauthorized")
 
         logger.info(f"check_permission {endpoint}: permitido ({permission.value} en '{module}', perfil {profile_id})")

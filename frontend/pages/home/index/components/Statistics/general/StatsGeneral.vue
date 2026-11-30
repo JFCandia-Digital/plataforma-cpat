@@ -12,12 +12,12 @@
                         <v-row class="mt-4 mb-4" no-gutters>
                             <v-col>
                                 <p class="title--compliance">Fase de preparación:</p>
-                                <p class="subtitle--compliance" v-if="compliance.fecha_cierre" v-html="'Cumplida'"></p>
+                                <p class="subtitle--compliance" v-if="compliance?.fecha_cierre" v-html="'Cumplida'"></p>
                                 <p class="subtitle--compliance" v-else v-html="'Pendiente'"></p>
                             </v-col>
                             <v-col>
                                 <p class="title--compliance">Fecha:</p>
-                                <p class="subtitle--compliance" v-if="compliance.fecha_cierre">
+                                <p class="subtitle--compliance" v-if="compliance?.fecha_cierre">
                                     {{ moment(compliance?.fecha_cierre).format('DD/MM/YYYY') }}
                                 </p>
                             </v-col>
@@ -104,7 +104,7 @@ const getCompliance = (oaeArg) => {
     if (id == null) return
     const fetch = async () => await callToFetchPeriodData(getComplianceStatus(id, sessionStore.user.rut))
     const success = (res) => {
-        compliance.value = res.estado ? res : {}
+        compliance.value = res
     }
     const failed = (err) => {
         throw new Error('ERROR: No se han podido obtener datos del periodo:: ' + err)

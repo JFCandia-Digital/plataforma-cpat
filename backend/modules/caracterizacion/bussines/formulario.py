@@ -1176,7 +1176,7 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
         # logger.info("preguntas a modificar son {}".format(lista_ids_preguntas_a_modificar))
         if not lista_ids_preguntas_a_modificar:
             # Sin la lista se borrarían todas las respuestas sin insertar ninguna.
-            logger.error(f"save_respuestas {id_procedimiento}: sin preguntas para el tipo de registro, no se guarda")
+            logger.error("save_respuestas: sin preguntas para el tipo de registro, no se guarda")
             return {"error": "No se pudieron obtener las preguntas del registro"}
 
         with DbConnector(return_cursor=True) as cursor:

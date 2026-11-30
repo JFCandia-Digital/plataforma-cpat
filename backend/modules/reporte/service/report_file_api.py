@@ -73,7 +73,6 @@ class ReportFileContent(MethodView):
         year = query_params.get("year", get_current_year())
 
         data_provider_filters = {"year": year}
-        logger.info(f"Profile: {profile}.")
         if profile not in [ADMIN_PRFL_ID, GENERAL_GUEST_PRFL_ID]:
             # Si no es Admin o IM, solo vemos los datos de la OAE correspondiente
             # logger.info(f'Filtrando por OAE: {oae}')

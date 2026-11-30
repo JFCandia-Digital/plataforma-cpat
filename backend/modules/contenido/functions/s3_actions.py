@@ -38,12 +38,6 @@ def generate_presigned_url(
     Returns:
         url (str): Url generada
     """
-    logger.info(f"Entering {generate_presigned_url.__name__} function.")
-    logger.info(f'Param "action" value: {action}')
-    logger.info(f'Param "bucket_name" value: {bucket_name}')
-    logger.info(f'Param "prefix" value: {prefix}')
-    logger.info(f'Param "file_name" value: {file_name}')
-    logger.info(f'Param "expires_in" value: {expires_in}')
     s3 = s3_client()
     try:
         params = {"Bucket": bucket_name, "Key": f"{prefix}/{file_name}"}
@@ -54,7 +48,6 @@ def generate_presigned_url(
 
         url = s3.generate_presigned_url(ClientMethod=action, Params=params, ExpiresIn=expires_in)
     except ClientError as e:
-        logger.info(f"No se pudo obtener la url prefirmada. Bucket:{os.getenv('S3_BUCKET_NAME')}, 'Key':{file_name}")
         raise PresignedUrlException(e)
     return url
 
@@ -79,13 +72,12 @@ def get_s3_object(bucket_name: str, prefix: str, file_name: str):
             ]
             if hits:
                 key = hits[0]
-                logger.info(f"get_object fallback key={key} (pedido {file_name})")
                 obj = s3.get_object(Bucket=bucket_name, Key=key)
             else:
-                logger.info(f"get_object falló bucket={bucket_name} key={key}: {e}")
+                logger.exception(f"get_object falló bucket={bucket_name} key={key}: {e}")
                 raise PresignedUrlException(e)
         else:
-            logger.info(f"get_object falló bucket={bucket_name} key={key}: {e}")
+            logger.exception(f"get_object falló bucket={bucket_name} key={key}: {e}")
             raise PresignedUrlException(e)
     body = obj["Body"].read()
     content_type = obj.get("ContentType") or "application/octet-stream"
