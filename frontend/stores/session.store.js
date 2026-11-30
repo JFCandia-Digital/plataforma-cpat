@@ -148,7 +148,7 @@ export const useSessionStore = defineStore('session', {
             const outputSession = {
                 logged: true,
                 refresh: false,
-                route: '/auth/callback',
+                route: '/auth/waiting',
                 user: {
                     rut,
                     dv: null,
