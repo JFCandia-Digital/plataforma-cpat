@@ -22,9 +22,9 @@ class AuthModuleAlignmentTest(unittest.TestCase):
         text = (ROOT / "backend" / "modules" / "autenticacion" / "routes" / "autenticacion.py").read_text()
         self.assertIn('Blueprint("autenticacion"', text)
         self.assertIn('@blp.route("/oauth")', text)
-        self.assertIn('@blp.route("/callback/claveunica")', text)
+        self.assertIn('@blp.route("/auth/callback")', text)
         self.assertIn('@blp.route("/refresh"', text)
-        self.assertIn("auth/callback?code={code}", text)
+        self.assertIn("auth/waiting?code={code}", text)
         self.assertIn('@blp.route("/auth/exchange", methods=["POST"])', text)
         self.assertNotIn("token={access_token}", text)  # los tokens no vuelven a la URL
         self.assertNotIn("/auth/login", text)
@@ -52,7 +52,7 @@ class AuthModuleAlignmentTest(unittest.TestCase):
     def test_helm_publishes_oauth_callback_not_auth_login(self):
         text = (ROOT / "infra" / "helm" / "values-cpat-api-cert.yaml").read_text()
         self.assertIn("/oauth", text)
-        self.assertIn("/callback/claveunica", text)
+        self.assertIn("/auth/callback", text)
         self.assertIn("/refresh", text)
         self.assertNotIn("/docs", text)
         self.assertNotIn("/docs-spec", text)
