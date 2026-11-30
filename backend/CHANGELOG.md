@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.7.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.6.1...backend-v4.7.0) (2026-11-30)
+
+
+### Nuevas Funcionalidades
+
+* **backend:** agrega descripcion_api a cpat.alternativas ([c773772](https://github.com/digital-gob-cl/plataforma-cpat/commit/c7737720d69405fc2b11bd19358bfd089112b83c))
+
+
+### Refactorización
+
+* **backend:** renombra el endpoint /callback/claveunica a /auth/callback ([aaed00e](https://github.com/digital-gob-cl/plataforma-cpat/commit/aaed00e8609a9c03a4424996de543a5adf975d11))
+
 ## [4.6.1](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.6.0...backend-v4.6.1) (2026-11-30)
 
 
