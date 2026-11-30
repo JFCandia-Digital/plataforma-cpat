@@ -2,6 +2,7 @@
 
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from fastapi import Request
 from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -27,6 +28,8 @@ class Settings(BaseSettings):
     db_max_overflow: int = Field(5, ge=0)
     db_pool_timeout_s: float = Field(10, gt=0)
 
+    transacciones_anio_min: int = Field(2024, ge=2000)
+
     log_level: str = "INFO"
     docs_enabled: bool = True
 
@@ -38,3 +41,9 @@ class Settings(BaseSettings):
         except (ZoneInfoNotFoundError, ValueError) as exc:
             raise ValueError(f"zona horaria desconocida: {value}") from exc
         return value
+
+
+def get_settings(request: Request) -> Settings:
+    """Dependencia: los Settings con que se creó la app."""
+    settings: Settings = request.app.state.settings
+    return settings

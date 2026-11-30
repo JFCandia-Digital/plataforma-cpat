@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from public_api.api import health
+from public_api.api.v1.router import router as v1_router
 from public_api.core.config import Settings
 from public_api.core.errors import EXCEPTION_HANDLERS
 from public_api.db.session import build_engine
@@ -36,4 +37,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.include_router(health.router)
+    app.include_router(v1_router)
     return app

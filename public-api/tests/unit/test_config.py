@@ -16,7 +16,7 @@ def test_reads_public_api_db_vars(monkeypatch: pytest.MonkeyPatch) -> None:
     for name, value in DB_VARS.items():
         monkeypatch.setenv(f"PUBLIC_API_DB_{name}", value)
 
-    settings = Settings()  # type: ignore[call-arg]
+    settings = Settings()
 
     assert settings.db_host == "db.local"
     assert settings.db_user == "cpat_public_api"
@@ -26,7 +26,7 @@ def test_reads_public_api_db_vars(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_public_api_db_vars_are_required() -> None:
     with pytest.raises(ValidationError):
-        Settings()  # type: ignore[call-arg]
+        Settings()
 
 
 def test_backend_db_vars_are_not_used(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -34,7 +34,7 @@ def test_backend_db_vars_are_not_used(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv(f"DB_{name}", value)
 
     with pytest.raises(ValidationError):
-        Settings()  # type: ignore[call-arg]
+        Settings()
 
 
 def test_environment_and_time_zone_have_no_prefix(monkeypatch: pytest.MonkeyPatch) -> None:
