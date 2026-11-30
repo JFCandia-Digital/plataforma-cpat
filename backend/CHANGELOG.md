@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.6.1](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.6.0...backend-v4.6.1) (2026-11-30)
+
+
+### Correcciones de Errores
+
+* **backend:** el motor de reportes prueba la conexion antes de usarla ([3b42712](https://github.com/digital-gob-cl/plataforma-cpat/commit/3b42712b3804ff2582571e4f6c4cb569ac22cc55))
+* **backend:** el motor de reportes prueba la conexion antes de usarla ([8dd7d58](https://github.com/digital-gob-cl/plataforma-cpat/commit/8dd7d581cd01edb785be176128269c46afc7fc56))
+
 ## [4.6.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.5.3...backend-v4.6.0) (2026-11-26)
 
 
