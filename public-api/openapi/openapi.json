@@ -408,7 +408,7 @@
           "next": {
             "anyOf": [
               {
-                "maxLength": 2048,
+                "maxLength": 65536,
                 "type": "string"
               },
               {
@@ -426,7 +426,7 @@
             "examples": [
               "/cpat/v1/registros?limit=100"
             ],
-            "maxLength": 2048,
+            "maxLength": 65536,
             "title": "Self",
             "type": "string"
           }

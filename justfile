@@ -11,22 +11,22 @@ migrations := "/opt/cpat/backend/modules/migracion/migrations"
 default:
     @just --list
 
-# Levanta todo: API, Redis, workers y el front (Ctrl+C detiene el front; `just down` el resto)
+# Levanta todo: API, Redis, workers, API pública y el front (Ctrl+C detiene el front; `just down` el resto)
 [group('docker')]
-dev: up-workers wait-api
+dev: up-all (wait-http "localhost:8000/health" "API" "cpat-backend") (wait-http "localhost:8001/health" "API pública" "cpat-public-api")
     @[ -d frontend/node_modules ] || just front-install
     just front-dev
 
-# Espera a que el API responda en /health (máx. 60 s)
+# Espera a que `url` responda (máx. `timeout` s); si no, sugiere ver los logs de `service`
 [private]
-wait-api timeout="60":
+wait-http url name service timeout="60":
     #!/usr/bin/env bash
     set -euo pipefail
     for _ in $(seq {{ timeout }}); do
-      curl -fsS localhost:8000/health >/dev/null 2>&1 && { echo "API lista en http://localhost:8000"; exit 0; }
+      curl -fsS {{ url }} >/dev/null 2>&1 && { echo "{{ name }} lista en http://{{ url }}"; exit 0; }
       sleep 1
     done
-    echo "El API no respondió en {{ timeout }} s; revisa: just logs" >&2
+    echo "{{ name }} no respondió en {{ timeout }} s; revisa: just logs {{ service }}" >&2
     exit 1
 
 # Levanta API y Redis
@@ -39,6 +39,11 @@ up:
 up-workers:
     {{ compose }} --profile workers up --build -d
 
+# Levanta API, Redis, workers y la API pública
+[group('docker')]
+up-all:
+    {{ compose }} --profile workers --profile public-api up --build -d
+
 # Levanta API y Redis contra el Postgres local (host 5433)
 [group('docker')]
 up-postgres:
@@ -47,7 +52,7 @@ up-postgres:
 # Baja todos los servicios (los volúmenes se mantienen)
 [group('docker')]
 down:
-    {{ compose }} --profile workers --profile local-postgres down
+    {{ compose }} --profile workers --profile local-postgres --profile public-api down
 
 # Sigue los logs de un servicio
 [group('docker')]
@@ -78,20 +83,21 @@ setup:
 test *args:
     uv run pytest {{ args }}
 
-# Dependencias del backend para el CI compartido (devsecopsWorkflows/Test).
 # El runner no tiene pg_config: psycopg2 no se compila y se usa psycopg2-binary (grupo dev).
 # --frozen usa uv.lock tal cual: en el PR de release-please, el pyproject sube de
 # versión y sin --frozen uv vuelve a resolver, para lo que compila psycopg2 y falla.
+# Dependencias del backend y de la API pública para el CI compartido (devsecopsWorkflows/Test)
 [group('calidad')]
-[working-directory('backend')]
 install-dev:
-    uv sync --frozen --no-install-package psycopg2
+    cd backend && uv sync --frozen --no-install-package psycopg2
+    cd public-api && uv sync --frozen
 
-# Tests con cobertura; el CI compartido corre esta receta. --no-sync: no reinstala psycopg2
+# --no-sync: no reinstala psycopg2. La API pública corre unitarios y contrato (sin integración ni deriva).
+# Tests con cobertura del backend y de la API pública; el CI compartido corre esta receta
 [group('calidad')]
-[working-directory('backend')]
 test-coverage:
-    uv run --no-sync pytest --cov=. --cov-report=term-missing --cov-report=xml
+    cd backend && uv run --no-sync pytest --cov=. --cov-report=term-missing --cov-report=xml
+    cd public-api && uv run --no-sync pytest --cov=public_api --cov-report=term-missing --cov-report=xml
 
 # Ruff lint, con la misma versión que el hook
 [group('calidad')]
@@ -166,6 +172,12 @@ public-api-spectral:
 [working-directory('public-api')]
 public-api-audit:
     uv export --frozen --no-emit-project --all-groups --quiet | uv run pip-audit --strict --disable-pip -r /dev/stdin
+
+# Tipos de la API pública con mypy (strict)
+[group('public-api')]
+[working-directory('public-api')]
+public-api-typecheck:
+    uv run mypy
 
 # Regenera public-api/openapi/openapi.json (con --check solo verifica que esté al día)
 [group('public-api')]

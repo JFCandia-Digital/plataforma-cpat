@@ -25,6 +25,11 @@
     "frontend": {
       "release-type": "node",
       "component": "frontend"
+    },
+    "public-api": {
+      "release-type": "python",
+      "extra-files": [{ "type": "toml", "path": "uv.lock", "jsonpath": "$.package[?(@.name.value=='public-api')].version" }],
+      "component": "public-api"
     }
   }
 }

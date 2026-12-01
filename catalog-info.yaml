@@ -38,3 +38,4 @@ spec:
   targets:
     - ./backend/catalog-info.yaml
     - ./frontend/catalog-info.yaml
+    - ./public-api/catalog-info.yaml

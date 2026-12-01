@@ -2,7 +2,7 @@
 
 La aplicación web (Nuxt 4 / Vue 3). No habla con ClaveÚnica: llama a `/oauth` (mismo host; en local, vía el proxy de `yarn dev`) y el API hace el resto.
 
-Para levantar toda la plataforma (API, workers y front) usa `just dev` desde la raíz del monorepo; ver el [README principal](../README.md). Para correr solo el front:
+Para levantar toda la plataforma (API, workers, API pública y front) usa `just dev` desde la raíz del monorepo; ver el [README principal](../README.md). Para correr solo el front:
 
 ```bash
 cp env .env      # opcional

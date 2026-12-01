@@ -1,0 +1,30 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: cpat-public-api
+  title: CPAT API pública
+  description: API pública de solo lectura (FastAPI) con los registros, transacciones y preguntas del catálogo. Sin autenticación, datos bajo CC BY 4.0.
+  annotations:
+    github.com/project-slug: digital-gob-cl/plataforma-cpat
+    backstage.io/source-location: url:https://github.com/digital-gob-cl/plataforma-cpat/tree/main/public-api/
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/cpat
+  system: cpat
+  providesApis:
+    - cpat-public-api-v1
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: cpat-public-api-v1
+  title: CPAT API pública v1
+  description: Contrato OpenAPI versionado en el repo (openapi/openapi.json).
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: group:default/cpat
+  system: cpat
+  definition:
+    $text: ./openapi/openapi.json

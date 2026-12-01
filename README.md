@@ -1,8 +1,9 @@
 # Plataforma CPAT
 
-Monorepo de la plataforma CPAT de la Secretaría de Gobierno Digital (SGD). Contiene tanto el backend de servicios y workers como la interfaz de usuario.
+Monorepo de la plataforma CPAT de la Secretaría de Gobierno Digital (SGD). Contiene el backend de servicios y workers, la API pública y la interfaz de usuario.
 
 * **Backend (`backend/`):** API Flask en el puerto **8000** (autenticación, administración, caracterización, transacciones, auditoría) y workers RQ de procesamiento asíncrono.
+* **API pública (`public-api/`):** API FastAPI de solo lectura en el puerto **8001**, sin autenticación, con los registros, transacciones y preguntas del catálogo bajo licencia CC BY 4.0. Documentación en http://localhost:8001/docs; ver su [README](public-api/README.md).
 * **Frontend (`frontend/`):** Aplicación Nuxt 4 / Vue 3 en el puerto **3000** (en desarrollo con proxy automático hacia el API).
 
 El arranque local completo se realiza con `docker compose`, leyendo el `.env` correspondiente en la raíz.
@@ -22,7 +23,7 @@ El arranque local completo se realiza con `docker compose`, leyendo el `.env` co
 
 1. Copia las variables de entorno: `cp .env.example .env`. Pide al equipo, por un canal privado, `JWT_SECRET_KEY`, las credenciales `DB_*`, las de ClaveÚnica y las llaves de AWS.
 2. Instala las dependencias y los hooks: `just setup`.
-3. Levanta todo: `just dev`. El front queda en http://localhost:3000 y el API en http://localhost:8000. La base es la que define `DB_HOST` en el `.env` (para el RDS de cert necesitas VPN).
+3. Levanta todo: `just dev`. El front queda en http://localhost:3000, el API en http://localhost:8000 y la API pública en http://localhost:8001 (documentación en `/docs`). La base es la que define `DB_HOST` en el `.env` (para el RDS de cert necesitas VPN).
 4. Si prefieres una base local vacía: `just up-postgres`, luego `just migrate` y después `just front-dev`.
 5. Login sin ClaveÚnica (solo con `ENVIRONMENT=local`), con un RUT activo en `cpat.usuarios`:
    ```bash
@@ -40,10 +41,11 @@ El ciclo de vida del monorepo está estandarizado en el `justfile`. Ejecuta `jus
 * `just setup`: Instala dependencias del backend con `uv`, del front con `yarn`, y activa los hooks de `pre-commit`.
 
 ### Desarrollo local
-* `just dev`: Levanta API, Redis y workers en Docker, espera a que el API responda y arranca el frontend con HMR. Usa la base definida en el `.env` (no levanta Postgres local).
+* `just dev`: Levanta API, Redis, workers y la API pública en Docker, espera a que las dos APIs respondan y arranca el frontend con HMR. Usa la base definida en el `.env` (no levanta Postgres local).
 * `just up`: Levanta API y Redis en segundo plano. `just up-workers` agrega los workers.
+* `just up-all`: Levanta API, Redis, workers y la API pública, sin el front.
 * `just up-postgres`: Levanta API y Redis contra un Postgres local vacío (host `5433`, usuario `cpat`, clave `cpat_local`; sin workers). Luego corre `just migrate`.
-* `just down`: Baja todos los contenedores (incluye workers y Postgres local; los volúmenes se mantienen).
+* `just down`: Baja todos los contenedores (incluye workers, API pública y Postgres local; los volúmenes se mantienen).
 * `just ps`: Muestra el estado de los contenedores.
 * `just front-dev`: Ejecuta únicamente el frontend en modo desarrollo.
 * `just logs [servicio]`: Sigue los logs en tiempo real (ej. `just logs cpat-backend`).
@@ -56,6 +58,11 @@ El ciclo de vida del monorepo está estandarizado en el `justfile`. Ejecuta `jus
 * `just front-check`: Valida que el frontend cumpla el formato de Prettier sin modificar archivos.
 * `just check`: Ejecuta todos los hooks de `pre-commit` sobre el monorepo completo (Ruff, Prettier, Gitleaks, etc.).
 
+### API pública
+* `just public-api-up`: Levanta solo la API pública en http://localhost:8001.
+* `just public-api-test`: Tests unitarios y de contrato. `just public-api-test-integration` corre los de integración contra un Postgres desechable.
+* `just public-api-drift`, `just public-api-typecheck`, `just public-api-openapi`, `just public-api-spectral` y `just public-api-audit`: ver el [README de la API pública](public-api/README.md).
+
 ### Base de datos y migraciones
 * `just migrate`: Aplica las revisiones de Alembic pendientes en la base de datos.
 * `just migration "mensaje"`: Genera un nuevo archivo de migración Alembic.
@@ -66,11 +73,11 @@ El ciclo de vida del monorepo está estandarizado en el `justfile`. Ejecuta `jus
 ## Commits y Versionamiento
 
 Los mensajes de commit siguen [Conventional Commits](https://www.conventionalcommits.org/): `tipo(scope): descripción`.
-* **Scopes válidos:** `backend`, `frontend`, `infra`, `root`, `deps`, `ci`.
+* **Scopes válidos:** `backend`, `frontend`, `public-api`, `infra`, `root`, `deps`, `ci`.
 * **Ejemplos:**
   * `feat(backend): exporta reportes en PDF`
   * `fix(frontend): corrige validación de formulario de usuarios`
   * `style(frontend): aplica formato prettier`
   * `chore(deps): actualiza dependencias de uv`
 
-El versionamiento y los changelogs se gestionan de forma multi-componente mediante **Release-Please**. Cada componente (`backend/` y `frontend/`) versiona de forma independiente.
+El versionamiento y los changelogs se gestionan de forma multi-componente mediante **Release-Please**. Cada componente (`backend/`, `frontend/` y `public-api/`) versiona de forma independiente.

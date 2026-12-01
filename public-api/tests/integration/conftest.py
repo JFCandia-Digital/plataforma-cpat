@@ -52,7 +52,8 @@ def bloque_del_rol() -> str:
     """El SQL entre `-- inicio rol` y `-- fin rol` de docs/base_de_datos.md: el test y el documento no se separan."""
     encontrado = re.search(r"-- inicio rol\n(.*?)-- fin rol", DOC_BASE_DE_DATOS.read_text(encoding="utf-8"), re.S)
     assert encontrado, "docs/base_de_datos.md no tiene el bloque -- inicio rol / -- fin rol"
-    return encontrado.group(1).replace("CAMBIAR_CLAVE", CLAVE_ROL)
+    # En el documento la clave es una variable de psql (`:'clave'`); aquí va como literal.
+    return encontrado.group(1).replace(":'clave'", f"'{CLAVE_ROL}'")
 
 
 @pytest.fixture(scope="session")

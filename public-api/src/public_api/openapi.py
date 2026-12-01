@@ -94,8 +94,9 @@ CON_RETRY_AFTER = {"429", "503"}
 ENTEROS_64 = {"total", "cantidad"}
 MAXIMO_ENTERO = {"int32": 2**31 - 1, "int64": 2**63 - 1}
 MAX_LENGTH_FECHAS = {"date": 10, "date-time": 35}
-# Los links son rutas relativas con la query (cursor incluido).
-MAX_LENGTH_LINKS = 2048
+# Los links son la ruta con la query (cursor incluido). Cota holgada: 19 filtros de hasta 255 caracteres, que en la
+# URL pueden ocupar 9 cada uno (UTF-8 de 3 bytes con %XX), más el cursor (512) y el resto de parámetros.
+MAX_LENGTH_LINKS = 65536
 
 
 def configurar_openapi(app: FastAPI) -> None:
