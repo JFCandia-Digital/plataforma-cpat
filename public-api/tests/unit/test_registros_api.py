@@ -254,7 +254,7 @@ def test_both_listings_declare_the_same_query_params(client: TestClient) -> None
     paths = client.get("/openapi.json").json()["paths"]
 
     def query_params(path: str) -> list[str]:
-        return [p["name"] for p in paths[path]["get"]["parameters"] if p["in"] == "query"]
+        return [p["name"] for p in paths[path]["get"]["parameters"] if p.get("in") == "query"]
 
     assert query_params("/cpat/v1/registros") == query_params("/cpat/v1/instituciones/{codigo_institucion}/registros")
     assert len(query_params("/cpat/v1/registros")) == 19 + 3

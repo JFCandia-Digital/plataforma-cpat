@@ -6,7 +6,7 @@ from public_api.core.config import Settings
 from public_api.main import create_app
 
 # Variables que Settings podría leer del entorno de quien corre los tests.
-ENV_VARS = ("ENVIRONMENT", "TIME_ZONE")
+ENV_VARS = ("ENVIRONMENT", "TIME_ZONE", "FORCE_HTTPS", "OTEL_SDK_DISABLED")
 
 
 @pytest.fixture(autouse=True)
@@ -27,6 +27,10 @@ def make_settings(**overrides: object) -> Settings:
         "db_user": "test",
         "db_pass": "test",
         "db_database": "test",
+        # TestClient usa http://testserver: los tests de HTTPS lo activan explícitamente.
+        "force_https": False,
+        # Varios tests hacen muchas peticiones a la misma app: el rate limit se activa solo donde se prueba.
+        "rate_limit_enabled": False,
     }
     values.update(overrides)
     return Settings(**values)  # type: ignore[arg-type]

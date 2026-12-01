@@ -93,3 +93,46 @@ class InstitucionResponse(ResponseModel):
         max_length=50, description="Código del ministerio del que depende.", examples=["PE-PRE-00000"]
     )
     ministerio: str | None = Field(max_length=500, description="Ministerio del que depende.", examples=["Presidente"])
+
+
+class ProblemError(ResponseModel):
+    """Un parámetro con problema. Nunca incluye el valor que mandó el cliente."""
+
+    parameter: str = Field(max_length=100, description="Nombre del parámetro.", examples=["anio"])
+    message: str = Field(max_length=500, description="Qué está mal.", examples=["Debe estar entre 2024 y 2026"])
+
+
+class Problem(ResponseModel):
+    """Error en formato Problem Details (RFC 9457): miembros estándar más `code`, `request_id` y `errors`.
+
+    Solo documenta el contrato: el cuerpo lo arma `core.errors.problem_body` (un test verifica que coincidan).
+    """
+
+    type: str = Field(
+        max_length=200,
+        description="URN que identifica el tipo de error.",
+        examples=["urn:cpat:public-api:problem:bad-request"],
+    )
+    title: str = Field(max_length=200, description="Resumen fijo del tipo de error.", examples=["Solicitud inválida"])
+    status: int = Field(ge=400, le=599, description="Código HTTP.", examples=[400])
+    detail: str = Field(
+        max_length=1000,
+        description="Explicación de este caso.",
+        examples=["No hay datos publicados para 2001"],
+    )
+    instance: str = Field(
+        max_length=2000,
+        description="Ruta de la solicitud, sin la query string.",
+        examples=["/cpat/v1/transacciones"],
+    )
+    code: str = Field(max_length=50, description="Código estable para programar contra él.", examples=["bad_request"])
+    request_id: str | None = Field(
+        max_length=128,
+        description="El mismo valor del header `X-Request-ID`: sirve para pedir soporte.",
+        examples=["9f648571a7a84c8d9f090040637d3bc6"],
+    )
+    errors: list[ProblemError] | None = Field(
+        max_length=100,
+        description="Detalle por parámetro, cuando aplica.",
+        examples=[[{"parameter": "anio", "message": "Debe estar entre 2024 y 2026"}]],
+    )

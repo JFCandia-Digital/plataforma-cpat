@@ -20,7 +20,8 @@ from public_api.repositories.transacciones import (
 )
 from public_api.schemas.common import CursorMeta, parse_sort
 from public_api.schemas.transacciones import TransaccionesQuery, TransaccionResponse
-from public_api.services import cursor
+from public_api.services import cache, cursor
+from public_api.services.cache import Condiciones, Revalidacion
 
 
 class TransaccionesService:
@@ -32,6 +33,24 @@ class TransaccionesService:
         self.repository = repository
         self.anio_min = settings.transacciones_anio_min
         self.zona = ZoneInfo(settings.time_zone)
+        self.max_age_s = settings.cache_max_age_s
+
+    async def revalidar(self, query: TransaccionesQuery, condiciones: Condiciones) -> Revalidacion:
+        # Primero el año: un año fuera de rango es 400, nunca 304.
+        self.validar_anio(query.anio)
+        valores = await self.repository.validador(query.anio)
+        return cache.revalidar(
+            "transacciones",
+            query.model_dump(mode="json"),
+            [
+                valores[nombre]
+                for nombre in ("transacciones", "cantidad", "registros", "instituciones", "periodo", "estados")
+            ],
+            [valores["transacciones"], valores["registros"], valores["instituciones"]],
+            self.zona,
+            self.max_age_s,
+            condiciones,
+        )
 
     async def listar(self, query: TransaccionesQuery) -> tuple[list[TransaccionResponse], CursorMeta]:
         self.validar_anio(query.anio)

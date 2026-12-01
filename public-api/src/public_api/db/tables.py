@@ -18,6 +18,7 @@ preguntas = sa.table(
     sa.column("descripcion_api", sa.Text),
     sa.column("busqueda_api", sa.Boolean),
     sa.column("secuencia", sa.Integer),
+    sa.column("fecha_actualizacion", sa.DateTime),
     schema="cpat",
 )
 
@@ -93,6 +94,38 @@ instituciones = sa.table(
     sa.column("id", sa.Integer),
     sa.column("codigo", sa.String),
     sa.column("descripcion", sa.String),
+    sa.column("fecha_actualizacion", sa.DateTime),
+    sa.column("updated_at", sa.DateTime),
+    schema="cpat",
+)
+
+# Las cuatro siguientes solo se leen para el validador de caché de transacciones.
+transacciones = sa.table(
+    "transacciones",
+    sa.column("anio", sa.Integer),
+    sa.column("fecha_actualizacion", sa.DateTime),
+    schema="cpat",
+)
+
+procedimiento_administrativo = sa.table(
+    "procedimiento_administrativo",
+    sa.column("fecha_actualizacion", sa.DateTime),
+    schema="cpat",
+)
+
+periodos = sa.table(
+    "periodos",
+    sa.column("id", sa.Integer),
+    sa.column("fecha_inicio", sa.DateTime),
+    sa.column("fecha_fin", sa.DateTime),
+    schema="cpat",
+)
+
+periodos_instituciones = sa.table(
+    "periodos_instituciones",
+    sa.column("periodo_id", sa.Integer),
+    sa.column("oae_id", sa.Integer),
+    sa.column("estado", sa.Integer),
     schema="cpat",
 )
 

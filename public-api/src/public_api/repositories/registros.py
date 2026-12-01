@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.sql.elements import ColumnElement
 
 from public_api.db.session import get_connection
-from public_api.db.tables import v_registros
+from public_api.db.tables import instituciones, v_registros
 from public_api.repositories import DbRow
 from public_api.repositories.paginacion import Posicion, keyset_condition, orden_keyset
 
@@ -160,6 +160,31 @@ def build_registro_query(registro_id: int) -> sa.Select[Any]:
     return sa.select(*COLUMNAS_RESPUESTA).where(filtro_base(), v.id == registro_id)
 
 
+def build_validador_listado_query() -> sa.Select[Any]:
+    """Global, sin los filtros del cliente: con filtros sobre respuestas costaría ~1,5 s en cada página.
+
+    La fecha detecta registros editados; el `count(*)`, los que dejan de publicarse (eso no mueve ninguna fecha).
+    `fecha_actualizacion` es texto en la vista (`YYYY-MM-DD HH:MM:SS`): `max` compara bien y luego se convierte.
+    """
+    return sa.select(
+        sa.cast(sa.func.max(v.fecha_actualizacion), sa.DateTime).label("fecha"),
+        sa.func.count().label("cantidad"),
+        sa.select(sa.func.max(instituciones.c.updated_at)).scalar_subquery().label("instituciones"),
+    ).where(filtro_base())
+
+
+def build_validador_registro_query(registro_id: int) -> sa.Select[Any]:
+    """La fecha del registro y la de su institución (el nombre de la institución sale en la respuesta)."""
+    return (
+        sa.select(
+            sa.cast(v.fecha_actualizacion, sa.DateTime).label("fecha"),
+            instituciones.c.updated_at.label("institucion"),
+        )
+        .select_from(v_registros.outerjoin(instituciones, instituciones.c.codigo == v.institucion["codigo"].astext))
+        .where(filtro_base(), v.id == registro_id)
+    )
+
+
 class RegistrosRepository:
     def __init__(self, connection: Annotated[AsyncConnection, Depends(get_connection)]) -> None:
         self.connection = connection
@@ -174,5 +199,15 @@ class RegistrosRepository:
 
     async def obtener(self, registro_id: int) -> DbRow | None:
         result = await self.connection.execute(build_registro_query(registro_id))
+        fila: DbRow | None = result.mappings().one_or_none()
+        return fila
+
+    async def validador_listado(self) -> DbRow:
+        result = await self.connection.execute(build_validador_listado_query())
+        fila: DbRow = result.mappings().one()
+        return fila
+
+    async def validador_registro(self, registro_id: int) -> DbRow | None:
+        result = await self.connection.execute(build_validador_registro_query(registro_id))
         fila: DbRow | None = result.mappings().one_or_none()
         return fila

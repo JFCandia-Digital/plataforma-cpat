@@ -2,10 +2,12 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 
+from public_api.api.cache import condiciones_cache, no_modificado, poner_headers
 from public_api.api.deps import pagination_links
 from public_api.schemas.registros import RegistroItemResponse, RegistrosQuery, RegistrosResponse
+from public_api.services.cache import Condiciones
 from public_api.services.registros import RegistrosService
 
 router = APIRouter(tags=["registros"])
@@ -21,36 +23,54 @@ DESCRIPCION_LISTADO = (
 @router.get(
     "/registros",
     status_code=200,
+    # Se declara aparte porque la función también puede devolver un 304 (un `Response` sin cuerpo).
+    response_model=RegistrosResponse,
     operation_id="listar_registros",
     summary="Listado de registros del catálogo",
     description=DESCRIPCION_LISTADO,
 )
 async def listar_registros(
     request: Request,
+    response: Response,
     query: Annotated[RegistrosQuery, Query()],
     service: Annotated[RegistrosService, Depends()],
-) -> RegistrosResponse:
+    condiciones: Annotated[Condiciones, Depends(condiciones_cache)],
+) -> RegistrosResponse | Response:
+    revalidacion = await service.revalidar_listado(query, condiciones)
+    if revalidacion.sin_cambios:
+        return no_modificado(revalidacion)
     data, meta = await service.listar(query)
+    poner_headers(response, revalidacion)
     return RegistrosResponse(data=data, meta=meta, links=pagination_links(request, meta.next_cursor))
 
 
 @router.get(
     "/registros/{registro_id}",
     status_code=200,
+    response_model=RegistroItemResponse,
     operation_id="obtener_registro",
     summary="Detalle de un registro",
     description="Un registro por su `id` numérico. 404 si no existe o no es publicable.",
 )
 async def obtener_registro(
+    response: Response,
     registro_id: Annotated[int, Path(ge=1, le=2147483647, description="`id` del registro.", examples=[123])],
     service: Annotated[RegistrosService, Depends()],
-) -> RegistroItemResponse:
-    return RegistroItemResponse(data=await service.obtener(registro_id))
+    condiciones: Annotated[Condiciones, Depends(condiciones_cache)],
+) -> RegistroItemResponse | Response:
+    revalidacion = await service.revalidar_registro(registro_id, condiciones)
+    if revalidacion is not None and revalidacion.sin_cambios:
+        return no_modificado(revalidacion)
+    data = await service.obtener(registro_id)  # 404 si no existe
+    if revalidacion is not None:
+        poner_headers(response, revalidacion)
+    return RegistroItemResponse(data=data)
 
 
 @router.get(
     "/instituciones/{codigo_institucion}/registros",
     status_code=200,
+    response_model=RegistrosResponse,
     operation_id="listar_registros_de_institucion",
     summary="Registros de una institución",
     description=(
@@ -71,6 +91,12 @@ async def listar_registros_de_institucion(
     ],
     query: Annotated[RegistrosQuery, Query()],
     service: Annotated[RegistrosService, Depends()],
-) -> RegistrosResponse:
+    condiciones: Annotated[Condiciones, Depends(condiciones_cache)],
+    response: Response,
+) -> RegistrosResponse | Response:
+    revalidacion = await service.revalidar_listado(query, condiciones, codigo_institucion)
+    if revalidacion.sin_cambios:
+        return no_modificado(revalidacion)
     data, meta = await service.listar(query, codigo_institucion)
+    poner_headers(response, revalidacion)
     return RegistrosResponse(data=data, meta=meta, links=pagination_links(request, meta.next_cursor))

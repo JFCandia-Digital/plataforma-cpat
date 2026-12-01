@@ -5,12 +5,21 @@ from typing import Annotated, Any
 
 import sqlalchemy as sa
 from fastapi import Depends
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, aggregate_order_by
 from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.sql.elements import ColumnElement
 
 from public_api.db.session import get_connection
-from public_api.db.tables import MESES, f_transacciones, instituciones, v_registros
+from public_api.db.tables import (
+    MESES,
+    f_transacciones,
+    instituciones,
+    periodos,
+    periodos_instituciones,
+    procedimiento_administrativo,
+    transacciones,
+    v_registros,
+)
 from public_api.repositories import DbRow
 from public_api.repositories.paginacion import Posicion, keyset_condition, orden_keyset
 from public_api.repositories.registros import filtro_base, texto_igual
@@ -165,6 +174,48 @@ def build_pagina_query(pedido: PedidoTransacciones) -> sa.Select[Any]:
     return query
 
 
+def periodo_vigente() -> ColumnElement[Any]:
+    """El mismo período que usa cpat.f_transacciones para `validado_ctd`: el abierto o, si no hay, el último cerrado."""
+    abierto = (
+        sa.select(periodos.c.id)
+        .where(periodos.c.fecha_inicio < sa.func.now(), periodos.c.fecha_fin > sa.func.now())
+        .order_by(periodos.c.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    ultimo_cerrado = (
+        sa.select(periodos.c.id)
+        .where(periodos.c.fecha_fin < sa.func.now())
+        .order_by(periodos.c.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    return sa.func.coalesce(abierto, ultimo_cerrado)
+
+
+def build_validador_query(anio: int) -> sa.Select[Any]:
+    """Valores baratos que cambian cuando cambia el resultado de la función para el año.
+
+    `periodos_instituciones` no tiene fecha, y de su `estado` salen `validado_autoridad` (por el que se filtra) y
+    `validado_ctd`: se resume con un md5. El `count(*)` del año detecta transacciones borradas.
+    """
+    pi = periodos_instituciones.c
+    estado = sa.func.json_build_array(pi.periodo_id, pi.oae_id, pi.estado)
+    estados = sa.func.json_agg(aggregate_order_by(estado, pi.periodo_id, pi.oae_id, pi.estado))
+    del_anio = transacciones.c.anio == anio
+    return sa.select(
+        sa.select(sa.func.max(transacciones.c.fecha_actualizacion))
+        .where(del_anio)
+        .scalar_subquery()
+        .label("transacciones"),
+        sa.select(sa.func.count()).select_from(transacciones).where(del_anio).scalar_subquery().label("cantidad"),
+        sa.select(sa.func.max(procedimiento_administrativo.c.fecha_actualizacion)).scalar_subquery().label("registros"),
+        sa.select(sa.func.max(instituciones.c.fecha_actualizacion)).scalar_subquery().label("instituciones"),
+        periodo_vigente().label("periodo"),
+        sa.select(sa.func.md5(sa.func.coalesce(sa.cast(estados, sa.Text), ""))).scalar_subquery().label("estados"),
+    )
+
+
 class TransaccionesRepository:
     def __init__(self, connection: Annotated[AsyncConnection, Depends(get_connection)]) -> None:
         self.connection = connection
@@ -181,3 +232,8 @@ class TransaccionesRepository:
     async def pagina(self, pedido: PedidoTransacciones) -> list[DbRow]:
         result = await self.connection.execute(build_pagina_query(pedido))
         return list(result.mappings().all())
+
+    async def validador(self, anio: int) -> DbRow:
+        result = await self.connection.execute(build_validador_query(anio))
+        fila: DbRow = result.mappings().one()
+        return fila

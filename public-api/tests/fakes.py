@@ -1,5 +1,6 @@
 """Repositorios falsos: devuelven filas fijas y guardan lo que el service les pidió."""
 
+from datetime import datetime
 from typing import Any
 
 from public_api.repositories.paginacion import Posicion
@@ -7,6 +8,10 @@ from public_api.repositories.preguntas_respuestas import FiltrosPreguntas
 from public_api.repositories.registros import FiltrosRegistros, PedidoPagina
 from public_api.repositories.transacciones import BusquedaInstitucion, PedidoTransacciones
 from public_api.schemas.transacciones import MESES
+
+# Hora de Chile, como la guarda la base: 2026-11-16 11:35:03 en Santiago es 14:35:03 GMT (verano, UTC-3).
+FECHA_DATOS = datetime(2026, 11, 16, 11, 35, 3)
+LAST_MODIFIED = "Mon, 16 Nov 2026 14:35:03 GMT"
 
 
 def fila_pregunta(**overrides: Any) -> dict[str, Any]:
@@ -28,13 +33,21 @@ def fila_pregunta(**overrides: Any) -> dict[str, Any]:
 
 
 class FakePreguntasRepository:
-    def __init__(self, filas: list[dict[str, Any]]) -> None:
+    def __init__(self, filas: list[dict[str, Any]], huella: str = "md5-1") -> None:
         self.filas = filas
         self.filtros: FiltrosPreguntas | None = None
+        self.huella = huella
+        self.validaciones = 0
+        self.consultas = 0
 
     async def listar(self, filtros: FiltrosPreguntas) -> list[dict[str, Any]]:
         self.filtros = filtros
+        self.consultas += 1
         return self.filas
+
+    async def validador(self) -> dict[str, Any]:
+        self.validaciones += 1
+        return {"huella": self.huella, "fecha": FECHA_DATOS}
 
 
 def fila_registro(**overrides: Any) -> dict[str, Any]:
@@ -121,10 +134,12 @@ def va_despues(valor: Any, id_: int, descendente: bool, posicion: Posicion) -> b
 class FakeRegistrosRepository:
     """Ordena y pagina en memoria con las mismas reglas que el SQL: NULL al final y desempate por id."""
 
-    def __init__(self, filas: list[dict[str, Any]]) -> None:
+    def __init__(self, filas: list[dict[str, Any]], cantidad: int | None = None) -> None:
         self.filas = filas
         self.pedidos: list[PedidoPagina] = []
         self.totales: list[FiltrosRegistros] = []
+        self.cantidad = len(filas) if cantidad is None else cantidad
+        self.validaciones = 0
 
     def ordenadas(self, pedido: PedidoPagina) -> list[dict[str, Any]]:
         con_valor = [f for f in self.filas if valor_de_orden(f, pedido.orden) is not None]
@@ -149,6 +164,16 @@ class FakeRegistrosRepository:
 
     async def obtener(self, registro_id: int) -> dict[str, Any] | None:
         return next((f for f in self.filas if f["id"] == registro_id), None)
+
+    async def validador_listado(self) -> dict[str, Any]:
+        self.validaciones += 1
+        return {"fecha": FECHA_DATOS, "cantidad": self.cantidad, "instituciones": datetime(2026, 9, 30, 22, 8, 33)}
+
+    async def validador_registro(self, registro_id: int) -> dict[str, Any] | None:
+        self.validaciones += 1
+        if not any(f["id"] == registro_id for f in self.filas):
+            return None
+        return {"fecha": FECHA_DATOS, "institucion": datetime(2026, 9, 30, 22, 8, 33)}
 
 
 def fila_transaccion(**overrides: Any) -> dict[str, Any]:
@@ -189,6 +214,8 @@ class FakeTransaccionesRepository:
         self.instituciones = instituciones if instituciones is not None else [{"id": 600, "codigo": "PE-AGN-00600"}]
         self.pedidos: list[PedidoTransacciones] = []
         self.busquedas: list[BusquedaInstitucion] = []
+        self.estados = "md5-estados"
+        self.validaciones: list[int] = []
 
     async def buscar_registro(self, registro_id: int | None, codigo: str | None) -> dict[str, Any] | None:
         return self.registro
@@ -200,3 +227,14 @@ class FakeTransaccionesRepository:
     async def pagina(self, pedido: PedidoTransacciones) -> list[dict[str, Any]]:
         self.pedidos.append(pedido)
         return self.filas[: pedido.limite]
+
+    async def validador(self, anio: int) -> dict[str, Any]:
+        self.validaciones.append(anio)
+        return {
+            "transacciones": datetime(2025, 3, 13, 8, 52, 52),
+            "cantidad": 140500,
+            "registros": FECHA_DATOS,
+            "instituciones": datetime(2026, 9, 30, 22, 6, 36),
+            "periodo": 27,
+            "estados": self.estados,
+        }

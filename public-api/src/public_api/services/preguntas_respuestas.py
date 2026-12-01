@@ -1,9 +1,11 @@
 """Reglas de preguntas y respuestas: traduce los parámetros públicos a filtros de la base."""
 
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import Depends
 
+from public_api.core.config import Settings, get_settings
 from public_api.repositories.preguntas_respuestas import FiltrosPreguntas, PreguntasRespuestasRepository
 from public_api.schemas.common import parse_sort
 from public_api.schemas.preguntas_respuestas import (
@@ -13,11 +15,32 @@ from public_api.schemas.preguntas_respuestas import (
     TotalMeta,
     aplicaciones_de,
 )
+from public_api.services import cache
+from public_api.services.cache import Condiciones, Revalidacion
 
 
 class PreguntasRespuestasService:
-    def __init__(self, repository: Annotated[PreguntasRespuestasRepository, Depends()]) -> None:
+    def __init__(
+        self,
+        repository: Annotated[PreguntasRespuestasRepository, Depends()],
+        settings: Annotated[Settings, Depends(get_settings)],
+    ) -> None:
         self.repository = repository
+        self.zona = ZoneInfo(settings.time_zone)
+        self.max_age_s = settings.cache_max_age_preguntas_s
+
+    async def revalidar(self, query: PreguntasQuery, condiciones: Condiciones) -> Revalidacion:
+        """¿El cliente ya tiene esta respuesta? Antes de la consulta de datos."""
+        valores = await self.repository.validador()
+        return cache.revalidar(
+            "preguntas-respuestas",
+            query.model_dump(mode="json"),
+            [valores["huella"]],
+            [valores["fecha"]],
+            self.zona,
+            self.max_age_s,
+            condiciones,
+        )
 
     async def listar(self, query: PreguntasQuery) -> PreguntasResponse:
         rows = await self.repository.listar(filtros_desde(query))

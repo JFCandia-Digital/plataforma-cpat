@@ -140,6 +140,12 @@ public-api-up:
 public-api-test *args:
     uv run pytest {{ args }}
 
+# Regenera public-api/openapi/openapi.json (con --check solo verifica que esté al día)
+[group('public-api')]
+[working-directory('public-api')]
+public-api-openapi *args:
+    uv run python scripts/export_openapi.py {{ args }}
+
 # Instala las dependencias del front
 [group('frontend')]
 [working-directory('frontend')]

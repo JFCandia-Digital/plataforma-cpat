@@ -12,6 +12,11 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.0.44",
     "psycopg[binary]>=3.2",
     "tzdata>=2025.2",
+    "python-json-logger>=3.3",
+    "opentelemetry-sdk>=1.38",
+    "opentelemetry-exporter-otlp-proto-http>=1.38",
+    "opentelemetry-instrumentation-fastapi>=0.59b0",
+    "limits[async-redis]>=5.8.0",
 ]
 
 [dependency-groups]

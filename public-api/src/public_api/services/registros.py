@@ -10,7 +10,8 @@ from public_api.core.errors import NotFound
 from public_api.repositories.registros import FiltrosRegistros, PedidoPagina, RegistrosRepository
 from public_api.schemas.common import CursorMeta, parse_sort
 from public_api.schemas.registros import RegistroResponse, RegistrosQuery
-from public_api.services import cursor
+from public_api.services import cache, cursor
+from public_api.services.cache import Condiciones, Revalidacion
 from public_api.services.cursor import Pagina
 
 
@@ -22,6 +23,38 @@ class RegistrosService:
     ) -> None:
         self.repository = repository
         self.zona = ZoneInfo(settings.time_zone)
+        self.max_age_s = settings.cache_max_age_s
+
+    async def revalidar_listado(
+        self, query: RegistrosQuery, condiciones: Condiciones, codigo_institucion: str | None = None
+    ) -> Revalidacion:
+        """El validador es global: los filtros (y el cursor) entran al ETag como parámetros, no a la consulta."""
+        valores = await self.repository.validador_listado()
+        parametros = {**query.model_dump(mode="json"), "codigo_institucion": codigo_institucion}
+        return cache.revalidar(
+            "registros",
+            parametros,
+            [valores["fecha"], valores["cantidad"], valores["instituciones"]],
+            [valores["fecha"], valores["instituciones"]],
+            self.zona,
+            self.max_age_s,
+            condiciones,
+        )
+
+    async def revalidar_registro(self, registro_id: int, condiciones: Condiciones) -> Revalidacion | None:
+        """None si el registro no existe o no se publica: el endpoint sigue y `obtener` responde 404."""
+        valores = await self.repository.validador_registro(registro_id)
+        if valores is None:
+            return None
+        return cache.revalidar(
+            "registro",
+            {"id": registro_id},
+            [valores["fecha"], valores["institucion"]],
+            [valores["fecha"], valores["institucion"]],
+            self.zona,
+            self.max_age_s,
+            condiciones,
+        )
 
     async def listar(
         self, query: RegistrosQuery, codigo_institucion: str | None = None

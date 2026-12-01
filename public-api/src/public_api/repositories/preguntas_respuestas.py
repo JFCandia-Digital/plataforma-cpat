@@ -92,6 +92,41 @@ def build_preguntas_query(filtros: FiltrosPreguntas) -> sa.Select[tuple[object, 
     return query.order_by(orden.nulls_last(), preguntas.c.id_pregunta)
 
 
+def build_validador_query() -> sa.Select[tuple[object, ...]]:
+    """md5 de lo publicado (preguntas con sus alternativas) y la fecha más reciente de las preguntas.
+
+    La fecha sola no basta: hay migraciones que cambiaron textos sin tocarla. `json_build_array` respeta la
+    posición de los NULL, así dos filas distintas no dan el mismo texto.
+    """
+    alternativa = sa.func.json_build_array(
+        alternativas.c.id_alternativa,
+        alternativas.c.labels,
+        alternativas.c.descripcion_api,
+        alternativas.c.orden_alternativa,
+    )
+    alternativas_json = (
+        sa.select(sa.func.json_agg(aggregate_order_by(alternativa, alternativas.c.id_alternativa)))
+        .where(alternativas.c.id_pregunta == preguntas.c.id_pregunta)
+        .scalar_subquery()
+    )
+    pregunta = sa.func.json_build_array(
+        preguntas.c.id_pregunta,
+        preguntas.c.pregunta,
+        preguntas.c.seccion,
+        preguntas.c.aplicacion,
+        preguntas.c.llave_api,
+        preguntas.c.descripcion_api,
+        preguntas.c.busqueda_api,
+        preguntas.c.secuencia,
+        alternativas_json,
+    )
+    todo = sa.func.json_agg(aggregate_order_by(pregunta, preguntas.c.id_pregunta))
+    return sa.select(
+        sa.func.md5(sa.func.coalesce(sa.cast(todo, sa.Text), "")).label("huella"),
+        sa.func.max(preguntas.c.fecha_actualizacion).label("fecha"),
+    ).where(preguntas.c.llave_api.is_not(None))
+
+
 class PreguntasRespuestasRepository:
     def __init__(self, connection: Annotated[AsyncConnection, Depends(get_connection)]) -> None:
         self.connection = connection
@@ -99,3 +134,7 @@ class PreguntasRespuestasRepository:
     async def listar(self, filtros: FiltrosPreguntas) -> list[DbRow]:
         result = await self.connection.execute(build_preguntas_query(filtros))
         return list(result.mappings().all())
+
+    async def validador(self) -> DbRow:
+        result = await self.connection.execute(build_validador_query())
+        return result.mappings().one()

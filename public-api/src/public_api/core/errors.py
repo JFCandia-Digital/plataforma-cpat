@@ -15,6 +15,8 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from public_api.core.context import get_request_id
+
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 RETRY_AFTER_S = "30"
 
@@ -26,7 +28,10 @@ class ErrorCode(Enum):
     NOT_FOUND = ("not_found", 404, "Recurso no encontrado")
     METHOD_NOT_ALLOWED = ("method_not_allowed", 405, "Método no permitido")
     VALIDATION_ERROR = ("validation_error", 422, "Parámetros inválidos")
+    RATE_LIMITED = ("rate_limited", 429, "Demasiadas solicitudes")
+    INTERNAL_ERROR = ("internal_error", 500, "Error interno")
     SERVICE_UNAVAILABLE = ("service_unavailable", 503, "Servicio no disponible")
+    REQUEST_TIMEOUT = ("request_timeout", 503, "La solicitud tardó demasiado")
 
     def __init__(self, code: str, status: int, title: str) -> None:
         self.code = code
@@ -63,8 +68,28 @@ class NotFound(ApiError):  # noqa: N818 (nombre fijado por el plan)
     error_code = ErrorCode.NOT_FOUND
 
 
+class RateLimited(ApiError):  # noqa: N818 (nombre fijado por el plan)
+    error_code = ErrorCode.RATE_LIMITED
+
+
 class ServiceUnavailable(ApiError):  # noqa: N818 (nombre fijado por el plan)
     error_code = ErrorCode.SERVICE_UNAVAILABLE
+
+
+def problem_body(
+    error_code: ErrorCode, detail: str, instance: str, errors: list[dict[str, str]] | None = None
+) -> dict[str, Any]:
+    return {
+        "type": error_code.type_uri,
+        "title": error_code.title,
+        "status": error_code.status,
+        "detail": detail,
+        # Solo la ruta: la query string puede traer datos del cliente.
+        "instance": instance,
+        "code": error_code.code,
+        "request_id": get_request_id(),
+        "errors": errors,
+    }
 
 
 def problem_response(
@@ -74,18 +99,7 @@ def problem_response(
     errors: list[dict[str, str]] | None = None,
     headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
-    body: dict[str, Any] = {
-        "type": error_code.type_uri,
-        "title": error_code.title,
-        "status": error_code.status,
-        "detail": detail,
-        # Solo la ruta: la query string puede traer datos del cliente.
-        "instance": request.url.path,
-        "code": error_code.code,
-        # El request id se asigna en la fase 3 (RequestContextMiddleware).
-        "request_id": None,
-        "errors": errors,
-    }
+    body = problem_body(error_code, detail, request.url.path, errors)
     return JSONResponse(body, status_code=error_code.status, headers=headers, media_type=PROBLEM_MEDIA_TYPE)
 
 
@@ -125,4 +139,5 @@ EXCEPTION_HANDLERS: dict[int | type[Exception], Callable[[Request, Any], Corouti
     RequestValidationError: handle_validation_error,
     OperationalError: handle_database_unavailable,
     PoolTimeoutError: handle_database_unavailable,
+    # Sin handler para `Exception`: el 500 lo arma RequestContextMiddleware, que además le pone los headers.
 }
