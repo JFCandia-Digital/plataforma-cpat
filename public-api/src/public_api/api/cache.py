@@ -15,6 +15,7 @@ def condiciones_cache(
         str | None,
         Header(
             alias="If-None-Match",
+            max_length=1024,
             description="ETag de una respuesta anterior: si no cambió, responde 304 sin cuerpo.",
         ),
     ] = None,
@@ -22,6 +23,7 @@ def condiciones_cache(
         str | None,
         Header(
             alias="If-Modified-Since",
+            max_length=64,
             description="Fecha HTTP de una respuesta anterior: si no cambió desde entonces, responde 304. "
             "Se ignora si viene `If-None-Match`.",
         ),

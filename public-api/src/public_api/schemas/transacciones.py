@@ -15,6 +15,7 @@ from public_api.schemas.common import (
     Links,
     ResponseModel,
     TextoLibre,
+    sort_max_length,
     sort_pattern,
 )
 
@@ -76,6 +77,7 @@ class TransaccionesQuery(CursorQuery):
     sort: str = Field(
         "nombre_institucion",
         pattern=sort_pattern(SORT_TRANSACCIONES),
+        max_length=sort_max_length(SORT_TRANSACCIONES),
         description=(
             "Orden por un campo; con `-` delante es descendente. `total` se ordena como número. Los null van al "
             "final y el desempate es `id` y luego `canal`."

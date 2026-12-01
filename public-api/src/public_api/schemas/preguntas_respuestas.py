@@ -5,7 +5,15 @@ from typing import Annotated, Any, Literal, Self
 
 from pydantic import Field
 
-from public_api.schemas.common import EnteroPositivo, QueryModel, ResponseModel, TextoLibre, TipoRegistro, sort_pattern
+from public_api.schemas.common import (
+    EnteroPositivo,
+    QueryModel,
+    ResponseModel,
+    TextoLibre,
+    TipoRegistro,
+    sort_max_length,
+    sort_pattern,
+)
 
 SORT_PREGUNTAS = ["secuencia", "id_pregunta", "llave_api", "seccion"]
 
@@ -63,6 +71,7 @@ class PreguntasQuery(QueryModel):
     sort: str = Field(
         "secuencia",
         pattern=sort_pattern(SORT_PREGUNTAS),
+        max_length=sort_max_length(SORT_PREGUNTAS),
         description="Orden por un campo; con `-` delante es descendente. Por defecto, el orden del formulario.",
         examples=["-llave_api"],
     )

@@ -140,6 +140,33 @@ public-api-up:
 public-api-test *args:
     uv run pytest {{ args }}
 
+# Tests de integración contra un Postgres desechable (se levanta y se baja solo)
+[group('public-api')]
+public-api-test-integration *args:
+    {{ compose }} --profile public-api-test up -d --wait cpat-public-api-test-db
+    cd public-api && TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USER=postgres TEST_DB_PASS=postgres \
+        TEST_DB_NAME=cpat_public_api_test uv run pytest -m integration {{ args }}; \
+        status=$?; cd .. && {{ compose }} --profile public-api-test down cpat-public-api-test-db; exit $status
+
+# Deriva: compara lo que la API espera con la base local real (solo lectura, con el rol de la API)
+[group('public-api')]
+[working-directory('public-api')]
+public-api-drift *args:
+    uv run pytest -m db_real {{ args }}
+
+# Lint de la spec con Spectral (OWASP + reglas propias); falla también con warnings
+[group('public-api')]
+[working-directory('public-api')]
+public-api-spectral:
+    npx --yes @stoplight/spectral-cli@6.17.1 lint openapi/openapi.json --ruleset .spectral.yaml --fail-severity=warn
+
+# Audita el uv.lock exportado: el paquete propio no está en PyPI y --strict fallaría con él
+# Vulnerabilidades conocidas en las dependencias de la API pública
+[group('public-api')]
+[working-directory('public-api')]
+public-api-audit:
+    uv export --frozen --no-emit-project --all-groups --quiet | uv run pip-audit --strict --disable-pip -r /dev/stdin
+
 # Regenera public-api/openapi/openapi.json (con --check solo verifica que esté al día)
 [group('public-api')]
 [working-directory('public-api')]

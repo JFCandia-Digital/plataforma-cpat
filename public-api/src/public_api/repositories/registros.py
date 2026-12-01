@@ -86,7 +86,7 @@ def filtro_base() -> ColumnElement[bool]:
 
 def texto_igual(columna: ColumnElement[Any], valor: str) -> ColumnElement[bool]:
     """Igualdad exacta sin distinguir mayúsculas ni espacios en los extremos."""
-    return sa.func.lower(sa.func.trim(columna)) == sa.func.lower(valor)
+    return sa.func.lower(sa.func.trim(columna)) == sa.func.lower(sa.func.trim(valor))
 
 
 def condiciones(filtros: FiltrosRegistros) -> list[ColumnElement[bool]]:

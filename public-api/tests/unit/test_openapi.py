@@ -1,4 +1,4 @@
-"""La spec: snapshot versionado, documentación encendida o apagada, licencia, 304, Problem y headers."""
+"""La spec: la servida es la versionada, documentación encendida o apagada, licencia, 304, Problem y headers."""
 
 import ast
 import json
@@ -25,11 +25,6 @@ def spec() -> dict[str, Any]:
 
 def operaciones(spec: dict[str, Any]) -> list[dict[str, Any]]:
     return [operacion for metodos in spec["paths"].values() for operacion in metodos.values()]
-
-
-def test_versioned_spec_is_up_to_date() -> None:
-    """Si falla: `just public-api-openapi` y commitear openapi/openapi.json."""
-    assert SPEC_PATH.read_text(encoding="utf-8") == render_spec()
 
 
 def test_served_spec_is_the_versioned_one(client: TestClient) -> None:

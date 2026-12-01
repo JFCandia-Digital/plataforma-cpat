@@ -250,5 +250,28 @@ services:
       timeout: 5s
       retries: 20
 
+  # ---------------------------------------------------------------------------
+  # Postgres desechable para los tests de integración de la API pública
+  # (`just public-api-test-integration`). Datos en memoria: se pierden al bajarlo.
+  # El nombre termina en _test porque el fixture borra el esquema cpat.
+  # ---------------------------------------------------------------------------
+  cpat-public-api-test-db:
+    image: postgres:16-alpine
+    container_name: cpat-public-api-test-db
+    profiles: ["public-api-test"]
+    environment:
+      POSTGRES_DB: cpat_public_api_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "cpat_public_api_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
 volumes:
   cpat_pgdata:

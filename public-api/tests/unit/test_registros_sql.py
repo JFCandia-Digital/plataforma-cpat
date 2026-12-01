@@ -87,7 +87,8 @@ def test_filters_are_bind_params_and_normalized() -> None:
     sql, params = compilar(build_pagina_query(pedido(filtros=filtros)))
 
     assert "cpat.v_registros.id = %(id_1)s" in sql
-    assert "lower(trim(cpat.v_registros.codigo)) = lower(%(lower_2)s)" in sql
+    # Columna y valor sin mayúsculas ni espacios en los extremos.
+    assert "lower(trim(cpat.v_registros.codigo)) = lower(trim(%(trim_2)s))" in sql
     assert "(cpat.v_registros.tipo_procedimiento ->> %(tipo_procedimiento_1)s) = %(param_" in sql
     assert params["tipo_procedimiento_1"] == "id"
     assert params["tipo_procedimiento_2"] == "descripcion"

@@ -7,7 +7,9 @@
 | repositories/  | services, api, schemas; de fastapi solo `Depends`              |
 | db/            | api, services, repositories, schemas                           |
 | schemas/       | sqlalchemy, db, repositories, services, api, fastapi           |
-| core/          | api, services, repositories                                    |
+| core/          | api, services, repositories, db, schemas                       |
+
+Además, de public_api cada capa solo importa lo de `PERMITIDOS_INTERNOS` (services también `core.config`).
 """
 
 import ast
@@ -30,7 +32,7 @@ PROHIBIDOS = {
         "public_api.api",
         "fastapi",
     ],
-    "core": ["public_api.api", "public_api.services", "public_api.repositories"],
+    "core": ["public_api.api", "public_api.services", "public_api.repositories", "public_api.db", "public_api.schemas"],
 }
 
 # /health y /ready no tienen negocio: usan el engine directo.
@@ -106,3 +108,61 @@ def test_solo_ready_usa_sql_de_texto() -> None:
         if (modulo == "sqlalchemy" and "text" in nombres) or "sa.text(" in path.read_text()
     }
     assert con_texto <= {"api/health.py"}
+
+
+# --- reglas de "Capas" que dependen de qué parte de public_api.core / db se importa ---
+
+# Lo único de public_api que cada capa puede importar fuera de sí misma. Las capas sin entrada no se restringen así.
+PERMITIDOS_INTERNOS = {
+    # Los services reciben Settings con Depends y el ETag usa API_VERSION (core.config), además de los errores.
+    "services": ["public_api.repositories", "public_api.schemas", "public_api.core.errors", "public_api.core.config"],
+    "repositories": ["public_api.db"],
+    "db": ["public_api.core.config"],
+    "schemas": [],
+    "api": ["public_api.services", "public_api.schemas", "public_api.core", "public_api.db.session"],
+    "core": [],
+}
+
+
+@pytest.mark.parametrize("capa", list(PERMITIDOS_INTERNOS))
+def test_capa_solo_importa_lo_permitido_de_public_api(capa: str) -> None:
+    propios = f"public_api.{capa}"
+    errores = []
+    for path in archivos(capa):
+        if capa == "api" and path.name in EXCEPCIONES_API:
+            continue
+        for modulo, _ in imports_de(path):
+            if not es_o_cuelga_de(modulo, "public_api") or es_o_cuelga_de(modulo, propios):
+                continue
+            if not any(es_o_cuelga_de(modulo, permitido) for permitido in PERMITIDOS_INTERNOS[capa]):
+                errores.append(f"{path.relative_to(SRC)} importa {modulo}")
+    assert errores == []
+
+
+@pytest.mark.parametrize("capa", ["services", "repositories", "schemas", "db"])
+def test_sin_starlette(capa: str) -> None:
+    """Sin `Request` ni `Response` por la puerta de atrás: el service recibe los headers como texto."""
+    errores = [
+        f"{path.relative_to(SRC)} importa {modulo}"
+        for path in archivos(capa)
+        for modulo, _ in imports_de(path)
+        if es_o_cuelga_de(modulo, "starlette")
+    ]
+    assert errores == []
+
+
+def test_db_de_fastapi_solo_request() -> None:
+    """`get_connection(request)` vive en db/session.py: es lo que `api` usa con Depends."""
+    errores = [
+        f"{path.relative_to(SRC)} importa {modulo}: {nombres}"
+        for path in archivos("db")
+        for modulo, nombres in imports_de(path)
+        if es_o_cuelga_de(modulo, "fastapi") and (modulo != "fastapi" or set(nombres) - {"Request"})
+    ]
+    assert errores == []
+
+
+def test_errores_con_apierror_no_httpexception() -> None:
+    """Solo core/errors.py nombra HTTPException (para convertir los 404/405 de Starlette en Problem)."""
+    con_http = {path.relative_to(SRC).as_posix() for path in SRC.rglob("*.py") if "HTTPException" in path.read_text()}
+    assert con_http <= {"core/errors.py"}

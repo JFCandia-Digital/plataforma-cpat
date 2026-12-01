@@ -5,7 +5,7 @@ from typing import Annotated
 
 import sqlalchemy as sa
 from fastapi import Depends
-from sqlalchemy.dialects.postgresql import JSON, aggregate_order_by
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from public_api.db.session import get_connection
@@ -55,7 +55,9 @@ def alternativas_de_cada_pregunta() -> sa.ScalarSelect[object]:
         alternativa, alternativas.c.orden_alternativa.asc().nulls_last(), alternativas.c.id_alternativa
     )
     return (
-        sa.select(sa.func.coalesce(sa.func.json_agg(en_orden), sa.cast("[]", JSON)))
+        # Sin alternativas, json_agg da NULL: `json_build_array()` sin argumentos es el arreglo vacío. (Un
+        # `cast("[]", JSON)` no sirve: SQLAlchemy serializa el parámetro y llega el texto "[]", no un arreglo.)
+        sa.select(sa.func.coalesce(sa.func.json_agg(en_orden), sa.func.json_build_array()))
         .where(alternativas.c.id_pregunta == preguntas.c.id_pregunta)
         .scalar_subquery()
     )

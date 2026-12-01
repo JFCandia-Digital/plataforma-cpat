@@ -33,6 +33,7 @@
         "description": "Solicitudes permitidas por ventana (por IP).",
         "schema": {
           "format": "int32",
+          "maximum": 2147483647,
           "minimum": 0,
           "type": "integer"
         }
@@ -41,6 +42,7 @@
         "description": "Solicitudes que quedan en la ventana actual.",
         "schema": {
           "format": "int32",
+          "maximum": 2147483647,
           "minimum": 0,
           "type": "integer"
         }
@@ -49,6 +51,7 @@
         "description": "Segundos hasta que se libera cupo.",
         "schema": {
           "format": "int32",
+          "maximum": 2147483647,
           "minimum": 0,
           "type": "integer"
         }
@@ -57,6 +60,7 @@
         "description": "Segundos que conviene esperar antes de reintentar.",
         "schema": {
           "format": "int32",
+          "maximum": 2147483647,
           "minimum": 0,
           "type": "integer"
         }
@@ -71,15 +75,12 @@
     },
     "parameters": {
       "X-Client-Id": {
-        "description": "Opcional: identifica a tu aplicación en los logs y métricas, para poder ayudarte. No es autenticación: no da acceso ni cambia el límite de solicitudes. Si no cumple el patrón, se registra como `invalid`, sin error.",
+        "description": "Opcional: identifica a tu aplicación en los logs y métricas, para poder ayudarte. No es autenticación: no da acceso ni cambia el límite de solicitudes. Formato: de 3 a 64 letras sin tilde, números, `.`, `_` o `-` (`^[A-Za-z0-9._-]{3,64}$`). Un valor con otro formato o más largo no da error: se registra como `invalid`.",
         "example": "mi-aplicacion",
         "in": "header",
         "name": "X-Client-Id",
         "required": false,
         "schema": {
-          "maxLength": 64,
-          "minLength": 3,
-          "pattern": "^[A-Za-z0-9._-]{3,64}$",
           "type": "string"
         }
       }
@@ -125,6 +126,8 @@
               61
             ],
             "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Id Alternativa",
             "type": "integer"
           },
@@ -134,6 +137,8 @@
               15
             ],
             "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Id Pregunta",
             "type": "integer"
           }
@@ -153,6 +158,8 @@
             "anyOf": [
               {
                 "format": "int64",
+                "maximum": 9223372036854775807,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -198,6 +205,8 @@
               100
             ],
             "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Count",
             "type": "integer"
           },
@@ -207,6 +216,8 @@
               100
             ],
             "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Limit",
             "type": "integer"
           },
@@ -230,6 +241,8 @@
             "anyOf": [
               {
                 "format": "int64",
+                "maximum": 9223372036854775807,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -395,6 +408,7 @@
           "next": {
             "anyOf": [
               {
+                "maxLength": 2048,
                 "type": "string"
               },
               {
@@ -412,6 +426,7 @@
             "examples": [
               "/cpat/v1/registros?limit=100"
             ],
+            "maxLength": 2048,
             "title": "Self",
             "type": "string"
           }
@@ -429,6 +444,8 @@
             "anyOf": [
               {
                 "format": "int64",
+                "maximum": 9223372036854775807,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -497,6 +514,8 @@
               15
             ],
             "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Id Pregunta",
             "type": "integer"
           },
@@ -1095,6 +1114,8 @@
               123
             ],
             "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Id",
             "type": "integer"
           },
@@ -1608,6 +1629,8 @@
               54
             ],
             "format": "int64",
+            "maximum": 9223372036854775807,
+            "minimum": 0,
             "title": "Total",
             "type": "integer"
           }
@@ -1626,6 +1649,8 @@
               2025
             ],
             "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Anio",
             "type": "integer"
           },
@@ -1699,6 +1724,8 @@
               123
             ],
             "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
             "title": "Id",
             "type": "integer"
           },
@@ -1810,6 +1837,10 @@
     }
   },
   "info": {
+    "contact": {
+      "name": "Equipo CPAT",
+      "url": "https://example.invalid/cpat/terminos"
+    },
     "description": "API pública de solo lectura del Catálogo de Procedimientos Administrativos y Tramitaciones (CPAT). Sin autenticación. Los datos se publican bajo licencia CC BY 4.0; atribución sugerida: \"Fuente: Catálogo de Procedimientos Administrativos y Tramitaciones (CPAT), Gobierno de Chile\".",
     "license": {
       "name": "CC BY 4.0",
@@ -1836,6 +1867,7 @@
               "examples": [
                 "PE-MUN-00230"
               ],
+              "maxLength": 50,
               "pattern": "^[A-Za-z0-9._-]{1,50}$",
               "title": "Codigo Institucion",
               "type": "string"
@@ -2294,6 +2326,7 @@
               "examples": [
                 "-fecha_actualizacion"
               ],
+              "maxLength": 20,
               "pattern": "^-?(codigo|id|nombre|nombre_institucion|fecha_creacion|fecha_actualizacion)$",
               "title": "Sort",
               "type": "string"
@@ -2307,6 +2340,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 1024,
                   "type": "string"
                 },
                 {
@@ -2325,6 +2359,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 64,
                   "type": "string"
                 },
                 {
@@ -2415,6 +2450,9 @@
             },
             "description": "Solicitud inválida (por ejemplo, un cursor que no corresponde a la consulta).",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -2442,6 +2480,9 @@
             },
             "description": "Recurso no encontrado.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -2469,6 +2510,9 @@
             },
             "description": "Parámetros inválidos.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -2496,6 +2540,9 @@
             },
             "description": "Se superó el límite de solicitudes por IP.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -2526,6 +2573,9 @@
             },
             "description": "Error inesperado.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -2553,6 +2603,9 @@
             },
             "description": "Servicio no disponible: base de datos, o la solicitud superó el tope de tiempo.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -2738,6 +2791,7 @@
               "examples": [
                 "-llave_api"
               ],
+              "maxLength": 12,
               "pattern": "^-?(secuencia|id_pregunta|llave_api|seccion)$",
               "title": "Sort",
               "type": "string"
@@ -2751,6 +2805,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 1024,
                   "type": "string"
                 },
                 {
@@ -2769,6 +2824,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 64,
                   "type": "string"
                 },
                 {
@@ -2859,6 +2915,9 @@
             },
             "description": "Solicitud inválida (por ejemplo, un cursor que no corresponde a la consulta).",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -2886,6 +2945,9 @@
             },
             "description": "Recurso no encontrado.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -2913,6 +2975,9 @@
             },
             "description": "Parámetros inválidos.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -2940,6 +3005,9 @@
             },
             "description": "Se superó el límite de solicitudes por IP.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -2970,6 +3038,9 @@
             },
             "description": "Error inesperado.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -2997,6 +3068,9 @@
             },
             "description": "Servicio no disponible: base de datos, o la solicitud superó el tope de tiempo.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -3482,6 +3556,7 @@
               "examples": [
                 "-fecha_actualizacion"
               ],
+              "maxLength": 20,
               "pattern": "^-?(codigo|id|nombre|nombre_institucion|fecha_creacion|fecha_actualizacion)$",
               "title": "Sort",
               "type": "string"
@@ -3495,6 +3570,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 1024,
                   "type": "string"
                 },
                 {
@@ -3513,6 +3589,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 64,
                   "type": "string"
                 },
                 {
@@ -3603,6 +3680,9 @@
             },
             "description": "Solicitud inválida (por ejemplo, un cursor que no corresponde a la consulta).",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -3630,6 +3710,9 @@
             },
             "description": "Recurso no encontrado.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -3657,6 +3740,9 @@
             },
             "description": "Parámetros inválidos.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -3684,6 +3770,9 @@
             },
             "description": "Se superó el límite de solicitudes por IP.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -3714,6 +3803,9 @@
             },
             "description": "Error inesperado.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -3741,6 +3833,9 @@
             },
             "description": "Servicio no disponible: base de datos, o la solicitud superó el tope de tiempo.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -3798,6 +3893,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 1024,
                   "type": "string"
                 },
                 {
@@ -3816,6 +3912,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 64,
                   "type": "string"
                 },
                 {
@@ -3906,6 +4003,9 @@
             },
             "description": "Solicitud inválida (por ejemplo, un cursor que no corresponde a la consulta).",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -3933,6 +4033,9 @@
             },
             "description": "Recurso no encontrado.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -3960,6 +4063,9 @@
             },
             "description": "Parámetros inválidos.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -3987,6 +4093,9 @@
             },
             "description": "Se superó el límite de solicitudes por IP.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -4017,6 +4126,9 @@
             },
             "description": "Error inesperado.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -4044,6 +4156,9 @@
             },
             "description": "Servicio no disponible: base de datos, o la solicitud superó el tope de tiempo.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -4340,6 +4455,7 @@
               "examples": [
                 "-total"
               ],
+              "maxLength": 19,
               "pattern": "^-?(nombre_institucion|nombre|codigo|canal|total)$",
               "title": "Sort",
               "type": "string"
@@ -4353,6 +4469,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 1024,
                   "type": "string"
                 },
                 {
@@ -4371,6 +4488,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 64,
                   "type": "string"
                 },
                 {
@@ -4461,6 +4579,9 @@
             },
             "description": "Solicitud inválida (por ejemplo, un cursor que no corresponde a la consulta).",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -4488,6 +4609,9 @@
             },
             "description": "Recurso no encontrado.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -4515,6 +4639,9 @@
             },
             "description": "Parámetros inválidos.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -4542,6 +4669,9 @@
             },
             "description": "Se superó el límite de solicitudes por IP.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -4572,6 +4702,9 @@
             },
             "description": "Error inesperado.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },
@@ -4599,6 +4732,9 @@
             },
             "description": "Servicio no disponible: base de datos, o la solicitud superó el tope de tiempo.",
             "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
               "Cache-Control": {
                 "$ref": "#/components/headers/Cache-Control"
               },

@@ -21,6 +21,7 @@ from public_api.schemas.common import (
     ResponseModel,
     TextoLibre,
     TipoRegistro,
+    sort_max_length,
     sort_pattern,
 )
 
@@ -80,6 +81,7 @@ class RegistrosQuery(CursorQuery):
     sort: str = Field(
         "codigo",
         pattern=sort_pattern(SORT_REGISTROS),
+        max_length=sort_max_length(SORT_REGISTROS),
         description="Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id`.",
         examples=["-fecha_actualizacion"],
     )

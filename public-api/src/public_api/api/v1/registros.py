@@ -85,6 +85,7 @@ async def listar_registros_de_institucion(
         str,
         Path(
             pattern=r"^[A-Za-z0-9._-]{1,50}$",
+            max_length=50,
             description="Código de la institución (`institucion.codigo`).",
             examples=["PE-MUN-00230"],
         ),

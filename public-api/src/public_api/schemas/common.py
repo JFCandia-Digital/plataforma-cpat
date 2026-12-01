@@ -43,6 +43,11 @@ def sort_pattern(allowed: list[str]) -> str:
     return "^-?(" + "|".join(re.escape(field) for field in allowed) + ")$"
 
 
+def sort_max_length(allowed: list[str]) -> int:
+    """Largo máximo de `sort`: el campo más largo más el `-`."""
+    return max(len(campo) for campo in allowed) + 1
+
+
 def parse_sort(sort: str) -> Orden:
     """`-campo` es descendente; `campo`, ascendente. El patrón ya validó que el campo existe."""
     return Orden(campo=sort.removeprefix("-"), descendente=sort.startswith("-"))

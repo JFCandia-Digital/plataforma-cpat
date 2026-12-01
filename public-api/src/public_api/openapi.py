@@ -21,6 +21,8 @@ DESCRIPCION = (
 LICENCIA = {"name": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/deed.es"}
 # TODO(fase 5): reemplazar por la URL definitiva de public-api/docs/terminos.md.
 TERMINOS = "https://example.invalid/cpat/terminos"
+# TODO(fase 5): el contacto definitivo (por ahora, la misma página de prueba de los términos).
+CONTACTO = {"name": "Equipo CPAT", "url": TERMINOS}
 SERVIDORES = [
     {
         "url": "/",
@@ -69,9 +71,12 @@ X_CLIENT_ID = {
     "required": False,
     "description": (
         "Opcional: identifica a tu aplicación en los logs y métricas, para poder ayudarte. No es autenticación: no da "
-        "acceso ni cambia el límite de solicitudes. Si no cumple el patrón, se registra como `invalid`, sin error."
+        "acceso ni cambia el límite de solicitudes. Formato: de 3 a 64 letras sin tilde, números, `.`, `_` o `-` "
+        "(`^[A-Za-z0-9._-]{3,64}$`). Un valor con otro formato o más largo no da error: se registra como `invalid`."
     ),
-    "schema": {"type": "string", "pattern": "^[A-Za-z0-9._-]{3,64}$", "minLength": 3, "maxLength": 64},
+    # Sin `pattern` ni `maxLength`: la API acepta cualquier valor (no lo rechaza), y la spec tiene que decir eso.
+    # Spectral tiene una excepción para este schema en .spectral.yaml.
+    "schema": {"type": "string"},
     "example": "mi-aplicacion",
 }
 
@@ -87,7 +92,10 @@ CON_RETRY_AFTER = {"429", "503"}
 
 # Enteros que pueden pasar de 2^31: los totales y las cantidades de transacciones.
 ENTEROS_64 = {"total", "cantidad"}
+MAXIMO_ENTERO = {"int32": 2**31 - 1, "int64": 2**63 - 1}
 MAX_LENGTH_FECHAS = {"date": 10, "date-time": 35}
+# Los links son rutas relativas con la query (cursor incluido).
+MAX_LENGTH_LINKS = 2048
 
 
 def configurar_openapi(app: FastAPI) -> None:
@@ -111,6 +119,7 @@ def construir_spec(app: FastAPI) -> dict[str, Any]:
         servers=SERVIDORES,
         terms_of_service=TERMINOS,
         license_info=LICENCIA,
+        contact=CONTACTO,
     )
     componentes = spec.setdefault("components", {})
     schemas = componentes.setdefault("schemas", {})
@@ -149,7 +158,7 @@ def completar_operacion(operacion: dict[str, Any]) -> None:
         "headers": refs_a_headers(HEADERS_EXITO),
     }
     for status, descripcion in ERRORES.items():
-        headers = [*HEADERS_COMUNES, "Cache-Control"]
+        headers = [*HEADERS_COMUNES, "Cache-Control", "Access-Control-Allow-Origin"]
         if status in CON_RETRY_AFTER:
             headers.append("Retry-After")
         respuestas[status] = {
@@ -160,7 +169,10 @@ def completar_operacion(operacion: dict[str, Any]) -> None:
 
 
 def completar_formatos(nodo: Any, nombre: str | None = None) -> None:
-    """`format` int32/int64 en los enteros y `maxLength` en las fechas, en toda la spec.
+    """`format` y rango en los enteros, y `maxLength` en las fechas y los links, en toda la spec.
+
+    OWASP API4 pide que todo entero tenga mínimo y máximo, y todo texto un largo máximo. Los enteros de la API
+    (ids, conteos, años, cantidades) nunca son negativos; el máximo es el del formato.
 
     `nombre` es la propiedad o el parámetro en que está el schema: decide entre int32 e int64.
     """
@@ -170,12 +182,19 @@ def completar_formatos(nodo: Any, nombre: str | None = None) -> None:
         return
     if not isinstance(nodo, dict):
         return
-    if nodo.get("type") == "integer" and "format" not in nodo:
-        nodo["format"] = "int64" if nombre in ENTEROS_64 else "int32"
+    if nodo.get("type") == "integer":
+        nodo.setdefault("format", "int64" if nombre in ENTEROS_64 else "int32")
+        nodo.setdefault("minimum", 0)
+        nodo.setdefault("maximum", MAXIMO_ENTERO[nodo["format"]])
     if nodo.get("format") in MAX_LENGTH_FECHAS and "maxLength" not in nodo:
         nodo["maxLength"] = MAX_LENGTH_FECHAS[nodo["format"]]
     if "in" in nodo and "name" in nodo:  # un parámetro
         nombre = nodo["name"]
+    if nodo.get("title") == "Links":
+        for schema in nodo["properties"].values():
+            for variante in schema.get("anyOf", [schema]):
+                if variante.get("type") == "string":
+                    variante.setdefault("maxLength", MAX_LENGTH_LINKS)
     for clave, valor in nodo.items():
         if clave == "properties":
             for propiedad, schema in valor.items():
