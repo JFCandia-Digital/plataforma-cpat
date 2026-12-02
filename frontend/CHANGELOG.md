@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.4.1](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.4.0...frontend-v4.4.1) (2026-12-02)
+
+
+### Correcciones de Errores
+
+* **frontend:** usa la respuesta de estado-cumplimiento sin descartarla si no trae estado ([88582e7](https://github.com/digital-gob-cl/plataforma-cpat/commit/88582e7afe09a989d7a872f0f52609808116f2f1))
+
+
+### Refactorización
+
+* **frontend:** renombra la pagina /auth/callback a /auth/waiting ([7003f9f](https://github.com/digital-gob-cl/plataforma-cpat/commit/7003f9fcae06244b4242e2efd0c8f2e1f32058c9))
+
 ## [4.4.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.3.0...frontend-v4.4.0) (2026-11-26)
 
 
