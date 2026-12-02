@@ -130,10 +130,9 @@ def _purge_transactions(oae_id: int, rut: int, perfil_id: int) -> None:
     # logger.info(
     # f'La OAE: {oae_id} ha cambiado su canal digital, se cancelarán las transacciones subidas para este periodo'
     # )
-
     try:
         response, status_code = eliminar_archivo_transacciones(
-            rut=int(rut), oae_header=int(oae_id), perfil=int(perfil_id), oae_id=int(oae_id)
+            rut=int(rut), oae_header=int(oae_id), perfil=int(perfil_id), oae_id=int(oae_id), validar_periodo=False
         )
 
         if status_code == 200:
@@ -337,6 +336,9 @@ def read_procedimiento(perfil_id: int, oae_id: int = None, id_procedimiento: int
     se retornan todos los PAs.
     """
     # logger.info(f'Consultando oae: {oae_id}, pa: {id_procedimiento} en read_procedimiento().')
+    if not oae_id and not id_procedimiento and perfil_id != PERFIL_ADMIN_ID:
+        raise NotAdminError()
+
     if oae_id is None and id_procedimiento is None:
         # logger.info('No se encuentran parametros. Verificando si el perfil es Admin.')
         is_perfil_id_admin = perfil_id in [PERFIL_ADMIN_ID]
@@ -1390,13 +1392,18 @@ def obtener_institucionid_por_pa(pa_id):
 
 def institucion_de_pa(id_procedimiento: int) -> dict | None:
     """
-    Institución del PA y su padre (el ministerio): {id_institucion, padre}, o None si el PA no existe.
+    Institución del PA, su padre y datos básicos: {id_institucion, padre, estado, codigo_procedimiento}, o None si no existe.
     """
     query = (
         Query.from_(procedimientos)
         .join(instituciones)
         .on(instituciones.id == procedimientos.id_institucion)
-        .select(procedimientos.id_institucion, instituciones.padre)
+        .select(
+            procedimientos.id_institucion,
+            instituciones.padre,
+            procedimientos.estado,
+            procedimientos.codigo_procedimiento,
+        )
         .where(procedimientos.id == id_procedimiento)
     )
     with DbConnector(return_cursor=True) as cursor:
@@ -1429,6 +1436,28 @@ def puede_eliminar_pa(perfil: int | None, oae: int | None, oae_path: int, instit
     if oae is None:
         return False
     return institucion["id_institucion"] == oae and oae_path == oae
+
+
+def puede_editar_pa(perfil: int | None, oae: int | None, id_institucion: int) -> bool:
+    """
+    El Administrador edita en cualquier institución; el resto, solo PAs de su institución (header oae).
+    """
+    if perfil == PERFIL_ADMIN_ID:
+        return True
+    if oae is None:
+        return False
+    return int(id_institucion) == int(oae)
+
+
+def info_institucion(oae_id: int) -> dict | None:
+    query = (
+        Query.from_(instituciones)
+        .select(instituciones.id.as_("id_institucion"), instituciones.padre)
+        .where(instituciones.id == oae_id)
+    )
+    with DbConnector(return_cursor=True) as cursor:
+        cursor.execute(query.get_sql())
+        return cursor.fetchone()
 
 
 def get_result_respuestas(id_procedimiento: int) -> list:

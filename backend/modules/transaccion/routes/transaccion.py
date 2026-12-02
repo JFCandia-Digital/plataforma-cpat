@@ -138,21 +138,19 @@ def handle_request_parsing_error(err, req, schema, *, error_status_code, error_h
 
 
 def check_query_oae(oae_id_header, oae_query_string, perfil):
-    """
-    Validar si la institucion para la cual el usuario solicita los datos está permitido o no, segun su perfil.
-    """
-
-    if perfil == 1 or perfil == 6 or perfil == 7:
-        use_oae = oae_query_string
-        return use_oae
-    elif perfil in (2, 3, 4, 5, 8):
+    if perfil in (1, 6):
+        return oae_query_string
+    if perfil == 7:
         if oae_id_header == oae_query_string:
-            use_oae = oae_id_header
-            return use_oae
-        else:
-            raise UserPermissions
-    else:
+            return oae_query_string
+        instituciones = json.loads(Transactions().query_all_institutions(oae_id_header, 7))
+        permitidas = {inst["id"] for inst in instituciones}
+        if oae_query_string in permitidas:
+            return oae_query_string
         raise UserPermissions
+    if perfil in (2, 3, 4, 5, 8) and oae_id_header == oae_query_string:
+        return oae_id_header
+    raise UserPermissions
 
 
 ###################
@@ -395,7 +393,32 @@ def validate_file_transactions(headers, querystr):
     if resultado != True:
         return {"message": ERROR_PERFIL}, 403
 
+    permisos = json.loads(transactions.valida_permisos(perfil))
+    if permisos["agregar"] != True:
+        return {"message": ERROR_PERMISOS}, 403
+
     oae_id = check_query_oae(oae_id_header, oae_query_string, perfil)
+
+    if perfil != 1:
+        try:
+            body, _ = estado_periodo_actual(oae_id, "transacciones")
+        except Exception:
+            logger.exception(PERIODOS_NO_DISPONIBLE)
+            return {"message": PERIODOS_NO_DISPONIBLE_EXCEP}, 503
+
+        if body.get("periodo_abierto") != True:
+            return {"message": FUERA_PERIODO}, 423
+
+    archivo_registrado = transactions.select_transaction_register(oae_id)
+    if not archivo_registrado or str(archivo_registrado) != str(nombre_archivo):
+        logger.warning(
+            "Intento de validar archivo no registrado en archivo_transacciones: oae=%s recibido=%s registrado=%s",
+            oae_id,
+            nombre_archivo,
+            archivo_registrado,
+        )
+        return {"message": "El archivo indicado no corresponde al registro activo de la institución."}, 404
+
     logger.debug(f"Validacion de nombre_archivo: {nombre_archivo} para oae_id: {oae_id}")
     logger.info(f"nombre-bucket {os.getenv('S3_BUCKET_NAME')} - prefix {PREFIX_CARGAS}")
     # Validar formato xlsx
@@ -485,17 +508,22 @@ def validate_transaction_file_exists(headers, querystr):
     """
     Servicio que verifica que un exista un archivo para la OAE
     """
-
     oae_id_header = headers["oae"]
     rut = headers["rut"]
     oae_query_string = querystr["oae_id"]
     perfil = headers["perfil"]
 
+    transactions = Transactions()
+    resultado = transactions.valida_perfil(rut, oae_id_header, perfil)
+    if resultado != True:
+        return {"message": ERROR_PERFIL}, 403
+
+    oae_id = check_query_oae(oae_id_header, oae_query_string, perfil)
+
     # Validar si el archivo debe eliminarse o no por regla de periodos
     delete_validation = validate_delete_file(oae_query_string, rut)
     logger.debug(f"El resultado de la validacion de eliminación es la accion: {delete_validation}")
 
-    transactions = Transactions()
     resultado = transactions.valida_perfil(rut, oae_id_header, perfil)
     if resultado != True:
         return {"message": ERROR_PERFIL}, 403

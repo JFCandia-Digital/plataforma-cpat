@@ -45,8 +45,11 @@ from backend.modules.caracterizacion.bussines.formulario import (
     institucion_de_pa,
     puede_eliminar_pa,
     puede_ver_pa,
+    puede_editar_pa,
+    info_institucion,
     crear_codigo_codificador,
     avisar_codificador,
+    pa_type_is_editable,
 )
 from backend.modules.caracterizacion.actions.backup_pa import create_backup
 from backend.modules.caracterizacion.utils.code_generator import procesar_preguntas
@@ -280,19 +283,21 @@ def before_request_func():
 @jwt_required()
 @check_permission(PermissionEnum.READ_ALL, ModuleEnum.RECORDS)
 def list_all_forms(headers, oae_id, ca_id):
-    """
-    Lista todos los registros de procedimientos registrados en CPAT. Solo a nivel de vista,
-    no contiene información de las preguntas y respuestas. Este servicio esta asociado
-    con el catalogo de procedimientos.
-    """
-    # logger.info("Inciando en proxy - /caracterizacion/  Lectura get all")
-    # Leer el formulario especificado
+    perfil = headers.get("perfil")
+    oae_header = headers.get("oae")
 
-    result = read_procedimiento(oae_id=oae_id, id_procedimiento=ca_id, perfil_id=headers["perfil"])
-    if result:
-        return jsonify({"items": result}), 200
+    if not oae_id:
+        if oae_id == 0 or perfil != 1:
+            return make_response(jsonify({"error": "No tienes permisos para ver estos registros."}), 403)
     else:
-        return [], 204
+        inst = institucion_de_pa(int(ca_id)) if (ca_id and ca_id.isdigit()) else info_institucion(oae_id)
+        if not inst or (ca_id and inst["id_institucion"] != oae_id):
+            return make_response(jsonify({"error": "No existe el registro o la institución."}), 404)
+        if not puede_ver_pa(perfil, oae_header, inst):
+            return make_response(jsonify({"error": "No tienes permisos para ver registros de esta institución."}), 403)
+
+    result = read_procedimiento(oae_id=oae_id, id_procedimiento=ca_id, perfil_id=perfil)
+    return (jsonify({"items": result}), 200) if result else ([], 204)
 
 
 @blp.route("/caracterizacion/<int:oae_id>", methods=["POST"])
@@ -309,6 +314,8 @@ def create_crear_form(data, headers, oae_id):
     # logger.info(f'Creando Caracterización con ID de institución ${oae_id}')
 
     perfil_id = headers.get("perfil")
+    if not puede_editar_pa(perfil_id, headers.get("oae"), oae_id):
+        return make_response(jsonify({"error": "Solo puedes crear registros en tu institución."}), 403)
 
     data.update({"id_institucion": oae_id})
     data.update({"fecha_creacion": datetime.now(santiagoTz).strftime(TIME_FORMAT)})
@@ -384,7 +391,23 @@ def listone_delete_update(headers, oae_id, pa_id):
 @check_permission(PermissionEnum.UPDATE, ModuleEnum.RECORDS)
 @audit.web_audit(seccion="caracterizacion/registro-tipo")
 def pa_type_patch(data, headers, oae_id, pa_id):
-    check_envio = chequear_periodo_institucion(perfil_id=headers["perfil"], oae_id=oae_id)
+    institucion = institucion_de_pa(int(pa_id)) if pa_id.isdigit() else None
+    if institucion is None:
+        return make_response(jsonify({"error": "No existe el registro."}), 404)
+    if not puede_editar_pa(headers["perfil"], headers["oae"], oae_id) or not puede_editar_pa(
+        headers["perfil"], headers["oae"], institucion["id_institucion"]
+    ):
+        return make_response(jsonify({"error": "Solo puedes modificar registros de tu institución."}), 403)
+
+    if not pa_type_is_editable(
+        status_pa=institucion["estado"],
+        cod_pa=institucion["codigo_procedimiento"],
+        oae=institucion["id_institucion"],
+        perfil_id=headers["perfil"],
+    ):
+        return make_response(jsonify({"error": "El tipo de registro no es editable."}), 403)
+
+    check_envio = chequear_periodo_institucion(perfil_id=headers["perfil"], oae_id=institucion["id_institucion"])
     # Se verifica si la institución cerró el periodo
     if check_envio == 404:
         return make_response(
@@ -412,19 +435,6 @@ def pa_type_patch(data, headers, oae_id, pa_id):
     check_http_codes_per_path={"path": "/caracterizacion/change_pa_status", "http_codes": [200]},
     audit_after=True,
 )
-def change_pa_status(headers, args):
-    """
-    Cambia el estado de un PA de Borrado a Pendiente (restaurar).
-    """
-    pa_id = args.get("pa_id")
-    result = change_pa_status_procedimiento(
-        id_procedimiento=pa_id, perfil_id=headers.get("perfil"), rut=headers.get("rut"), oae_id=headers.get("oae")
-    )
-    g.data["id_record"] = str(pa_id)
-    g.data.update(_build_caracterizacion_status_detail(pa_id))
-    return make_response(jsonify({"message": result}), 200)
-
-
 @blp.route("/caracterizacion/filtro-pa", methods=["GET"])
 @use_args(SecurityHeaders(), location="headers")
 @jwt_required()
@@ -586,15 +596,30 @@ def handle_respuestas_get(pa_id):
 @audit.web_audit(seccion="caracterizacion/registro")
 def handle_respuestas_put(formulario, headers, pa_id):
     """
-    Actualizar los valores de la alternativa:
-    * Primer elemento de la lista de alterantivas va is_alternativa
-    * So lista vacia entonces establecer en 0
-    * Si la metadata no existe poner en cer
+        Actualizar los valores de la alternativa:
+    - Primer elemento de la lista de alterantivas va is_alternativa
+    - So lista vacia entonces establecer en 0
+    - Si la metadata no existe poner en cer
     """
     # logger.info(f'Procesando [PUT] /caracterizacion/formulario/respuesta/{pa_id}')
     # logger.info(f'Formulario recibido endpoint: {formulario}')
+    try:
+        pa_id_int = int(pa_id)
+    except (TypeError, ValueError):
+        return make_response(jsonify({"message": "El identificador del procedimiento debe ser numérico"}), 400)
+
     flag_nombre = False
     institucion_id = obtener_institucionid_por_pa(pa_id)
+    if institucion_id is None:
+        return make_response(jsonify({"message": "El procedimiento administrativo no existe"}), 404)
+
+    perfil_header = int(headers["perfil"]) if headers.get("perfil") is not None else None
+    oae_header = int(headers["oae"]) if headers.get("oae") is not None else None
+
+    if not puede_editar_pa(perfil_header, oae_header, institucion_id):
+        return make_response(
+            jsonify({"message": "No tienes permisos para modificar procedimientos de otra institución"}), 403
+        )
 
     for item in formulario:
         if item.get("id_pregunta", 0) == 2:

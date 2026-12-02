@@ -25,7 +25,7 @@ export const exchangeCodeService = (code) => {
     const controller = loadAbort()
     const base = API_BASE
     return {
-        call: axios.post(`${base}/auth/exchange`, { code }),
+        call: axios.post(`${base}/auth/exchange`, { code }, { withCredentials: true }),
         controller,
     }
 }

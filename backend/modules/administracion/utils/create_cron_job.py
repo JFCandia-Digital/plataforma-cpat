@@ -22,9 +22,6 @@ JOB_GESTOR_CODIGO_TIMEOUT = os.getenv("JOB_GESTOR_CODIGO_TIMEOUT", 3600)
 
 @logger_decorator
 def create_cron_job(date, period_id):
-    url = os.getenv("URL_GESTOR_CODIGO") + "/admin/codificacion/31/codigo"
-    key = os.getenv("KEY_GESTOR_CODIGO")
-
     conn = get_redis()
     queue = Queue("administracion_process", connection=conn)
     logging.info("Creando un job")
@@ -36,12 +33,10 @@ def create_cron_job(date, period_id):
         iterate_insertion_codes,
         period_id,
         fecha.strftime("%Y-%m-%d %H:%M:%S"),
-        url,
-        key,
+        description=f"iterate_insertion_codes(period_id={period_id})",
         job_timeout=JOB_GESTOR_CODIGO_TIMEOUT,
     )
     logging.info(f"Job Creado para {fecha}:")
-    logging.info(job.__dict__)
     return job.id
 
 

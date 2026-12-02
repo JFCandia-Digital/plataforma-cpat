@@ -3,7 +3,7 @@ import datetime
 import secrets
 import time
 from urllib.parse import urlparse
-from flask import redirect, request, jsonify
+from flask import current_app, redirect, request, jsonify
 from flask.views import MethodView
 from flask_smorest import Blueprint, abort
 from flask_jwt_extended import create_access_token, create_refresh_token, get_jwt, get_jwt_identity, jwt_required
@@ -19,6 +19,10 @@ blp = Blueprint("autenticacion", __name__, description="endpoints de autenticaci
 STATE_COOKIE = "oauth_state"
 STATE_COOKIE_PATH = "/callback/claveunica"
 STATE_TTL = 600
+# Cookie que ata el code de un solo uso al navegador que completó el callback (protección Login CSRF - F25)
+EXCHANGE_COOKIE = "oauth_exchange"
+EXCHANGE_COOKIE_PATH = "/"  # Cambia a "/" si el front llama vía prefijo de proxy (ej. /api/auth/exchange)
+EXCHANGE_TTL = 60
 # Segundos en que un refresh_token ya usado se acepta de nuevo sin considerarlo robado (renovaciones simultáneas del front)
 REFRESH_GRACIA = 30
 
@@ -77,6 +81,7 @@ class UserOAuthCallback(MethodView):
         # Cualquier falla con ClaveÚnica (cancelación, status != 200, timeout, respuesta sin RolUnico)
         # termina en la pantalla de error del SPA en vez de un 500 en JSON
         target = f"{os.getenv('BASE_URL')}auth/error"
+        exchange_nonce = None
         try:
             access_token_json = oauth2_claveunica.request_authorization_code(
                 os.getenv("CLAVE_UNICA_OPENID_TOKEN"),
@@ -94,8 +99,14 @@ class UserOAuthCallback(MethodView):
             user = UsuariosRepositorio.verificar_usuario(user_claveunica["RolUnico"]["numero"])
             if user is not None:
                 # Los tokens no viajan en la URL: el SPA canjea este código de un solo uso en POST /auth/exchange
+                # atado a una cookie HttpOnly de este mismo navegador (F25 / CWE-352)
                 code = secrets.token_urlsafe(32)
-                cache.set(f"auth_code:{code}", str(user["rut"]), 60)
+                exchange_nonce = secrets.token_urlsafe(32)
+                cache.set(
+                    f"auth_code:{code}",
+                    {"rut": str(user["rut"]), "nonce": exchange_nonce},
+                    EXCHANGE_TTL,
+                )
                 target = f"{os.getenv('BASE_URL')}auth/callback?code={code}"
 
         except Exception as e:
@@ -103,24 +114,55 @@ class UserOAuthCallback(MethodView):
 
         resp = redirect(target)
         resp.delete_cookie(STATE_COOKIE, path=STATE_COOKIE_PATH)
+        if exchange_nonce is not None:
+            resp.set_cookie(
+                EXCHANGE_COOKIE,
+                exchange_nonce,
+                max_age=EXCHANGE_TTL,
+                httponly=True,
+                samesite="Lax",
+                secure=os.getenv("CLAVE_UNICA_REDIRECT_URI", "").startswith("https"),
+                path=EXCHANGE_COOKIE_PATH,
+            )
         return resp
 
 
 @blp.route("/auth/exchange", methods=["POST"])
 def exchange():
     code = (request.get_json(silent=True) or {}).get("code")
+    exchange_nonce = request.cookies.get(EXCHANGE_COOKIE)
     key = f"auth_code:{code}"
-    rut = cache.get(key) if code else None
+    payload = cache.get(key) if code else None
+
     # delete solo es True para quien efectivamente borró la clave: el código sirve una sola vez
-    if rut is None or not cache.delete(key):
-        return jsonify(message="Código inválido o expirado.", error="invalid_code"), 400
+    if payload is None or not cache.delete(key):
+        resp = jsonify(message="Código inválido o expirado.", error="invalid_code")
+        resp.delete_cookie(EXCHANGE_COOKIE, path=EXCHANGE_COOKIE_PATH)
+        return resp, 400
+
+    rut = payload.get("rut") if isinstance(payload, dict) else None
+    expected_nonce = payload.get("nonce") if isinstance(payload, dict) else None
+
+    if (
+        not rut
+        or not expected_nonce
+        or not exchange_nonce
+        or not secrets.compare_digest(str(expected_nonce), str(exchange_nonce))
+    ):
+        logger.warning("Exchange rechazado: cookie oauth_exchange ausente o no coincide con el código")
+        resp = jsonify(message="Código inválido o expirado.", error="invalid_code")
+        resp.delete_cookie(EXCHANGE_COOKIE, path=EXCHANGE_COOKIE_PATH)
+        return resp, 400
+
     # sid identifica la sesión: logout o reuso de un refresh la revocan entera (ver token_in_blocklist_loader en app.py)
     sid = {"sid": secrets.token_urlsafe(16)}
-    return jsonify(
+    resp = jsonify(
         access_token=create_access_token(identity=rut, fresh=True, additional_claims=sid),
         refresh_token=create_refresh_token(identity=rut, additional_claims=sid),
         rut=rut,
-    ), 200
+    )
+    resp.delete_cookie(EXCHANGE_COOKIE, path=EXCHANGE_COOKIE_PATH)
+    return resp, 200
 
 
 def _sid(token):
@@ -128,35 +170,51 @@ def _sid(token):
     return token.get("sid") or token["jti"]
 
 
+def _ttl_revocacion(restante_refresh: int) -> int:
+    """Garantiza que la marca de revocación viva al menos tanto como un access_token completo."""
+    access_expires = current_app.config.get("JWT_ACCESS_TOKEN_EXPIRES", datetime.timedelta(minutes=20))
+    access_ttl = (
+        int(access_expires.total_seconds()) if isinstance(access_expires, datetime.timedelta) else int(access_expires)
+    )
+    return max(restante_refresh, access_ttl, 1)
+
+
 @blp.route("/refresh", methods=["POST"])
 @jwt_required(refresh=True)
 def refresh():
-    # El refresh_token llega en el header Authorization: Bearer <refresh_token> (JWT_TOKEN_LOCATION por defecto = headers)
     current_user_id = get_jwt_identity()
     token = get_jwt()
-    restante = max(int(token["exp"] - time.time()), 1)
+    segundos_restantes = max(token["exp"] - time.time(), 1)
+    restante = int(segundos_restantes)
 
-    # Rotación: cada refresh_token sirve una vez. Si vuelve a llegar pasada la gracia (dos pestañas o el timer y el
-    # interceptor renovando a la vez), alguien más lo tiene: se revoca la sesión completa y ambos deben volver a entrar.
     if not cache.add(f"refresh_usado:{token['jti']}", int(time.time()), restante):
         usado = cache.get(f"refresh_usado:{token['jti']}") or 0
         if time.time() - usado > REFRESH_GRACIA:
-            cache.set(f"sesion_revocada:{_sid(token)}", True, restante)
+            cache.set(f"sesion_revocada:{_sid(token)}", True, _ttl_revocacion(restante))
             logger.warning(f"Reuso de refresh_token: sesión revocada (rut {current_user_id})")
             return jsonify(message="La sesión fue revocada.", error="token_reused"), 401
 
-    # Un usuario desactivado (o eliminado) no puede seguir renovando su sesión
     if UsuariosRepositorio.verificar_usuario(current_user_id) is None:
         return jsonify(message="Usuario inactivo o inexistente.", error="user_inactive"), 401
 
-    # El nuevo refresh vence cuando vencía el original: la sesión dura como máximo JWT_REFRESH_TOKEN_EXPIRES desde el login
     sid = {"sid": _sid(token)}
+    access_expires = current_app.config.get("JWT_ACCESS_TOKEN_EXPIRES", datetime.timedelta(minutes=20))
+    delta_restante = datetime.timedelta(seconds=segundos_restantes)
+    access_delta = (
+        min(access_expires, delta_restante) if isinstance(access_expires, datetime.timedelta) else delta_restante
+    )
+
     return jsonify(
-        access_token=create_access_token(identity=current_user_id, fresh=False, additional_claims=sid),
+        access_token=create_access_token(
+            identity=current_user_id,
+            fresh=False,
+            additional_claims=sid,
+            expires_delta=access_delta,
+        ),
         refresh_token=create_refresh_token(
             identity=current_user_id,
             additional_claims=sid,
-            expires_delta=datetime.timedelta(seconds=token["exp"] - time.time()),
+            expires_delta=delta_restante,
         ),
     ), 200
 
@@ -164,7 +222,7 @@ def refresh():
 @blp.route("/logout", methods=["POST"])
 @jwt_required(refresh=True)
 def logout():
-    # Revoca la sesión del refresh_token (Authorization: Bearer <refresh_token>): sus access y refresh dejan de servir
     token = get_jwt()
-    cache.set(f"sesion_revocada:{_sid(token)}", True, max(int(token["exp"] - time.time()), 1))
+    restante = max(int(token["exp"] - time.time()), 1)
+    cache.set(f"sesion_revocada:{_sid(token)}", True, _ttl_revocacion(restante))
     return jsonify(message="Sesión cerrada."), 200

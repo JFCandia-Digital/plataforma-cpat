@@ -4,8 +4,8 @@ select_transaction_register y delete_archivo_transaccion."""
 
 import logging
 import os
-
 from pypika import PostgreSQLQuery as Query, Schema
+from backend.shared.periodos import estado_periodo_actual
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,9 @@ EXTENSION_XLSX = ".xlsx"
 
 ERROR_PERFIL = "El perfil proporcionado no coincide con el RUT"
 ERROR_PERMISOS = "No cuenta con los permisos para realizar esta acción"
+PERIODOS_NO_DISPONIBLE_EXCEP = "Servicio periodos no disponible, por excepción no esperada"
+PERIODOS_NO_DISPONIBLE = "Servicio periodos no disponible"
+FUERA_PERIODO = "Fuera del periodo definido"
 
 
 def _s3_client():
@@ -107,7 +110,9 @@ def borrar_archivo(cursor, oae_id, rut, nombre=None, s3=None) -> bool:
     return True
 
 
-def eliminar_archivo_transacciones(cursor, rut, oae_header, perfil, oae_id, s3=None) -> tuple[dict, int]:
+def eliminar_archivo_transacciones(
+    cursor, rut, oae_header, perfil, oae_id, s3=None, validar_periodo: bool = True
+) -> tuple[dict, int]:
     """
     Devuelve (respuesta, status_code) igual que DELETE /transacciones/archivo?oae_id=
     con headers rut/oae/perfil. Los ids deben venir como int (como los deja SecurityHeaders).
@@ -122,6 +127,16 @@ def eliminar_archivo_transacciones(cursor, rut, oae_header, perfil, oae_id, s3=N
     if oae is None:
         return {"Error": "Acceso de usuario no permitido"}, 401
 
+    if validar_periodo and perfil != PERFIL_ADMIN:
+        try:
+            body, _ = estado_periodo_actual(oae, "transacciones")
+        except Exception:
+            logger.exception(PERIODOS_NO_DISPONIBLE)
+            return {"message": PERIODOS_NO_DISPONIBLE_EXCEP}, 503
+
+        if body.get("periodo_abierto") is not True:
+            return {"message": FUERA_PERIODO}, 423
+
     nombre = nombre_archivo(cursor, oae)
     if not nombre:
         return {"message": ['"No hay archivo asociado a la oae"']}, 404
@@ -130,9 +145,9 @@ def eliminar_archivo_transacciones(cursor, rut, oae_header, perfil, oae_id, s3=N
     return {"message": ['"Se ha eliminado el registro"']}, 200
 
 
-def eliminar(rut, oae_header, perfil, oae_id) -> tuple[dict, int]:
+def eliminar(rut, oae_header, perfil, oae_id, validar_periodo: bool = True) -> tuple[dict, int]:
     """Igual que eliminar_archivo_transacciones, abriendo su propia conexión."""
     from backend.shared.db_connector.connector import DbConnector
 
     with DbConnector() as cursor:
-        return eliminar_archivo_transacciones(cursor, rut, oae_header, perfil, oae_id)
+        return eliminar_archivo_transacciones(cursor, rut, oae_header, perfil, oae_id, validar_periodo=validar_periodo)

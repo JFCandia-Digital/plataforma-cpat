@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 MUNICIPALITY_FILTERS = frozenset({"municipalidad", "municipios", "municipio"})
 HEAVY_ACRONYMS = frozenset({"CT", "CAPF", "INST", "CAPFZ"})
 STREAM_ITERSIZE = 1500
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
 def is_municipality_filter(value) -> bool:
@@ -64,7 +65,9 @@ def _cell(value):
     if isinstance(value, (datetime, date)):
         return value
     if isinstance(value, bytes):
-        return value.decode("utf-8", errors="replace")
+        value = value.decode("utf-8", errors="replace")
+    if isinstance(value, str) and value.lstrip().startswith(_FORMULA_PREFIXES):
+        return f"'{value}"
     return value
 
 
@@ -179,7 +182,14 @@ def _write_csv(path, headers, keys, rows) -> int:
 def _write_xlsx(path, headers, keys, rows) -> int:
     import xlsxwriter
 
-    workbook = xlsxwriter.Workbook(path, {"constant_memory": True})
+    workbook = xlsxwriter.Workbook(
+        path,
+        {
+            "constant_memory": True,
+            "strings_to_formulas": False,
+            "strings_to_urls": False,
+        },
+    )
     sheet = workbook.add_worksheet("Transacciones")
     for col, title in enumerate(headers):
         sheet.write(0, col, title)

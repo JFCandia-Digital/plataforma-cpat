@@ -29,10 +29,21 @@ class StatisticDetail(MethodView):
     @check_permission(PermissionEnum.READ_ALL, (ModuleEnum.HOME, ModuleEnum.STATISTICS))
     @use_args(UserScopeHeaders(), location="headers")
     def get(self, headers: dict, statistic_id=None):
+        try:
+            perfil_id = int(headers.get("perfil"))
+            header_oae_id = int(headers.get("oae"))
+            target_oae_id = int(statistic_id)
 
-        # logger.info(f'Getting statistic with id: {statistic_id}')
-        statistics_collection = get_estadisticas(statistic_id)
-        return statistics_collection
+            if not _is_oae_authorized(perfil_id, header_oae_id, target_oae_id):
+                return {"message": "No tiene permisos para acceder a las estadísticas de esta institución."}, 403
+
+            statistics_collection = get_estadisticas(target_oae_id)
+            return statistics_collection
+        except (TypeError, ValueError):
+            return {"message": "Identificador de institución inválido."}, 400
+        except Exception as e:
+            logger.error(f"error: {e}")
+            return {"message": str(e)}, 500
 
 
 class StatisticGeneral(MethodView):
@@ -44,8 +55,37 @@ class StatisticGeneral(MethodView):
     @use_args(UserScopeHeaders(), location="headers")
     def get(self, headers: dict, oae_id=None):
         try:
-            result, status = get_statictis_general(oae_id)
+            perfil_id = int(headers.get("perfil"))
+            header_oae_id = int(headers.get("oae"))
+            target_oae_id = int(oae_id)
+
+            if not _is_oae_authorized(perfil_id, header_oae_id, target_oae_id):
+                return {"message": "No tiene permisos para acceder a las estadísticas de esta institución."}, 403
+
+            result, status = get_statictis_general(target_oae_id)
             return result, status
         except Exception as e:
             logger.error(f"error: {e}")
             return {"message": str(e)}, 500
+
+
+def _is_oae_authorized(perfil_id: int, header_oae_id: int, target_oae_id: int) -> bool:
+    """Valida si el perfil autenticado tiene alcance sobre target_oae_id."""
+    if perfil_id in (1, 6):  # Admin / Invitado General
+        return True
+    if perfil_id == 7:  # Invitado Ministerial: solo instituciones hijas de header_oae_id
+        from backend.shared.db_connector.connector import DbConnector
+
+        with DbConnector() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT 1
+                    FROM cpat.instituciones
+                    WHERE id = %s AND padre = %s AND vigente = TRUE
+                    LIMIT 1
+                    """,
+                    (target_oae_id, header_oae_id),
+                )
+                return cursor.fetchone() is not None
+    return target_oae_id == header_oae_id
