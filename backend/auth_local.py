@@ -1,6 +1,6 @@
 """Ayuda de laptop (cert/local). No es el módulo de autenticación.
 
-El login real es ``backend.modules.autenticacion`` (GET /oauth, GET /callback/claveunica,
+El login real es ``backend.modules.autenticacion`` (GET /oauth, GET /auth/callback,
 POST /refresh) — el mismo contrato que ``projects/autenticacion`` en devel.
 
 POST /auth/local solo emite un JWT Flask si ENVIRONMENT=local|dev|devel. En cert (cluster)

@@ -19,7 +19,7 @@ export const getUserInfoService = (rut) => {
 }
 
 /**
- * POST /auth/exchange: canjea el código de un solo uso que deja /callback/claveunica en la URL.
+ * POST /auth/exchange: canjea el código de un solo uso que deja /auth/callback en la URL.
  * @returns { access_token, refresh_token, rut } */
 export const exchangeCodeService = (code) => {
     const controller = loadAbort()

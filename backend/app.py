@@ -108,6 +108,13 @@ def create_app():
         f"{os.getenv('DB_HOST')}:{os.getenv('DB_PORT', '5432')}/{os.getenv('DB_DATABASE')}"
     )
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+    # El proxy cierra al cliente a los 30 minutos. Este motor solo lo usa
+    # Reportes, así que la conexión se enfría y la siguiente consulta cae.
+    # pre_ping la descarta; recycle la renueva antes del corte.
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_pre_ping": True,
+        "pool_recycle": 1200,
+    }
 
     jwt = JWTManager(app)
     jwtConfigs(jwt)
@@ -133,7 +140,7 @@ def create_app():
     api.register_blueprint(auditoria_blp)
     api.register_blueprint(reporte_blp)
     api.register_blueprint(migracion_blp)
-    # PREFIX vacío: rutas /oauth, /callback/claveunica, /refresh.
+    # PREFIX vacío: rutas /oauth, /auth/callback, /refresh.
     api.register_blueprint(autenticacion_blp, url_prefix=os.getenv("PREFIX") or None)
 
     # app.register_blueprint(auth_local_bp)

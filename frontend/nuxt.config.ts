@@ -94,7 +94,7 @@ export default defineNuxtConfig({
             __LOGOUT_WEB__: JSON.stringify(process.env.LOGOUT_WEB || ''),
         },
         optimizeDeps: {
-            // Pre-empaquetadas al arrancar: si Vite las descubre a mitad de /auth/callback recarga la página y se pierde el token.
+            // Pre-empaquetadas al arrancar: si Vite las descubre a mitad de /auth/waiting recarga la página y se pierde el token.
             include: [
                 '@newrelic/browser-agent',
                 '@iconify/vue',

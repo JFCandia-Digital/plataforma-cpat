@@ -17,7 +17,7 @@ blp = Blueprint("autenticacion", __name__, description="endpoints de autenticaci
 
 # Cookie que ata el state al navegador que inició el login (protección CSRF del flujo OAuth)
 STATE_COOKIE = "oauth_state"
-STATE_COOKIE_PATH = "/callback/claveunica"
+STATE_COOKIE_PATH = "/auth/callback"
 STATE_TTL = 600
 # Cookie que ata el code de un solo uso al navegador que completó el callback (protección Login CSRF - F25)
 EXCHANGE_COOKIE = "oauth_exchange"
@@ -58,7 +58,7 @@ class UserOAuth(MethodView):
         return resp
 
 
-@blp.route("/callback/claveunica")
+@blp.route("/auth/callback")
 class UserOAuthCallback(MethodView):
     def get(self):
         authorization_code = request.args.get("code")
@@ -107,8 +107,7 @@ class UserOAuthCallback(MethodView):
                     {"rut": str(user["rut"]), "nonce": exchange_nonce},
                     EXCHANGE_TTL,
                 )
-                target = f"{os.getenv('BASE_URL')}auth/callback?code={code}"
-
+                target = f"{os.getenv('BASE_URL')}auth/waiting?code={code}"
         except Exception as e:
             logging.error(f"Callback ClaveÚnica falló: {e!r}")
 
