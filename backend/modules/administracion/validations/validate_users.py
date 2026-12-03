@@ -106,22 +106,21 @@ def validar_edicion_usuario(
     perfil_header,
     oae_header,
     estado,
-    estado_actual: bool | None = None,
 ) -> tuple | None:
     """
     Reglas de PUT /usuarios/<user_id>. `asignaciones` son las filas {oae_id, perfil_id} del usuario editado.
     El Administrador edita a cualquiera. El resto puede editar sus propios datos personales sin modificar
     su estado, o editar usuarios de su institución que no sean Administrador, sin desactivar (estado es
     global) a quien está en otras instituciones.
+    Quien llama siempre está activo (el hook de app.py rechaza a los usuarios con estado false), así que
+    en la autoedición el único estado válido es True: no puede desactivarse ni reactivarse a sí mismo.
     """
     if _entero(perfil_header) == PERFIL_ADMINISTRADOR:
         return None
     if not isinstance(estado, bool):
         return ResponseFactory.forbidden("estado", "El campo estado debe ser booleano.")
     if str(rut_objetivo) == str(rut_solicitante):
-        if estado_actual is not None and estado is not estado_actual:
-            return ResponseFactory.forbidden("estado", "No puedes modificar el estado de tu propia cuenta.")
-        if estado is True and estado_actual is None:
+        if estado is not True:
             return ResponseFactory.forbidden("estado", "No puedes modificar el estado de tu propia cuenta.")
         return None
     oae = _entero(oae_header)
