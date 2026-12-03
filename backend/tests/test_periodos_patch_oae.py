@@ -156,8 +156,38 @@ class PatchPeriodoOaeTest(unittest.TestCase):
             self.assertEqual(status, 401, (perfil, destino))  # ResponseFactory.not_allowed
             self.assertEqual(actualizado, [])
 
-    def test_estados_no_finales_no_exigen_completitud(self):
-        self.assertEqual(self.patch_(CTD, 2, actual=1, completo=False)[0], 200)
+    def test_envio_a_validacion_exige_registros_completos(self):
+        # La Autoridad no puede completar registros: si el CTD enviara incompleto, el error saldría recién al aprobar
+        for actual in (1, 3, 6):
+            status, actualizado = self.patch_(CTD, 2, actual=actual, completo=False)
+            self.assertEqual(status, 401, actual)  # ResponseFactory.not_allowed
+            self.assertEqual(actualizado, [])
+
+    def test_mensaje_segun_el_destino(self):
+        manager = DBPeriodsManager()
+        manager.queries = MagicMock()
+        cursor = MagicMock()
+        cursor.fetchall.side_effect = [PERFILES, self.estados, PERFILES, self.estados]
+        with (
+            patch.object(manager, "_check_open_period", return_value=({}, 200)),
+            patch.object(manager, "_check_period_exists", return_value=({"perfil_cierre": 2}, 200)),
+            patch.object(manager, "_check_oae", return_value=({"estado": 1, "habilitado": True}, 200)),
+            patch.object(manager, "_get_user_profile", return_value={"perfil_id": CTD}),
+            patch.object(manager, "_is_oae_with_all_PA_complete", return_value=False),
+        ):
+            mensajes = [
+                manager.patch(
+                    cursor=cursor,
+                    period_id=1,
+                    body={"oae_id": 30, "estado": destino, "habilitado": True},
+                    headers={"rut": 11111111, "perfil": str(CTD), "oae": "30"},
+                )[0]["message"]
+                for destino in (2, 5)
+            ]
+        self.assertEqual(mensajes[0], ["Para enviar a validación debe completar todos los registros."])
+        self.assertEqual(mensajes[1], ["Para cerrar el periodo debe completar todos los registros."])
+
+    def test_rechazo_no_exige_completitud(self):
         self.assertEqual(self.patch_(AI, 3, actual=2, completo=False)[0], 200)
 
     def test_habilitado_y_fecha_de_cierre_los_calcula_el_servidor(self):

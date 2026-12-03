@@ -194,12 +194,13 @@ class DBPeriodsManager(BaseDBMaganer):
                 message="Este periodo requiere aprobación de la Autoridad Institucional.",
             )
 
-        # F8: Validar completitud según el estado de destino (estados de cierre), ignorando habilitado del body
-        if estado_destino in rules["estados_cierre"]:
+        # F8: Validar completitud según el estado de destino (envío a validación y cierres), ignorando habilitado del body
+        if estado_destino in rules["estados_completitud"]:
             is_aoe_with_pas_complete = self._is_oae_with_all_PA_complete(cursor, kwargs["body"]["oae_id"])
             if not is_aoe_with_pas_complete:
+                accion = "enviar a validación" if estado_destino not in rules["estados_cierre"] else "cerrar el periodo"
                 return ResponseFactory.not_allowed(
-                    key="message", message="Para cerrar el periodo debe completar todos los registros."
+                    key="message", message=f"Para {accion} debe completar todos los registros."
                 )
 
         kwargs["body"]["habilitado"], end_date = self._get_availability_and_end_date(
@@ -266,6 +267,8 @@ class DBPeriodsManager(BaseDBMaganer):
         st_cerrado_sgd = estados.get("Cerrado por la SGD")
 
         estados_cierre = {s for s in (st_aprobado, st_enviado_ctd, st_cerrado_sgd) if s is not None}
+        # Enviar a validación no cierra el periodo, pero la Autoridad no puede completar registros: se exigen antes
+        estados_completitud = estados_cierre | ({st_validacion} if st_validacion is not None else set())
         todos_estados = set(estados.values())
 
         transiciones = {}
@@ -285,6 +288,7 @@ class DBPeriodsManager(BaseDBMaganer):
             "perfiles": perfiles,
             "estados": estados,
             "estados_cierre": estados_cierre,
+            "estados_completitud": estados_completitud,
             "transiciones": transiciones,
         }
 
