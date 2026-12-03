@@ -262,20 +262,24 @@ class DBPeriodsManager(BaseDBMaganer):
         st_rechazado = estados.get("Rechazado por la autoridad")
         st_aprobado = estados.get("Aprobado por la autoridad")
         st_enviado_ctd = estados.get("Enviado por el CTD")
-        st_habilitado_sgd = estados.get("Habilitado por la SGD")
-        st_cerrado_sgd = estados.get("Cerrado por la SGD")
+        # La migración 496c902b88e2 crea "... por la DGD"; las bases cargadas desde un dump (cpat_local) traen
+        # "... por la SGD". Se aceptan ambos nombres para no depender del ambiente.
+        st_habilitado_dgd = next(
+            (estados[n] for n in ("Habilitado por la SGD", "Habilitado por la DGD") if n in estados), None
+        )
+        st_cerrado_dgd = next((estados[n] for n in ("Cerrado por la SGD", "Cerrado por la DGD") if n in estados), None)
 
-        estados_cierre = {s for s in (st_aprobado, st_enviado_ctd, st_cerrado_sgd) if s is not None}
+        estados_cierre = {s for s in (st_aprobado, st_enviado_ctd, st_cerrado_dgd) if s is not None}
         todos_estados = set(estados.values())
 
         transiciones = {}
         if id_admin is not None:
-            admin_destinos = {s for s in (st_habilitado_sgd, st_cerrado_sgd) if s is not None}
+            admin_destinos = {s for s in (st_habilitado_dgd, st_cerrado_dgd) if s is not None}
             transiciones[id_admin] = {origen: (admin_destinos - {origen}) for origen in todos_estados}
         if id_ctd is not None:
             ctd_destinos = {s for s in (st_validacion, st_enviado_ctd) if s is not None}
             transiciones[id_ctd] = {
-                origen: ctd_destinos for origen in (st_proceso, st_rechazado, st_habilitado_sgd) if origen is not None
+                origen: ctd_destinos for origen in (st_proceso, st_rechazado, st_habilitado_dgd) if origen is not None
             }
         if id_autoridad is not None and st_validacion is not None:
             aut_destinos = {s for s in (st_rechazado, st_aprobado) if s is not None}
