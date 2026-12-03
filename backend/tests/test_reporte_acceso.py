@@ -72,8 +72,16 @@ class ReportFileContentTest(unittest.TestCase):
         self.queue.enqueue.assert_called_once()
 
     def test_only_admin(self):
-        self.assertEqual(self.get(2, reporte(only_admin=True)).status_code, 403)
-        self.assertEqual(self.get(1, reporte(only_admin=True)).status_code, 202)
+        for perfil in (2, 3, 4, 5, 7, 8):
+            self.assertEqual(self.get(perfil, reporte(only_admin=True)).status_code, 403, perfil)
+        for perfil in (1, 6):
+            self.assertEqual(self.get(perfil, reporte(only_admin=True)).status_code, 202, perfil)
+
+    def test_invitado_general_genera_los_reportes_solo_admin_que_tiene_asignados(self):
+        # Como en cpat.reportes: CT (id 7), CNAD, CMNA, CDRA y CPAD tienen solo_admin y reportes_perfiles 1 y 6
+        for acronimo in ("CT", "CNAD", "CMNA", "CDRA", "CPAD"):
+            self.assertEqual(self.get(6, reporte(acronimo, only_admin=True)).status_code, 202, acronimo)
+        self.assertEqual(self.queue.enqueue.call_count, 5)
 
     def test_consolidados_globales_solo_admin_e_invitado_general(self):
         for acronimo in ("CNAD", "CMNA", "CDRA", "CPAD", "HAPF", "INST", "cnad"):
