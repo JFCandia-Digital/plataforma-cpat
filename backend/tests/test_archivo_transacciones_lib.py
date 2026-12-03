@@ -34,7 +34,11 @@ class ArchivoTransaccionesParityTest(unittest.TestCase):
         cursor = mock.Mock()
         cursor.execute.side_effect = ejecutadas.append
         cursor.fetchall.side_effect = [[{"perfil_id": 2}], [{"borrar": True}], [{"nombre_archivo": "abc"}]]
-        eliminar_archivo_transacciones(cursor, 11, 5, 2, 5, s3=mock.Mock())
+        with mock.patch(
+            "backend.shared.archivo_transacciones.eliminar.estado_periodo_actual",
+            return_value=({"periodo_abierto": True}, 200),
+        ):
+            eliminar_archivo_transacciones(cursor, 11, 5, 2, 5, s3=mock.Mock())
         return ejecutadas
 
     def test_mismo_sql(self):

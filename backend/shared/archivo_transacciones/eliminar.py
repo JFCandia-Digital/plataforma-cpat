@@ -13,11 +13,14 @@ cpat = Schema("cpat")
 archivo_transacciones = cpat.archivo_transacciones
 usuarios_instituciones_perfiles = cpat.usuarios_instituciones_perfiles
 accesos = cpat.accesos
+instituciones = cpat.instituciones
 
 MODULO_TRANSACCIONES = 5
 PERFIL_ADMIN = 1
-# Pueden borrar el archivo de cualquier oae; el resto solo el de su oae (header).
-PERFILES_CUALQUIER_OAE = (1, 6, 7)
+PERFIL_INVITADO_MINISTERIAL = 7
+# Pueden borrar el archivo de cualquier oae; el Invitado Ministerial, su ministerio y sus hijas;
+# el resto solo el de su oae (header).
+PERFILES_CUALQUIER_OAE = (1, 6)
 PERFILES_SU_OAE = (2, 3, 4, 5, 8)
 PREFIX_CARGAS = "transacciones/cargas/"
 EXTENSION_XLSX = ".xlsx"
@@ -68,10 +71,30 @@ def puede_borrar(cursor, perfil) -> bool:
     return bool(filas) and filas[0]["borrar"] is True
 
 
-def oae_permitida(oae_header, oae_query, perfil):
-    """oae sobre la que puede actuar el perfil, o None si no puede."""
+def es_institucion_hija(cursor, oae_id, padre) -> bool:
+    cursor.execute(
+        Query.from_(instituciones)
+        .select(instituciones.id)
+        .where((instituciones.id == oae_id) & (instituciones.padre == padre))
+        .get_sql()
+    )
+    return bool(cursor.fetchall())
+
+
+def oae_permitida(oae_header, oae_query, perfil, cursor=None):
+    """
+    oae sobre la que puede actuar el perfil, o None si no puede.
+    El Invitado Ministerial actúa sobre su ministerio (header oae) y sus instituciones hijas;
+    sin cursor no se puede comprobar el parentesco y solo se acepta su propia oae.
+    """
     if perfil in PERFILES_CUALQUIER_OAE:
         return oae_query
+    if perfil == PERFIL_INVITADO_MINISTERIAL:
+        if oae_query == oae_header:
+            return oae_query
+        if cursor is not None and es_institucion_hija(cursor, oae_query, oae_header):
+            return oae_query
+        return None
     if perfil in PERFILES_SU_OAE and oae_header == oae_query:
         return oae_header
     return None
@@ -123,7 +146,7 @@ def eliminar_archivo_transacciones(
         logger.info(ERROR_PERMISOS)
         return {"message": ERROR_PERMISOS}, 403
 
-    oae = oae_permitida(oae_header, oae_id, perfil)
+    oae = oae_permitida(oae_header, oae_id, perfil, cursor=cursor)
     if oae is None:
         return {"Error": "Acceso de usuario no permitido"}, 401
 
