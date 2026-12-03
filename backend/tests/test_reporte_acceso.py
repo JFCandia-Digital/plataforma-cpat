@@ -149,6 +149,13 @@ class IsOaeAuthorizedTest(unittest.TestCase):
         conector.assert_called_once_with(return_cursor=True)
         self.assertEqual(cursor.execute.call_args.args[1], (30, 100))
 
+    def test_ministerial_hija_sin_filtro_de_vigencia(self):
+        # Mismo alcance que caracterización, transacciones y eliminar.py: la relación padre, vigente o no
+        _, _, cursor = self.autorizado(7, 100, 30, hija=True)
+        sql = cursor.execute.call_args.args[0]
+        self.assertIn("padre = %s", sql)
+        self.assertNotIn("vigente", sql)
+
     def test_ministerial_ajena(self):
         self.assertFalse(self.autorizado(7, 100, 31, hija=False)[0])
 

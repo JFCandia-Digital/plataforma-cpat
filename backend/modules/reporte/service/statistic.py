@@ -87,7 +87,9 @@ def _is_oae_authorized(perfil_id: int, header_oae_id: int, target_oae_id: int) -
         return True
     if target_oae_id == header_oae_id:
         return True
-    if perfil_id == 7:  # Invitado Ministerial: su ministerio (arriba) y las instituciones hijas
+    # Invitado Ministerial: su ministerio (arriba) y las instituciones hijas, vigentes o no, igual que
+    # puede_ver_pa (caracterización), check_query_oae (transacciones) y oae_permitida (eliminar.py)
+    if perfil_id == 7:
         from backend.shared.db_connector.connector import DbConnector
 
         with DbConnector(return_cursor=True) as cursor:
@@ -95,7 +97,7 @@ def _is_oae_authorized(perfil_id: int, header_oae_id: int, target_oae_id: int) -
                 """
                 SELECT 1
                 FROM cpat.instituciones
-                WHERE id = %s AND padre = %s AND vigente = TRUE
+                WHERE id = %s AND padre = %s
                 LIMIT 1
                 """,
                 (target_oae_id, header_oae_id),
