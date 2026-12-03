@@ -1,4 +1,4 @@
-"""Reglas de registros: filtros, cursor, total solo en la primera página y conversión de fechas."""
+"""Reglas de registros: filtros, cursor y total solo en la primera página."""
 
 from typing import Annotated
 from zoneinfo import ZoneInfo
@@ -9,10 +9,18 @@ from public_api.core.config import Settings, get_settings
 from public_api.core.errors import NotFound
 from public_api.repositories.registros import FiltrosRegistros, PedidoPagina, RegistrosRepository
 from public_api.schemas.common import CursorMeta, parse_sort
-from public_api.schemas.registros import RegistroResponse, RegistrosQuery
+from public_api.schemas.registros import (
+    PREGUNTAS_FILTRABLES,
+    RegistroResponse,
+    RegistrosDeInstitucionQuery,
+    RegistrosQuery,
+)
 from public_api.services import cache, cursor
 from public_api.services.cache import Condiciones, Revalidacion
 from public_api.services.cursor import Pagina
+
+# /registros acepta los filtros de institución; las rutas por institución, no.
+QueryRegistros = RegistrosQuery | RegistrosDeInstitucionQuery
 
 
 class RegistrosService:
@@ -26,11 +34,21 @@ class RegistrosService:
         self.max_age_s = settings.cache_max_age_s
 
     async def revalidar_listado(
-        self, query: RegistrosQuery, condiciones: Condiciones, codigo_institucion: str | None = None
+        self,
+        query: QueryRegistros,
+        condiciones: Condiciones,
+        codigo_institucion: str | None = None,
+        id_institucion: int | None = None,
     ) -> Revalidacion:
-        """El validador es global: los filtros (y el cursor) entran al ETag como parámetros, no a la consulta."""
+        """El validador es global: los filtros (y el cursor) entran al ETag como parámetros, no a la consulta.
+
+        La institución de la ruta va aparte de la query: en /registros, `codigo_institucion` también es un filtro.
+        """
         valores = await self.repository.validador_listado()
-        parametros = {**query.model_dump(mode="json"), "codigo_institucion": codigo_institucion}
+        parametros = {
+            "query": query.model_dump(mode="json"),
+            "ruta": {"codigo_institucion": codigo_institucion, "id_institucion": id_institucion},
+        }
         return cache.revalidar(
             "registros",
             parametros,
@@ -57,18 +75,18 @@ class RegistrosService:
         )
 
     async def listar(
-        self, query: RegistrosQuery, codigo_institucion: str | None = None
+        self, query: QueryRegistros, codigo_institucion: str | None = None, id_institucion: int | None = None
     ) -> tuple[list[RegistroResponse], CursorMeta]:
-        """Una página del listado. Con `codigo_institucion`, solo los registros de esa institución."""
-        filtros = filtros_desde(query, codigo_institucion)
+        """Una página del listado. Con `codigo_institucion` o `id_institucion` (de la ruta), solo esa institución."""
+        filtros = filtros_desde(query, codigo_institucion, id_institucion)
         pagina = await self.pagina(query, filtros)
-        # El total solo en la primera página: con filtros sobre respuestas puede tardar ~1,5 s.
+        # El total solo en la primera página: no se paga el conteo en cada página.
         total = None if query.cursor else await self.repository.total(filtros)
-        data = [RegistroResponse.from_row(fila, self.zona) for fila in pagina.filas]
+        data = [RegistroResponse.from_row(fila) for fila in pagina.filas]
         meta = CursorMeta(limit=query.limit, count=len(data), total=total, next_cursor=pagina.next_cursor)
         return data, meta
 
-    async def pagina(self, query: RegistrosQuery, filtros: FiltrosRegistros) -> Pagina:
+    async def pagina(self, query: QueryRegistros, filtros: FiltrosRegistros) -> Pagina:
         huella = cursor.huella_filtros(filtros)
         posicion = cursor.decodificar(query.cursor, query.sort, huella) if query.cursor else None
         orden = parse_sort(query.sort)
@@ -86,29 +104,34 @@ class RegistrosService:
         fila = await self.repository.obtener(registro_id)
         if fila is None:
             raise NotFound("Registro no encontrado")
-        return RegistroResponse.from_row(fila, self.zona)
+        return RegistroResponse.from_row(fila)
 
 
-def filtros_desde(query: RegistrosQuery, codigo_institucion: str | None) -> FiltrosRegistros:
+def filtros_desde(
+    query: QueryRegistros, codigo_institucion: str | None, id_institucion: int | None
+) -> FiltrosRegistros:
+    """La institución viene de la ruta o, en /registros, de la query (las rutas por institución no la aceptan)."""
+    nivel_institucion = None
+    if isinstance(query, RegistrosQuery):
+        id_institucion = query.id_institucion
+        codigo_institucion = query.codigo_institucion
+        nivel_institucion = query.nivel_institucion
     return FiltrosRegistros(
         id=query.id,
         codigo=query.codigo,
-        nombre=query.nombre,
         tipo_id=query.tipo_id,
-        tipo_descripcion=query.tipo_descripcion,
-        estado=query.estado,
-        vigencia=query.vigencia,
-        usa_notificador_estado=query.usa_notificador_estado,
-        requiere_otras_fuentes=query.requiere_otras_fuentes,
-        pago_asociado=query.pago_asociado,
-        tipo_usuario=query.tipo_usuario,
-        nivel_digitalizacion=query.nivel_digitalizacion,
-        tipo_expediente=query.tipo_expediente,
-        interesados_acceden_expediente=query.interesados_acceden_expediente,
-        firma_electronica=query.firma_electronica,
-        practica_notificaciones=query.practica_notificaciones,
-        requiere_documentos=query.requiere_documentos,
-        medio_comunicaciones_oficiales=query.medio_comunicaciones_oficiales,
-        ingreso_solicitudes=query.ingreso_solicitudes,
+        id_institucion=id_institucion,
         codigo_institucion=codigo_institucion,
+        nivel_institucion=nivel_institucion,
+        preguntas=preguntas_a_buscar(query),
+        id_alternativa=query.id_alternativa,
     )
+
+
+def preguntas_a_buscar(query: QueryRegistros) -> tuple[int, ...] | None:
+    """La pregunta pedida; si solo vino la alternativa, todas las que se pueden filtrar; si no, ninguna."""
+    if query.id_pregunta is not None:
+        return (query.id_pregunta,)
+    if query.id_alternativa is not None:
+        return PREGUNTAS_FILTRABLES
+    return None

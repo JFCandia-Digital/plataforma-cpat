@@ -28,11 +28,12 @@ def test_only_questions_with_api_key_ordered_by_sequence(client: TestClient) -> 
     assert respuesta.json()["meta"]["total"] == 5
 
 
-def test_permite_busqueda_follows_busqueda_api(client: TestClient) -> None:
-    datos = {f["id_pregunta"]: f["permite_busqueda"] for f in client.get(PREGUNTAS).json()["data"]}
+def test_without_api_key_or_search_flag(client: TestClient) -> None:
+    pregunta = client.get(PREGUNTAS).json()["data"][0]
 
-    assert datos == {11: "Sí", 15: "Sí", 18: "Sí", 21: "No", 22: "No"}
-    assert id_preguntas(client.get(PREGUNTAS, params={"permite_busqueda": "No"})) == [22, 21]
+    assert "llave_api" not in pregunta
+    assert "permite_busqueda" not in pregunta
+    assert client.get(PREGUNTAS, params={"permite_busqueda": "No"}).status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -66,62 +67,111 @@ def tx(client: TestClient, **params: Any) -> Any:
     return client.get(TRANSACCIONES, params={"anio": 2025, **params})
 
 
-def test_only_validated_rows_without_hidden_fields(client: TestClient) -> None:
-    respuesta = tx(client, tipo_institucion="Nivel central", sort="codigo")
+def filas(respuesta: Any) -> list[tuple[int, str]]:
+    return [(f["id"], f["canal"]) for f in respuesta.json()["data"]]
+
+
+def test_by_level_with_the_shape_of_the_function(client: TestClient) -> None:
+    respuesta = tx(client, nivel_institucion="nivel_central", sort="codigo")
 
     assert respuesta.status_code == 200
-    filas = respuesta.json()["data"]
-    # Las de validado_autoridad NULL o 'No' no salen; la institución 999 (nivel central) sí.
-    assert [(f["id"], f["canal"]) for f in filas] == [
-        (102, "Canal presencial"),
-        (101, "Canal digital"),
-        (101, "Canal presencial"),
-        (107, "Canal digital"),
-        (900, "Canal digital"),
+    # La institución 999 (lenta) también es de nivel central: solo tarda cuando se la pide sola.
+    assert filas(respuesta) == [
+        (102, "presencial"),
+        (101, "digital"),
+        (101, "presencial"),
+        (107, "digital"),
+        (900, "digital"),
     ]
-    ocultos = {"validado_autoridad", "validado_ctd", "tipo_institucion", "sigla", "region", "grupo_ltd"}
-    assert not ocultos & set(filas[0])
-    assert set(filas[0]["institucion"]) == {"codigo", "nombre", "nivel", "ministerio", "codigo_ministerio"}
+    fila = respuesta.json()["data"][0]
+    assert list(fila) == [
+        "institucion",
+        "id",
+        "codigo",
+        "nombre",
+        "canal",
+        "vigencia_canal",
+        "meses",
+        "total",
+        "estado_transaccion",
+        "estado",
+    ]
+    assert fila["institucion"]["id"] == 600
+    assert fila["institucion"]["nivel"] == "nivel_central"
+    assert respuesta.json()["meta"]["anio"] == 2025
 
 
 def test_tie_break_by_registro_and_canal(client: TestClient) -> None:
-    """El stub devuelve las filas en otro orden: el cursor las recorre por (id_registro, canal)."""
+    """Todas las filas tienen el mismo `nombre_institucion`: el cursor las recorre por (id, canal)."""
     vistos: list[tuple[int, str]] = []
     params: dict[str, Any] = {"codigo_institucion": "PE-AGN-00600", "limit": 1}
     while True:
-        cuerpo = tx(client, **params).json()
-        vistos += [(f["id"], f["canal"]) for f in cuerpo["data"]]
+        respuesta = tx(client, **params)
+        vistos += filas(respuesta)
+        cuerpo = respuesta.json()
         if cuerpo["meta"]["next_cursor"] is None:
             break
         params = {**params, "cursor": cuerpo["meta"]["next_cursor"]}
 
-    assert vistos == [
-        (101, "Canal digital"),
-        (101, "Canal presencial"),
-        (102, "Canal presencial"),
-        (107, "Canal digital"),
-    ]
+    assert vistos == [(101, "digital"), (101, "presencial"), (102, "presencial"), (107, "digital")]
 
 
-def test_municipalities_and_by_registro(client: TestClient) -> None:
-    assert [f["id"] for f in tx(client, tipo_institucion="Municipalidad").json()["data"]] == [103]
-    por_registro = tx(client, id=101).json()["data"]
-    assert {f["id"] for f in por_registro} == {101}
-    assert {f["canal"] for f in por_registro} == {"Canal digital", "Canal presencial"}
+@pytest.mark.parametrize(
+    ("params", "esperados"),
+    [
+        ({"nivel_institucion": "municipalidad"}, [(103, "telefonico")]),
+        ({"id_institucion": 230}, [(103, "telefonico")]),
+        ({"id": 101}, [(101, "digital"), (101, "presencial")]),
+        ({"codigo": " tr-agp-00001 "}, [(101, "digital"), (101, "presencial")]),
+        ({"id": 101, "id_institucion": 600}, [(101, "digital"), (101, "presencial")]),
+        ({"id": 101, "id_institucion": 230}, []),  # el registro no es de esa institución
+        ({"id": 101, "codigo_institucion": "PE-MUN-00230"}, []),
+        ({"id": 999999}, []),
+        ({"codigo_institucion": "PE-NOX-00000"}, []),
+        ({"codigo_institucion": "PE-AGN-00600", "id_institucion": 230}, []),
+        ({"nivel_institucion": "nivel_central", "canal": "presencial"}, [(101, "presencial"), (102, "presencial")]),
+        ({"nivel_institucion": "nivel_central", "vigencia_canal": "no_vigente"}, [(107, "digital")]),
+        ({"nivel_institucion": "nivel_central", "id_estado_transaccion": 1}, [(107, "digital")]),
+        ({"nivel_institucion": "municipalidad", "id_estado_transaccion": 3}, [(103, "telefonico")]),
+    ],
+)
+def test_scope_and_filters(client: TestClient, params: dict[str, Any], esperados: list[tuple[int, str]]) -> None:
+    respuesta = tx(client, sort="codigo", **params)
+
+    assert respuesta.status_code == 200
+    assert sorted(filas(respuesta)) == sorted(esperados)
+    assert respuesta.json()["meta"]["total"] == len(esperados)
 
 
-def test_sin_informacion_total(client: TestClient) -> None:
-    beca = next(f for f in tx(client, tipo_institucion="Nivel central").json()["data"] if f["id"] == 102)
+def test_totals_and_months(client: TestClient) -> None:
+    por_id = {f["id"]: f for f in tx(client, nivel_institucion="nivel_central").json()["data"]}
 
-    assert beca["total"] == {"cantidad": 30, "sin_informacion": False}
-    assert beca["meses"][6]["sin_informacion"] is True
+    assert por_id[102]["total"] == 30
+    assert por_id[102]["meses"][5] == {"mes": "junio", "cantidad": 5}
+    assert por_id[102]["meses"][6] == {"mes": "julio", "cantidad": None}
+    assert por_id[107]["total"] is None
+    assert por_id[107]["estado_transaccion"] == {"id": 1, "estado": "No informa transacciones"}
 
 
-def test_ambiguous_institution_name_is_400(client: TestClient) -> None:
-    respuesta = tx(client, nombre_institucion="Servicio Repetido")
+def test_sort_by_total_puts_null_last(client: TestClient) -> None:
+    respuesta = tx(client, codigo_institucion="PE-AGN-00600", sort="-total")
+
+    assert [f["total"] for f in respuesta.json()["data"]] == [120, 120, 30, None]
+
+
+def test_without_scope_is_400(client: TestClient) -> None:
+    respuesta = tx(client, canal="digital")
 
     assert respuesta.status_code == 400
-    assert respuesta.json()["errors"][0]["parameter"] == "nombre_institucion"
+    assert respuesta.json()["errors"][0]["parameter"] == "nivel_institucion"
+
+
+@pytest.mark.parametrize("parametro", ["tipo_institucion", "nombre_institucion", "nombre", "estado"])
+def test_removed_parameters_are_422(client: TestClient, parametro: str) -> None:
+    respuesta = tx(client, nivel_institucion="nivel_central", **{parametro: "x"})
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["errors"][0]["parameter"] == parametro
 
 
 def test_statement_timeout_is_503(client: TestClient) -> None:
@@ -130,10 +180,6 @@ def test_statement_timeout_is_503(client: TestClient) -> None:
     assert respuesta.status_code == 503
     assert respuesta.json()["code"] == "service_unavailable"
     assert respuesta.headers["retry-after"] == "30"
-
-
-def test_unknown_institution_is_404(client: TestClient) -> None:
-    assert tx(client, codigo_institucion="PE-NOX-00000").status_code == 404
 
 
 # --- /ready ---

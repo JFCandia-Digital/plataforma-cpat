@@ -1,8 +1,9 @@
 import re
 
 import pytest
+from pydantic import ValidationError
 
-from public_api.schemas.common import Orden, TipoRegistro, parse_sort, sort_pattern
+from public_api.schemas.common import InstitucionResponse, Orden, TipoRegistro, parse_sort, sort_pattern
 from public_api.schemas.preguntas_respuestas import aplicaciones_de, tipos_registro
 
 COMUN = TipoRegistro.FUNCION_COMUN
@@ -45,15 +46,44 @@ def test_aplicaciones_de_includes_empty_for_all_types() -> None:
 
 
 def test_sort_pattern_accepts_only_allowed_fields() -> None:
-    pattern = re.compile(sort_pattern(["secuencia", "llave_api"]))
+    pattern = re.compile(sort_pattern(["secuencia", "seccion"]))
 
     assert pattern.match("secuencia")
-    assert pattern.match("-llave_api")
+    assert pattern.match("-seccion")
     assert not pattern.match("descripcion")
     assert not pattern.match("--secuencia")
-    assert not pattern.match("secuencia,llave_api")
+    assert not pattern.match("secuencia,seccion")
 
 
 def test_parse_sort() -> None:
     assert parse_sort("secuencia") == Orden(campo="secuencia", descendente=False)
-    assert parse_sort("-llave_api") == Orden(campo="llave_api", descendente=True)
+    assert parse_sort("-seccion") == Orden(campo="seccion", descendente=True)
+
+
+def test_institucion_has_the_keys_of_the_view_in_order() -> None:
+    institucion = {
+        "id": 604,
+        "codigo": "PE-SUP-00604",
+        "nombre": "Superintendencia",
+        "nivel": "nivel_central",
+        "codigo_ministerio": "PE-MIN-00539",
+        "ministerio": "Ministerio",
+    }
+
+    assert InstitucionResponse.model_validate(institucion).model_dump(mode="json") == institucion
+    assert list(InstitucionResponse.model_fields) == list(institucion)
+
+
+@pytest.mark.parametrize("nivel", ["municipalidad", "nivel_central", None])
+def test_institucion_levels(nivel: str | None) -> None:
+    institucion = InstitucionResponse(
+        id=None, codigo=None, nombre=None, nivel=nivel, codigo_ministerio=None, ministerio=None
+    )
+
+    assert institucion.nivel == nivel
+
+
+@pytest.mark.parametrize("nivel", ["Municipalidad", "Nivel central", "otro"])
+def test_institucion_rejects_old_level_labels(nivel: str) -> None:
+    with pytest.raises(ValidationError):
+        InstitucionResponse(id=1, codigo=None, nombre=None, nivel=nivel, codigo_ministerio=None, ministerio=None)

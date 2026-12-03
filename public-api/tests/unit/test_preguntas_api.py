@@ -18,8 +18,6 @@ def fake(app: FastAPI) -> FakePreguntasRepository:
             fila_pregunta(),
             fila_pregunta(
                 id_pregunta=16,
-                llave_api="tipo_usuario",
-                busqueda_api=False,
                 aplicacion="solo_pa",
                 descripcion_api=None,
                 alternativas=[],
@@ -45,21 +43,20 @@ def test_question_shape(client: TestClient, fake: FakePreguntasRepository) -> No
         "id_pregunta": 15,
         "pregunta": "¿Tiene pago asociado?",
         "seccion": "identificacion",
-        "llave_api": "pago_asociado",
         "descripcion": "Indique si hay pago",
-        "permite_busqueda": "Sí",
         "tipo_registro": [t.value for t in TipoRegistro],
         "alternativas": [
             {"id_pregunta": 15, "id_alternativa": 61, "alternativa": "Sí", "descripcion": None},
             {"id_pregunta": 15, "id_alternativa": 62, "alternativa": "No", "descripcion": "No hay cobro"},
         ],
     }
-    assert segunda["permite_busqueda"] == "No"
     assert segunda["tipo_registro"] == [TipoRegistro.FUNCION_COMUN, TipoRegistro.FUNCION_ESPECIFICA]
     assert segunda["alternativas"] == []
     assert segunda["descripcion"] is None
     assert "aplicacion" not in primera
     assert "secuencia" not in primera
+    assert "llave_api" not in primera
+    assert "permite_busqueda" not in primera
 
 
 def test_default_filters(client: TestClient, fake: FakePreguntasRepository) -> None:
@@ -67,7 +64,6 @@ def test_default_filters(client: TestClient, fake: FakePreguntasRepository) -> N
 
     assert fake.filtros is not None
     assert (fake.filtros.orden, fake.filtros.descendente) == ("secuencia", False)
-    assert fake.filtros.busqueda_api is None
     assert fake.filtros.aplicaciones is None
 
 
@@ -76,12 +72,10 @@ def test_filters_reach_the_repository(client: TestClient, fake: FakePreguntasRep
         URL,
         params={
             "id_pregunta": 15,
-            "llave_api": "pago_asociado",
             "seccion": "identificacion",
-            "permite_busqueda": "No",
             "tipo_registro": "Otra Tramitación",
             "q": "pago",
-            "sort": "-llave_api",
+            "sort": "-seccion",
         },
     )
 
@@ -89,20 +83,11 @@ def test_filters_reach_the_repository(client: TestClient, fake: FakePreguntasRep
     filtros = fake.filtros
     assert filtros is not None
     assert filtros.id_pregunta == 15
-    assert filtros.llave_api == "pago_asociado"
     assert filtros.seccion == "identificacion"
-    assert filtros.busqueda_api is False
     assert filtros.aplicaciones is not None
     assert set(filtros.aplicaciones) == {"solo_tramite", "pa_tramite", ""}
     assert filtros.q == "pago"
-    assert (filtros.orden, filtros.descendente) == ("llave_api", True)
-
-
-def test_permite_busqueda_si_is_true(client: TestClient, fake: FakePreguntasRepository) -> None:
-    client.get(URL, params={"permite_busqueda": "Sí"})
-
-    assert fake.filtros is not None
-    assert fake.filtros.busqueda_api is True
+    assert (filtros.orden, filtros.descendente) == ("seccion", True)
 
 
 @pytest.mark.parametrize(
@@ -112,7 +97,9 @@ def test_permite_busqueda_si_is_true(client: TestClient, fake: FakePreguntasRepo
         {"limit": "10"},
         {"cursor": "abc"},
         {"page": "2"},
-        {"permite_busqueda": "Talvez"},
+        {"llave_api": "pago_asociado"},
+        {"permite_busqueda": "Sí"},
+        {"sort": "llave_api"},
         {"tipo_registro": "Otro"},
         {"id_pregunta": "abc"},
         {"id_pregunta": "0"},

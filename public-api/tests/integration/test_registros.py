@@ -1,4 +1,4 @@
-"""Registros contra la base: los 19 filtros, orden con desempate, cursor, total, jsonb y 404."""
+"""Registros contra la base: los filtros, las rutas por institución, orden con desempate, cursor, total, json y 404."""
 
 from typing import Any
 
@@ -9,10 +9,10 @@ from fastapi.testclient import TestClient
 from tests.integration.conftest import ids
 
 URL = "/cpat/v1/registros"
-PUBLICADOS = [101, 102, 103, 104, 107]  # 105 sin validar y 106 sin código no salen
+PUBLICADOS = [101, 102, 103, 104, 107]
 
 
-def test_only_published_rows(client: TestClient) -> None:
+def test_all_rows_of_the_view(client: TestClient) -> None:
     respuesta = client.get(URL, params={"sort": "id"})
 
     assert respuesta.status_code == 200
@@ -21,33 +21,33 @@ def test_only_published_rows(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize(
-    ("filtro", "valor", "esperados"),
+    ("params", "esperados"),
     [
-        # Los 8 fijos
-        ("id", "102", [102]),
-        ("codigo", " tr-agp-00001 ", [101]),  # sin distinguir mayúsculas ni espacios en los extremos
-        ("nombre", "PERMISO DE PRUEBA", [101, 107]),
-        ("tipo_id", "PA", [102]),
-        ("tipo_descripcion", "Otra Tramitación", [101, 107]),
-        ("estado", "pendiente", [102]),
-        ("vigencia", "No Vigente", [104]),
-        ("usa_notificador_estado", "Sí", [101]),
-        # Las 11 respuestas del formulario
-        ("requiere_otras_fuentes", "Sí", [101, 103]),
-        ("pago_asociado", "No", [102]),
-        ("tipo_usuario", "Empresas", [102]),
-        ("nivel_digitalizacion", "Mixto", [103]),
-        ("tipo_expediente", "Electrónico", [101]),
-        ("interesados_acceden_expediente", "No", [102]),
-        ("firma_electronica", "Avanzada", [101]),
-        ("practica_notificaciones", "No", [102]),
-        ("requiere_documentos", "Sí", [101, 103]),
-        ("medio_comunicaciones_oficiales", "Carta", [102]),
-        ("ingreso_solicitudes", "Presencial", [102]),
+        # Datos del registro
+        ({"id": "102"}, [102]),
+        ({"codigo": " tr-agp-00001 "}, [101]),  # sin distinguir mayúsculas ni espacios en los extremos
+        ({"tipo_id": "PA"}, [102]),
+        # Institución
+        ({"id_institucion": "230"}, [103, 104]),
+        ({"codigo_institucion": "pe-mun-00230"}, [103, 104]),
+        ({"nivel_institucion": "municipalidad"}, [103, 104]),
+        ({"nivel_institucion": "nivel_central"}, [101, 102, 107]),
+        # Respuestas de nomina.caracterizacion (en cpat.respuestas; el 105 no está en la vista y no sale)
+        ({"id_pregunta": "42"}, [101, 102, 103]),
+        ({"id_pregunta": "42", "id_alternativa": "140"}, [101, 103]),
+        ({"id_alternativa": "140"}, [101, 103]),
+        ({"id_alternativa": "61"}, [101]),
+        ({"id_pregunta": "107"}, [103]),
+        ({"id_pregunta": "110"}, []),  # se puede filtrar aunque nadie la haya respondido
+        ({"id_alternativa": "999"}, []),  # alternativa de la pregunta 2 (de texto): no se filtra
+        ({"id_alternativa": "150"}, []),  # alternativa de notificaciones: no es de caracterización
+        # Combinados (AND)
+        ({"nivel_institucion": "nivel_central", "id_pregunta": "42"}, [101, 102]),
+        ({"tipo_id": "TR", "id_alternativa": "140"}, [101]),
     ],
 )
-def test_each_filter(client: TestClient, filtro: str, valor: str, esperados: list[int]) -> None:
-    respuesta = client.get(URL, params={filtro: valor, "sort": "id"})
+def test_filters(client: TestClient, params: dict[str, str], esperados: list[int]) -> None:
+    respuesta = client.get(URL, params={**params, "sort": "id"})
 
     assert respuesta.status_code == 200
     assert ids(respuesta) == esperados
@@ -55,7 +55,7 @@ def test_each_filter(client: TestClient, filtro: str, valor: str, esperados: lis
 
 
 @pytest.mark.parametrize(
-    "parametro", ["tipo", "codigo_institucion", "fecha_creacion_desde", "q", "segmento_usuarios", "page"]
+    "parametro", ["tipo", "nombre", "estado", "vigencia", "pago_asociado", "fecha_creacion_desde", "q", "page"]
 )
 def test_parameters_outside_the_list_are_422(client: TestClient, parametro: str) -> None:
     respuesta = client.get(URL, params={parametro: "x"})
@@ -64,18 +64,36 @@ def test_parameters_outside_the_list_are_422(client: TestClient, parametro: str)
     assert respuesta.json()["errors"][0]["parameter"] == parametro
 
 
-def test_by_institution(client: TestClient) -> None:
-    assert ids(client.get("/cpat/v1/instituciones/PE-MUN-00230/registros", params={"sort": "id"})) == [103, 104]
-    vacia = client.get("/cpat/v1/instituciones/PE-NOX-00000/registros")
+@pytest.mark.parametrize(
+    "url", ["/cpat/v1/instituciones/codigo/PE-MUN-00230/registros", "/cpat/v1/instituciones/id/230/registros"]
+)
+def test_by_institution(client: TestClient, url: str) -> None:
+    assert ids(client.get(url, params={"sort": "id"})) == [103, 104]
+    assert ids(client.get(url, params={"sort": "id", "id_pregunta": "107"})) == [103]
+
+
+@pytest.mark.parametrize(
+    "url", ["/cpat/v1/instituciones/codigo/PE-NOX-00000/registros", "/cpat/v1/instituciones/id/12345/registros"]
+)
+def test_unknown_institution_is_empty_200(client: TestClient, url: str) -> None:
+    vacia = client.get(url)
+
     assert vacia.status_code == 200
     assert vacia.json()["data"] == []
+
+
+def test_by_code_and_by_id_return_the_same(client: TestClient) -> None:
+    por_codigo = client.get("/cpat/v1/instituciones/codigo/PE-AGN-00600/registros").json()
+    por_id = client.get("/cpat/v1/instituciones/id/600/registros").json()
+
+    assert por_codigo["data"] == por_id["data"]
+    assert por_codigo["meta"] == por_id["meta"]
 
 
 @pytest.mark.parametrize(
     ("sort", "esperados"),
     [
         ("codigo", [102, 103, 101, 107, 104]),
-        ("nombre", [102, 103, 101, 107, 104]),  # 101 y 107 se llaman igual: desempate por id
         ("-fecha_creacion", [103, 101, 107, 102, 104]),  # misma fecha en 101 y 107; 104 sin fecha, al final
         ("fecha_actualizacion", [107, 104, 102, 103, 101]),
         ("nombre_institucion", [101, 102, 107, 103, 104]),
@@ -101,28 +119,25 @@ def test_order_and_full_cursor_walk(client: TestClient, sort: str, esperados: li
 
 
 def test_total_matches_unpaginated_rows(client: TestClient) -> None:
-    pagina = client.get(URL, params={"limit": 2, "vigencia": "Vigente"}).json()
-    todas = client.get(URL, params={"limit": 100, "vigencia": "Vigente"}).json()
+    pagina = client.get(URL, params={"limit": 2, "nivel_institucion": "nivel_central"}).json()
+    todas = client.get(URL, params={"limit": 100, "nivel_institucion": "nivel_central"}).json()
 
-    assert pagina["meta"]["total"] == len(todas["data"]) == 4
+    assert pagina["meta"]["total"] == len(todas["data"]) == 3
     assert pagina["meta"]["count"] == 2
 
 
-def test_detail_jsonb_identical_to_table(client: TestClient, conexion_admin: psycopg.Connection[Any]) -> None:
+def test_detail_json_identical_to_table(client: TestClient, conexion_admin: psycopg.Connection[Any]) -> None:
     dato = client.get(f"{URL}/101").json()["data"]
     fila = conexion_admin.execute(
-        "SELECT institucion, otras_fuentes_normativas, documentos_requeridos, etapas_notificacion, "
-        "canales_transaccionales, autenticacion_usuarios FROM cpat.v_registros WHERE id = 101"
+        "SELECT tipo_procedimiento, id_codificador, institucion, nomina FROM cpat.v_registros WHERE id = 101"
     ).fetchone()
     assert fila is not None
 
-    institucion, otras_fuentes, documentos, etapas, canales, autenticacion = fila
+    tipo, id_codificador, institucion, nomina = fila
+    assert dato["tipo_procedimiento"] == tipo
+    assert dato["id_codificador"] == id_codificador == 271224
     assert dato["institucion"] == institucion
-    assert dato["otras_fuentes_normativas"] == otras_fuentes  # con la llave "tipo" repetida, intacta
-    assert dato["documentos_requeridos"] == documentos
-    assert dato["etapas_notificacion"] == etapas
-    assert dato["canales_transaccionales"] == canales
-    assert dato["autenticacion_usuarios"] == autenticacion
+    assert dato["nomina"] == nomina  # los bloques de interop, con la pregunta 43 repetida, intactos
     assert dato["fecha_creacion"] == "2024-01-10T09:00:00-03:00"
 
 
@@ -132,20 +147,20 @@ def test_page_row_equals_detail(client: TestClient) -> None:
     assert en_pagina == client.get(f"{URL}/101").json()["data"]
 
 
-def test_incomplete_and_unknown_type(client: TestClient) -> None:
-    incompleto = client.get(f"{URL}/103").json()["data"]
+def test_winter_offset_unknown_type_and_end_of_validity(client: TestClient) -> None:
+    invierno = client.get(f"{URL}/102").json()["data"]
     desconocido = client.get(f"{URL}/104").json()["data"]
 
-    assert incompleto["requiere_documentos"] == "Sí"
-    assert incompleto["documentos_requeridos"] is None
-    assert incompleto["requiere_otras_fuentes"] == "Sí"
-    assert incompleto["otras_fuentes_normativas"] is None
+    assert invierno["fecha_creacion"] == "2023-05-01T10:00:00-04:00"
     assert desconocido["tipo_procedimiento"] == {"id": "XX", "descripcion": None}
     assert desconocido["fecha_creacion"] is None
+    assert desconocido["vigencia"] == "no_vigente"
+    assert desconocido["fecha_fin_vigencia"] == "2024-12-31T23:59:59-03:00"
+    assert desconocido["nomina"]["caracterizacion"] == []
 
 
-@pytest.mark.parametrize("registro_id", [105, 106, 999999])
-def test_unpublished_or_missing_is_404(client: TestClient, registro_id: int) -> None:
+@pytest.mark.parametrize("registro_id", [105, 999999])
+def test_missing_is_404(client: TestClient, registro_id: int) -> None:
     respuesta = client.get(f"{URL}/{registro_id}")
 
     assert respuesta.status_code == 404
@@ -158,4 +173,5 @@ def test_conditional_cache_against_the_database(client: TestClient) -> None:
     segunda = client.get(URL, headers={"If-None-Match": primera.headers["etag"]})
 
     assert segunda.status_code == 304
+    # max(fecha_actualizacion) de la vista sin el offset: es hora de Chile (verano, UTC-3).
     assert primera.headers["last-modified"] == "Mon, 16 Nov 2026 14:35:03 GMT"

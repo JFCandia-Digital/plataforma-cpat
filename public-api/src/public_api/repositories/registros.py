@@ -9,65 +9,41 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.sql.elements import ColumnElement
 
 from public_api.db.session import get_connection
-from public_api.db.tables import instituciones, v_registros
+from public_api.db.tables import instituciones, respuestas, v_registros
 from public_api.repositories import DbRow
+from public_api.repositories.comun import texto_igual
 from public_api.repositories.paginacion import Posicion, keyset_condition, orden_keyset
 
 v = v_registros.c
 
-# Las 11 respuestas del formulario que son filtro de /registros: las preguntas con busqueda_api = true
-# desde la 0162 (llave_api → id_pregunta). No aplica filtros; la usa el test de deriva de la fase 4.
-FILTROS_RESPUESTAS = {
-    "requiere_otras_fuentes": 11,
-    "pago_asociado": 15,
-    "tipo_usuario": 18,
-    "nivel_digitalizacion": 23,
-    "tipo_expediente": 28,
-    "interesados_acceden_expediente": 29,
-    "firma_electronica": 34,
-    "practica_notificaciones": 35,
-    "requiere_documentos": 42,
-    "medio_comunicaciones_oficiales": 101,
-    "ingreso_solicitudes": 107,
-}
-
 COLUMNAS_ORDEN: dict[str, ColumnElement[Any]] = {
     "codigo": v.codigo,
     "id": v.id,
-    "nombre": v.nombre,
     "nombre_institucion": v.institucion["nombre"].astext,
     "fecha_creacion": v.fecha_creacion,
     "fecha_actualizacion": v.fecha_actualizacion,
 }
 
-# Todas las columnas de la vista menos validado_autoridad (siempre 'Sí').
-COLUMNAS_RESPUESTA = [columna for columna in v if columna.name != "validado_autoridad"]
+# La vista solo trae lo publicable: se publican todas sus columnas.
+COLUMNAS_RESPUESTA = list(v)
 
 
 @dataclass(frozen=True)
 class FiltrosRegistros:
-    """Cada campo en None significa "sin ese filtro"."""
+    """Cada campo en None significa "sin ese filtro".
+
+    `preguntas` e `id_alternativa` filtran por las respuestas: el registro tiene que haber respondido alguna de esas
+    preguntas (con esa alternativa, si viene).
+    """
 
     id: int | None = None
     codigo: str | None = None
-    nombre: str | None = None
     tipo_id: str | None = None
-    tipo_descripcion: str | None = None
-    estado: str | None = None
-    vigencia: str | None = None
-    usa_notificador_estado: str | None = None
-    requiere_otras_fuentes: str | None = None
-    pago_asociado: str | None = None
-    tipo_usuario: str | None = None
-    nivel_digitalizacion: str | None = None
-    tipo_expediente: str | None = None
-    interesados_acceden_expediente: str | None = None
-    firma_electronica: str | None = None
-    practica_notificaciones: str | None = None
-    requiere_documentos: str | None = None
-    medio_comunicaciones_oficiales: str | None = None
-    ingreso_solicitudes: str | None = None
+    id_institucion: int | None = None
     codigo_institucion: str | None = None
+    nivel_institucion: str | None = None
+    preguntas: tuple[int, ...] | None = None
+    id_alternativa: int | None = None
 
 
 @dataclass(frozen=True)
@@ -79,61 +55,29 @@ class PedidoPagina:
     posicion: Posicion | None
 
 
-def filtro_base() -> ColumnElement[bool]:
-    # La vista ya lo aplica; se repite por si alguien la regenera sin él.
-    return sa.and_(v.validado_autoridad == "Sí", v.codigo.is_not(None))
-
-
-def texto_igual(columna: ColumnElement[Any], valor: str) -> ColumnElement[bool]:
-    """Igualdad exacta sin distinguir mayúsculas ni espacios en los extremos."""
-    return sa.func.lower(sa.func.trim(columna)) == sa.func.lower(sa.func.trim(valor))
-
-
 def condiciones(filtros: FiltrosRegistros) -> list[ColumnElement[bool]]:
-    """El filtro base más un `if` por cada filtro que vino."""
-    cond = [filtro_base()]
-    if filtros.codigo_institucion is not None:
-        cond.append(texto_igual(v.institucion["codigo"].astext, filtros.codigo_institucion))
+    """Un `if` por cada filtro que vino."""
+    cond: list[ColumnElement[bool]] = []
     # Datos del registro
     if filtros.id is not None:
         cond.append(v.id == filtros.id)
     if filtros.codigo is not None:
         cond.append(texto_igual(v.codigo, filtros.codigo))
-    if filtros.nombre is not None:
-        cond.append(texto_igual(v.nombre, filtros.nombre))
     if filtros.tipo_id is not None:
         cond.append(v.tipo_procedimiento["id"].astext == filtros.tipo_id)
-    if filtros.tipo_descripcion is not None:
-        cond.append(v.tipo_procedimiento["descripcion"].astext == filtros.tipo_descripcion)
-    if filtros.estado is not None:
-        cond.append(texto_igual(v.estado, filtros.estado))
-    if filtros.vigencia is not None:
-        cond.append(v.vigencia == filtros.vigencia)
-    if filtros.usa_notificador_estado is not None:
-        cond.append(texto_igual(v.usa_notificador_estado, filtros.usa_notificador_estado))
-    # Respuestas del formulario (FILTROS_RESPUESTAS)
-    if filtros.requiere_otras_fuentes is not None:
-        cond.append(texto_igual(v.requiere_otras_fuentes, filtros.requiere_otras_fuentes))
-    if filtros.pago_asociado is not None:
-        cond.append(texto_igual(v.pago_asociado, filtros.pago_asociado))
-    if filtros.tipo_usuario is not None:
-        cond.append(texto_igual(v.tipo_usuario, filtros.tipo_usuario))
-    if filtros.nivel_digitalizacion is not None:
-        cond.append(texto_igual(v.nivel_digitalizacion, filtros.nivel_digitalizacion))
-    if filtros.tipo_expediente is not None:
-        cond.append(texto_igual(v.tipo_expediente, filtros.tipo_expediente))
-    if filtros.interesados_acceden_expediente is not None:
-        cond.append(texto_igual(v.interesados_acceden_expediente, filtros.interesados_acceden_expediente))
-    if filtros.firma_electronica is not None:
-        cond.append(texto_igual(v.firma_electronica, filtros.firma_electronica))
-    if filtros.practica_notificaciones is not None:
-        cond.append(texto_igual(v.practica_notificaciones, filtros.practica_notificaciones))
-    if filtros.requiere_documentos is not None:
-        cond.append(texto_igual(v.requiere_documentos, filtros.requiere_documentos))
-    if filtros.medio_comunicaciones_oficiales is not None:
-        cond.append(texto_igual(v.medio_comunicaciones_oficiales, filtros.medio_comunicaciones_oficiales))
-    if filtros.ingreso_solicitudes is not None:
-        cond.append(texto_igual(v.ingreso_solicitudes, filtros.ingreso_solicitudes))
+    # Institución
+    if filtros.id_institucion is not None:
+        cond.append(sa.cast(v.institucion["id"].astext, sa.Integer) == filtros.id_institucion)
+    if filtros.codigo_institucion is not None:
+        cond.append(texto_igual(v.institucion["codigo"].astext, filtros.codigo_institucion))
+    if filtros.nivel_institucion is not None:
+        cond.append(v.institucion["nivel"].astext == filtros.nivel_institucion)
+    # Respuestas del formulario: en cpat.respuestas (filtrar el json de `nomina` es mucho más lento)
+    if filtros.preguntas is not None:
+        respondieron = sa.select(respuestas.c.id_procedimiento).where(respuestas.c.id_pregunta.in_(filtros.preguntas))
+        if filtros.id_alternativa is not None:
+            respondieron = respondieron.where(respuestas.c.id_alternativa == filtros.id_alternativa)
+        cond.append(v.id.in_(respondieron))
     return cond
 
 
@@ -152,25 +96,26 @@ def build_pagina_query(pedido: PedidoPagina) -> sa.Select[Any]:
 
 
 def build_total_query(filtros: FiltrosRegistros) -> sa.Select[Any]:
-    # Consulta aparte y no count(*) OVER (): esa obliga a calcular las respuestas de todas las filas.
+    # Consulta aparte y no count(*) OVER (): esa obliga a calcular `nomina` de todas las filas.
     return sa.select(sa.func.count()).select_from(v_registros).where(*condiciones(filtros))
 
 
 def build_registro_query(registro_id: int) -> sa.Select[Any]:
-    return sa.select(*COLUMNAS_RESPUESTA).where(filtro_base(), v.id == registro_id)
+    return sa.select(*COLUMNAS_RESPUESTA).where(v.id == registro_id)
 
 
 def build_validador_listado_query() -> sa.Select[Any]:
-    """Global, sin los filtros del cliente: con filtros sobre respuestas costaría ~1,5 s en cada página.
+    """Global, sin los filtros del cliente: con filtros sobre respuestas costaría bastante más en cada página.
 
     La fecha detecta registros editados; el `count(*)`, los que dejan de publicarse (eso no mueve ninguna fecha).
-    `fecha_actualizacion` es texto en la vista (`YYYY-MM-DD HH:MM:SS`): `max` compara bien y luego se convierte.
+    `fecha_actualizacion` es texto ISO 8601 con offset: el cast a `timestamp` descarta el offset y queda la hora de
+    Chile, como la guarda la base.
     """
     return sa.select(
         sa.cast(sa.func.max(v.fecha_actualizacion), sa.DateTime).label("fecha"),
         sa.func.count().label("cantidad"),
         sa.select(sa.func.max(instituciones.c.updated_at)).scalar_subquery().label("instituciones"),
-    ).where(filtro_base())
+    )
 
 
 def build_validador_registro_query(registro_id: int) -> sa.Select[Any]:
@@ -181,7 +126,7 @@ def build_validador_registro_query(registro_id: int) -> sa.Select[Any]:
             instituciones.c.updated_at.label("institucion"),
         )
         .select_from(v_registros.outerjoin(instituciones, instituciones.c.codigo == v.institucion["codigo"].astext))
-        .where(filtro_base(), v.id == registro_id)
+        .where(v.id == registro_id)
     )
 
 

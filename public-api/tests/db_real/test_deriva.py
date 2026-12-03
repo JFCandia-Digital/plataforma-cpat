@@ -5,24 +5,20 @@ from typing import Any
 import psycopg
 import pytest
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSON
 
-from public_api.db.tables import COLUMNAS_T_TRANSACCIONES, v_registros
-from public_api.repositories.registros import FILTROS_RESPUESTAS
-from public_api.schemas.registros import EtapaNotificacion, RegistrosQuery
+from public_api.db.tables import COLUMNAS_F_TRANSACCIONES_API, v_registros
+from public_api.schemas.common import InstitucionResponse, NivelInstitucion
+from public_api.schemas.registros import (
+    PREGUNTAS_FILTRABLES,
+    AlternativaNomina,
+    NominaResponse,
+    RespuestaNomina,
+    Vigencia,
+)
+from public_api.schemas.transacciones import Canal, VigenciaCanal
 
-FILTROS_FIJOS = {
-    "id",
-    "codigo",
-    "nombre",
-    "tipo_id",
-    "tipo_descripcion",
-    "estado",
-    "vigencia",
-    "usa_notificador_estado",
-}
-
-# Lo que necesita leer la API (y f_transacciones, que corre con los permisos del rol).
+# Lo que necesita leer la API (y f_transacciones_api, que corre con los permisos del rol).
 TABLAS_COMPLETAS = [
     "v_registros",
     "instituciones",
@@ -34,6 +30,7 @@ TABLAS_COMPLETAS = [
     "periodos_instituciones",
 ]
 COLUMNAS = {
+    # tipo_respuesta_render solo lo lee este test (para PREGUNTAS_FILTRABLES); la API no lo publica.
     "preguntas": [
         "id_pregunta",
         "pregunta",
@@ -41,26 +38,56 @@ COLUMNAS = {
         "aplicacion",
         "llave_api",
         "descripcion_api",
-        "busqueda_api",
         "secuencia",
         "fecha_actualizacion",
+        "tipo_respuesta_render",
     ],
     "alternativas": ["id_pregunta", "id_alternativa", "labels", "descripcion_api", "orden_alternativa"],
 }
+FUNCIONES = [
+    "cpat.f_transacciones_api(integer, character varying, integer, integer, character varying)",
+    # f_transacciones_api la llama y las dos son SECURITY INVOKER: el rol necesita EXECUTE sobre las dos.
+    "cpat.f_transacciones(integer, integer, integer)",
+]
 
-# Llaves documentadas en la descripción de cada grupo (schemas/registros.py).
-LLAVES_OTRAS_FUENTES = {"tipo", "nombre", "url"}
-LLAVES_DOCUMENTOS = {
-    "interopera",
-    "via_interoperabilidad",
-    "institucion_proveedora",
-    "servicio_web",
-    "dato_solicitado",
-    "tipo_informacion",
-    "documento",
-}
+# Qué preguntas van a qué grupo de `nomina` (migración 0166). Las demás van a caracterización, salvo 16 y 17.
+FUERA_DE_CARACTERIZACION = [
+    43,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    97,
+    99,
+    36,
+    37,
+    73,
+    74,
+    12,
+    13,
+    65,
+    16,
+    17,
+]
+# Sin alternativas que filtrar: las de texto (la vista publica su id_alternativa en null) y los selects de integración.
+TIPOS_NO_FILTRABLES = ["text", "text-area", "number", "date", "select-option-integration"]
 
-TIPOS_SQLALCHEMY = {JSONB: "jsonb", sa.Integer: "integer", sa.Text: "text", sa.String: "character varying"}
+# Orden: las subclases antes que sus padres (BigInteger es un Integer).
+TIPOS_SQLALCHEMY = [
+    (JSON, "json"),
+    (sa.BigInteger, "bigint"),
+    (sa.Integer, "integer"),
+    (sa.Text, "text"),
+    (sa.String, "character varying"),
+]
 
 
 def filas(conexion: psycopg.Connection[Any], consulta: str, *params: Any) -> list[tuple[Any, ...]]:
@@ -68,7 +95,11 @@ def filas(conexion: psycopg.Connection[Any], consulta: str, *params: Any) -> lis
 
 
 def tipo_pg(columna: sa.ColumnClause[Any]) -> str:
-    return next(nombre for tipo, nombre in TIPOS_SQLALCHEMY.items() if isinstance(columna.type, tipo))
+    return next(nombre for tipo, nombre in TIPOS_SQLALCHEMY if isinstance(columna.type, tipo))
+
+
+def valores(conexion: psycopg.Connection[Any], expresion: str) -> set[Any]:
+    return {fila[0] for fila in filas(conexion, f"SELECT DISTINCT {expresion}")}
 
 
 # --- permisos ---
@@ -86,9 +117,11 @@ def test_role_can_read_everything_the_api_uses(conexion: psycopg.Connection[Any]
         for columna in columnas
         if not filas(conexion, "SELECT has_column_privilege(%s, %s, 'SELECT')", f"cpat.{tabla}", columna)[0][0]
     ]
-    funcion = "cpat.f_transacciones(integer, integer, integer)"
-    if not filas(conexion, "SELECT has_function_privilege(%s, 'EXECUTE')", funcion)[0][0]:
-        faltan.append(f"GRANT EXECUTE ON FUNCTION {funcion}")
+    faltan += [
+        f"GRANT EXECUTE ON FUNCTION {funcion}"
+        for funcion in FUNCIONES
+        if not filas(conexion, "SELECT has_function_privilege(%s, 'EXECUTE')", funcion)[0][0]
+    ]
 
     assert faltan == [], f"Al rol le faltan permisos (ver docs/base_de_datos.md): {faltan}"
 
@@ -104,36 +137,29 @@ def test_v_registros_columns_match_tables_py(conexion: psycopg.Connection[Any]) 
     )
     esperadas = [(columna.name, tipo_pg(columna)) for columna in v_registros.columns]
 
-    nombres_reales = {nombre for nombre, _ in reales}
     pistas = []
-    if "tipo_procedimiento" not in nombres_reales:
-        pistas.append("la vista no tiene `tipo_procedimiento` (jsonb): falta la migración 0163 o la 0164")
-    if len(reales) != len(esperadas):
-        pistas.append(f"la vista tiene {len(reales)} columnas y el código espera {len(esperadas)}: ¿falta la 0159?")
+    if "nomina" not in {nombre for nombre, _ in reales}:
+        pistas.append("la vista no tiene `nomina`: falta la migración 0166")
     assert reales == esperadas, f"cpat.v_registros no es la que espera db/tables.py. {' '.join(pistas)}"
 
 
-def test_f_transacciones_type_and_signature(conexion: psycopg.Connection[Any]) -> None:
-    atributos = [
-        nombre
-        for (nombre,) in filas(
-            conexion,
-            "SELECT a.attname FROM pg_attribute a JOIN pg_type t ON t.typrelid = a.attrelid "
-            "WHERE t.typname = 't_transacciones' AND t.typnamespace = 'cpat'::regnamespace "
-            "AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum",
-        )
-    ]
-    nuevas = {"nivel_institucion", "ministerio", "codigo_ministerio"}
-    assert nuevas <= set(atributos), f"t_transacciones sin {sorted(nuevas - set(atributos))}: falta la migración 0153"
-    assert len(atributos) == 37
-    usadas = [columna.name for columna in COLUMNAS_T_TRANSACCIONES]
-    assert usadas == atributos, "db/tables.py (COLUMNAS_T_TRANSACCIONES) no sigue el orden de cpat.t_transacciones"
+def test_f_transacciones_api_signature_and_columns(conexion: psycopg.Connection[Any]) -> None:
+    existe = filas(conexion, "SELECT to_regprocedure(%s) IS NOT NULL", FUNCIONES[0])[0][0]
+    assert existe, "No existe cpat.f_transacciones_api: falta la migración 0169"
 
-    firma = filas(
+    firma, resultado = filas(
         conexion,
-        "SELECT pg_get_function_identity_arguments('cpat.f_transacciones'::regproc)",
-    )[0][0]
-    assert firma == "_tipo_institucion integer, _id_institucion integer, _anio integer"
+        "SELECT pg_get_function_identity_arguments(%s::regprocedure), pg_get_function_result(%s::regprocedure)",
+        FUNCIONES[0],
+        FUNCIONES[0],
+    )[0]
+    esperado = ", ".join(f"{columna.name} {tipo_pg(columna)}" for columna in COLUMNAS_F_TRANSACCIONES_API)
+
+    assert firma == (
+        "_anio integer, _nivel_institucion character varying, _id_institucion integer, _id_registro integer, "
+        "_codigo_registro character varying"
+    )
+    assert resultado == f"TABLE({esperado})", "db/tables.py (COLUMNAS_F_TRANSACCIONES_API) no sigue la 0170"
 
 
 def test_question_and_alternative_columns_exist(conexion: psycopg.Connection[Any]) -> None:
@@ -151,105 +177,98 @@ def test_question_and_alternative_columns_exist(conexion: psycopg.Connection[Any
         assert not faltan, f"cpat.{tabla} sin {sorted(faltan)}{pista}"
 
 
-# --- llaves de los jsonb ---
-
-
-def llaves(conexion: psycopg.Connection[Any], expresion: str) -> set[str]:
-    return {fila[0] for fila in filas(conexion, f"SELECT DISTINCT {expresion}")}
+# --- llaves y valores de los json de la vista ---
 
 
 def test_institucion_and_tipo_keys(conexion: psycopg.Connection[Any]) -> None:
-    institucion = llaves(conexion, "jsonb_object_keys(institucion) FROM cpat.v_registros")
-    tipo = llaves(conexion, "jsonb_object_keys(tipo_procedimiento) FROM cpat.v_registros")
+    institucion = valores(conexion, "json_object_keys(institucion) FROM cpat.v_registros")
+    tipo = valores(conexion, "json_object_keys(tipo_procedimiento) FROM cpat.v_registros")
 
-    assert institucion == {"codigo", "nombre", "nivel", "codigo_ministerio", "ministerio"}
+    assert institucion == set(InstitucionResponse.model_fields)
     assert tipo == {"id", "descripcion"}
 
 
-@pytest.mark.parametrize(
-    ("columna", "documentadas"),
-    [("otras_fuentes_normativas", LLAVES_OTRAS_FUENTES), ("documentos_requeridos", LLAVES_DOCUMENTOS)],
-)
-def test_group_keys_are_documented(conexion: psycopg.Connection[Any], columna: str, documentadas: set[str]) -> None:
-    encontradas = llaves(
+def test_nivel_and_vigencia_values(conexion: psycopg.Connection[Any]) -> None:
+    niveles = valores(conexion, "institucion ->> 'nivel' FROM cpat.v_registros") - {None}
+    vigencias = valores(conexion, "vigencia FROM cpat.v_registros") - {None}
+
+    assert niveles <= {nivel.value for nivel in NivelInstitucion}, "nivel distinto de municipalidad/nivel_central"
+    assert vigencias <= {vigencia.value for vigencia in Vigencia}, "vigencia en el formato anterior: falta la 0168"
+
+
+def test_nomina_keys_match_the_models(conexion: psycopg.Connection[Any]) -> None:
+    grupos = valores(conexion, "json_object_keys(nomina) FROM cpat.v_registros")
+    respuestas = valores(
         conexion,
-        f"jsonb_object_keys(objeto) FROM cpat.v_registros, jsonb_array_elements({columna}) AS elemento, "
-        f"jsonb_array_elements(elemento) AS objeto WHERE jsonb_typeof({columna}) = 'array'",
+        "json_object_keys(r) FROM cpat.v_registros, json_array_elements(nomina -> 'caracterizacion') AS r",
+    )
+    alternativas = valores(
+        conexion,
+        "json_object_keys(a) FROM cpat.v_registros, json_array_elements(nomina -> 'caracterizacion') AS r, "
+        "json_array_elements(r -> 'alternativas') AS a",
     )
 
-    assert encontradas <= documentadas, f"{columna} trae llaves sin documentar: {sorted(encontradas - documentadas)}"
+    assert grupos == set(NominaResponse.model_fields)
+    assert respuestas == set(RespuestaNomina.model_fields)
+    assert alternativas == set(AlternativaNomina.model_fields)
 
 
-def test_etapas_keys_match_the_model(conexion: psycopg.Connection[Any]) -> None:
-    encontradas = llaves(
-        conexion,
-        "jsonb_object_keys(etapa) FROM cpat.v_registros, jsonb_array_elements(etapas_notificacion) AS etapa "
-        "WHERE jsonb_typeof(etapas_notificacion) = 'array'",
+# --- filtros de nomina ---
+
+
+def test_filterable_questions_follow_the_form_definition(conexion: psycopg.Connection[Any]) -> None:
+    """Desde la definición de las preguntas, no desde los datos: una pregunta sin respuestas sigue siendo filtro."""
+    en_la_base = [
+        id_pregunta
+        for (id_pregunta,) in filas(
+            conexion,
+            "SELECT id_pregunta FROM cpat.preguntas WHERE id_pregunta <> ALL (%s) "
+            "AND coalesce(tipo_respuesta_render, '') <> ALL (%s) ORDER BY id_pregunta",
+            FUERA_DE_CARACTERIZACION,
+            TIPOS_NO_FILTRABLES,
+        )
+    ]
+
+    sobran = sorted(set(PREGUNTAS_FILTRABLES) - set(en_la_base))
+    faltan = sorted(set(en_la_base) - set(PREGUNTAS_FILTRABLES))
+    assert (sobran, faltan) == ([], []), (
+        f"PREGUNTAS_FILTRABLES no coincide con las preguntas de caracterización con alternativas. Sobran en el "
+        f"código: {sobran}; faltan: {faltan}. Agregar una es un cambio minor; quitarla va en /v2."
     )
 
-    assert encontradas <= set(EtapaNotificacion.model_fields)
+
+# --- transacciones ---
 
 
-# --- desempate del cursor de transacciones ---
-
-
-@pytest.mark.parametrize(("tipo", "nombre"), [(0, "nivel central"), (1, "municipios")])
-def test_transacciones_tie_break_is_unique_and_not_null(
-    conexion: psycopg.Connection[Any], tipo: int, nombre: str
+@pytest.mark.parametrize("nivel", ["nivel_central", "municipalidad"])
+def test_transacciones_tie_break_is_unique_and_values_match_the_enums(
+    conexion: psycopg.Connection[Any], nivel: str
 ) -> None:
-    # El último año con datos de ese tipo (puede no ser el mismo para nivel central y municipios).
+    # El último año con datos de ese nivel (puede no ser el mismo para nivel central y municipios).
     anios = [anio for (anio,) in filas(conexion, "SELECT DISTINCT anio FROM cpat.transacciones ORDER BY anio DESC")]
     for anio in anios:
         total, distintos, nulos = filas(
             conexion,
-            "SELECT count(*), count(DISTINCT (id_registro, canal_transaccional)), "
-            "count(*) FILTER (WHERE id_registro IS NULL OR canal_transaccional IS NULL) "
-            "FROM cpat.f_transacciones(%s, 0, %s)",
-            tipo,
+            "SELECT count(*), count(DISTINCT (id, canal)), count(*) FILTER (WHERE id IS NULL OR canal IS NULL) "
+            "FROM cpat.f_transacciones_api(%s, %s, NULL, NULL, NULL)",
             anio,
+            nivel,
         )[0]
         if total:
             break
 
-    assert total > 0, f"f_transacciones de {nombre} no devolvió filas en ningún año"
-    assert nulos == 0, f"{nulos} filas de {nombre} {anio} con id_registro o canal NULL"
-    assert distintos == total, f"(id_registro, canal_transaccional) se repite en {nombre} {anio}"
+    assert total > 0, f"f_transacciones_api de {nivel} no devolvió filas en ningún año"
+    assert nulos == 0, f"{nulos} filas de {nivel} {anio} con id o canal NULL"
+    assert distintos == total, f"(id, canal) se repite en {nivel} {anio}"
 
-
-# --- filtros de respuestas contra busqueda_api ---
-
-
-def test_answer_filters_match_busqueda_api(conexion: psycopg.Connection[Any]) -> None:
-    en_la_base = dict(filas(conexion, "SELECT llave_api, id_pregunta FROM cpat.preguntas WHERE busqueda_api"))
-
-    sobran = sorted(set(FILTROS_RESPUESTAS) - set(en_la_base))
-    faltan = sorted(set(en_la_base) - set(FILTROS_RESPUESTAS))
-    assert (sobran, faltan) == ([], []), (
-        f"FILTROS_RESPUESTAS no coincide con busqueda_api = true. Sobran en el código: {sobran}; faltan: {faltan}. "
-        "Agregar un filtro es un cambio minor; quitarlo va en /v2."
-    )
-    assert en_la_base == FILTROS_RESPUESTAS
-
-
-def test_answer_filters_are_text_columns_and_do_not_clash(conexion: psycopg.Connection[Any]) -> None:
-    tipos = dict(
-        filas(
-            conexion,
-            "SELECT column_name, data_type FROM information_schema.columns "
-            "WHERE table_schema = 'cpat' AND table_name = 'v_registros'",
-        )
-    )
-
-    for llave in FILTROS_RESPUESTAS:
-        assert tipos.get(llave) in ("text", "character varying"), f"{llave} no es columna de texto de la vista"
-        assert llave not in FILTROS_FIJOS
-        assert llave in RegistrosQuery.model_fields
-
-
-def test_group_keys_tipo_and_nombre_stay_out_of_search(conexion: psycopg.Connection[Any]) -> None:
-    """`tipo` y `nombre` no son columnas de la vista y `nombre` chocaría con el filtro del registro (la 0162)."""
-    marcadas = filas(
-        conexion, "SELECT llave_api FROM cpat.preguntas WHERE busqueda_api AND llave_api IN ('tipo', 'nombre')"
-    )
-
-    assert marcadas == []
+    canales, vigencias, estados = filas(
+        conexion,
+        "SELECT array_agg(DISTINCT canal), array_agg(DISTINCT vigencia_canal), "
+        "array_agg(DISTINCT (estado_transaccion ->> 'id')::int) "
+        "FROM cpat.f_transacciones_api(%s, %s, NULL, NULL, NULL)",
+        anio,
+        nivel,
+    )[0]
+    assert set(canales) <= {canal.value for canal in Canal}
+    assert set(vigencias) - {None} <= {vigencia.value for vigencia in VigenciaCanal}
+    assert set(estados) <= {1, 2, 3, 4}

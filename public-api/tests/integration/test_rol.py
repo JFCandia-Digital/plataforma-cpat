@@ -30,7 +30,8 @@ def conexion_rol(base: dict[str, Any]) -> Iterator[psycopg.Connection[Any]]:
         "SELECT id_pregunta, pregunta, seccion, aplicacion, llave_api, descripcion_api, busqueda_api, secuencia, "
         "fecha_actualizacion FROM cpat.preguntas",
         "SELECT id_pregunta, id_alternativa, labels, descripcion_api, orden_alternativa FROM cpat.alternativas",
-        "SELECT * FROM cpat.f_transacciones(0, 0, 2025)",
+        "SELECT * FROM cpat.f_transacciones_api(2025, 'nivel_central', NULL, NULL, NULL)",
+        "SELECT id_procedimiento FROM cpat.respuestas WHERE id_pregunta = 42",
         "SELECT max(updated_at) FROM cpat.instituciones",
         "SELECT count(*) FROM cpat.periodos_instituciones",
     ],

@@ -10,34 +10,29 @@ respuestas y los errores. Vale para los recursos actuales y para los que se agre
   `codigo`, `institucion.nombre`). Paginación, envoltorio y errores en inglés: `limit`, `cursor`, `sort`, `data`,
   `meta`, `links`, y los campos de RFC 9457.
 - **Rutas en kebab-case y en plural** (`/preguntas-respuestas`, `/transacciones`); los recursos anidados siguen el
-  mismo patrón (`/instituciones/{codigo_institucion}/registros`). Las rutas nombran recursos, nunca acciones.
+  mismo patrón (`/instituciones/codigo/{codigo_institucion}/registros`). Las rutas nombran recursos, nunca acciones. Si
+  un recurso se busca por dos claves, cada una va con su propio segmento para que las rutas no sean
+  equivalentes (`/instituciones/codigo/{codigo_institucion}/registros`, `/instituciones/id/{id_institucion}/registros`).
 - **Campos y parámetros en snake_case** (`fecha_actualizacion`, `codigo_institucion`).
+- **Los valores que se filtran también van en snake_case y sin tildes:** `nivel` (`municipalidad`,
+  `nivel_central`), `vigencia` y `vigencia_canal` (`vigente`, `no_vigente`), `canal` (`digital`, `presencial`,
+  `telefonico`).
 - Spectral (`just public-api-spectral`) revisa estas reglas sobre la spec.
 
 ### Mismos nombres entre registros y transacciones
 
-Un mismo dato se llama igual en los dos recursos, aunque en la base tenga otro nombre:
+Un mismo dato se llama igual en los dos recursos; la vista y la función ya usan esos nombres:
 
-| En la API | En `/registros` (vista) | En `/transacciones` (`f_transacciones`) |
+| En la API | En `/registros` (`v_registros`) | En `/transacciones` (`f_transacciones_api`) |
 |---|---|---|
-| `id` | `id` | `id_registro` |
-| `codigo` | `codigo` | `codigo_registro` |
-| `nombre` | `nombre` | `nombre_registro` |
-| `estado` | `estado` | `estado_registro` |
-| `institucion.codigo` | `institucion ->> 'codigo'` | `codigo_institucion` |
-| `institucion.nombre` | `institucion ->> 'nombre'` | `nombre_institucion` |
-| `institucion.nivel` | `institucion ->> 'nivel'` | `nivel_institucion` |
-| `institucion.ministerio` / `codigo_ministerio` | mismas llaves | `ministerio` / `codigo_ministerio` |
+| `id` | `id` | `id` |
+| `codigo` | `codigo` | `codigo` |
+| `nombre` | en `nomina` (pregunta 2) | `nombre` |
+| `estado` | `estado` | `estado` |
+| `institucion` (`id`, `codigo`, `nombre`, `nivel`, `codigo_ministerio`, `ministerio`) | `institucion` | `institucion` |
 
-Los nombres originales de la función no son parámetros: `?id_registro=` responde 422.
-
-### Las `llave_api` son contrato
-
-Los campos y filtros de respuestas del formulario en `/registros` se llaman como la `llave_api` de su pregunta
-(`pago_asociado`, `nivel_digitalizacion`…). Una vez publicada la v1, **una `llave_api` no se cambia** sin una
-nueva versión de la API: cambiarla y regenerar la vista renombra una columna pública. Tampoco se cambia
-`busqueda_api` por fuera de una versión (agregar un filtro es minor; quitarlo es `deprecated` y luego `/v2`).
-`just public-api-drift` detecta las dos cosas.
+Los filtros de institución también se llaman igual en los dos: `id_institucion`, `codigo_institucion` y
+`nivel_institucion`. Los argumentos de la función no son parámetros: `?id_registro=` responde 422.
 
 ## Prefijo y versionado
 
@@ -54,7 +49,8 @@ nueva versión de la API: cambiarla y regenerar la vista renombra una columna p�
 
 ## Envoltorio de respuesta
 
-**Colección con cursor** (`/registros`, `/instituciones/{codigo_institucion}/registros`, `/transacciones`):
+**Colección con cursor** (`/registros`, `/instituciones/codigo/{codigo_institucion}/registros`,
+`/instituciones/id/{id_institucion}/registros`, `/transacciones`; en transacciones `meta` trae además `anio`):
 
 ```json
 {
@@ -96,6 +92,9 @@ nueva versión de la API: cambiarla y regenerar la vista renombra una columna p�
 - Todos opcionales; si vienen varios, se combinan con AND.
 - **Los de texto comparan por igualdad exacta, sin distinguir mayúsculas ni espacios en los extremos.** No hay
   búsqueda parcial, salvo `q` en `/preguntas-respuestas` (contiene; `%` y `_` se buscan tal cual).
+- **Las respuestas del formulario se filtran por id** (`id_pregunta`, `id_alternativa`), con los valores de
+  `/preguntas-respuestas`, nunca por texto.
+- Un filtro que no encuentra nada responde 200 con `data: []`, no 404.
 - Un parámetro desconocido responde 422. Los textos tienen un máximo de 255 caracteres y no admiten caracteres
   de control.
 - Las fechas de entrada son `AAAA-MM-DD`.

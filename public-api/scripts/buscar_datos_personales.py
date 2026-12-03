@@ -1,6 +1,6 @@
 """Busca RUT, correos y teléfonos chilenos en los textos que publica la API (cpat.v_registros).
 
-Recorre las columnas de texto de la vista y el texto dentro de las columnas jsonb. Informa cuántos valores calzan
+Recorre las columnas de texto de la vista y el texto dentro de las columnas json y jsonb. Informa cuántos valores calzan
 por columna y unos pocos ejemplos **enmascarados** (con el `id` del registro para revisarlos); nunca imprime un
 valor completo.
 
@@ -57,7 +57,7 @@ def enmascarar(valor: str) -> str:
 
 
 def textos(valor: Any) -> Iterator[str]:
-    """Los strings de un valor jsonb (ya convertido a dict/list), sin las llaves."""
+    """Los strings de un valor json o jsonb (ya convertido a dict/list), sin las llaves."""
     if isinstance(valor, str):
         yield valor
     elif isinstance(valor, dict):
@@ -88,7 +88,7 @@ def main() -> int:
             for (nombre,) in conn.execute(
                 "SELECT column_name FROM information_schema.columns "
                 "WHERE table_schema = 'cpat' AND table_name = 'v_registros' "
-                "AND data_type IN ('text', 'character varying', 'jsonb') ORDER BY ordinal_position"
+                "AND data_type IN ('text', 'character varying', 'json', 'jsonb') ORDER BY ordinal_position"
             ).fetchall()
         ]
         lista = ", ".join(f'"{c}"' for c in columnas)
@@ -108,7 +108,7 @@ def main() -> int:
                     if len(ejemplos[clave]) < EJEMPLOS_POR_COLUMNA:
                         ejemplos[clave].append(f"id {id_registro}: {enmascarar(encontrados[0])}")
 
-    print(f"{len(filas)} registros, {len(columnas)} columnas de texto o jsonb revisadas.")
+    print(f"{len(filas)} registros, {len(columnas)} columnas de texto, json o jsonb revisadas.")
     if not conteos:
         print("Sin calces.")
         return 0

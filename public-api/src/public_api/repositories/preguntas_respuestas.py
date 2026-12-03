@@ -15,7 +15,6 @@ from public_api.repositories import DbRow
 COLUMNAS_ORDEN = {
     "secuencia": preguntas.c.secuencia,
     "id_pregunta": preguntas.c.id_pregunta,
-    "llave_api": preguntas.c.llave_api,
     "seccion": preguntas.c.seccion,
 }
 
@@ -27,9 +26,7 @@ class FiltrosPreguntas:
     orden: str
     descendente: bool
     id_pregunta: int | None = None
-    llave_api: str | None = None
     seccion: str | None = None
-    busqueda_api: bool | None = None
     aplicaciones: list[str] | None = None
     q: str | None = None
 
@@ -68,21 +65,15 @@ def build_preguntas_query(filtros: FiltrosPreguntas) -> sa.Select[tuple[object, 
         preguntas.c.id_pregunta,
         preguntas.c.pregunta,
         preguntas.c.seccion,
-        preguntas.c.llave_api,
         preguntas.c.descripcion_api,
-        preguntas.c.busqueda_api,
         preguntas.c.aplicacion,
         alternativas_de_cada_pregunta().label("alternativas"),
-    ).where(preguntas.c.llave_api.is_not(None))  # solo las preguntas que son campos de la API
+    ).where(preguntas.c.llave_api.is_not(None))  # solo las preguntas que publica la API
 
     if filtros.id_pregunta is not None:
         query = query.where(preguntas.c.id_pregunta == filtros.id_pregunta)
-    if filtros.llave_api is not None:
-        query = query.where(preguntas.c.llave_api == filtros.llave_api)
     if filtros.seccion is not None:
         query = query.where(preguntas.c.seccion == filtros.seccion)
-    if filtros.busqueda_api is not None:
-        query = query.where(preguntas.c.busqueda_api == filtros.busqueda_api)
     if filtros.aplicaciones is not None:
         aplicacion_normalizada = sa.func.coalesce(sa.func.lower(sa.func.trim(preguntas.c.aplicacion)), "")
         query = query.where(aplicacion_normalizada.in_(filtros.aplicaciones))
@@ -116,9 +107,7 @@ def build_validador_query() -> sa.Select[tuple[object, ...]]:
         preguntas.c.pregunta,
         preguntas.c.seccion,
         preguntas.c.aplicacion,
-        preguntas.c.llave_api,
         preguntas.c.descripcion_api,
-        preguntas.c.busqueda_api,
         preguntas.c.secuencia,
         alternativas_json,
     )

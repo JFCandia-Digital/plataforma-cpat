@@ -2,7 +2,7 @@
 
 import re
 from enum import StrEnum
-from typing import Annotated, Literal, NamedTuple
+from typing import Annotated, Any, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -11,6 +11,11 @@ TextoLibre = Annotated[str, Field(min_length=1, max_length=255, pattern=r"^[^\x0
 
 # Enteros que la base guarda como `integer`.
 EnteroPositivo = Annotated[int, Field(ge=1, le=2147483647)]
+
+
+def entero_desde_texto(valor: Any) -> Any:
+    """Un `Literal` de enteros no acepta el texto de la query (`"42"`): se convierte antes de validar."""
+    return int(valor) if isinstance(valor, str) and valor.isdecimal() else valor
 
 
 class ResponseModel(BaseModel):
@@ -86,18 +91,26 @@ class Links(ResponseModel):
     )
 
 
+class NivelInstitucion(StrEnum):
+    MUNICIPALIDAD = "municipalidad"
+    NIVEL_CENTRAL = "nivel_central"
+
+
 class InstitucionResponse(ResponseModel):
-    codigo: str | None = Field(max_length=50, description="Código de la institución.", examples=["PE-MUN-00230"])
+    """La institución como la arman `cpat.v_registros` y `cpat.f_transacciones_api` (mismas llaves y orden)."""
+
+    id: int | None = Field(description="Identificador de la institución.", examples=[604])
+    codigo: str | None = Field(max_length=50, description="Código de la institución.", examples=["PE-SUP-00604"])
     nombre: str | None = Field(
-        max_length=500, description="Nombre de la institución.", examples=["Municipalidad de Papudo"]
+        max_length=500, description="Nombre de la institución.", examples=["Superintendencia de Educación Superior"]
     )
-    nivel: Literal["Municipalidad", "Nivel central"] | None = Field(
-        description="`Municipalidad` o `Nivel central`.", examples=["Municipalidad"]
-    )
+    nivel: NivelInstitucion | None = Field(description="`municipalidad` o `nivel_central`.", examples=["nivel_central"])
     codigo_ministerio: str | None = Field(
-        max_length=50, description="Código del ministerio del que depende.", examples=["PE-PRE-00000"]
+        max_length=50, description="Código del ministerio del que depende.", examples=["PE-MIN-00539"]
     )
-    ministerio: str | None = Field(max_length=500, description="Ministerio del que depende.", examples=["Presidente"])
+    ministerio: str | None = Field(
+        max_length=500, description="Ministerio del que depende.", examples=["Ministerio de Educación"]
+    )
 
 
 class ProblemError(ResponseModel):

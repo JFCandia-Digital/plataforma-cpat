@@ -31,9 +31,17 @@ def test_alternativas_in_the_same_query_and_in_form_order() -> None:
 
 
 def test_descending_sort() -> None:
-    sql, _ = compilar(FiltrosPreguntas(orden="llave_api", descendente=True))
+    sql, _ = compilar(FiltrosPreguntas(orden="seccion", descendente=True))
 
-    assert sql.endswith("ORDER BY cpat.preguntas.llave_api DESC NULLS LAST, cpat.preguntas.id_pregunta")
+    assert sql.endswith("ORDER BY cpat.preguntas.seccion DESC NULLS LAST, cpat.preguntas.id_pregunta")
+
+
+def test_api_key_and_search_flag_are_not_selected() -> None:
+    sql, _ = compilar(FiltrosPreguntas(orden="secuencia", descendente=False))
+    select = sql.split(" FROM cpat.preguntas")[0]
+
+    assert "llave_api" not in select
+    assert "busqueda_api" not in sql
 
 
 def test_filters_are_bind_params() -> None:
@@ -42,18 +50,13 @@ def test_filters_are_bind_params() -> None:
             orden="secuencia",
             descendente=False,
             id_pregunta=15,
-            llave_api="pago_asociado",
             seccion="identificacion",
-            busqueda_api=True,
         )
     )
 
     assert "cpat.preguntas.id_pregunta = %(id_pregunta_1)s" in sql
-    assert "cpat.preguntas.llave_api = %(llave_api_1)s" in sql
     assert "cpat.preguntas.seccion = %(seccion_1)s" in sql
-    # true/false salen del código (Sí/No ya validado), no del texto del cliente
-    assert "cpat.preguntas.busqueda_api = true" in sql
-    assert params["llave_api_1"] == "pago_asociado"
+    assert params["seccion_1"] == "identificacion"
 
 
 def test_tipo_registro_filter_normalizes_aplicacion() -> None:

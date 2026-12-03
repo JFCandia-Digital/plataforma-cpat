@@ -34,7 +34,7 @@ SANTIAGO = ZoneInfo("America/Santiago")
 PREGUNTAS = "/cpat/v1/preguntas-respuestas"
 REGISTROS = "/cpat/v1/registros"
 TRANSACCIONES = "/cpat/v1/transacciones"
-TX_PARAMS = {"anio": 2025, "tipo_institucion": "Nivel central"}
+TX_PARAMS = {"anio": 2025, "nivel_institucion": "nivel_central"}
 
 
 @pytest.fixture
@@ -68,7 +68,8 @@ def transacciones(app: FastAPI) -> FakeTransaccionesRepository:
         (PREGUNTAS, {}, 86400),
         (REGISTROS, {}, 300),
         (f"{REGISTROS}/1", {}, 300),
-        ("/cpat/v1/instituciones/PE-AGN-00600/registros", {}, 300),
+        ("/cpat/v1/instituciones/codigo/PE-AGN-00600/registros", {}, 300),
+        ("/cpat/v1/instituciones/id/600/registros", {}, 300),
         (TRANSACCIONES, TX_PARAMS, 300),
     ],
 )
@@ -158,12 +159,18 @@ def test_invalid_or_future_if_modified_since_is_ignored(client: TestClient, desd
 
 def test_etag_depends_on_parameters(client: TestClient, registros: FakeRegistrosRepository) -> None:
     sin_filtro = client.get(REGISTROS).headers["etag"]
-    con_filtro = client.get(REGISTROS, params={"estado": "Completado"}).headers["etag"]
+    con_filtro = client.get(REGISTROS, params={"tipo_id": "PA"}).headers["etag"]
     otra_pagina = client.get(REGISTROS, params={"limit": 1}).json()["meta"]["next_cursor"]
     con_cursor = client.get(REGISTROS, params={"limit": 1, "cursor": otra_pagina}).headers["etag"]
-    de_institucion = client.get("/cpat/v1/instituciones/PE-AGN-00600/registros").headers["etag"]
+    de_institucion = client.get("/cpat/v1/instituciones/codigo/PE-AGN-00600/registros").headers["etag"]
+    de_otra_institucion = client.get("/cpat/v1/instituciones/codigo/PE-AGN-00601/registros").headers["etag"]
+    por_id = client.get("/cpat/v1/instituciones/id/600/registros").headers["etag"]
+    por_otro_id = client.get("/cpat/v1/instituciones/id/601/registros").headers["etag"]
+    # En /registros, el filtro de institución también cambia el ETag (no lo pisa la institución de la ruta).
+    filtro_de_institucion = client.get(REGISTROS, params={"codigo_institucion": "PE-AGN-00600"}).headers["etag"]
 
-    assert len({sin_filtro, con_filtro, con_cursor, de_institucion}) == 4
+    etags = [sin_filtro, con_filtro, con_cursor, de_institucion, de_otra_institucion, por_id, por_otro_id]
+    assert len({*etags, filtro_de_institucion}) == 8
 
 
 def test_registros_etag_changes_when_one_stops_being_published(
@@ -277,7 +284,8 @@ def test_registros_validators_sql() -> None:
     detalle = sql(build_validador_registro_query(7))
 
     assert "count(*)" in listado
-    assert "validado_autoridad = 'Sí'" in listado
+    assert "validado_autoridad" not in listado + detalle  # la vista ya trae solo lo publicable
+    assert "WHERE" not in listado
     assert "max(cpat.instituciones.updated_at)" in listado
     assert "LEFT OUTER JOIN cpat.instituciones" in detalle
     assert "cpat.v_registros.id = 7" in detalle

@@ -1,7 +1,7 @@
 """Contrato de GET /cpat/v1/preguntas-respuestas."""
 
 from collections.abc import Mapping
-from typing import Annotated, Any, Literal, Self
+from typing import Annotated, Any, Self
 
 from pydantic import Field
 
@@ -15,7 +15,7 @@ from public_api.schemas.common import (
     sort_pattern,
 )
 
-SORT_PREGUNTAS = ["secuencia", "id_pregunta", "llave_api", "seccion"]
+SORT_PREGUNTAS = ["secuencia", "id_pregunta", "seccion"]
 
 # Qué tipos de registro ven cada pregunta, según `preguntas.aplicacion`. Es la misma regla que
 # `filter_application_pregunta` del backend. NULL y '' cuentan como `pa_tramite` (los 3 tipos).
@@ -41,20 +41,7 @@ def aplicaciones_de(tipo: TipoRegistro) -> list[str]:
 
 class PreguntasQuery(QueryModel):
     id_pregunta: EnteroPositivo | None = Field(None, description="Identificador de la pregunta.", examples=[15])
-    llave_api: TextoLibre | None = Field(
-        None,
-        description=(
-            "Nombre del campo en /cpat/v1/registros. Puede devolver más de una pregunta: "
-            "las de `documentos_requeridos` comparten llave (`documento`, `institucion_proveedora`, `dato_solicitado`)."
-        ),
-        examples=["pago_asociado"],
-    )
     seccion: TextoLibre | None = Field(None, description="Sección del formulario.", examples=["identificacion"])
-    permite_busqueda: Literal["Sí", "No"] | None = Field(
-        None,
-        description="`Sí`: solo las preguntas cuya `llave_api` es un filtro de /cpat/v1/registros.",
-        examples=["Sí"],
-    )
     tipo_registro: TipoRegistro | None = Field(
         None,
         description=(
@@ -73,7 +60,7 @@ class PreguntasQuery(QueryModel):
         pattern=sort_pattern(SORT_PREGUNTAS),
         max_length=sort_max_length(SORT_PREGUNTAS),
         description="Orden por un campo; con `-` delante es descendente. Por defecto, el orden del formulario.",
-        examples=["-llave_api"],
+        examples=["-id_pregunta"],
     )
 
 
@@ -92,20 +79,13 @@ class PreguntaResponse(ResponseModel):
     id_pregunta: int = Field(description="Identificador de la pregunta.", examples=[15])
     pregunta: str | None = Field(max_length=1000, description="Texto de la pregunta en el formulario.")
     seccion: str | None = Field(max_length=200, description="Sección del formulario.", examples=["identificacion"])
-    llave_api: str = Field(
-        max_length=60, description="Nombre del campo en /cpat/v1/registros.", examples=["pago_asociado"]
-    )
     descripcion: str | None = Field(
         max_length=5000, description="Explicación de la pregunta; null si no tiene una cargada."
-    )
-    permite_busqueda: Literal["Sí", "No"] = Field(
-        description="`Sí` si `llave_api` es un filtro de /cpat/v1/registros.", examples=["Sí"]
     )
     tipo_registro: Annotated[list[TipoRegistro], Field(max_length=3)] = Field(
         description=(
             "Tipos de registro cuyo formulario incluye esta pregunta (mismos valores que "
-            "`tipo_procedimiento.descripcion` en /cpat/v1/registros). Si un tipo no está, "
-            "este campo viene en null en sus registros."
+            "`tipo_procedimiento.descripcion` en /cpat/v1/registros)."
         ),
     )
     alternativas: Annotated[list[AlternativaResponse], Field(max_length=2000)] = Field(
@@ -118,9 +98,7 @@ class PreguntaResponse(ResponseModel):
             id_pregunta=row["id_pregunta"],
             pregunta=row["pregunta"],
             seccion=row["seccion"],
-            llave_api=row["llave_api"],
             descripcion=row["descripcion_api"],
-            permite_busqueda="Sí" if row["busqueda_api"] else "No",
             tipo_registro=tipos_registro(row["aplicacion"]),
             alternativas=[AlternativaResponse(**alternativa) for alternativa in row["alternativas"]],
         )

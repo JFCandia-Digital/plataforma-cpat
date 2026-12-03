@@ -6,8 +6,22 @@ from typing import Any
 from public_api.repositories.paginacion import Posicion
 from public_api.repositories.preguntas_respuestas import FiltrosPreguntas
 from public_api.repositories.registros import FiltrosRegistros, PedidoPagina
-from public_api.repositories.transacciones import BusquedaInstitucion, PedidoTransacciones
-from public_api.schemas.transacciones import MESES
+from public_api.repositories.transacciones import PedidoTransacciones
+
+MESES = (
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+)
 
 # Hora de Chile, como la guarda la base: 2026-11-16 11:35:03 en Santiago es 14:35:03 GMT (verano, UTC-3).
 FECHA_DATOS = datetime(2026, 11, 16, 11, 35, 3)
@@ -19,9 +33,7 @@ def fila_pregunta(**overrides: Any) -> dict[str, Any]:
         "id_pregunta": 15,
         "pregunta": "¿Tiene pago asociado?",
         "seccion": "identificacion",
-        "llave_api": "pago_asociado",
         "descripcion_api": "Indique si hay pago",
-        "busqueda_api": True,
         "aplicacion": "pa_tramite",
         "alternativas": [
             {"id_pregunta": 15, "id_alternativa": 61, "alternativa": "Sí", "descripcion": None},
@@ -50,64 +62,54 @@ class FakePreguntasRepository:
         return {"huella": self.huella, "fecha": FECHA_DATOS}
 
 
+INSTITUCION = {
+    "id": 604,
+    "codigo": "PE-SUP-00604",
+    "nombre": "Superintendencia de Educación Superior",
+    "nivel": "nivel_central",
+    "codigo_ministerio": "PE-MIN-00539",
+    "ministerio": "Ministerio de Educación",
+}
+
+
 def fila_registro(**overrides: Any) -> dict[str, Any]:
-    """Una fila de cpat.v_registros (sin validado_autoridad), con valores de ejemplo."""
+    """Una fila de cpat.v_registros, con valores de ejemplo."""
     fila: dict[str, Any] = {
-        "institucion": {
-            "codigo": "PE-MUN-00230",
-            "nombre": "Municipalidad de Papudo",
-            "nivel": "Municipalidad",
-            "codigo_ministerio": "PE-PRE-00000",
-            "ministerio": "Presidente",
-        },
         "id": 1,
-        "codigo": "PA-0001",
-        "nombre": "Patente de alcoholes",
+        "codigo": "TR-SUP00604-00001",
         "tipo_procedimiento": {"id": "TR", "descripcion": "Otra Tramitación"},
-        "soporte_electronico": "Sí",
-        "descripcion": "Descripción",
-        "area_responsable": None,
-        "cargo_responsable": None,
-        "tipo_inicio": None,
-        "acto_inicio": None,
-        "acto_termino": None,
-        "producto_institucional": None,
-        "numero_ley": None,
-        "url_ley": None,
-        "requiere_otras_fuentes": "Sí",
-        "otras_fuentes_normativas": [[{"tipo": "Ley"}, {"nombre": "Ley 19.925"}, {"url": "https://bcn.cl/x"}]],
-        "pago_asociado": "Sí",
-        "tipo_usuario": None,
-        "segmento_usuarios": None,
-        "disponibilidad": None,
-        "nivel_digitalizacion": None,
-        "fecha_digitalizacion": "2020",
-        "ingreso_solicitudes": None,
-        "canales_transaccionales": ["Canal presencial"],
-        "tipo_expediente": None,
-        "interesados_acceden_expediente": None,
-        "caracteristicas_expediente": None,
-        "url_tramite": None,
-        "url_ficha_chileatiende": None,
-        "cantidad_plataformas": None,
-        "alcance_plataformas": None,
-        "origen_plataformas": None,
-        "autenticacion_usuarios": None,
-        "autenticacion_funcionarios": None,
-        "firma_electronica": None,
-        "practica_notificaciones": None,
-        "etapas_notificacion": [{"etapa": "Etapa de inicio", "medio": "Ambos medios"}],
-        "usa_notificador_estado": None,
-        "requiere_documentos": "Sí",
-        "documentos_requeridos": [
-            [{"interopera": "No"}, {"documento": "No se encuentra certificado"}, {"documento": "Resolución Sanitaria"}]
-        ],
-        "requiere_documento_notarial": None,
-        "documento_notarial_nombre": None,
-        "medio_comunicaciones_oficiales": None,
-        "fecha_creacion": "2024-10-24 18:07:19",
-        "fecha_actualizacion": "2024-11-07 10:53:20",
-        "vigencia": "Vigente",
+        "id_codificador": None,
+        "institucion": dict(INSTITUCION),
+        "nomina": {
+            "caracterizacion": [
+                {
+                    "id_pregunta": 2,
+                    "pregunta": "Nombre",
+                    "alternativas": [{"id_alternativa": None, "alternativa": "Solicitud de prueba"}],
+                },
+                {
+                    "id_pregunta": 42,
+                    "pregunta": "¿Requiere documentos?",
+                    "alternativas": [{"id_alternativa": 140, "alternativa": "Sí"}],
+                },
+            ],
+            "notificaciones": [
+                {
+                    "respuestas": [
+                        {
+                            "id_pregunta": 36,
+                            "pregunta": "Etapa",
+                            "alternativas": [{"id_alternativa": 150, "alternativa": "Etapa de inicio"}],
+                        }
+                    ]
+                }
+            ],
+            "interop": None,
+            "marco_normativo": None,
+        },
+        "fecha_creacion": "2023-11-10T15:39:20-03:00",
+        "fecha_actualizacion": "2024-12-11T15:58:28-03:00",
+        "vigencia": "vigente",
         "fecha_fin_vigencia": None,
         "estado": "Completado",
     }
@@ -177,25 +179,19 @@ class FakeRegistrosRepository:
 
 
 def fila_transaccion(**overrides: Any) -> dict[str, Any]:
-    """Una fila tal como la devuelve el SELECT del repositorio de transacciones (ya renombrada)."""
+    """Una fila de cpat.f_transacciones_api, más las dos columnas que agrega el SELECT del repositorio."""
     fila: dict[str, Any] = {
-        "institucion": {
-            "codigo": "PE-AGN-00600",
-            "nombre": "Agencia",
-            "nivel": "Nivel central",
-            "ministerio": "Ministerio",
-            "codigo_ministerio": "PE-MIN-00531",
-        },
+        "institucion": dict(INSTITUCION),
+        "id": 6,
+        "codigo": "TR-SUP00604-00032",
+        "nombre": "Solicitud de Acceso a la Información Pública (Ley 20.285)",
+        "canal": "digital",
+        "vigencia_canal": "vigente",
+        "meses": [{"mes": mes, "cantidad": 10} for mes in MESES],
+        "total": 120,
+        "estado_transaccion": {"id": 4, "estado": "Informa transacciones"},
         "estado": "Pendiente",
-        "id": 3090,
-        "codigo": "TR-AGN00600-00026",
-        "nombre": "Postulación al Fondo Chile",
-        "vigencia_canal": "Vigente",
-        "canal": "Canal digital",
-        **{mes: "10" for mes in MESES},
-        "total": "120",
-        "estado_transaccion": "Informa transacciones",
-        "valor_orden": "Agencia",
+        "valor_orden": "Superintendencia de Educación Superior",
         "total_filas": 1,
     }
     fila.update(overrides)
@@ -203,25 +199,16 @@ def fila_transaccion(**overrides: Any) -> dict[str, Any]:
 
 
 class FakeTransaccionesRepository:
-    def __init__(
-        self,
-        filas: list[dict[str, Any]],
-        registro: dict[str, Any] | None = None,
-        instituciones: list[dict[str, Any]] | None = None,
-    ) -> None:
+    def __init__(self, filas: list[dict[str, Any]], instituciones: list[dict[str, Any]] | None = None) -> None:
         self.filas = filas
-        self.registro = registro
-        self.instituciones = instituciones if instituciones is not None else [{"id": 600, "codigo": "PE-AGN-00600"}]
+        self.instituciones = instituciones if instituciones is not None else [{"id": 604, "codigo": "PE-SUP-00604"}]
         self.pedidos: list[PedidoTransacciones] = []
-        self.busquedas: list[BusquedaInstitucion] = []
+        self.busquedas: list[str] = []
         self.estados = "md5-estados"
         self.validaciones: list[int] = []
 
-    async def buscar_registro(self, registro_id: int | None, codigo: str | None) -> dict[str, Any] | None:
-        return self.registro
-
-    async def buscar_instituciones(self, busqueda: BusquedaInstitucion) -> list[dict[str, Any]]:
-        self.busquedas.append(busqueda)
+    async def buscar_instituciones(self, codigo: str) -> list[dict[str, Any]]:
+        self.busquedas.append(codigo)
         return self.instituciones
 
     async def pagina(self, pedido: PedidoTransacciones) -> list[dict[str, Any]]:

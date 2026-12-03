@@ -56,7 +56,7 @@ def test_spec_only_has_public_api_routes(spec: dict[str, Any]) -> None:
     assert spec["info"]["title"] == "CPAT API pública"
     assert spec["info"]["version"] == "1.0.0"
     assert all(path.startswith("/cpat/v1/") for path in spec["paths"])
-    assert len(spec["paths"]) == 5
+    assert len(spec["paths"]) == 6
 
 
 def test_no_module_imports_backend() -> None:
@@ -177,7 +177,10 @@ def test_integers_have_format_and_dates_have_max_length(spec: dict[str, Any]) ->
 
 def test_totals_are_int64(spec: dict[str, Any]) -> None:
     total = spec["components"]["schemas"]["CursorMeta"]["properties"]["total"]["anyOf"][0]
-    registro_id = spec["components"]["schemas"]["RegistroResponse"]["properties"]["id"]
+    registro = spec["components"]["schemas"]["RegistroResponse"]["properties"]
+    total_transaccion = spec["components"]["schemas"]["TransaccionResponse"]["properties"]["total"]["anyOf"][0]
 
     assert total["format"] == "int64"
-    assert registro_id["format"] == "int32"
+    assert total_transaccion["format"] == "int64"
+    assert registro["id"]["format"] == "int32"
+    assert registro["id_codificador"]["anyOf"][0]["format"] == "int64"

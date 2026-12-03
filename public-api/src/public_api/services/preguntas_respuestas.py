@@ -49,15 +49,13 @@ class PreguntasRespuestasService:
 
 
 def filtros_desde(query: PreguntasQuery) -> FiltrosPreguntas:
-    """`permite_busqueda` (Sí/No) es `busqueda_api` (true/false); `tipo_registro` son los valores de `aplicacion`."""
+    """`tipo_registro` son los valores de `aplicacion` que ve ese tipo."""
     orden = parse_sort(query.sort)
     return FiltrosPreguntas(
         orden=orden.campo,
         descendente=orden.descendente,
         id_pregunta=query.id_pregunta,
-        llave_api=query.llave_api,
         seccion=query.seccion,
-        busqueda_api=None if query.permite_busqueda is None else query.permite_busqueda == "Sí",
         aplicaciones=None if query.tipo_registro is None else aplicaciones_de(query.tipo_registro),
         q=query.q,
     )

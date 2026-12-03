@@ -20,10 +20,9 @@ router = APIRouter(tags=["preguntas-respuestas"])
     operation_id="listar_preguntas_respuestas",
     summary="Preguntas del formulario con sus alternativas",
     description=(
-        "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta. "
-        '`llave_api` es el nombre del campo en /cpat/v1/registros y `permite_busqueda: "Sí"` '
-        "indica que ese campo es un filtro de /cpat/v1/registros. Sin paginación: responde todas "
-        "las preguntas que cumplen los filtros."
+        "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de "
+        "`id_pregunta` e `id_alternativa` de `nomina` en /cpat/v1/registros, y de los filtros `id_pregunta` e "
+        "`id_alternativa` de ese endpoint. Sin paginación: responde todas las preguntas que cumplen los filtros."
     ),
 )
 async def listar_preguntas_respuestas(

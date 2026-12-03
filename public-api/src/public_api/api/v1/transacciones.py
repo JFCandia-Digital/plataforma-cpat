@@ -14,12 +14,13 @@ from public_api.services.transacciones import TransaccionesService
 router = APIRouter(tags=["transacciones"])
 
 DESCRIPCION = (
-    "Transacciones de cada registro por canal y por mes en un año. Siempre se filtra por "
-    "`validado_autoridad = 'Sí'`. Hay tres formas de consultar: todas las instituciones de nivel central "
-    "(`tipo_institucion=Nivel central`), todas las municipalidades (`tipo_institucion=Municipalidad`), o una "
-    "institución (`codigo_institucion`, `nombre_institucion`, o un registro con `id` o `codigo`). Por institución "
-    "salen los canales declarados vigentes en el formulario; en nivel central y municipalidades, los canales con "
-    "transacciones en el año. Cada página recalcula el año completo: `meta.total` solo viene en la primera."
+    "Transacciones de cada registro por canal y por mes en un año: una fila por registro y canal (clave `id` + "
+    "`canal`). Solo registros validados por la autoridad. Hay que indicar el alcance: un registro (`id` o `codigo`), "
+    "una institución (`id_institucion` o `codigo_institucion`) o todo un nivel (`nivel_institucion`); se usa el "
+    "primero de esos que venga. Sin ninguno, responde 400. Un registro o una institución que no existen responden 200 "
+    "con `data: []`. `canal`, `vigencia_canal` e `id_estado_transaccion` filtran el resultado; los valores van en "
+    "minúsculas y sin tildes (`digital`, `no_vigente`, `nivel_central`). Cada página recalcula el año completo: "
+    "`meta.total` solo viene en la primera."
 )
 
 

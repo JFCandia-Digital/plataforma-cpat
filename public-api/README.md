@@ -15,10 +15,11 @@ explican cada campo. Es un servicio independiente del backend (FastAPI, Python 3
 | Endpoint | Qué entrega | Fuente |
 |---|---|---|
 | `GET /cpat/v1/preguntas-respuestas` | Preguntas del formulario con sus alternativas | `cpat.preguntas`, `cpat.alternativas` |
-| `GET /cpat/v1/registros` | Registros del catálogo, con 19 filtros | vista `cpat.v_registros` |
+| `GET /cpat/v1/registros` | Registros del catálogo, con filtros por registro, institución y respuestas | vista `cpat.v_registros` |
 | `GET /cpat/v1/registros/{registro_id}` | Un registro por su `id` | vista `cpat.v_registros` |
-| `GET /cpat/v1/instituciones/{codigo_institucion}/registros` | Los registros de una institución (mismos filtros) | vista `cpat.v_registros` |
-| `GET /cpat/v1/transacciones` | Transacciones por registro, canal y mes de un año | función `cpat.f_transacciones` |
+| `GET /cpat/v1/instituciones/codigo/{codigo_institucion}/registros` | Los registros de una institución, por su código | vista `cpat.v_registros` |
+| `GET /cpat/v1/instituciones/id/{id_institucion}/registros` | Los registros de una institución, por su id | vista `cpat.v_registros` |
+| `GET /cpat/v1/transacciones` | Transacciones por registro, canal y mes de un año | función `cpat.f_transacciones_api` |
 
 `/health` (proceso vivo) y `/ready` (la base responde) son para los probes y no están en la spec.
 
@@ -70,9 +71,9 @@ Una petición recorre `api → services → repositories → db`, y la respuesta
 
 ### Preguntas y respuestas
 
-Solo las preguntas con `llave_api` (la `llave_api` es el nombre del campo en `/registros`), ordenadas por el
-orden del formulario, con sus alternativas en la misma respuesta. Sin paginación. `permite_busqueda: "Sí"`
-quiere decir que esa `llave_api` es un filtro de `/registros`.
+Las preguntas que publica la API (las que tienen `llave_api` en la base; la `llave_api` no se publica), ordenadas
+por el orden del formulario, con sus alternativas en la misma respuesta. Sin paginación. Es el catálogo de los
+`id_pregunta` e `id_alternativa` que aparecen en `nomina` y que usan los filtros de `/registros`.
 
 `tipo_registro` dice qué tipos de registro ven la pregunta. Sale de `preguntas.aplicacion` con la misma regla que
 el formulario del backend (sin distinguir mayúsculas ni espacios):
@@ -88,45 +89,53 @@ El filtro `tipo_registro` recibe **un** tipo y deja las preguntas que ese tipo v
 
 ### Registros
 
-- **Fuente:** la vista `cpat.v_registros`, consultada directamente. Solo registros con código y validados por la
-  autoridad; la API repite ese filtro por si alguien regenera la vista sin él.
-- **Campos:** las columnas de la vista menos `validado_autoridad`, con los valores tal como están en la base
-  (para que calcen con los filtros). Las fechas salen en ISO 8601 con la zona de Chile.
-- **Filtros:** 8 datos del registro (`id`, `codigo`, `nombre`, `tipo_id`, `tipo_descripcion`, `estado`, `vigencia`,
-  `usa_notificador_estado`) y 11 respuestas del formulario, exactamente las de `busqueda_api = true`.
+- **Fuente:** la vista `cpat.v_registros` (migraciones 0166 y 0168), consultada directamente. La vista ya trae
+  solo los registros publicables (con código y validados por la autoridad).
+- **Campos:** las 11 columnas de la vista, en su orden: `id`, `codigo`, `tipo_procedimiento` (`{id,
+  descripcion}`), `id_codificador`, `institucion` (`{id, codigo, nombre, nivel, codigo_ministerio, ministerio}`),
+  `nomina`, `fecha_creacion`, `fecha_actualizacion`, `vigencia` (`vigente` o `no_vigente`), `fecha_fin_vigencia` y
+  `estado`. Las fechas salen en ISO 8601 con la zona de Chile, tal como las arma la vista.
+- **`nomina`:** las respuestas del formulario agrupadas: `caracterizacion` (una lista de respuestas) y
+  `notificaciones`, `interop` y `marco_normativo` (null, o una lista de bloques `{respuestas}`). Cada respuesta es
+  `{id_pregunta, pregunta, alternativas: [{id_alternativa, alternativa}]}`; en las preguntas de texto
+  `id_alternativa` es null y `alternativa` trae lo escrito. Las preguntas 16 y 17 (moneda y monto) no se publican.
+- **Filtros:** del registro (`id`, `codigo`, `tipo_id`), de su institución (`id_institucion`,
+  `codigo_institucion`, `nivel_institucion`) y de sus respuestas de caracterización (`id_pregunta`,
+  `id_alternativa`, con los ids de `/preguntas-respuestas`). `id_pregunta` acepta solo las 27 preguntas con
+  alternativas; una pregunta sin respuestas sigue siendo filtro y da `data: []`. Sin `id_pregunta`,
+  `id_alternativa` busca en todas esas preguntas. No hay búsqueda por texto. Las rutas por institución aceptan
+  los mismos filtros menos los de institución (responden 422).
+- **Por qué los filtros de respuestas leen `cpat.respuestas`:** filtrar el json de `nomina` tarda ~10 veces más.
+- **Rutas de institución:** son `/instituciones/codigo/{codigo_institucion}/registros` e
+  `/instituciones/id/{id_institucion}/registros`. Sin los segmentos `codigo` e `id` las dos serían
+  `/instituciones/{…}/registros`, rutas equivalentes (FastAPI tomaría siempre la primera y Spectral las rechaza).
 - **Equivalencias con transacciones:** ver la tabla de
   [docs/convenciones.md](docs/convenciones.md#mismos-nombres-entre-registros-y-transacciones).
-- **Grupos** (`otras_fuentes_normativas` y `documentos_requeridos`): salen tal como vienen de la vista, una lista
-  de elementos donde cada elemento es una lista de objetos de una sola llave:
-  `[[{"tipo": "Decreto"}, {"nombre": "Decreto 680…"}, {"url": "https://…"}], …]`. **No se combinan en un
-  objeto** porque dentro de un elemento la misma llave se repite (`institucion_proveedora`, `documento` y
-  `dato_solicitado` vienen de preguntas distintas) y se perderían datos.
-- **Columnas Sí/No** (`requiere_otras_fuentes`, `requiere_documentos`): `Sí`, `No` o null si no se respondió;
-  null no equivale a `No`. Solo con `Sí` viene el detalle en su grupo, y puede venir `Sí` con el grupo en null.
-- **Prerrequisito:** la base tiene que estar al menos en la migración **0165** (`b037539a2cf6`). Las migraciones
+- **Prerrequisito:** la base tiene que estar al menos en la migración **0170** (`6b7bc33ec55e`). Las migraciones
   son del backend; esta API no crea ninguna.
 
 ### Transacciones
 
-- **Campos publicados:** `anio`, `institucion` (objeto con `codigo`, `nombre`, `nivel`, `ministerio` y
-  `codigo_ministerio`), `estado` (del registro), `id`, `codigo`, `nombre`, `vigencia_canal`, `canal`, `meses` (12
-  × `{mes, cantidad, sin_informacion}`), `total` y `estado_transaccion` (del reporte de la institución).
-- `cpat.f_transacciones` devuelve 37 columnas; la API **no expone** `validado_autoridad`, `validado_ctd`,
-  `tipo_institucion`, `detalle_tipo_institucion`, `grupo_ltd`, `sigla`, `region`, `tipologia_subdere`,
-  `estado_transaccion_id`, `clasificacion_bid`, `afecta_ltd` ni `seguimiento_ltd`.
-- **Siempre se filtra por `validado_autoridad = 'Sí'`**; el cliente no lo puede cambiar.
-- `anio` es obligatorio (desde 2024 hasta el año actual). La función siempre calcula un año completo y la API la
-  llama de una de tres formas:
+- **Fuente:** `cpat.f_transacciones_api` (migraciones 0169 y 0170), que envuelve a `cpat.f_transacciones` y ya
+  deja solo los registros validados por la autoridad.
+- **Campos:** los de la función, en su orden: `institucion` (igual que en registros), `id`, `codigo`, `nombre`,
+  `canal` (`digital`, `presencial` o `telefonico`), `vigencia_canal` (`vigente` o `no_vigente`), `meses` (12 ×
+  `{mes, cantidad}`), `total`, `estado_transaccion` (`{id, estado}`, del reporte de la institución) y `estado`
+  (del registro). Una fila por registro y canal (clave `id` + `canal`). `cantidad` y `total` son null si no hay
+  datos o si se declaró sin información. `meta.anio` repite el año pedido.
+- `anio` es obligatorio (desde 2024 hasta el año actual), y además hay que indicar el alcance. La función usa el
+  primero que venga:
 
-  | Forma | Cuándo | Canales que salen |
-  |---|---|---|
-  | Nivel central | `tipo_institucion=Nivel central` | Los que tuvieron transacciones en el año |
-  | Municipios | `tipo_institucion=Municipalidad` | Los que tuvieron transacciones en el año |
-  | Una institución | `codigo_institucion`, `nombre_institucion`, o un registro por `id` o `codigo` | Los declarados vigentes en la pregunta 27 |
+  | Alcance | Parámetros |
+  |---|---|
+  | Un registro | `id` o `codigo` (con `id_institucion` o `codigo_institucion`, si no es suyo no hay filas) |
+  | Una institución | `id_institucion` o `codigo_institucion` |
+  | Un nivel | `nivel_institucion` (`nivel_central` o `municipalidad`) |
 
-  Por eso un mismo registro puede mostrar canales distintos según cómo se consulte.
-- `nombre`, `estado`, `canal` y `vigencia_canal` filtran el resultado; `nombre` no identifica un registro (hay
-  miles de nombres repetidos).
+  Sin ninguno responde 400 (`parameter: nivel_institucion`). Un registro o una institución que no existen
+  responden 200 con `data: []`.
+- `canal`, `vigencia_canal` e `id_estado_transaccion` (1 No informa transacciones, 2 Declara no tener
+  información, 3 Sin demanda, 4 Informa transacciones) filtran el resultado.
 
 ## Base de datos
 
@@ -173,7 +182,7 @@ v1 es solo GET. Si algún día hay endpoints de escritura, se protegen con OAuth
 
 | Riesgo | Control |
 |---|---|
-| A01 Control de acceso | Solo GET; rol de BD propio con permisos mínimos y sesiones de solo lectura; filtro base `validado_autoridad = 'Sí'` que el cliente no puede cambiar; CORS solo GET y sin credenciales |
+| A01 Control de acceso | Solo GET; rol de BD propio con permisos mínimos y sesiones de solo lectura; la vista y la función solo traen lo publicable (validado por la autoridad) y el cliente no lo puede cambiar; CORS solo GET y sin credenciales |
 | A02 Configuración | Settings validados al arrancar; headers de seguridad y CSP; sin header `Server`; contenedor no root; documentación pública por decisión (`PUBLIC_API_DOCS_ENABLED`) y separada del Swagger del backend |
 | A03 Cadena de suministro | `uv.lock` con `--frozen`; imagen y uv con versión fija; Trivy, pip-audit y gitleaks |
 | A04 Criptografía | HTTPS exigido detrás de un proxy de confianza; HSTS |
@@ -220,24 +229,21 @@ desde la spec con `uv run python scripts/export_postman.py`. Para usarla:
 
 ## Riesgos conocidos
 
-- **Regenerar la vista borra el permiso del rol:** `f_generar_llaves_v_registros()` hace `DROP VIEW` + `CREATE
-  VIEW` y se pierde el `GRANT`; la API falla en registros hasta volver a darlo. Arreglo de fondo: que la función
-  dé el `GRANT` al final, o `ALTER DEFAULT PRIVILEGES`, en una migración del backend.
+- **Recrear la vista o la función borra el permiso del rol:** una migración con `DROP VIEW` + `CREATE VIEW` (como
+  la 0166) o `DROP FUNCTION` (como la 0170) se lleva el `GRANT`; la API falla hasta volver a darlo (ver
+  [docs/base_de_datos.md](docs/base_de_datos.md)). Arreglo de fondo: que esas migraciones den el `GRANT` al
+  final, o `ALTER DEFAULT PRIVILEGES`.
 - **La API depende de la estructura de la vista:** si se regenera con otras columnas, cambia el contrato.
   `just public-api-drift` lo detecta antes de desplegar.
-- **Consultas costosas:** el total con filtros sobre respuestas del formulario tarda ~1,5 s; cada página de
-  transacciones recalcula el año completo (~0,5 s, en frío hasta 2,9 s). Dentro del `statement_timeout` y del
-  tope de 20 s.
-- **El rol lee tablas internas por `f_transacciones`** (`SECURITY INVOKER`), incluida `cpat.respuestas`. A futuro,
-  un wrapper `SECURITY DEFINER` para dar solo `EXECUTE`.
+- **Consultas costosas:** cada página de transacciones recalcula el año completo (por nivel, hasta ~1,7 s). Dentro
+  del `statement_timeout` y del tope de 20 s.
+- **El rol lee tablas internas por `f_transacciones_api` y `f_transacciones`** (las dos `SECURITY INVOKER`),
+  incluida `cpat.respuestas`. A futuro, un wrapper `SECURITY DEFINER` para dar solo `EXECUTE`.
 - **IP real:** el límite por IP solo es correcto si `FORWARDED_ALLOW_IPS` declara exactamente el proxy que se
   conecta al pod.
-- **Datos personales en textos libres** (`descripcion`, `acto_inicio`…): el script de búsqueda encontró correos,
-  teléfonos y un RUT en cpat_devel; publicar queda pendiente de decidir si se enmascaran o se excluyen.
-- **cert y production todavía no están en la 0165:** la API no funciona allá hasta que se migren.
-- **Una pregunta nueva con `llave_api`** agrega una columna a la vista, pero no a la API hasta agregarla a
-  `db/tables.py` y al modelo (cambio minor).
-- **Cambiar `busqueda_api` en la base no cambia los filtros:** `permite_busqueda` se publica en vivo y puede no
-  calzar con los filtros de `/registros` hasta la versión siguiente. La deriva lo detecta.
-- **Cambiar una `llave_api` renombra un campo público:** después de publicar la v1 eso va en `/v2`.
-- **Llaves repetidas en `documentos_requeridos`:** por eso los grupos salen sin combinar.
+- **Datos personales en textos libres** (las respuestas de texto de `nomina`, como la descripción): el script de
+  búsqueda encontró correos, teléfonos y un RUT en cpat_devel; publicar queda pendiente de decidir si se
+  enmascaran o se excluyen.
+- **cert y production todavía no están en la 0170:** la API no funciona allá hasta que se migren.
+- **Una pregunta nueva de caracterización con alternativas** sale en `nomina`, pero no es filtro hasta agregarla a
+  `PREGUNTAS_FILTRABLES` (cambio minor). La deriva lo detecta.

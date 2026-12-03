@@ -1,23 +1,23 @@
 -- Fixture de los tests de integración: un esquema cpat mínimo con datos sintéticos.
 -- Lo ejecuta tests/integration/conftest.py en una base que termina en _test (nunca en cpat_local ni cpat_devel).
--- Generado a partir de la estructura real de cpat_devel (migración 0165): 50 columnas de v_registros y 37 de
--- t_transacciones, en el mismo orden y con los mismos tipos.
+-- Sigue la estructura real de cpat_devel en la migración 0170: las 11 columnas de v_registros y la firma y las
+-- columnas de f_transacciones_api, en el mismo orden y con los mismos tipos.
 
 CREATE SCHEMA cpat;
 
--- En la base real es una vista; aquí es una tabla con la misma estructura.
+-- En la base real es una vista (solo registros publicables); aquí es una tabla con la misma estructura.
 CREATE TABLE cpat.v_registros (
-institucion jsonb, validado_autoridad character varying(10), id integer, codigo character varying(50),
-nombre text, tipo_procedimiento jsonb, soporte_electronico character varying(10), descripcion text, area_responsable text,
-cargo_responsable text, tipo_inicio text, acto_inicio text, acto_termino text, producto_institucional text, numero_ley text,
-url_ley text, requiere_otras_fuentes text, otras_fuentes_normativas jsonb, pago_asociado text, tipo_usuario text,
-segmento_usuarios text, disponibilidad text, nivel_digitalizacion text, fecha_digitalizacion text, ingreso_solicitudes text,
-canales_transaccionales jsonb, tipo_expediente text, interesados_acceden_expediente text, caracteristicas_expediente jsonb,
-url_tramite text, url_ficha_chileatiende text, cantidad_plataformas text, alcance_plataformas text, origen_plataformas jsonb,
-autenticacion_usuarios jsonb, autenticacion_funcionarios text, firma_electronica text, practica_notificaciones text,
-etapas_notificacion jsonb, usa_notificador_estado text, requiere_documentos text, documentos_requeridos jsonb,
-requiere_documento_notarial text, documento_notarial_nombre text, medio_comunicaciones_oficiales text, fecha_creacion text,
-fecha_actualizacion text, vigencia text, fecha_fin_vigencia text, estado character varying
+    id integer,
+    codigo character varying,
+    tipo_procedimiento json,
+    id_codificador bigint,
+    institucion json,
+    nomina json,
+    fecha_creacion text,
+    fecha_actualizacion text,
+    vigencia text,
+    fecha_fin_vigencia text,
+    estado character varying
 );
 
 CREATE TABLE cpat.instituciones (
@@ -39,6 +39,7 @@ CREATE TABLE cpat.preguntas (
     busqueda_api boolean,
     secuencia integer,
     fecha_actualizacion timestamp,
+    tipo_respuesta_render text,
     formulario_interno text
 );
 
@@ -50,7 +51,7 @@ CREATE TABLE cpat.alternativas (
     orden_alternativa integer
 );
 
--- Lo mínimo para el bloque del rol (docs/base_de_datos.md) y los validadores de caché de transacciones.
+-- Lo mínimo para el bloque del rol (docs/base_de_datos.md), los filtros de `nomina` y los validadores de caché.
 CREATE TABLE cpat.procedimiento_administrativo (id integer PRIMARY KEY, fecha_actualizacion timestamp);
 CREATE TABLE cpat.transacciones (anio integer, mes integer, cantidad integer, fecha_actualizacion timestamp);
 CREATE TABLE cpat.respuestas (id_procedimiento integer, id_pregunta integer, id_alternativa integer, rut_creador integer);
@@ -61,45 +62,122 @@ CREATE TABLE cpat.periodos_instituciones (periodo_id integer, oae_id integer, es
 -- Algo que el rol de la API no puede leer.
 CREATE TABLE cpat.usuarios (id integer PRIMARY KEY, rut integer, correo text);
 
-CREATE TYPE cpat.t_transacciones AS (
-codigo_institucion character varying(30), nombre_institucion text, estado_registro text,
-validado_autoridad character varying(10), validado_ctd character varying(10), tipo_institucion character varying(50),
-detalle_tipo_institucion character varying(50), grupo_ltd character varying(50), sigla character varying(20),
-region character varying(200), tipologia_subdere character varying(50), id_registro integer,
-codigo_registro character varying(30), nombre_registro text, vigencia_canal character varying(50),
-canal_transaccional character varying(50), enero character varying(50), febrero character varying(50),
-marzo character varying(50), abril character varying(50), mayo character varying(50), junio character varying(50),
-julio character varying(50), agosto character varying(50), septiembre character varying(50),
-octubre character varying(50), noviembre character varying(50), diciembre character varying(50),
-total character varying(50), estado_transaccion_id integer, estado_transaccion text, clasificacion_bid character varying(10),
-afecta_ltd character varying(10), seguimiento_ltd text, nivel_institucion character varying(50), ministerio text,
-codigo_ministerio character varying(50)
-);
-
--- Stub con la misma firma que la función real. La institución 999 tarda 2 s (para probar el timeout).
+-- La función que envuelve cpat.f_transacciones_api. La API no la llama, pero el bloque del rol le da EXECUTE.
 CREATE FUNCTION cpat.f_transacciones(_tipo_institucion integer, _id_institucion integer, _anio integer)
-RETURNS SETOF cpat.t_transacciones
+RETURNS TABLE (id_registro integer)
+LANGUAGE sql STABLE
+AS $$ SELECT NULL::integer WHERE false $$;
+
+-- Los 12 meses de una fila, como los arma la función real: [{mes, cantidad}].
+CREATE FUNCTION cpat.stub_meses(_cantidades bigint[])
+RETURNS json
+LANGUAGE sql IMMUTABLE
+AS $$
+    SELECT json_agg(json_build_object('mes', m.mes, 'cantidad', _cantidades[m.n]) ORDER BY m.n)
+      FROM unnest(ARRAY['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre',
+                        'octubre', 'noviembre', 'diciembre']) WITH ORDINALITY AS m(mes, n)
+$$;
+
+-- Las filas del stub (todas validadas, como las que deja la función real). Una función y no una tabla temporal: la
+-- sesión de la API es de solo lectura.
+CREATE FUNCTION cpat.stub_filas_transacciones()
+RETURNS TABLE (
+    id_institucion integer, nivel text, anio integer, id integer, codigo text, nombre text, canal text,
+    vigencia_canal text, meses json, total bigint, id_estado integer, estado_tx text, estado text
+)
+LANGUAGE sql IMMUTABLE
+AS $$
+    SELECT * FROM (VALUES
+        (600, 'nivel_central', 2025, 101, 'TR-AGP-00001', 'Permiso de prueba', 'digital', 'vigente',
+         cpat.stub_meses(ARRAY[10,10,10,10,10,10,10,10,10,10,10,10]::bigint[]), 120::bigint, 4, 'Informa transacciones', 'Completado'),
+        (600, 'nivel_central', 2025, 101, 'TR-AGP-00001', 'Permiso de prueba', 'presencial', 'vigente',
+         cpat.stub_meses(ARRAY[10,10,10,10,10,10,10,10,10,10,10,10]::bigint[]), 120::bigint, 4, 'Informa transacciones', 'Completado'),
+        (600, 'nivel_central', 2025, 102, 'PA-AGP-00002', 'Beca de prueba', 'presencial', 'vigente',
+         cpat.stub_meses(ARRAY[5,5,5,5,5,5,NULL,NULL,NULL,NULL,NULL,NULL]::bigint[]), 30::bigint, 4, 'Informa transacciones', 'Pendiente'),
+        (600, 'nivel_central', 2025, 107, 'TR-AGP-00007', 'Permiso de prueba', 'digital', 'no_vigente',
+         cpat.stub_meses(ARRAY[]::bigint[]), NULL::bigint, 1, 'No informa transacciones', 'Completado'),
+        (230, 'municipalidad', 2025, 103, 'PT-MUN-00003', 'Patente de prueba', 'telefonico', 'vigente',
+         cpat.stub_meses(ARRAY[10,10,10,10,10,10,10,10,10,10,10,10]::bigint[]), 120::bigint, 3, 'Sin demanda', 'Completado'),
+        (999, 'nivel_central', 2025, 900, 'TR-LEN-00900', 'Trámite lento', 'digital', 'vigente',
+         cpat.stub_meses(ARRAY[10,10,10,10,10,10,10,10,10,10,10,10]::bigint[]), 120::bigint, 4, 'Informa transacciones', 'Completado')
+    ) AS v(id_institucion, nivel, anio, id, codigo, nombre, canal, vigencia_canal, meses, total, id_estado, estado_tx,
+           estado)
+$$;
+
+-- Stub con la misma firma y las mismas columnas que la función real. Usa el primero que venga: registro,
+-- institución o nivel; sin ninguno, error 22023. La institución 999 tarda 2 s (para probar el timeout).
+CREATE FUNCTION cpat.f_transacciones_api(
+    _anio integer,
+    _nivel_institucion character varying DEFAULT NULL,
+    _id_institucion integer DEFAULT NULL,
+    _id_registro integer DEFAULT NULL,
+    _codigo_registro character varying DEFAULT NULL
+)
+RETURNS TABLE (
+    institucion json,
+    id integer,
+    codigo character varying,
+    nombre text,
+    canal character varying,
+    vigencia_canal character varying,
+    meses json,
+    total bigint,
+    estado_transaccion json,
+    estado character varying
+)
 LANGUAGE plpgsql STABLE
 AS $$
+#variable_conflict use_column
+DECLARE
+    _institucion integer := _id_institucion;
+    _registro integer;
+    _institucion_del_registro integer;
 BEGIN
-    IF _id_institucion = 999 THEN
+    IF _id_registro IS NOT NULL OR _codigo_registro IS NOT NULL THEN
+        SELECT f.id, f.id_institucion INTO _registro, _institucion_del_registro
+          FROM cpat.stub_filas_transacciones() f
+         WHERE (_id_registro IS NULL OR f.id = _id_registro)
+           AND (_codigo_registro IS NULL OR lower(trim(f.codigo)) = lower(trim(_codigo_registro)))
+         LIMIT 1;
+        IF _registro IS NULL
+           OR (_id_institucion IS NOT NULL AND _id_institucion IS DISTINCT FROM _institucion_del_registro) THEN
+            RETURN;
+        END IF;
+        _institucion := _institucion_del_registro;
+    ELSIF _id_institucion IS NULL AND _nivel_institucion IS DISTINCT FROM 'nivel_central'
+          AND _nivel_institucion IS DISTINCT FROM 'municipalidad' THEN
+        RAISE EXCEPTION 'cpat.f_transacciones_api: falta un registro, _id_institucion o _nivel_institucion'
+              USING ERRCODE = '22023';
+    END IF;
+
+    IF _institucion = 999 THEN
         PERFORM pg_sleep(2);
     END IF;
+
     RETURN QUERY
-    SELECT (v.fila).*
-      FROM (VALUES
-        (600, 0, 2025, ROW('PE-AGN-00600', 'Agencia de Prueba', 'Completado', 'Sí', 'Sí', 'oculto', 'Servicio', 'G1', 'SIG', 'Metropolitana', 'oculto', 107, 'TR-AGP-00007', 'Permiso de prueba', 'Vigente', 'Canal digital', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '120', 4, 'Informa transacciones', 'Sí', 'Sí', 'Sí', 'Nivel central', 'Ministerio de Prueba', 'PE-MIN-00001')::cpat.t_transacciones),
-        (600, 0, 2025, ROW('PE-AGN-00600', 'Agencia de Prueba', 'Pendiente', 'Sí', 'Sí', 'oculto', 'Servicio', 'G1', 'SIG', 'Metropolitana', 'oculto', 102, 'PA-AGP-00002', 'Beca de prueba', 'Vigente', 'Canal presencial', '5', '5', '5', '5', '5', '5', 'Sin información', 'Sin información', 'Sin información', 'Sin información', 'Sin información', 'Sin información', '30', 4, 'Informa transacciones', 'Sí', 'Sí', 'Sí', 'Nivel central', 'Ministerio de Prueba', 'PE-MIN-00001')::cpat.t_transacciones),
-        (600, 0, 2025, ROW('PE-AGN-00600', 'Agencia de Prueba', 'Completado', 'Sí', 'Sí', 'oculto', 'Servicio', 'G1', 'SIG', 'Metropolitana', 'oculto', 101, 'TR-AGP-00001', 'Permiso de prueba', 'Vigente', 'Canal presencial', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '120', 4, 'Informa transacciones', 'Sí', 'Sí', 'Sí', 'Nivel central', 'Ministerio de Prueba', 'PE-MIN-00001')::cpat.t_transacciones),
-        (600, 0, 2025, ROW('PE-AGN-00600', 'Agencia de Prueba', 'Completado', 'Sí', 'Sí', 'oculto', 'Servicio', 'G1', 'SIG', 'Metropolitana', 'oculto', 101, 'TR-AGP-00001', 'Permiso de prueba', 'Vigente', 'Canal digital', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '120', 4, 'Informa transacciones', 'Sí', 'Sí', 'Sí', 'Nivel central', 'Ministerio de Prueba', 'PE-MIN-00001')::cpat.t_transacciones),
-        (600, 0, 2025, ROW('PE-AGN-00600', 'Agencia de Prueba', 'Pendiente', NULL, 'Sí', 'oculto', 'Servicio', 'G1', 'SIG', 'Metropolitana', 'oculto', 102, 'PA-AGP-00002', 'Beca de prueba', 'Vigente', 'Canal digital', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '120', 4, 'Informa transacciones', 'Sí', 'Sí', 'Sí', 'Nivel central', 'Ministerio de Prueba', 'PE-MIN-00001')::cpat.t_transacciones),
-        (600, 0, 2025, ROW('PE-AGN-00600', 'Agencia de Prueba', 'Completado', 'No', 'Sí', 'oculto', 'Servicio', 'G1', 'SIG', 'Metropolitana', 'oculto', 101, 'TR-AGP-00001', 'Permiso de prueba', 'No vigente', 'Canal telefónico', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '120', 4, 'Informa transacciones', 'Sí', 'Sí', 'Sí', 'Nivel central', 'Ministerio de Prueba', 'PE-MIN-00001')::cpat.t_transacciones),
-        (230, 1, 2025, ROW('PE-MUN-00230', 'Municipalidad de Prueba', 'Completado', 'Sí', 'Sí', 'oculto', 'Servicio', 'G1', 'SIG', 'Metropolitana', 'oculto', 103, 'PT-MUN-00003', 'Patente de prueba', 'Vigente', 'Canal digital', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '120', 4, 'Informa transacciones', 'Sí', 'Sí', 'Sí', 'Municipalidad', NULL, NULL)::cpat.t_transacciones),
-        (230, 1, 2025, ROW('PE-MUN-00230', 'Municipalidad de Prueba', 'Eliminado', NULL, 'Sí', 'oculto', 'Servicio', 'G1', 'SIG', 'Metropolitana', 'oculto', 104, 'XX-MUN-00004', 'Trámite antiguo', 'Vigente', 'Canal presencial', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '120', 4, 'Informa transacciones', 'Sí', 'Sí', 'Sí', 'Municipalidad', NULL, NULL)::cpat.t_transacciones),
-        (999, 0, 2025, ROW('PE-LEN-00999', 'Institución Lenta', 'Completado', 'Sí', 'Sí', 'oculto', 'Servicio', 'G1', 'SIG', 'Metropolitana', 'oculto', 900, 'TR-LEN-00900', 'Trámite lento', 'Vigente', 'Canal digital', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '10', '120', 4, 'Informa transacciones', 'Sí', 'Sí', 'Sí', 'Nivel central', NULL, NULL)::cpat.t_transacciones)
-      ) AS v(id_institucion, tipo, anio, fila)
-     WHERE v.anio = _anio
-       AND CASE WHEN _id_institucion > 0 THEN v.id_institucion = _id_institucion ELSE v.tipo = _tipo_institucion END;
+    SELECT json_build_object(
+               'id', i.id,
+               'codigo', i.codigo,
+               'nombre', i.descripcion,
+               'nivel', f.nivel,
+               'codigo_ministerio', CASE WHEN f.nivel = 'nivel_central' THEN 'PE-MIN-00001' END,
+               'ministerio', CASE WHEN f.nivel = 'nivel_central' THEN 'Ministerio de Prueba' END
+           ),
+           f.id,
+           f.codigo::varchar,
+           f.nombre::text,
+           f.canal::varchar,
+           f.vigencia_canal::varchar,
+           f.meses,
+           f.total,
+           json_build_object('id', f.id_estado, 'estado', f.estado_tx),
+           f.estado::varchar
+      FROM cpat.stub_filas_transacciones() f
+      JOIN cpat.instituciones i ON i.id = f.id_institucion
+     WHERE f.anio = _anio
+       AND (_registro IS NULL OR f.id = _registro)
+       AND CASE WHEN _institucion IS NOT NULL THEN f.id_institucion = _institucion
+                ELSE f.nivel = _nivel_institucion END;
 END;
 $$;
 
@@ -108,28 +186,42 @@ $$;
 INSERT INTO cpat.instituciones (id, codigo, descripcion, fecha_actualizacion, updated_at) VALUES
     (600, 'PE-AGN-00600', 'Agencia de Prueba', '2026-09-30 22:06:36', '2026-09-30 22:08:33'),
     (230, 'PE-MUN-00230', 'Municipalidad de Prueba', '2026-09-30 22:06:36', '2026-09-30 22:08:33'),
-    (999, 'PE-LEN-00999', 'Institución Lenta', '2026-09-30 22:06:36', '2026-09-30 22:08:33'),
-    -- Mismo nombre: buscar por nombre_institucion es ambiguo.
-    (700, 'PE-DUP-00700', 'Servicio Repetido', '2026-09-30 22:06:36', '2026-09-30 22:08:33'),
-    (701, 'PE-DUP-00701', 'Servicio Repetido', '2026-09-30 22:06:36', '2026-09-30 22:08:33');
+    (999, 'PE-LEN-00999', 'Institución Lenta', '2026-09-30 22:06:36', '2026-09-30 22:08:33');
 
-INSERT INTO cpat.v_registros (id, institucion, validado_autoridad, codigo, nombre, tipo_procedimiento, descripcion, requiere_otras_fuentes, otras_fuentes_normativas, pago_asociado, tipo_usuario, nivel_digitalizacion, ingreso_solicitudes, canales_transaccionales, tipo_expediente, interesados_acceden_expediente, caracteristicas_expediente, origen_plataformas, autenticacion_usuarios, firma_electronica, practica_notificaciones, etapas_notificacion, usa_notificador_estado, requiere_documentos, documentos_requeridos, medio_comunicaciones_oficiales, fecha_creacion, fecha_actualizacion, vigencia, estado)
-VALUES (101, '{"codigo": "PE-AGN-00600", "nombre": "Agencia de Prueba", "nivel": "Nivel central", "ministerio": "Ministerio de Prueba", "codigo_ministerio": "PE-MIN-00001"}'::jsonb, 'Sí', 'TR-AGP-00001', 'Permiso de prueba', '{"id": "TR", "descripcion": "Otra Tramitación"}'::jsonb, 'Permiso para probar la API.', 'Sí', '[[{"tipo": "Decreto"}, {"nombre": "Decreto 12"}, {"tipo": "Resolución"}], [{"tipo": "Ley"}]]'::jsonb, 'Sí', 'Personas', 'Digital', 'En línea', '["Canal digital", "Canal presencial"]'::jsonb, 'Electrónico', 'Sí', '["Foliado", "Indexado"]'::jsonb, '["Propia"]'::jsonb, '["ClaveÚnica", "Otra"]'::jsonb, 'Avanzada', 'Sí', '[{"etapa": "Inicio", "medio": "Electrónico"}, {"etapa": "Término", "medio": "Ambos medios"}]'::jsonb, 'Sí', 'Sí', '[[{"interopera": "Sí"}, {"documento": "Cédula"}], [{"interopera": "No"}]]'::jsonb, 'Correo electrónico', '2024-01-10 09:00:00', '2026-11-16 11:35:03', 'Vigente', 'Completado');
-INSERT INTO cpat.v_registros (id, institucion, validado_autoridad, codigo, nombre, tipo_procedimiento, requiere_otras_fuentes, pago_asociado, tipo_usuario, nivel_digitalizacion, ingreso_solicitudes, tipo_expediente, interesados_acceden_expediente, firma_electronica, practica_notificaciones, usa_notificador_estado, requiere_documentos, medio_comunicaciones_oficiales, fecha_creacion, fecha_actualizacion, vigencia, estado)
-VALUES (102, '{"codigo": "PE-AGN-00600", "nombre": "Agencia de Prueba", "nivel": "Nivel central", "ministerio": "Ministerio de Prueba", "codigo_ministerio": "PE-MIN-00001"}'::jsonb, 'Sí', 'PA-AGP-00002', 'Beca de prueba', '{"id": "PA", "descripcion": "Procedimiento administrativo de función común"}'::jsonb, 'No', 'No', 'Empresas', 'Papel', 'Presencial', 'Papel', 'No', 'Simple', 'No', 'No', 'No', 'Carta', '2023-05-01 10:00:00', '2025-01-01 08:00:00', 'Vigente', 'Pendiente');
-INSERT INTO cpat.v_registros (id, institucion, validado_autoridad, codigo, nombre, tipo_procedimiento, requiere_otras_fuentes, pago_asociado, tipo_usuario, nivel_digitalizacion, ingreso_solicitudes, tipo_expediente, interesados_acceden_expediente, firma_electronica, practica_notificaciones, requiere_documentos, medio_comunicaciones_oficiales, fecha_creacion, fecha_actualizacion, vigencia, estado)
-VALUES (103, '{"codigo": "PE-MUN-00230", "nombre": "Municipalidad de Prueba", "nivel": "Municipalidad", "ministerio": null, "codigo_ministerio": null}'::jsonb, 'Sí', 'PT-MUN-00003', 'Patente de prueba', '{"id": "PT", "descripcion": "Procedimiento administrativo de función específica"}'::jsonb, 'Sí', 'Sí', 'Personas', 'Mixto', 'En línea', 'Mixto', 'Sí', 'Simple', 'Sí', 'Sí', 'Correo electrónico', '2025-03-03 12:00:00', '2025-06-01 09:30:00', 'Vigente', 'Completado');
-INSERT INTO cpat.v_registros (id, institucion, validado_autoridad, codigo, nombre, tipo_procedimiento, fecha_actualizacion, vigencia, fecha_fin_vigencia, estado)
-VALUES (104, '{"codigo": "PE-MUN-00230", "nombre": "Municipalidad de Prueba", "nivel": "Municipalidad", "ministerio": null, "codigo_ministerio": null}'::jsonb, 'Sí', 'XX-MUN-00004', 'Trámite antiguo', '{"id": "XX", "descripcion": null}'::jsonb, '2024-12-31 23:59:59', 'No Vigente', '2024-12-31 23:59:59', 'Eliminado');
-INSERT INTO cpat.v_registros (id, institucion, validado_autoridad, codigo, nombre, tipo_procedimiento, fecha_actualizacion, vigencia, estado)
-VALUES (105, '{"codigo": "PE-AGN-00600", "nombre": "Agencia de Prueba", "nivel": "Nivel central", "ministerio": "Ministerio de Prueba", "codigo_ministerio": "PE-MIN-00001"}'::jsonb, NULL, 'TR-AGP-00005', 'Sin validar', '{"id": "TR", "descripcion": "Otra Tramitación"}'::jsonb, '2026-12-01 10:00:00', 'Vigente', 'Pendiente');
-INSERT INTO cpat.v_registros (id, institucion, validado_autoridad, codigo, nombre, tipo_procedimiento, fecha_actualizacion, vigencia, estado)
-VALUES (106, '{"codigo": "PE-AGN-00600", "nombre": "Agencia de Prueba", "nivel": "Nivel central", "ministerio": "Ministerio de Prueba", "codigo_ministerio": "PE-MIN-00001"}'::jsonb, 'Sí', NULL, 'Sin código', '{"id": "TR", "descripcion": "Otra Tramitación"}'::jsonb, '2026-12-01 10:00:00', 'Vigente', 'Pendiente');
-INSERT INTO cpat.v_registros (id, institucion, validado_autoridad, codigo, nombre, tipo_procedimiento, fecha_creacion, fecha_actualizacion, vigencia, estado)
-VALUES (107, '{"codigo": "PE-AGN-00600", "nombre": "Agencia de Prueba", "nivel": "Nivel central", "ministerio": "Ministerio de Prueba", "codigo_ministerio": "PE-MIN-00001"}'::jsonb, 'Sí', 'TR-AGP-00007', 'Permiso de prueba', '{"id": "TR", "descripcion": "Otra Tramitación"}'::jsonb, '2024-01-10 09:00:00', '2024-02-01 10:00:00', 'Vigente', 'Completado');
+-- Fechas en ISO 8601 con el offset de Chile: -03:00 en verano, -04:00 en invierno.
+INSERT INTO cpat.v_registros (id, codigo, tipo_procedimiento, id_codificador, institucion, nomina, fecha_creacion,
+                              fecha_actualizacion, vigencia, fecha_fin_vigencia, estado) VALUES
+    (101, 'TR-AGP-00001', '{"id": "TR", "descripcion": "Otra Tramitación"}', 271224,
+     '{"id": 600, "codigo": "PE-AGN-00600", "nombre": "Agencia de Prueba", "nivel": "nivel_central", "codigo_ministerio": "PE-MIN-00001", "ministerio": "Ministerio de Prueba"}',
+     '{"caracterizacion": [{"id_pregunta": 2, "pregunta": "Nombre", "alternativas": [{"id_alternativa": null, "alternativa": "Permiso de prueba"}]}, {"id_pregunta": 15, "pregunta": "¿Tiene pago asociado?", "alternativas": [{"id_alternativa": 61, "alternativa": "Sí"}]}, {"id_pregunta": 42, "pregunta": "¿Requiere documentos?", "alternativas": [{"id_alternativa": 140, "alternativa": "Sí"}]}], "notificaciones": [{"respuestas": [{"id_pregunta": 36, "pregunta": "Etapa", "alternativas": [{"id_alternativa": 150, "alternativa": "Inicio"}]}]}], "interop": [{"respuestas": [{"id_pregunta": 43, "pregunta": "Medio", "alternativas": [{"id_alternativa": 160, "alternativa": "Interoperabilidad"}]}]}, {"respuestas": [{"id_pregunta": 43, "pregunta": "Medio", "alternativas": [{"id_alternativa": 161, "alternativa": "Papel"}]}]}], "marco_normativo": null}',
+     '2024-01-10T09:00:00-03:00', '2026-11-16T11:35:03-03:00', 'vigente', NULL, 'Completado'),
+    (102, 'PA-AGP-00002', '{"id": "PA", "descripcion": "Procedimiento administrativo de función común"}', NULL,
+     '{"id": 600, "codigo": "PE-AGN-00600", "nombre": "Agencia de Prueba", "nivel": "nivel_central", "codigo_ministerio": "PE-MIN-00001", "ministerio": "Ministerio de Prueba"}',
+     '{"caracterizacion": [{"id_pregunta": 42, "pregunta": "¿Requiere documentos?", "alternativas": [{"id_alternativa": 141, "alternativa": "No"}]}], "notificaciones": null, "interop": null, "marco_normativo": null}',
+     '2023-05-01T10:00:00-04:00', '2025-01-01T08:00:00-03:00', 'vigente', NULL, 'Pendiente'),
+    (103, 'PT-MUN-00003', '{"id": "PT", "descripcion": "Procedimiento administrativo de función específica"}', NULL,
+     '{"id": 230, "codigo": "PE-MUN-00230", "nombre": "Municipalidad de Prueba", "nivel": "municipalidad", "codigo_ministerio": null, "ministerio": null}',
+     '{"caracterizacion": [{"id_pregunta": 42, "pregunta": "¿Requiere documentos?", "alternativas": [{"id_alternativa": 140, "alternativa": "Sí"}]}, {"id_pregunta": 107, "pregunta": "Ingreso de solicitudes", "alternativas": [{"id_alternativa": 300, "alternativa": "En línea"}]}], "notificaciones": null, "interop": null, "marco_normativo": null}',
+     '2025-03-03T12:00:00-03:00', '2025-06-01T09:30:00-04:00', 'vigente', NULL, 'Completado'),
+    (104, 'XX-MUN-00004', '{"id": "XX", "descripcion": null}', NULL,
+     '{"id": 230, "codigo": "PE-MUN-00230", "nombre": "Municipalidad de Prueba", "nivel": "municipalidad", "codigo_ministerio": null, "ministerio": null}',
+     '{"caracterizacion": [], "notificaciones": null, "interop": null, "marco_normativo": null}',
+     NULL, '2024-12-31T23:59:59-03:00', 'no_vigente', '2024-12-31T23:59:59-03:00', 'Eliminado'),
+    (107, 'TR-AGP-00007', '{"id": "TR", "descripcion": "Otra Tramitación"}', NULL,
+     '{"id": 600, "codigo": "PE-AGN-00600", "nombre": "Agencia de Prueba", "nivel": "nivel_central", "codigo_ministerio": "PE-MIN-00001", "ministerio": "Ministerio de Prueba"}',
+     '{"caracterizacion": [], "notificaciones": null, "interop": null, "marco_normativo": null}',
+     '2024-01-10T09:00:00-03:00', '2024-02-01T10:00:00-03:00', 'vigente', NULL, 'Completado');
 
--- Preguntas: `secuencia` en otro orden que `id_pregunta`; una sin llave_api (no sale aunque busqueda_api sea true);
--- llave_api repetida; aplicacion en solo_pa, solo_tramite, pa_tramite, '' y NULL; % y _ en el texto.
+-- Las mismas respuestas de `nomina`, más dos que no deben salir: la del registro 105 (no está en la vista) y una de
+-- la pregunta 2 (de texto: no se filtra).
+INSERT INTO cpat.respuestas (id_procedimiento, id_pregunta, id_alternativa, rut_creador) VALUES
+    (101, 2, 999, 1), (101, 15, 61, 1), (101, 42, 140, 1), (101, 36, 150, 1), (101, 43, 160, 1), (101, 43, 161, 1),
+    (102, 42, 141, 1),
+    (103, 42, 140, 1), (103, 107, 300, 1),
+    (105, 42, 140, 1);
+
+-- Preguntas: `secuencia` en otro orden que `id_pregunta`; una sin llave_api (no sale);
+-- aplicacion en solo_pa, solo_tramite, pa_tramite, '' y NULL; % y _ en el texto.
 INSERT INTO cpat.preguntas (id_pregunta, pregunta, seccion, aplicacion, llave_api, descripcion_api, busqueda_api,
                             secuencia, fecha_actualizacion, formulario_interno) VALUES
     (11, '¿Requiere otras fuentes normativas?', 'normativa', 'solo_pa', 'requiere_otras_fuentes', 'Indique si aplica', true, 1, '2023-10-03 11:24:29', 'x'),

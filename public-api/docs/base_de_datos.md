@@ -6,9 +6,9 @@ migraciones.
 
 ## Requisitos
 
-- La base tiene que estar al menos en la migración **0165** (`b037539a2cf6`): la vista `cpat.v_registros` con
-  `tipo_procedimiento`, la función `cpat.f_transacciones` de la 0153 y `cpat.alternativas.descripcion_api`.
-  `just public-api-drift` lo verifica y nombra la migración que falte.
+- La base tiene que estar al menos en la migración **0170** (`6b7bc33ec55e`): la vista `cpat.v_registros` de la
+  0166 (con `vigencia` de la 0168), la función `cpat.f_transacciones_api` de la 0169 y 0170, y
+  `cpat.alternativas.descripcion_api` de la 0165. `just public-api-drift` lo verifica y nombra la migración que falte.
 - Las credenciales del rol van en las variables `PUBLIC_API_DB_*` (ver `.env.example`), **nunca** las `DB_*` del
   backend. En cert y production van como secreto, distinto del del backend.
 
@@ -55,30 +55,35 @@ GRANT USAGE ON SCHEMA cpat TO cpat_public_api;
 -- Registros: la vista ya filtra lo publicable.
 GRANT SELECT ON cpat.v_registros TO cpat_public_api;
 
--- Preguntas y respuestas: solo las columnas que publica la API.
+-- Preguntas y respuestas: solo las columnas que usa la API. tipo_respuesta_render lo lee el test de deriva para
+-- saber qué preguntas se pueden usar como filtro de registros.
 GRANT SELECT (id_pregunta, pregunta, seccion, aplicacion, llave_api, descripcion_api, busqueda_api, secuencia,
-              fecha_actualizacion)
+              fecha_actualizacion, tipo_respuesta_render)
     ON cpat.preguntas TO cpat_public_api;
 GRANT SELECT (id_pregunta, id_alternativa, labels, descripcion_api, orden_alternativa)
     ON cpat.alternativas TO cpat_public_api;
 
--- Transacciones: cpat.f_transacciones corre con los permisos de quien la llama, así que el rol necesita leer
--- las tablas que ella consulta. También las usan los validadores de caché.
+-- Transacciones: cpat.f_transacciones_api llama a cpat.f_transacciones, y las dos corren con los permisos de quien
+-- las llama: el rol necesita EXECUTE sobre las dos y leer las tablas que consultan. Los validadores de caché leen
+-- algunas de esas tablas, y los filtros de registros por respuestas leen cpat.respuestas.
 GRANT SELECT ON cpat.instituciones, cpat.procedimiento_administrativo, cpat.transacciones, cpat.respuestas,
                 cpat.canales, cpat.periodos, cpat.periodos_instituciones
     TO cpat_public_api;
+GRANT EXECUTE ON FUNCTION cpat.f_transacciones_api(integer, varchar, integer, integer, varchar) TO cpat_public_api;
 GRANT EXECUTE ON FUNCTION cpat.f_transacciones(integer, integer, integer) TO cpat_public_api;
 -- fin rol
 ```
 
-## Cuidado: regenerar la vista borra el permiso
+## Cuidado: recrear la vista o la función borra el permiso
 
-`cpat.f_generar_llaves_v_registros()` hace `DROP VIEW` y `CREATE VIEW` de `cpat.v_registros`. Al recrearla, el
-`GRANT SELECT ON cpat.v_registros` se pierde y la API responde 503 en registros. Después de regenerar la vista
-(o de una migración que lo haga), vuelve a ejecutar:
+Una migración que hace `DROP VIEW` y `CREATE VIEW` de `cpat.v_registros` (como la 0166) borra el
+`GRANT SELECT ON cpat.v_registros`, y la API responde 503 en registros. Lo mismo con `DROP FUNCTION` de
+`cpat.f_transacciones_api` (como la 0170) y su `GRANT EXECUTE`. Un `CREATE OR REPLACE` (como la 0168) los conserva.
+Después de una migración así, vuelve a ejecutar:
 
 ```sql
 GRANT SELECT ON cpat.v_registros TO cpat_public_api;
+GRANT EXECUTE ON FUNCTION cpat.f_transacciones_api(integer, varchar, integer, integer, varchar) TO cpat_public_api;
 ```
 
 Lo mismo con una columna nueva de `preguntas` o `alternativas` que la API empiece a publicar: el permiso es por
@@ -86,8 +91,8 @@ columna. El test de deriva (`just public-api-drift`) nombra el permiso que falte
 
 ## Por qué el rol lee tablas internas
 
-`cpat.f_transacciones` es `SECURITY INVOKER`: corre con los permisos de quien la llama, así que el rol necesita
-`SELECT` sobre las tablas que lee, incluida `cpat.respuestas`. A futuro conviene un wrapper `SECURITY DEFINER`
+`cpat.f_transacciones_api` y `cpat.f_transacciones` (que la primera llama) son `SECURITY INVOKER`: corren con los
+permisos de quien las llama, así que el rol necesita `SELECT` sobre las tablas que leen, incluida `cpat.respuestas`. A futuro conviene un wrapper `SECURITY DEFINER`
 en una migración del backend, para que al rol le baste con `EXECUTE`.
 
 ## Verificar

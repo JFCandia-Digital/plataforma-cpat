@@ -86,6 +86,50 @@
       }
     },
     "schemas": {
+      "AlternativaNomina": {
+        "properties": {
+          "alternativa": {
+            "anyOf": [
+              {
+                "maxLength": 50000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "La alternativa elegida o, en las preguntas de texto, lo que se escribió.",
+            "examples": [
+              "Sí"
+            ],
+            "title": "Alternativa"
+          },
+          "id_alternativa": {
+            "anyOf": [
+              {
+                "format": "int32",
+                "maximum": 2147483647,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Identificador de la alternativa; null en las preguntas de texto.",
+            "examples": [
+              140
+            ],
+            "title": "Id Alternativa"
+          }
+        },
+        "required": [
+          "id_alternativa",
+          "alternativa"
+        ],
+        "title": "AlternativaNomina",
+        "type": "object"
+      },
       "AlternativaResponse": {
         "properties": {
           "alternativa": {
@@ -152,41 +196,32 @@
         "title": "AlternativaResponse",
         "type": "object"
       },
-      "CantidadResponse": {
+      "BloqueNomina": {
         "properties": {
-          "cantidad": {
-            "anyOf": [
-              {
-                "format": "int64",
-                "maximum": 9223372036854775807,
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Cantidad de transacciones; null si no hay dato.",
-            "examples": [
-              120
-            ],
-            "title": "Cantidad"
-          },
-          "sin_informacion": {
-            "description": "`true` si la institución declaró no tener información para ese período.",
-            "examples": [
-              false
-            ],
-            "title": "Sin Informacion",
-            "type": "boolean"
+          "respuestas": {
+            "description": "Las respuestas de un elemento del grupo (por ejemplo, un documento requerido).",
+            "items": {
+              "$ref": "#/components/schemas/RespuestaNomina"
+            },
+            "maxItems": 50,
+            "title": "Respuestas",
+            "type": "array"
           }
         },
         "required": [
-          "cantidad",
-          "sin_informacion"
+          "respuestas"
         ],
-        "title": "CantidadResponse",
+        "title": "BloqueNomina",
         "type": "object"
+      },
+      "Canal": {
+        "enum": [
+          "digital",
+          "presencial",
+          "telefonico"
+        ],
+        "title": "Canal",
+        "type": "string"
       },
       "CodigoTipoRegistro": {
         "enum": [
@@ -265,49 +300,38 @@
         "title": "CursorMeta",
         "type": "object"
       },
-      "EtapaNotificacion": {
+      "EstadoTransaccionResponse": {
         "properties": {
-          "etapa": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Etapa del registro.",
+          "estado": {
+            "description": "Nombre del estado.",
             "examples": [
-              "Etapa de inicio"
+              "Informa transacciones"
             ],
-            "title": "Etapa"
+            "maxLength": 200,
+            "title": "Estado",
+            "type": "string"
           },
-          "medio": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Medio por el que se notifica.",
+          "id": {
+            "description": "1 a 4 (ver `id_estado_transaccion`).",
             "examples": [
-              "Ambos medios"
+              4
             ],
-            "title": "Medio"
+            "format": "int32",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Id",
+            "type": "integer"
           }
         },
         "required": [
-          "etapa",
-          "medio"
+          "id",
+          "estado"
         ],
-        "title": "EtapaNotificacion",
+        "title": "EstadoTransaccionResponse",
         "type": "object"
       },
       "InstitucionResponse": {
+        "description": "La institución como la arman `cpat.v_registros` y `cpat.f_transacciones_api` (mismas llaves y orden).",
         "properties": {
           "codigo": {
             "anyOf": [
@@ -321,7 +345,7 @@
             ],
             "description": "Código de la institución.",
             "examples": [
-              "PE-MUN-00230"
+              "PE-SUP-00604"
             ],
             "title": "Codigo"
           },
@@ -337,9 +361,27 @@
             ],
             "description": "Código del ministerio del que depende.",
             "examples": [
-              "PE-PRE-00000"
+              "PE-MIN-00539"
             ],
             "title": "Codigo Ministerio"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "int32",
+                "maximum": 2147483647,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Identificador de la institución.",
+            "examples": [
+              604
+            ],
+            "title": "Id"
           },
           "ministerio": {
             "anyOf": [
@@ -353,28 +395,23 @@
             ],
             "description": "Ministerio del que depende.",
             "examples": [
-              "Presidente"
+              "Ministerio de Educación"
             ],
             "title": "Ministerio"
           },
           "nivel": {
             "anyOf": [
               {
-                "enum": [
-                  "Municipalidad",
-                  "Nivel central"
-                ],
-                "type": "string"
+                "$ref": "#/components/schemas/NivelInstitucion"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "`Municipalidad` o `Nivel central`.",
+            "description": "`municipalidad` o `nivel_central`.",
             "examples": [
-              "Municipalidad"
-            ],
-            "title": "Nivel"
+              "nivel_central"
+            ]
           },
           "nombre": {
             "anyOf": [
@@ -388,12 +425,13 @@
             ],
             "description": "Nombre de la institución.",
             "examples": [
-              "Municipalidad de Papudo"
+              "Superintendencia de Educación Superior"
             ],
             "title": "Nombre"
           }
         },
         "required": [
+          "id",
           "codigo",
           "nombre",
           "nivel",
@@ -452,7 +490,7 @@
                 "type": "null"
               }
             ],
-            "description": "Cantidad de transacciones; null si no hay dato.",
+            "description": "Cantidad de transacciones; null si no hay dato o si se declaró sin información.",
             "examples": [
               10
             ],
@@ -466,22 +504,90 @@
             "maxLength": 10,
             "title": "Mes",
             "type": "string"
-          },
-          "sin_informacion": {
-            "description": "`true` si la institución declaró no tener información para ese mes.",
-            "examples": [
-              false
-            ],
-            "title": "Sin Informacion",
-            "type": "boolean"
           }
         },
         "required": [
           "mes",
-          "cantidad",
-          "sin_informacion"
+          "cantidad"
         ],
         "title": "MesResponse",
+        "type": "object"
+      },
+      "NivelInstitucion": {
+        "enum": [
+          "municipalidad",
+          "nivel_central"
+        ],
+        "title": "NivelInstitucion",
+        "type": "string"
+      },
+      "NominaResponse": {
+        "properties": {
+          "caracterizacion": {
+            "description": "Las respuestas de caracterización del registro.",
+            "items": {
+              "$ref": "#/components/schemas/RespuestaNomina"
+            },
+            "maxItems": 200,
+            "title": "Caracterizacion",
+            "type": "array"
+          },
+          "interop": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BloqueNomina"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Datos y documentos requeridos (interoperabilidad); null si no tiene.",
+            "title": "Interop"
+          },
+          "marco_normativo": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BloqueNomina"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Otras fuentes normativas; null si no tiene.",
+            "title": "Marco Normativo"
+          },
+          "notificaciones": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BloqueNomina"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Etapas de notificación; null si no tiene.",
+            "title": "Notificaciones"
+          }
+        },
+        "required": [
+          "caracterizacion",
+          "notificaciones",
+          "interop",
+          "marco_normativo"
+        ],
+        "title": "NominaResponse",
         "type": "object"
       },
       "PreguntaResponse": {
@@ -519,27 +625,6 @@
             "title": "Id Pregunta",
             "type": "integer"
           },
-          "llave_api": {
-            "description": "Nombre del campo en /cpat/v1/registros.",
-            "examples": [
-              "pago_asociado"
-            ],
-            "maxLength": 60,
-            "title": "Llave Api",
-            "type": "string"
-          },
-          "permite_busqueda": {
-            "description": "`Sí` si `llave_api` es un filtro de /cpat/v1/registros.",
-            "enum": [
-              "Sí",
-              "No"
-            ],
-            "examples": [
-              "Sí"
-            ],
-            "title": "Permite Busqueda",
-            "type": "string"
-          },
           "pregunta": {
             "anyOf": [
               {
@@ -570,7 +655,7 @@
             "title": "Seccion"
           },
           "tipo_registro": {
-            "description": "Tipos de registro cuyo formulario incluye esta pregunta (mismos valores que `tipo_procedimiento.descripcion` en /cpat/v1/registros). Si un tipo no está, este campo viene en null en sus registros.",
+            "description": "Tipos de registro cuyo formulario incluye esta pregunta (mismos valores que `tipo_procedimiento.descripcion` en /cpat/v1/registros).",
             "items": {
               "$ref": "#/components/schemas/TipoRegistro"
             },
@@ -583,9 +668,7 @@
           "id_pregunta",
           "pregunta",
           "seccion",
-          "llave_api",
           "descripcion",
-          "permite_busqueda",
           "tipo_registro",
           "alternativas"
         ],
@@ -769,238 +852,21 @@
       },
       "RegistroResponse": {
         "properties": {
-          "acto_inicio": {
-            "anyOf": [
-              {
-                "maxLength": 50000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Indique el acto de inicio de este registro. Por ejemplo solicitud de oficio \"Solicitud formal de autoridad para iniciar proceso de investigación sumaria\" y solicitud de parte \"Solicitud de interesado(a) a postulación Fondo Concursable Transformación Digital\".",
-            "title": "Acto Inicio"
-          },
-          "acto_termino": {
-            "anyOf": [
-              {
-                "maxLength": 50000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Indique el nombre del acto administrativo de término de este registro. Por ejemplo \"Resolución que adjudica Fondo Concursable sobre Transformación Digital\".",
-            "title": "Acto Termino"
-          },
-          "alcance_plataformas": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Respecto de las plataformas indicadas en la pregunta anterior, señale si ellas cubren todo el procedimiento administrativo o algunas etapas de éste.",
-            "title": "Alcance Plataformas"
-          },
-          "area_responsable": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Área o dependencia interna a la cual pertenece el registro. En caso de que el registro interactúe con más de un área seleccione aquella responsable jerárquicamente.",
-            "title": "Area Responsable"
-          },
-          "autenticacion_funcionarios": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Método o conjunto de procesos electrónicos que sustentan la autenticación con un nivel de confianza determinado para funcionarios.",
-            "title": "Autenticacion Funcionarios"
-          },
-          "autenticacion_usuarios": {
-            "anyOf": [
-              {
-                "items": {
-                  "maxLength": 1000,
-                  "type": "string"
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Método o conjunto de procesos electrónicos que sustentan la autenticación con un nivel de confianza determinado, lo anterior de acuerdo con la norma técnica de autenticación. Indique el o los mecanismos de autenticación que permite corroborar la identidad de la persona que realiza este registro.",
-            "title": "Autenticacion Usuarios"
-          },
-          "canales_transaccionales": {
-            "anyOf": [
-              {
-                "items": {
-                  "maxLength": 1000,
-                  "type": "string"
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Medio a través del cuál se puede realizar la totalidad del procedimiento administrativo u otras tramitaciones, desde su inicio hasta la entrega de la respuesta final. Para estos canales se solicitarán transacciones.",
-            "title": "Canales Transaccionales"
-          },
-          "cantidad_plataformas": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Indique todas las plataformas electrónicas que apoyan la tramitación del registro, entendiendo como plataforma electrónica el software o conjunto de software, datos e infraestructura tecnológica que sustenta procesos o procedimientos.",
-            "title": "Cantidad Plataformas"
-          },
-          "caracteristicas_expediente": {
-            "anyOf": [
-              {
-                "items": {
-                  "maxLength": 1000,
-                  "type": "string"
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Indique si el expediente electrónico considera los siguientes estándares según corresponda",
-            "title": "Caracteristicas Expediente"
-          },
-          "cargo_responsable": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Cargo de la o él funcionario responsable de la tramitación del registro. Por ejemplo \"Asesor(a) de Políticas y Estudios\".",
-            "title": "Cargo Responsable"
-          },
           "codigo": {
-            "description": "Código público del registro.",
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Código del registro.",
             "examples": [
-              "PA-MUN-00230-00001"
+              "TR-SUP00604-00032"
             ],
-            "maxLength": 50,
-            "title": "Codigo",
-            "type": "string"
-          },
-          "descripcion": {
-            "anyOf": [
-              {
-                "maxLength": 50000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Descripción del registro.",
-            "title": "Descripcion"
-          },
-          "disponibilidad": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Indique si se este registro se encuentra disponible permanentemente para su realización o si sólo puede ser realizado durante períodos de tiempo determinados.",
-            "title": "Disponibilidad"
-          },
-          "documento_notarial_nombre": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Indique el nombre del documento notarial necesario para la realización de este registro, por ejemplo \"escritura pública\".",
-            "title": "Documento Notarial Nombre"
-          },
-          "documentos_requeridos": {
-            "anyOf": [
-              {
-                "items": {
-                  "items": {
-                    "additionalProperties": {
-                      "anyOf": [
-                        {
-                          "maxLength": 5000,
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "type": "object"
-                  },
-                  "maxItems": 50,
-                  "type": "array"
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Datos y documentos que declaró la institución. Solo viene cuando `requiere_documentos` es `Sí` (con `No` o null es null), y puede ser null aunque sea `Sí` si el registro no completó el detalle. Es una lista de documentos; cada documento es una lista de objetos de una sola llave: `interopera`, `via_interoperabilidad`, `institucion_proveedora`, `servicio_web`, `dato_solicitado`, `tipo_informacion` y `documento`. Una llave puede repetirse dentro de un mismo documento, porque viene de preguntas distintas.",
-            "examples": [
-              [
-                [
-                  {
-                    "interopera": "No hay interoperabilidad, se solicita a sus usuarios(as)"
-                  },
-                  {
-                    "documento": "Inicio de Actividades"
-                  }
-                ]
-              ]
-            ],
-            "title": "Documentos Requeridos"
+            "title": "Codigo"
           },
           "estado": {
             "anyOf": [
@@ -1018,22 +884,6 @@
             ],
             "title": "Estado"
           },
-          "etapas_notificacion": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/EtapaNotificacion"
-                },
-                "maxItems": 20,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Etapas del registro en que se notifica y por qué medio.",
-            "title": "Etapas Notificacion"
-          },
           "fecha_actualizacion": {
             "anyOf": [
               {
@@ -1047,7 +897,7 @@
             ],
             "description": "Última actualización del registro, en ISO 8601 con la zona de Chile.",
             "examples": [
-              "2024-11-07T10:53:20-03:00"
+              "2024-12-11T15:58:28-03:00"
             ],
             "title": "Fecha Actualizacion"
           },
@@ -1064,22 +914,9 @@
             ],
             "description": "Cuándo se creó el registro, en ISO 8601 con la zona de Chile.",
             "examples": [
-              "2024-10-24T18:07:19-03:00"
+              "2023-11-10T15:39:20-03:00"
             ],
             "title": "Fecha Creacion"
-          },
-          "fecha_digitalizacion": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Fecha de digitalización, como texto libre (sale tal cual la registró la institución).",
-            "title": "Fecha Digitalizacion"
           },
           "fecha_fin_vigencia": {
             "anyOf": [
@@ -1095,23 +932,10 @@
             "description": "Desde cuándo el registro dejó de estar vigente, en ISO 8601 con la zona de Chile; null si sigue vigente.",
             "title": "Fecha Fin Vigencia"
           },
-          "firma_electronica": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Definición de apoyo: La firma electrónica avanzada es aquella certificada por un prestador acreditado, que ha sido creada usando medios que el titular mantiene bajo su exclusivo control, de manera que se vincule únicamente al mismo y a los datos a los que se refiere (Ley N°19.799).",
-            "title": "Firma Electronica"
-          },
           "id": {
-            "description": "Identificador numérico del registro; se usa en /cpat/v1/registros/{registro_id}.",
+            "description": "Identificador numérico del registro.",
             "examples": [
-              123
+              6
             ],
             "format": "int32",
             "maximum": 2147483647,
@@ -1119,361 +943,32 @@
             "title": "Id",
             "type": "integer"
           },
-          "ingreso_solicitudes": {
+          "id_codificador": {
             "anyOf": [
               {
-                "maxLength": 5000,
-                "type": "string"
+                "format": "int64",
+                "maximum": 9223372036854775807,
+                "minimum": 0,
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "El Decreto con Fuerza de Ley N° 1 de 2020 del Ministerio Secretaría General de la Presidencia determinó la aplicación gradual de la Ley de Transformación Digital en base a 7 fases obligatorias, una de ellas indica que el ingreso de las solicitudes debe realizarse por medios electrónicos. En base a lo anterior, indique la opción que más se ajusta a este registro",
-            "title": "Ingreso Solicitudes"
+            "description": "Identificador en el codificador; null si no tiene.",
+            "title": "Id Codificador"
           },
           "institucion": {
             "$ref": "#/components/schemas/InstitucionResponse",
             "description": "Institución dueña del registro."
           },
-          "interesados_acceden_expediente": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "De acuerdo al artículo 18 de la Ley N° 19.880, los(as) interesados(as) tendrán acceso permanente a los expedientes electrónicos, el cuál contendrá un registro de todas las actuaciones del procedimiento. Si dispone de un expediente electrónico, indique si los(as) interesados(as) pueden acceder a éste permanentemente. Si no dispone de expediente electrónico indicar la opción \"No\".",
-            "title": "Interesados Acceden Expediente"
-          },
-          "medio_comunicaciones_oficiales": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Si este registro considera el envío y recepción de comunicaciones oficiales, indique a través de qué medio éstas se efectúan.",
-            "title": "Medio Comunicaciones Oficiales"
-          },
-          "nivel_digitalizacion": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Escala de 0 a 5 que permite clasificar cada registro, según disponga o no de soporte electrónico. En esta escala el nivel 4 sólo aplica a procedimientos administrativos de función específica y otras tramitaciones.",
-            "title": "Nivel Digitalizacion"
-          },
-          "nombre": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Nombre del procedimiento o tramitación.",
-            "title": "Nombre"
-          },
-          "numero_ley": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Indique el número de la Ley de la cual emana o se origina este registro.",
-            "title": "Numero Ley"
-          },
-          "origen_plataformas": {
-            "anyOf": [
-              {
-                "items": {
-                  "maxLength": 1000,
-                  "type": "string"
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Herramienta utilizada para disponer de este registro en soporte electrónico.",
-            "title": "Origen Plataformas"
-          },
-          "otras_fuentes_normativas": {
-            "anyOf": [
-              {
-                "items": {
-                  "items": {
-                    "additionalProperties": {
-                      "anyOf": [
-                        {
-                          "maxLength": 5000,
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "type": "object"
-                  },
-                  "maxItems": 50,
-                  "type": "array"
-                },
-                "maxItems": 100,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Otras fuentes normativas que declaró la institución. Solo viene cuando `requiere_otras_fuentes` es `Sí` (con `No` o null es null), y puede ser null aunque sea `Sí` si el registro no completó el detalle. Es una lista de fuentes; cada fuente es una lista de objetos de una sola llave: `tipo`, `nombre` y `url`.",
-            "examples": [
-              [
-                [
-                  {
-                    "tipo": "Ley"
-                  },
-                  {
-                    "nombre": "Orgánica Constitucional de Municipalidades"
-                  },
-                  {
-                    "url": "https://bcn.cl/2f796"
-                  }
-                ]
-              ]
-            ],
-            "title": "Otras Fuentes Normativas"
-          },
-          "pago_asociado": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Costo o tarifa que debe ser pagado por la o el usuario.",
-            "title": "Pago Asociado"
-          },
-          "practica_notificaciones": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Indique si este registro requiere enviar notificaciones durante la tramitación, independiente si ellas se efectúan en papel o electrónicamente.",
-            "title": "Practica Notificaciones"
-          },
-          "producto_institucional": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Los productos son los bienes y/o servicios que pueden ser entregados a las personas en el ejercicio del mandato institucional. Seleccione el producto que mejor se adecúa a este registro.",
-            "title": "Producto Institucional"
-          },
-          "requiere_documento_notarial": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Señale si este registro requiere documentos notariales para su realización.",
-            "title": "Requiere Documento Notarial"
-          },
-          "requiere_documentos": {
-            "anyOf": [
-              {
-                "maxLength": 10,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Indica si el registro requiere datos o documentos que están en poder de otros órganos del Estado: `Sí`, `No`, o null si la pregunta no se respondió (null no equivale a `No`). El detalle está en `documentos_requeridos`.",
-            "examples": [
-              "Sí"
-            ],
-            "title": "Requiere Documentos"
-          },
-          "requiere_otras_fuentes": {
-            "anyOf": [
-              {
-                "maxLength": 10,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Indica si el registro declara otras fuentes normativas además de la ley: `Sí`, `No`, o null si la pregunta no se respondió (null no equivale a `No`). El detalle está en `otras_fuentes_normativas`.",
-            "examples": [
-              "Sí"
-            ],
-            "title": "Requiere Otras Fuentes"
-          },
-          "segmento_usuarios": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Seleccione el segmento al cual se encuentra orientado este registro. En caso de no encontrarse dirigido a un grupo específico de usuarios(as) deberá seleccionar la alternativa \"No aplica\".",
-            "title": "Segmento Usuarios"
-          },
-          "soporte_electronico": {
-            "anyOf": [
-              {
-                "maxLength": 10,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "`Sí` si el registro tiene soporte electrónico.",
-            "examples": [
-              "Sí"
-            ],
-            "title": "Soporte Electronico"
-          },
-          "tipo_expediente": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Indique el estado actual del expediente asociado a este registro. El expediente es el registro íntegro de todas las actuaciones de un procedimiento administrativo, documentos, resoluciones, notificaciones y comunicaciones que deriven de éste.",
-            "title": "Tipo Expediente"
-          },
-          "tipo_inicio": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Acto que inicia el procedimiento administrativo de funciones comunes o específica, los que podrán iniciar de oficio o a solicitud de parte interesada.",
-            "title": "Tipo Inicio"
+          "nomina": {
+            "$ref": "#/components/schemas/NominaResponse",
+            "description": "Las respuestas del formulario, agrupadas."
           },
           "tipo_procedimiento": {
             "$ref": "#/components/schemas/TipoProcedimientoResponse",
-            "description": "Tipo del registro. Se filtra con `tipo_id` y `tipo_descripcion`."
-          },
-          "tipo_usuario": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Identifique el tipo de usuario que realiza esta solicitud. Considerar que, si bien los Órganos de la Administración del Estado son personas jurídicas, se preguntan por separado para conocer con exactitud cuando la solicitud sólo esté disponible para instituciones públicas y no para otros usuarios.",
-            "title": "Tipo Usuario"
-          },
-          "url_ficha_chileatiende": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "URL de ficha ChileAtiende",
-            "title": "Url Ficha Chileatiende"
-          },
-          "url_ley": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "URL de la Ley en LeyChile (Biblioteca del Congreso Nacional de Chile)",
-            "title": "Url Ley"
-          },
-          "url_tramite": {
-            "anyOf": [
-              {
-                "maxLength": 5000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Indique la URL de inicio para los procedimientos administrativos de función específica u otras tramitaciones. En el caso de una función común sin URL de inicio, indique la correspondiente a la plataforma preponderante.",
-            "title": "Url Tramite"
-          },
-          "usa_notificador_estado": {
-            "anyOf": [
-              {
-                "maxLength": 10,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "`Sí` si el registro informó transacciones por el Notificador del Estado; null si no.",
-            "examples": [
-              "Sí"
-            ],
-            "title": "Usa Notificador Estado"
+            "description": "Tipo del registro."
           },
           "vigencia": {
             "anyOf": [
@@ -1484,57 +979,19 @@
                 "type": "null"
               }
             ],
-            "description": "Si el registro está vigente.",
+            "description": "`vigente` o `no_vigente`.",
             "examples": [
-              "Vigente"
+              "vigente"
             ]
           }
         },
         "required": [
-          "institucion",
           "id",
           "codigo",
-          "nombre",
           "tipo_procedimiento",
-          "soporte_electronico",
-          "descripcion",
-          "area_responsable",
-          "cargo_responsable",
-          "tipo_inicio",
-          "acto_inicio",
-          "acto_termino",
-          "producto_institucional",
-          "numero_ley",
-          "url_ley",
-          "requiere_otras_fuentes",
-          "otras_fuentes_normativas",
-          "pago_asociado",
-          "tipo_usuario",
-          "segmento_usuarios",
-          "disponibilidad",
-          "nivel_digitalizacion",
-          "fecha_digitalizacion",
-          "ingreso_solicitudes",
-          "canales_transaccionales",
-          "tipo_expediente",
-          "interesados_acceden_expediente",
-          "caracteristicas_expediente",
-          "url_tramite",
-          "url_ficha_chileatiende",
-          "cantidad_plataformas",
-          "alcance_plataformas",
-          "origen_plataformas",
-          "autenticacion_usuarios",
-          "autenticacion_funcionarios",
-          "firma_electronica",
-          "practica_notificaciones",
-          "etapas_notificacion",
-          "usa_notificador_estado",
-          "requiere_documentos",
-          "documentos_requeridos",
-          "requiere_documento_notarial",
-          "documento_notarial_nombre",
-          "medio_comunicaciones_oficiales",
+          "id_codificador",
+          "institucion",
+          "nomina",
           "fecha_creacion",
           "fecha_actualizacion",
           "vigencia",
@@ -1567,6 +1024,53 @@
           "links"
         ],
         "title": "RegistrosResponse",
+        "type": "object"
+      },
+      "RespuestaNomina": {
+        "properties": {
+          "alternativas": {
+            "description": "Lo respondido: una o más alternativas.",
+            "items": {
+              "$ref": "#/components/schemas/AlternativaNomina"
+            },
+            "maxItems": 100,
+            "title": "Alternativas",
+            "type": "array"
+          },
+          "id_pregunta": {
+            "description": "Identificador de la pregunta.",
+            "examples": [
+              42
+            ],
+            "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Id Pregunta",
+            "type": "integer"
+          },
+          "pregunta": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Texto de la pregunta.",
+            "examples": [
+              "Documentos"
+            ],
+            "title": "Pregunta"
+          }
+        },
+        "required": [
+          "id_pregunta",
+          "pregunta",
+          "alternativas"
+        ],
+        "title": "RespuestaNomina",
         "type": "object"
       },
       "TipoProcedimientoResponse": {
@@ -1643,22 +1147,10 @@
       },
       "TransaccionResponse": {
         "properties": {
-          "anio": {
-            "description": "Año del reporte.",
-            "examples": [
-              2025
-            ],
-            "format": "int32",
-            "maximum": 2147483647,
-            "minimum": 0,
-            "title": "Anio",
-            "type": "integer"
-          },
           "canal": {
             "anyOf": [
               {
-                "maxLength": 50,
-                "type": "string"
+                "$ref": "#/components/schemas/Canal"
               },
               {
                 "type": "null"
@@ -1666,9 +1158,8 @@
             ],
             "description": "Canal transaccional.",
             "examples": [
-              "Canal presencial"
-            ],
-            "title": "Canal"
+              "digital"
+            ]
           },
           "codigo": {
             "anyOf": [
@@ -1682,7 +1173,7 @@
             ],
             "description": "Código del registro.",
             "examples": [
-              "PT-MUN00219-00002"
+              "TR-SUP00604-00032"
             ],
             "title": "Codigo"
           },
@@ -1703,25 +1194,13 @@
             "title": "Estado"
           },
           "estado_transaccion": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Estado del **reporte de transacciones** de la institución (no del registro).",
-            "examples": [
-              "Informa transacciones"
-            ],
-            "title": "Estado Transaccion"
+            "$ref": "#/components/schemas/EstadoTransaccionResponse",
+            "description": "Estado del **reporte de transacciones** de la institución (no del registro)."
           },
           "id": {
             "description": "`id` del registro (el mismo de /cpat/v1/registros).",
             "examples": [
-              123
+              6
             ],
             "format": "int32",
             "maximum": 2147483647,
@@ -1757,40 +1236,131 @@
             "title": "Nombre"
           },
           "total": {
-            "$ref": "#/components/schemas/CantidadResponse",
-            "description": "Total del año."
+            "anyOf": [
+              {
+                "format": "int64",
+                "maximum": 9223372036854775807,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total del año; null si no hay datos o si se declaró sin información.",
+            "examples": [
+              120
+            ],
+            "title": "Total"
           },
           "vigencia_canal": {
             "anyOf": [
               {
-                "maxLength": 50,
+                "$ref": "#/components/schemas/VigenciaCanal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Si el canal está vigente: `vigente` o `no_vigente`.",
+            "examples": [
+              "vigente"
+            ]
+          }
+        },
+        "required": [
+          "institucion",
+          "id",
+          "codigo",
+          "nombre",
+          "canal",
+          "vigencia_canal",
+          "meses",
+          "total",
+          "estado_transaccion",
+          "estado"
+        ],
+        "title": "TransaccionResponse",
+        "type": "object"
+      },
+      "TransaccionesMeta": {
+        "properties": {
+          "anio": {
+            "description": "Año del reporte.",
+            "examples": [
+              2025
+            ],
+            "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Anio",
+            "type": "integer"
+          },
+          "count": {
+            "description": "Filas en esta respuesta.",
+            "examples": [
+              100
+            ],
+            "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "limit": {
+            "description": "Filas pedidas por página.",
+            "examples": [
+              100
+            ],
+            "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "maxLength": 512,
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Si el canal está vigente: `Vigente` o `No vigente`.",
+            "description": "Cursor de la página siguiente; null en la última.",
             "examples": [
-              "Vigente"
+              "eyJzb3J0Ijoi..."
             ],
-            "title": "Vigencia Canal"
+            "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "maximum": 9223372036854775807,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total de filas de la consulta. Solo en la primera página (sin `cursor`); en las siguientes, null.",
+            "examples": [
+              58670
+            ],
+            "title": "Total"
           }
         },
         "required": [
-          "anio",
-          "institucion",
-          "estado",
-          "id",
-          "codigo",
-          "nombre",
-          "vigencia_canal",
-          "canal",
-          "meses",
+          "limit",
+          "count",
           "total",
-          "estado_transaccion"
+          "next_cursor",
+          "anio"
         ],
-        "title": "TransaccionResponse",
+        "title": "TransaccionesMeta",
         "type": "object"
       },
       "TransaccionesResponse": {
@@ -1807,7 +1377,7 @@
             "$ref": "#/components/schemas/Links"
           },
           "meta": {
-            "$ref": "#/components/schemas/CursorMeta"
+            "$ref": "#/components/schemas/TransaccionesMeta"
           }
         },
         "required": [
@@ -1820,16 +1390,16 @@
       },
       "Vigencia": {
         "enum": [
-          "Vigente",
-          "No Vigente"
+          "vigente",
+          "no_vigente"
         ],
         "title": "Vigencia",
         "type": "string"
       },
       "VigenciaCanal": {
         "enum": [
-          "Vigente",
-          "No vigente"
+          "vigente",
+          "no_vigente"
         ],
         "title": "VigenciaCanal",
         "type": "string"
@@ -1852,25 +1422,26 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/cpat/v1/instituciones/{codigo_institucion}/registros": {
+    "/cpat/v1/instituciones/id/{id_institucion}/registros": {
       "get": {
-        "description": "Los registros de una institución, con los mismos filtros, orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros responde 200 con `data: []`.",
-        "operationId": "listar_registros_de_institucion",
+        "description": "Los registros de una institución por su id, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
+        "operationId": "listar_registros_de_institucion_por_id",
         "parameters": [
           {
-            "description": "Código de la institución (`institucion.codigo`).",
+            "description": "Identificador de la institución (`institucion.id`).",
             "in": "path",
-            "name": "codigo_institucion",
+            "name": "id_institucion",
             "required": true,
             "schema": {
-              "description": "Código de la institución (`institucion.codigo`).",
+              "description": "Identificador de la institución (`institucion.id`).",
               "examples": [
-                "PE-MUN-00230"
+                604
               ],
-              "maxLength": 50,
-              "pattern": "^[A-Za-z0-9._-]{1,50}$",
-              "title": "Codigo Institucion",
-              "type": "string"
+              "format": "int32",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id Institucion",
+              "type": "integer"
             }
           },
           {
@@ -1932,7 +1503,7 @@
               ],
               "description": "Identificador numérico del registro.",
               "examples": [
-                123
+                6
               ],
               "title": "Id"
             }
@@ -1955,28 +1526,10 @@
                 }
               ],
               "description": "Código del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Codigo"
-            }
-          },
-          {
-            "description": "Nombre del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "nombre",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "examples": [
+                "TR-SUP00604-00032"
               ],
-              "description": "Nombre del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Nombre"
+              "title": "Codigo"
             }
           },
           {
@@ -2001,318 +1554,80 @@
             }
           },
           {
-            "description": "Etiqueta del tipo (`tipo_procedimiento.descripcion`).",
+            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
             "in": "query",
-            "name": "tipo_descripcion",
+            "name": "id_pregunta",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "$ref": "#/components/schemas/TipoRegistro"
+                  "enum": [
+                    4,
+                    6,
+                    8,
+                    11,
+                    15,
+                    18,
+                    19,
+                    23,
+                    27,
+                    28,
+                    29,
+                    32,
+                    33,
+                    34,
+                    35,
+                    42,
+                    59,
+                    63,
+                    100,
+                    101,
+                    102,
+                    103,
+                    105,
+                    106,
+                    107,
+                    109,
+                    110
+                  ],
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Etiqueta del tipo (`tipo_procedimiento.descripcion`).",
+              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
               "examples": [
-                "Otra Tramitación"
+                42
               ],
-              "title": "Tipo Descripcion"
+              "title": "Id Pregunta"
             }
           },
           {
-            "description": "Estado del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+            "description": "Deja los registros que eligieron esta alternativa (`nomina.caracterizacion[].alternativas[].id_alternativa`). Sin `id_pregunta`, la busca en todas las preguntas que se pueden filtrar.",
             "in": "query",
-            "name": "estado",
+            "name": "id_alternativa",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Estado del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Estado"
-            }
-          },
-          {
-            "description": "`Vigente` o `No Vigente`.",
-            "in": "query",
-            "name": "vigencia",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/Vigencia"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "`Vigente` o `No Vigente`.",
+              "description": "Deja los registros que eligieron esta alternativa (`nomina.caracterizacion[].alternativas[].id_alternativa`). Sin `id_pregunta`, la busca en todas las preguntas que se pueden filtrar.",
               "examples": [
-                "Vigente"
+                140
               ],
-              "title": "Vigencia"
-            }
-          },
-          {
-            "description": "`Sí` si usa el Notificador del Estado. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "usa_notificador_estado",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "`Sí` si usa el Notificador del Estado. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Usa Notificador Estado"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 11. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "requiere_otras_fuentes",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 11. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Requiere Otras Fuentes"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 15. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "pago_asociado",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 15. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Pago Asociado"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 18. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "tipo_usuario",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 18. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Tipo Usuario"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 23. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "nivel_digitalizacion",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 23. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Nivel Digitalizacion"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 28. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "tipo_expediente",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 28. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Tipo Expediente"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 29. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "interesados_acceden_expediente",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 29. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Interesados Acceden Expediente"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 34. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "firma_electronica",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 34. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Firma Electronica"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 35. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "practica_notificaciones",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 35. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Practica Notificaciones"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 42. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "requiere_documentos",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 42. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Requiere Documentos"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 101. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "medio_comunicaciones_oficiales",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 101. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Medio Comunicaciones Oficiales"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 107. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "ingreso_solicitudes",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 107. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Ingreso Solicitudes"
+              "title": "Id Alternativa"
             }
           },
           {
@@ -2327,7 +1642,7 @@
                 "-fecha_actualizacion"
               ],
               "maxLength": 20,
-              "pattern": "^-?(codigo|id|nombre|nombre_institucion|fecha_creacion|fecha_actualizacion)$",
+              "pattern": "^-?(codigo|id|nombre_institucion|fecha_creacion|fecha_actualizacion)$",
               "title": "Sort",
               "type": "string"
             }
@@ -2627,7 +1942,532 @@
             }
           }
         },
-        "summary": "Registros de una institución",
+        "summary": "Registros de una institución, por su id",
+        "tags": [
+          "registros"
+        ]
+      }
+    },
+    "/cpat/v1/instituciones/codigo/{codigo_institucion}/registros": {
+      "get": {
+        "description": "Los registros de una institución por su código, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
+        "operationId": "listar_registros_de_institucion",
+        "parameters": [
+          {
+            "description": "Código de la institución (`institucion.codigo`).",
+            "in": "path",
+            "name": "codigo_institucion",
+            "required": true,
+            "schema": {
+              "description": "Código de la institución (`institucion.codigo`).",
+              "examples": [
+                "PE-SUP-00604"
+              ],
+              "maxLength": 50,
+              "pattern": "^[A-Za-z0-9._-]{1,50}$",
+              "title": "Codigo Institucion",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filas por página (1 a 100).",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "description": "Filas por página (1 a 100).",
+              "examples": [
+                100
+              ],
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Texto opaco de `meta.next_cursor` para pedir la página siguiente. Sirve solo con el mismo `sort` y los mismos filtros.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Texto opaco de `meta.next_cursor` para pedir la página siguiente. Sirve solo con el mismo `sort` y los mismos filtros.",
+              "examples": [
+                null
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "Identificador numérico del registro.",
+            "in": "query",
+            "name": "id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Identificador numérico del registro.",
+              "examples": [
+                6
+              ],
+              "title": "Id"
+            }
+          },
+          {
+            "description": "Código del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+            "in": "query",
+            "name": "codigo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Código del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+              "examples": [
+                "TR-SUP00604-00032"
+              ],
+              "title": "Codigo"
+            }
+          },
+          {
+            "description": "Código del tipo (`tipo_procedimiento.id`): PA, PT o TR.",
+            "in": "query",
+            "name": "tipo_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CodigoTipoRegistro"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Código del tipo (`tipo_procedimiento.id`): PA, PT o TR.",
+              "examples": [
+                "TR"
+              ],
+              "title": "Tipo Id"
+            }
+          },
+          {
+            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+            "in": "query",
+            "name": "id_pregunta",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    4,
+                    6,
+                    8,
+                    11,
+                    15,
+                    18,
+                    19,
+                    23,
+                    27,
+                    28,
+                    29,
+                    32,
+                    33,
+                    34,
+                    35,
+                    42,
+                    59,
+                    63,
+                    100,
+                    101,
+                    102,
+                    103,
+                    105,
+                    106,
+                    107,
+                    109,
+                    110
+                  ],
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+              "examples": [
+                42
+              ],
+              "title": "Id Pregunta"
+            }
+          },
+          {
+            "description": "Deja los registros que eligieron esta alternativa (`nomina.caracterizacion[].alternativas[].id_alternativa`). Sin `id_pregunta`, la busca en todas las preguntas que se pueden filtrar.",
+            "in": "query",
+            "name": "id_alternativa",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deja los registros que eligieron esta alternativa (`nomina.caracterizacion[].alternativas[].id_alternativa`). Sin `id_pregunta`, la busca en todas las preguntas que se pueden filtrar.",
+              "examples": [
+                140
+              ],
+              "title": "Id Alternativa"
+            }
+          },
+          {
+            "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id`.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "codigo",
+              "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id`.",
+              "examples": [
+                "-fecha_actualizacion"
+              ],
+              "maxLength": 20,
+              "pattern": "^-?(codigo|id|nombre_institucion|fecha_creacion|fecha_actualizacion)$",
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "description": "ETag de una respuesta anterior: si no cambió, responde 304 sin cuerpo.",
+            "in": "header",
+            "name": "If-None-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1024,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag de una respuesta anterior: si no cambió, responde 304 sin cuerpo.",
+              "title": "If-None-Match"
+            }
+          },
+          {
+            "description": "Fecha HTTP de una respuesta anterior: si no cambió desde entonces, responde 304. Se ignora si viene `If-None-Match`.",
+            "in": "header",
+            "name": "If-Modified-Since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fecha HTTP de una respuesta anterior: si no cambió desde entonces, responde 304. Se ignora si viene `If-None-Match`.",
+              "title": "If-Modified-Since"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/X-Client-Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrosResponse"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Last-Modified": {
+                "$ref": "#/components/headers/Last-Modified"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "304": {
+            "description": "No cambió desde la respuesta que el cliente ya tiene (`If-None-Match` o `If-Modified-Since`).",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Last-Modified": {
+                "$ref": "#/components/headers/Last-Modified"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Solicitud inválida (por ejemplo, un cursor que no corresponde a la consulta).",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Recurso no encontrado.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Parámetros inválidos.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Se superó el límite de solicitudes por IP.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error inesperado.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Servicio no disponible: base de datos, o la solicitud superó el tope de tiempo.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          }
+        },
+        "summary": "Registros de una institución, por su código",
         "tags": [
           "registros"
         ]
@@ -2635,7 +2475,7 @@
     },
     "/cpat/v1/preguntas-respuestas": {
       "get": {
-        "description": "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta. `llave_api` es el nombre del campo en /cpat/v1/registros y `permite_busqueda: \"Sí\"` indica que ese campo es un filtro de /cpat/v1/registros. Sin paginación: responde todas las preguntas que cumplen los filtros.",
+        "description": "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de `id_pregunta` e `id_alternativa` de `nomina` en /cpat/v1/registros, y de los filtros `id_pregunta` e `id_alternativa` de ese endpoint. Sin paginación: responde todas las preguntas que cumplen los filtros.",
         "operationId": "listar_preguntas_respuestas",
         "parameters": [
           {
@@ -2663,30 +2503,6 @@
             }
           },
           {
-            "description": "Nombre del campo en /cpat/v1/registros. Puede devolver más de una pregunta: las de `documentos_requeridos` comparten llave (`documento`, `institucion_proveedora`, `dato_solicitado`).",
-            "in": "query",
-            "name": "llave_api",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Nombre del campo en /cpat/v1/registros. Puede devolver más de una pregunta: las de `documentos_requeridos` comparten llave (`documento`, `institucion_proveedora`, `dato_solicitado`).",
-              "examples": [
-                "pago_asociado"
-              ],
-              "title": "Llave Api"
-            }
-          },
-          {
             "description": "Sección del formulario.",
             "in": "query",
             "name": "seccion",
@@ -2708,31 +2524,6 @@
                 "identificacion"
               ],
               "title": "Seccion"
-            }
-          },
-          {
-            "description": "`Sí`: solo las preguntas cuya `llave_api` es un filtro de /cpat/v1/registros.",
-            "in": "query",
-            "name": "permite_busqueda",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "Sí",
-                    "No"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "`Sí`: solo las preguntas cuya `llave_api` es un filtro de /cpat/v1/registros.",
-              "examples": [
-                "Sí"
-              ],
-              "title": "Permite Busqueda"
             }
           },
           {
@@ -2789,10 +2580,10 @@
               "default": "secuencia",
               "description": "Orden por un campo; con `-` delante es descendente. Por defecto, el orden del formulario.",
               "examples": [
-                "-llave_api"
+                "-id_pregunta"
               ],
               "maxLength": 12,
-              "pattern": "^-?(secuencia|id_pregunta|llave_api|seccion)$",
+              "pattern": "^-?(secuencia|id_pregunta|seccion)$",
               "title": "Sort",
               "type": "string"
             }
@@ -3100,7 +2891,7 @@
     },
     "/cpat/v1/registros": {
       "get": {
-        "description": "Registros del catálogo (procedimientos y tramitaciones). Solo se publican registros con código y validados por la autoridad. Los filtros de texto comparan por igualdad exacta sin distinguir mayúsculas ni espacios en los extremos. Los filtros de respuestas son los que /cpat/v1/preguntas-respuestas marca con `permite_busqueda: \"Sí\"`. Paginación por cursor: `meta.total` solo viene en la primera página.",
+        "description": "Registros del catálogo (procedimientos y tramitaciones). Solo se publican registros con código y validados por la autoridad. Las respuestas del formulario vienen en `nomina`. Se filtra por datos del registro, de su institución y por las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /cpat/v1/preguntas-respuestas); no hay búsqueda por texto. Paginación por cursor: `meta.total` solo viene en la primera página.",
         "operationId": "listar_registros",
         "parameters": [
           {
@@ -3162,7 +2953,7 @@
               ],
               "description": "Identificador numérico del registro.",
               "examples": [
-                123
+                6
               ],
               "title": "Id"
             }
@@ -3185,28 +2976,10 @@
                 }
               ],
               "description": "Código del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Codigo"
-            }
-          },
-          {
-            "description": "Nombre del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "nombre",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "examples": [
+                "TR-SUP00604-00032"
               ],
-              "description": "Nombre del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Nombre"
+              "title": "Codigo"
             }
           },
           {
@@ -3231,72 +3004,110 @@
             }
           },
           {
-            "description": "Etiqueta del tipo (`tipo_procedimiento.descripcion`).",
+            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
             "in": "query",
-            "name": "tipo_descripcion",
+            "name": "id_pregunta",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "$ref": "#/components/schemas/TipoRegistro"
+                  "enum": [
+                    4,
+                    6,
+                    8,
+                    11,
+                    15,
+                    18,
+                    19,
+                    23,
+                    27,
+                    28,
+                    29,
+                    32,
+                    33,
+                    34,
+                    35,
+                    42,
+                    59,
+                    63,
+                    100,
+                    101,
+                    102,
+                    103,
+                    105,
+                    106,
+                    107,
+                    109,
+                    110
+                  ],
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Etiqueta del tipo (`tipo_procedimiento.descripcion`).",
+              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
               "examples": [
-                "Otra Tramitación"
+                42
               ],
-              "title": "Tipo Descripcion"
+              "title": "Id Pregunta"
             }
           },
           {
-            "description": "Estado del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+            "description": "Deja los registros que eligieron esta alternativa (`nomina.caracterizacion[].alternativas[].id_alternativa`). Sin `id_pregunta`, la busca en todas las preguntas que se pueden filtrar.",
             "in": "query",
-            "name": "estado",
+            "name": "id_alternativa",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Estado del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Estado"
-            }
-          },
-          {
-            "description": "`Vigente` o `No Vigente`.",
-            "in": "query",
-            "name": "vigencia",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/Vigencia"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "`Vigente` o `No Vigente`.",
+              "description": "Deja los registros que eligieron esta alternativa (`nomina.caracterizacion[].alternativas[].id_alternativa`). Sin `id_pregunta`, la busca en todas las preguntas que se pueden filtrar.",
               "examples": [
-                "Vigente"
+                140
               ],
-              "title": "Vigencia"
+              "title": "Id Alternativa"
             }
           },
           {
-            "description": "`Sí` si usa el Notificador del Estado. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+            "description": "Identificador de la institución (`institucion.id`).",
             "in": "query",
-            "name": "usa_notificador_estado",
+            "name": "id_institucion",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Identificador de la institución (`institucion.id`).",
+              "examples": [
+                604
+              ],
+              "title": "Id Institucion"
+            }
+          },
+          {
+            "description": "Código de la institución (`institucion.codigo`). Igualdad exacta sin distinguir mayúsculas ni espacios.",
+            "in": "query",
+            "name": "codigo_institucion",
             "required": false,
             "schema": {
               "anyOf": [
@@ -3310,239 +3121,32 @@
                   "type": "null"
                 }
               ],
-              "description": "`Sí` si usa el Notificador del Estado. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Usa Notificador Estado"
+              "description": "Código de la institución (`institucion.codigo`). Igualdad exacta sin distinguir mayúsculas ni espacios.",
+              "examples": [
+                "PE-SUP-00604"
+              ],
+              "title": "Codigo Institucion"
             }
           },
           {
-            "description": "Respuesta de la pregunta 11. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+            "description": "`municipalidad` o `nivel_central` (`institucion.nivel`).",
             "in": "query",
-            "name": "requiere_otras_fuentes",
+            "name": "nivel_institucion",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
+                  "$ref": "#/components/schemas/NivelInstitucion"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Respuesta de la pregunta 11. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Requiere Otras Fuentes"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 15. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "pago_asociado",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "description": "`municipalidad` o `nivel_central` (`institucion.nivel`).",
+              "examples": [
+                "municipalidad"
               ],
-              "description": "Respuesta de la pregunta 15. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Pago Asociado"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 18. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "tipo_usuario",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 18. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Tipo Usuario"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 23. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "nivel_digitalizacion",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 23. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Nivel Digitalizacion"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 28. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "tipo_expediente",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 28. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Tipo Expediente"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 29. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "interesados_acceden_expediente",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 29. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Interesados Acceden Expediente"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 34. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "firma_electronica",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 34. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Firma Electronica"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 35. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "practica_notificaciones",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 35. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Practica Notificaciones"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 42. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "requiere_documentos",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 42. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Requiere Documentos"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 101. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "medio_comunicaciones_oficiales",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 101. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Medio Comunicaciones Oficiales"
-            }
-          },
-          {
-            "description": "Respuesta de la pregunta 107. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "ingreso_solicitudes",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Respuesta de la pregunta 107. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Ingreso Solicitudes"
+              "title": "Nivel Institucion"
             }
           },
           {
@@ -3557,7 +3161,7 @@
                 "-fecha_actualizacion"
               ],
               "maxLength": 20,
-              "pattern": "^-?(codigo|id|nombre|nombre_institucion|fecha_creacion|fecha_actualizacion)$",
+              "pattern": "^-?(codigo|id|nombre_institucion|fecha_creacion|fecha_actualizacion)$",
               "title": "Sort",
               "type": "string"
             }
@@ -3876,7 +3480,7 @@
             "schema": {
               "description": "`id` del registro.",
               "examples": [
-                123
+                6
               ],
               "format": "int32",
               "maximum": 2147483647,
@@ -4188,7 +3792,7 @@
     },
     "/cpat/v1/transacciones": {
       "get": {
-        "description": "Transacciones de cada registro por canal y por mes en un año. Siempre se filtra por `validado_autoridad = 'Sí'`. Hay tres formas de consultar: todas las instituciones de nivel central (`tipo_institucion=Nivel central`), todas las municipalidades (`tipo_institucion=Municipalidad`), o una institución (`codigo_institucion`, `nombre_institucion`, o un registro con `id` o `codigo`). Por institución salen los canales declarados vigentes en el formulario; en nivel central y municipalidades, los canales con transacciones en el año. Cada página recalcula el año completo: `meta.total` solo viene en la primera.",
+        "description": "Transacciones de cada registro por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. Hay que indicar el alcance: un registro (`id` o `codigo`), una institución (`id_institucion` o `codigo_institucion`) o todo un nivel (`nivel_institucion`); se usa el primero de esos que venga. Sin ninguno, responde 400. Un registro o una institución que no existen responden 200 con `data: []`. `canal`, `vigencia_canal` e `id_estado_transaccion` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`, `nivel_central`). Cada página recalcula el año completo: `meta.total` solo viene en la primera.",
         "operationId": "listar_transacciones",
         "parameters": [
           {
@@ -4249,73 +3853,6 @@
             }
           },
           {
-            "description": "Reporte de todas las instituciones de nivel central o de todas las municipalidades. Obligatorio si no viene una institución (`codigo_institucion`, `nombre_institucion`) ni un registro (`id`, `codigo`); si vienen, se ignora.",
-            "in": "query",
-            "name": "tipo_institucion",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "Municipalidad",
-                    "Nivel central"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Reporte de todas las instituciones de nivel central o de todas las municipalidades. Obligatorio si no viene una institución (`codigo_institucion`, `nombre_institucion`) ni un registro (`id`, `codigo`); si vienen, se ignora.",
-              "examples": [
-                "Nivel central"
-              ],
-              "title": "Tipo Institucion"
-            }
-          },
-          {
-            "description": "Código de la institución: deja solo sus registros. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "codigo_institucion",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Código de la institución: deja solo sus registros. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Codigo Institucion"
-            }
-          },
-          {
-            "description": "Nombre de la institución. Si coincide con más de una, responde 400: usa `codigo_institucion`. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "nombre_institucion",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Nombre de la institución. Si coincide con más de una, responde 400: usa `codigo_institucion`. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Nombre Institucion"
-            }
-          },
-          {
             "description": "`id` de un registro (el mismo de /cpat/v1/registros): deja solo sus filas.",
             "in": "query",
             "name": "id",
@@ -4334,7 +3871,7 @@
               ],
               "description": "`id` de un registro (el mismo de /cpat/v1/registros): deja solo sus filas.",
               "examples": [
-                123
+                6
               ],
               "title": "Id"
             }
@@ -4357,13 +3894,40 @@
                 }
               ],
               "description": "Código de un registro: deja solo sus filas. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+              "examples": [
+                "TR-SUP00604-00032"
+              ],
               "title": "Codigo"
             }
           },
           {
-            "description": "Nombre del registro, como filtro sobre el resultado. **No identifica un registro** (hay nombres repetidos dentro y entre instituciones), así que necesita además una institución, un registro o `tipo_institucion`. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+            "description": "Identificador de la institución (`institucion.id`).",
             "in": "query",
-            "name": "nombre",
+            "name": "id_institucion",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Identificador de la institución (`institucion.id`).",
+              "examples": [
+                604
+              ],
+              "title": "Id Institucion"
+            }
+          },
+          {
+            "description": "Código de la institución (`institucion.codigo`). Igualdad exacta sin distinguir mayúsculas ni espacios.",
+            "in": "query",
+            "name": "codigo_institucion",
             "required": false,
             "schema": {
               "anyOf": [
@@ -4377,54 +3941,57 @@
                   "type": "null"
                 }
               ],
-              "description": "Nombre del registro, como filtro sobre el resultado. **No identifica un registro** (hay nombres repetidos dentro y entre instituciones), así que necesita además una institución, un registro o `tipo_institucion`. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Nombre"
+              "description": "Código de la institución (`institucion.codigo`). Igualdad exacta sin distinguir mayúsculas ni espacios.",
+              "examples": [
+                "PE-SUP-00604"
+              ],
+              "title": "Codigo Institucion"
             }
           },
           {
-            "description": "Estado del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+            "description": "Todas las instituciones de nivel central o todas las municipalidades. Obligatorio si no viene un registro (`id`, `codigo`) ni una institución (`id_institucion`, `codigo_institucion`); si vienen, se ignora.",
             "in": "query",
-            "name": "estado",
+            "name": "nivel_institucion",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
+                  "$ref": "#/components/schemas/NivelInstitucion"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Estado del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "title": "Estado"
+              "description": "Todas las instituciones de nivel central o todas las municipalidades. Obligatorio si no viene un registro (`id`, `codigo`) ni una institución (`id_institucion`, `codigo_institucion`); si vienen, se ignora.",
+              "examples": [
+                "nivel_central"
+              ],
+              "title": "Nivel Institucion"
             }
           },
           {
-            "description": "Canal transaccional. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+            "description": "`digital`, `presencial` o `telefonico`.",
             "in": "query",
             "name": "canal",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
+                  "$ref": "#/components/schemas/Canal"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Canal transaccional. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+              "description": "`digital`, `presencial` o `telefonico`.",
+              "examples": [
+                "digital"
+              ],
               "title": "Canal"
             }
           },
           {
-            "description": "`Vigente` o `No vigente`.",
+            "description": "Si el canal está vigente: `vigente` o `no_vigente`.",
             "in": "query",
             "name": "vigencia_canal",
             "required": false,
@@ -4437,21 +4004,51 @@
                   "type": "null"
                 }
               ],
-              "description": "`Vigente` o `No vigente`.",
+              "description": "Si el canal está vigente: `vigente` o `no_vigente`.",
               "examples": [
-                "Vigente"
+                "vigente"
               ],
               "title": "Vigencia Canal"
             }
           },
           {
-            "description": "Orden por un campo; con `-` delante es descendente. `total` se ordena como número. Los null van al final y el desempate es `id` y luego `canal`.",
+            "description": "Estado del reporte de transacciones (`estado_transaccion.id`): 1 No informa transacciones, 2 Declara no tener información, 3 Sin demanda, 4 Informa transacciones.",
+            "in": "query",
+            "name": "id_estado_transaccion",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4
+                  ],
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Estado del reporte de transacciones (`estado_transaccion.id`): 1 No informa transacciones, 2 Declara no tener información, 3 Sin demanda, 4 Informa transacciones.",
+              "examples": [
+                4
+              ],
+              "title": "Id Estado Transaccion"
+            }
+          },
+          {
+            "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id` y luego `canal`.",
             "in": "query",
             "name": "sort",
             "required": false,
             "schema": {
               "default": "nombre_institucion",
-              "description": "Orden por un campo; con `-` delante es descendente. `total` se ordena como número. Los null van al final y el desempate es `id` y luego `canal`.",
+              "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id` y luego `canal`.",
               "examples": [
                 "-total"
               ],

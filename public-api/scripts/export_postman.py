@@ -13,15 +13,16 @@ SPEC = RAIZ / "openapi" / "openapi.json"
 SALIDA = RAIZ / "postman" / "cpat-public-api.postman_collection.json"
 
 # Valores reales de la base local (cpat_devel, leídos en solo lectura con el rol de la API). `Registros > Listar`
-# vuelve a guardar `id`, `codigo` y `codigo_institucion` desde su primera fila.
+# vuelve a guardar `id`, `codigo`, `codigo_institucion` e `id_institucion` desde su primera fila.
 VARIABLES = {
     "base_url": "http://localhost:8001",
     "anio": "2025",
     "id": "22855",
     "codigo": "PA-AGN00597-00001",
     "codigo_institucion": "PE-AGN-00597",
-    "nombre_institucion": "Agencia Nacional de Investigación y Desarrollo",
-    "id_pregunta": "15",
+    "id_institucion": "597",
+    "id_pregunta": "42",
+    "id_alternativa": "140",
     # Los llenan los tests al correr la colección.
     "cursor": "",
     "etag": "",
@@ -29,8 +30,7 @@ VARIABLES = {
     "tx_id": "",
     "tx_canal": "",
     "tx_vigencia_canal": "",
-    "tx_nombre": "",
-    "tx_estado": "",
+    "tx_id_estado": "",
 }
 
 DESCRIPCION = """Colección de la API pública del CPAT, generada desde openapi/openapi.json con \
@@ -71,15 +71,17 @@ TEST_PROBLEM = """pm.test("application/problem+json", () => {
 });
 pm.test("status del cuerpo igual al HTTP", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"""
 
-TEST_TRANSACCIONES = """pm.test("filas con institucion y sin campos ocultos", () => {
-    const ocultos = ["validado_autoridad", "validado_ctd", "tipo_institucion", "detalle_tipo_institucion",
+TEST_TRANSACCIONES = """pm.test("filas con la forma de la función y sin campos ocultos", () => {
+    const ocultos = ["anio", "validado_autoridad", "validado_ctd", "tipo_institucion", "detalle_tipo_institucion",
         "grupo_ltd", "sigla", "region", "tipologia_subdere", "estado_transaccion_id", "clasificacion_bid",
         "afecta_ltd", "seguimiento_ltd", "codigo_institucion", "nombre_institucion", "nivel_institucion",
         "id_registro", "codigo_registro", "nombre_registro", "estado_registro", "canal_transaccional"];
+    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get("anio")));
     cuerpo.data.forEach((fila) => {
         pm.expect(Object.keys(fila.institucion).sort()).to.eql(
-            ["codigo", "codigo_ministerio", "ministerio", "nivel", "nombre"]);
-        pm.expect(fila).to.include.keys("id", "codigo", "nombre", "canal");
+            ["codigo", "codigo_ministerio", "id", "ministerio", "nivel", "nombre"]);
+        pm.expect(fila).to.include.keys("id", "codigo", "nombre", "canal", "meses", "total", "estado_transaccion");
+        pm.expect(fila.estado_transaccion).to.have.keys("id", "estado");
         ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));
     });
 });"""
@@ -99,7 +101,11 @@ def operaciones(spec: dict[str, Any]) -> dict[str, tuple[str, dict[str, Any]]]:
 
 
 def url(ruta: str, query: list[dict[str, Any]]) -> dict[str, Any]:
-    ruta_postman = ruta.replace("{registro_id}", "{{id}}").replace("{codigo_institucion}", "{{codigo_institucion}}")
+    ruta_postman = (
+        ruta.replace("{registro_id}", "{{id}}")
+        .replace("{codigo_institucion}", "{{codigo_institucion}}")
+        .replace("{id_institucion}", "{{id_institucion}}")
+    )
     activos = "&".join(f"{p['key']}={p['value']}" for p in query if not p.get("disabled"))
     return {
         "raw": "{{base_url}}" + ruta_postman + (f"?{activos}" if activos else ""),
@@ -166,6 +172,7 @@ def registros(ops: dict[str, tuple[str, dict[str, Any]]]) -> dict[str, Any]:
     ruta, listar = ops["listar_registros"]
     ruta_detalle, detalle = ops["obtener_registro"]
     ruta_institucion, institucion = ops["listar_registros_de_institucion"]
+    ruta_por_id, por_id = ops["listar_registros_de_institucion_por_id"]
     guardar = """const fila = cuerpo.data[0];
 pm.test("primera página con total", () => pm.expect(cuerpo.meta.total).to.be.a("number"));
 pm.collectionVariables.set("cursor", cuerpo.meta.next_cursor);
@@ -173,19 +180,20 @@ pm.collectionVariables.set("etag", pm.response.headers.get("ETag"));
 pm.collectionVariables.set("ids_primera_pagina", JSON.stringify(cuerpo.data.map((f) => f.id)));
 pm.collectionVariables.set("id", fila.id);
 pm.collectionVariables.set("codigo", fila.codigo);
-pm.collectionVariables.set("codigo_institucion", fila.institucion.codigo);"""
+pm.collectionVariables.set("codigo_institucion", fila.institucion.codigo);
+pm.collectionVariables.set("id_institucion", fila.institucion.id);"""
     siguiente = """pm.test("total en null fuera de la primera página", () => pm.expect(cuerpo.meta.total).to.be.null);
 pm.test("no repite ids de la primera página", () => {
     const anteriores = JSON.parse(pm.collectionVariables.get("ids_primera_pagina"));
     cuerpo.data.forEach((fila) => pm.expect(anteriores).to.not.include(fila.id));
 });"""
 
-    def filtro(nombre: str, clave: str, valor: str, condicion: str) -> dict[str, Any]:
+    def filtro(nombre: str, params: dict[str, str], condicion: str) -> dict[str, Any]:
         return request(
             nombre,
             ruta,
-            {"limit": "100", clave: valor},
-            [test_status(200), TEST_CURSOR, test_todas(f"todas cumplen {clave}", condicion)],
+            {"limit": "100", **params},
+            [test_status(200), TEST_CURSOR, test_todas(f"todas cumplen {', '.join(params)}", condicion)],
         )
 
     return carpeta(
@@ -214,21 +222,24 @@ pm.test("no repite ids de la primera página", () => {
                 headers={"If-None-Match": "{{etag}}"},
                 descripcion="Con el ETag de Listar: si nada cambió, 304 sin cuerpo.",
             ),
-            filtro("Por tipo_id", "tipo_id", "PA", 'fila.tipo_procedimiento.id === "PA"'),
+            filtro("Por tipo_id", {"tipo_id": "PA"}, 'fila.tipo_procedimiento.id === "PA"'),
             filtro(
-                "Por tipo_descripcion",
-                "tipo_descripcion",
-                "Procedimiento administrativo de función común",
-                'fila.tipo_procedimiento.descripcion === "Procedimiento administrativo de función común"',
+                "Por nivel_institucion",
+                {"nivel_institucion": "municipalidad"},
+                'fila.institucion.nivel === "municipalidad"',
             ),
-            filtro("Por vigencia", "vigencia", "Vigente", 'fila.vigencia === "Vigente"'),
             filtro(
-                "Por nivel_digitalizacion",
-                "nivel_digitalizacion",
-                "Nivel 1",
-                'fila.nivel_digitalizacion.trim().toLowerCase() === "nivel 1"',
+                "Por id_institucion",
+                {"id_institucion": "{{id_institucion}}"},
+                'String(fila.institucion.id) === String(pm.collectionVariables.get("id_institucion"))',
             ),
-            filtro("Por requiere_documentos", "requiere_documentos", "Sí", 'fila.requiere_documentos === "Sí"'),
+            filtro(
+                "Por id_pregunta e id_alternativa",
+                {"id_pregunta": "{{id_pregunta}}", "id_alternativa": "{{id_alternativa}}"},
+                "fila.nomina.caracterizacion.some((r) => String(r.id_pregunta) === "
+                'String(pm.collectionVariables.get("id_pregunta")) && r.alternativas.some((a) => '
+                'String(a.id_alternativa) === String(pm.collectionVariables.get("id_alternativa"))))',
+            ),
             request(
                 "Detalle por id",
                 ruta_detalle,
@@ -253,6 +264,20 @@ pm.test("no repite ids de la primera página", () => {
                 ],
                 descripcion=institucion["description"],
             ),
+            request(
+                "Por institución (id)",
+                ruta_por_id,
+                {"limit": "100"},
+                [
+                    test_status(200),
+                    TEST_CURSOR,
+                    test_todas(
+                        "todas son de la institución",
+                        'String(fila.institucion.id) === String(pm.collectionVariables.get("id_institucion"))',
+                    ),
+                ],
+                descripcion=por_id["description"],
+            ),
         ],
     )
 
@@ -264,8 +289,7 @@ pm.test("la institución tiene filas", () => pm.expect(cuerpo.data.length).to.be
 pm.collectionVariables.set("tx_id", fila.id);
 pm.collectionVariables.set("tx_canal", fila.canal);
 pm.collectionVariables.set("tx_vigencia_canal", fila.vigencia_canal);
-pm.collectionVariables.set("tx_nombre", fila.nombre);
-pm.collectionVariables.set("tx_estado", fila.estado);"""
+pm.collectionVariables.set("tx_id_estado", fila.estado_transaccion.id);"""
 
     def tx(nombre: str, params: dict[str, str], *extra: str, descripcion: str = "") -> dict[str, Any]:
         return request(
@@ -280,15 +304,23 @@ pm.collectionVariables.set("tx_estado", fila.estado);"""
         "Transacciones",
         listar["description"],
         [
-            tx("Nivel central", {"tipo_institucion": "Nivel central", "sort": "-total"}),
-            tx("Municipalidades", {"tipo_institucion": "Municipalidad", "sort": "-total"}),
+            tx("Nivel central", {"nivel_institucion": "nivel_central", "sort": "-total"}),
+            tx("Municipalidades", {"nivel_institucion": "municipalidad", "sort": "-total"}),
             tx(
                 "Por código de institución",
                 {"codigo_institucion": "{{codigo_institucion}}"},
                 guardar,
-                descripcion="Guarda el registro, canal, nombre y estado de la primera fila para las siguientes.",
+                descripcion="Guarda el registro, el canal y el estado de transacción de la primera fila para las "
+                "siguientes.",
             ),
-            tx("Por nombre de institución", {"nombre_institucion": "{{nombre_institucion}}"}),
+            tx(
+                "Por id de institución",
+                {"id_institucion": "{{id_institucion}}"},
+                test_todas(
+                    "todas son de la institución",
+                    'String(fila.institucion.id) === String(pm.collectionVariables.get("id_institucion"))',
+                ),
+            ),
             tx(
                 "Por código de registro",
                 {"codigo": "{{codigo}}"},
@@ -305,14 +337,12 @@ pm.collectionVariables.set("tx_estado", fila.estado);"""
                 ),
             ),
             tx(
-                "Por nombre de registro y tipo de institución",
-                {"nombre": "{{tx_nombre}}", "tipo_institucion": "Nivel central"},
-                test_todas("todas con ese nombre", 'fila.nombre === pm.collectionVariables.get("tx_nombre")'),
-            ),
-            tx(
-                "Por estado",
-                {"estado": "{{tx_estado}}", "codigo_institucion": "{{codigo_institucion}}"},
-                test_todas("todas tienen ese estado", 'fila.estado === pm.collectionVariables.get("tx_estado")'),
+                "Por estado de transacción",
+                {"id_estado_transaccion": "{{tx_id_estado}}", "codigo_institucion": "{{codigo_institucion}}"},
+                test_todas(
+                    "todas tienen ese estado",
+                    'String(fila.estado_transaccion.id) === String(pm.collectionVariables.get("tx_id_estado"))',
+                ),
             ),
         ],
     )
@@ -343,11 +373,6 @@ pm.test("tipo_registro y alternativas son listas", () => cuerpo.data.forEach((fi
                 "Por id_pregunta",
                 {"id_pregunta": "{{id_pregunta}}"},
                 'pm.test("una pregunta", () => pm.expect(cuerpo.data.length).to.eql(1));',
-            ),
-            pregunta(
-                "Por llave_api",
-                {"llave_api": "pago_asociado"},
-                test_todas("todas con esa llave", 'fila.llave_api === "pago_asociado"'),
             ),
             pregunta(
                 "Por sección y tipo de registro",
@@ -388,7 +413,7 @@ pm.variables.set("cursor_alterado", cursor.slice(0, -6) + "AAAAAA");"""
                 pre=alterar,
             ),
             request(
-                "400 transacciones sin tipo ni institución",
+                "400 transacciones sin registro, institución ni nivel",
                 ruta_tx,
                 {"anio": "{{anio}}"},
                 [test_status(400), TEST_PROBLEM],

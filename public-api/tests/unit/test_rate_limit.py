@@ -16,7 +16,7 @@ from tests.fakes import FakePreguntasRepository, FakeTransaccionesRepository, fi
 
 PREGUNTAS = "/cpat/v1/preguntas-respuestas"
 TRANSACCIONES = "/cpat/v1/transacciones"
-TX_PARAMS = {"anio": 2025, "tipo_institucion": "Nivel central"}
+TX_PARAMS = {"anio": 2025, "nivel_institucion": "nivel_central"}
 
 
 def app_con_limite(**settings: Any) -> FastAPI:
