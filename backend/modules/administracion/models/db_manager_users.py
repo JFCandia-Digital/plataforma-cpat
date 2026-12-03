@@ -59,16 +59,15 @@ class DBUsersManager(BaseDBMaganer):
                     )
                 )
             except psycopg2.errors.UniqueViolation:
+                # El usuario ya existe. GET /usuarios/<rut> no entrega su correo fuera de su institución,
+                # así que quien lo suma ingresa uno y queda como su correo.
                 cursor.execute(
                     self.queries.update_query(
                         table=self.queries.users,
                         values=[
-                            (
-                                self.queries.users.estado,
-                                True,
-                                self.queries.users.fecha_actualizacion,
-                                kwargs["body"]["fecha_actualizacion"],
-                            )
+                            (self.queries.users.estado, True),
+                            (self.queries.users.correo, kwargs["body"]["correo"]),
+                            (self.queries.users.fecha_actualizacion, kwargs["body"]["fecha_actualizacion"]),
                         ],
                         where=[self.queries.users.rut == kwargs["body"]["rut"]],
                     )
