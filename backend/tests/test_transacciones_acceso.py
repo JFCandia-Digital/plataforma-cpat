@@ -102,5 +102,40 @@ class ValidacionArchivoTest(unittest.TestCase):
         self.assertEqual(leer.call_args.kwargs["file_name"], str(self.ARCHIVO) + ".xlsx")
 
 
+class ArchivoExisteTest(unittest.TestCase):
+    """GET /transacciones/archivo valida perfil e institución una sola vez, antes de consultar el archivo."""
+
+    def consultar(self, perfil, oae_header, oae_query):
+        handler = inspect.unwrap(rutas.validate_transaction_file_exists)
+        with (
+            mock.patch.object(Transactions, "valida_perfil", return_value=True) as perfil_valido,
+            mock.patch.object(Transactions, "query_all_institutions", return_value=HIJAS_100) as hijas,
+            mock.patch.object(
+                Transactions, "valida_permisos", return_value=json.dumps({"agregar": True, "borrar": True})
+            ),
+            mock.patch.object(Transactions, "verify_file_exists", return_value={"archivo": "x"}) as archivo,
+            mock.patch.object(rutas, "validate_delete_file") as validar_borrado,
+            mock.patch.object(rutas, "estado_periodo_actual", return_value=({"periodo_abierto": True}, 200)),
+        ):
+            try:
+                resultado = handler({"oae": oae_header, "rut": 11111111, "perfil": perfil}, {"oae_id": oae_query})
+            except UserPermissions:
+                resultado = UserPermissions
+        return resultado, perfil_valido, hijas, archivo, validar_borrado
+
+    def test_valida_una_sola_vez(self):
+        resultado, perfil_valido, hijas, archivo, _ = self.consultar(7, 100, 30)
+        self.assertEqual(resultado[1], 200)
+        perfil_valido.assert_called_once()
+        hijas.assert_called_once_with(100, 7)
+        archivo.assert_called_once_with(30)
+
+    def test_institucion_ajena_no_llega_al_archivo(self):
+        resultado, _, _, archivo, validar_borrado = self.consultar(7, 100, 99)
+        self.assertIs(resultado, UserPermissions)
+        validar_borrado.assert_not_called()
+        archivo.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

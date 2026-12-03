@@ -521,12 +521,6 @@ def validate_transaction_file_exists(headers, querystr):
     delete_validation = validate_delete_file(oae_query_string, rut)
     logger.debug(f"El resultado de la validacion de eliminación es la accion: {delete_validation}")
 
-    resultado = transactions.valida_perfil(rut, oae_id_header, perfil)
-    if resultado != True:
-        return {"message": ERROR_PERFIL}, 403
-
-    oae_id = check_query_oae(oae_id_header, oae_query_string, perfil)
-
     logger.debug(f"Ingresando Usuario: {rut} con perfil ID: {perfil}")
 
     # Obtener permisos del perfil. Requiere permiso Borrar = True
