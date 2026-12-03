@@ -5,7 +5,6 @@ from __future__ import annotations
 import backend.shared.log_connector.log_connector  # formato CPAT + hora Chile (devel 897e6b2)
 import logging
 import os
-import secrets
 import hashlib
 from datetime import timedelta
 from dotenv import load_dotenv
@@ -70,17 +69,16 @@ def create_app():
     app.config["PROPAGATE_EXCEPTIONS"] = True
     app.config.update(openapi_app_config())
     jwt_secret = (os.getenv("JWT_SECRET_KEY") or "").strip()
-    env_name = os.getenv("ENVIRONMENT", "").strip().lower()
 
+    # Sin valor por defecto en ningún ambiente, local incluido. Una clave aleatoria por proceso no sirve:
+    # cada worker de gunicorn tendría la suya (un token de uno falla en el otro) y --reload la cambiaría en
+    # cada guardado.
     if not jwt_secret:
-        if env_name == "local":
-            jwt_secret = secrets.token_urlsafe(32)
-            logging.getLogger(__name__).warning(
-                "JWT_SECRET_KEY vacío en ENVIRONMENT=local: se generó una clave aleatoria efímera."
-            )
-        else:
-            raise RuntimeError("Falta JWT_SECRET_KEY")
-    elif len(jwt_secret.encode("utf-8")) < 32:
+        raise RuntimeError(
+            "Falta JWT_SECRET_KEY. En local puedes generar una con: "
+            'python -c "import secrets; print(secrets.token_urlsafe(32))"'
+        )
+    if len(jwt_secret.encode("utf-8")) < 32:
         # Deriva una clave de 64 caracteres (64 bytes) desde el valor actual del .env
         # para cumplir RFC 7518 sin exigir que el equipo modifique su archivo .env.
         jwt_secret = hashlib.sha256(jwt_secret.encode("utf-8")).hexdigest()

@@ -165,17 +165,25 @@ class JwtSecretTest(unittest.TestCase):
         with mock.patch.dict(os.environ, entorno), mock.patch("backend.app.load_dotenv"):
             return create_app().config["JWT_SECRET_KEY"]
 
-    def test_local_sin_secreto_genera_uno_aleatorio(self):
-        primero = self.secreto(ENVIRONMENT="local", JWT_SECRET_KEY="")
-        segundo = self.secreto(ENVIRONMENT="local", JWT_SECRET_KEY="")
-        self.assertNotEqual(primero, "dev")
-        self.assertGreaterEqual(len(primero), 32)
-        self.assertNotEqual(primero, segundo)
+    def test_sin_secreto_falla_en_todos_los_ambientes(self):
+        # local incluido: una clave por proceso dejaría tokens que un worker emite y el otro rechaza
+        for ambiente in ("local", "staging", "cert", "prod", ""):
+            for vacio in ("", "  "):
+                with self.assertRaises(RuntimeError, msg=(ambiente, vacio)):
+                    self.secreto(ENVIRONMENT=ambiente, JWT_SECRET_KEY=vacio)
 
-    def test_otro_ambiente_sin_secreto_falla(self):
-        for ambiente in ("staging", "cert", "prod", ""):
-            with self.assertRaises(RuntimeError, msg=ambiente):
-                self.secreto(ENVIRONMENT=ambiente, JWT_SECRET_KEY="  ")
+    def test_sin_secreto_no_cae_a_ningun_literal(self):
+        with mock.patch.dict(os.environ, {"ENVIRONMENT": "local"}):
+            os.environ.pop("JWT_SECRET_KEY", None)
+            with self.assertRaises(RuntimeError):
+                self.secreto()
+
+    def test_misma_clave_en_cada_create_app(self):
+        # gunicorn llama create_app en cada worker: todos deben firmar con la misma clave
+        self.assertEqual(
+            self.secreto(ENVIRONMENT="local", JWT_SECRET_KEY="dev"),
+            self.secreto(ENVIRONMENT="local", JWT_SECRET_KEY="dev"),
+        )
 
     def test_secreto_corto_se_deriva(self):
         self.assertEqual(self.secreto(ENVIRONMENT="cert", JWT_SECRET_KEY="dev"), hashlib.sha256(b"dev").hexdigest())
