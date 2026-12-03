@@ -105,6 +105,8 @@ const createDataUser = () => {
 }
 
 const isFoundUser = ref(false)
+// Usuario de otra institución: el GET no entrega su correo, se ingresa y queda guardado en su cuenta
+const isEmailHidden = ref(false)
 const [loadingUserData, callToFetchUserData] = useFetchAndLoad()
 const getUserData = () => {
     const fetch = async () => await callToFetchUserData(getUserbyIdService(formData.value.rut))
@@ -116,9 +118,11 @@ const getUserData = () => {
         formData.value.apellidos = res?.apellidos
         lastname.value = res?.apellidos
         isFoundUser.value = true
+        isEmailHidden.value = !res?.correo
     }
     const failed = (err) => {
         isFoundUser.value = false
+        isEmailHidden.value = false
         throw new Error('ERROR: No se han podido obtener el usuario por rut:: ' + err)
     }
     useAsync(fetch, success, failed, () => {})
@@ -167,6 +171,12 @@ const Validatecorreo = (correo) => {
                                                 }
                                             "
                                             :rules="Validatecorreo(email)"
+                                            :hint="
+                                                isEmailHidden
+                                                    ? 'Este usuario ya existe en otra institución. Ingresa su correo: se guardará en su cuenta.'
+                                                    : ''
+                                            "
+                                            :persistent-hint="isEmailHidden"
                                         ></v-text-field>
                                     </v-col>
                                 </v-row>
