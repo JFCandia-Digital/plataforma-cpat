@@ -69,14 +69,6 @@ def create_app():
 
     app.config["PROPAGATE_EXCEPTIONS"] = True
     app.config.update(openapi_app_config())
-    """jwt_secret = os.getenv("JWT_SECRET_KEY")
-    if not jwt_secret:
-        if os.getenv("ENVIRONMENT", "").strip().lower() == "local":
-            jwt_secret = "dev"
-        else:
-            raise RuntimeError("Falta JWT_SECRET_KEY")
-    app.config["JWT_SECRET_KEY"] = jwt_secret"""
-
     jwt_secret = (os.getenv("JWT_SECRET_KEY") or "").strip()
     env_name = os.getenv("ENVIRONMENT", "").strip().lower()
 
