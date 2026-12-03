@@ -13,7 +13,7 @@ from backend.modules.administracion.validations.validate_periods import (
     validar_modificacion_periodo_oae,
 )
 
-# Filas reales: sql_scripts/data/perfiles.csv y la migración 496c902b88e2 (estado_periodos)
+# Filas reales: sql_scripts/data/perfiles.csv y cpat.estado_periodos
 PERFILES = [
     {"id": 1, "nombre": "administrador"},
     {"id": 2, "nombre": "coordinador_de_transformacion_digital"},
@@ -30,11 +30,9 @@ ESTADOS = [
     {"id": 3, "estado": "Rechazado por la autoridad"},
     {"id": 4, "estado": "Aprobado por la autoridad"},
     {"id": 5, "estado": "Enviado por el CTD"},
-    {"id": 6, "estado": "Habilitado por la DGD"},
-    {"id": 7, "estado": "Cerrado por la DGD"},
+    {"id": 6, "estado": "Habilitado por la SGD"},
+    {"id": 7, "estado": "Cerrado por la SGD"},
 ]
-# cpat_local (cargada desde un dump) trae los estados 6 y 7 con "SGD" en vez de "DGD"
-ESTADOS_SGD = [{**e, "estado": e["estado"].replace("DGD", "SGD")} if e["id"] in (6, 7) else e for e in ESTADOS]
 ADMIN, CTD, AI, EDITOR = 1, 2, 3, 4
 
 
@@ -117,13 +115,13 @@ class PatchPeriodoOaeTest(unittest.TestCase):
         self.assertEqual(status, 200)
 
     def test_ctd_envia(self):
-        for actual in (1, 3, 6):  # En proceso, Rechazado, Habilitado por la DGD
+        for actual in (1, 3, 6):  # En proceso, Rechazado, Habilitado por la SGD
             for destino in (2, 5):
                 status, actualizado = self.patch_(CTD, destino, actual=actual)
                 self.assertEqual(status, 200, (actual, destino))
 
-    def test_ctd_no_aprueba_ni_cierra_como_dgd(self):
-        # F8: el CTD no se autoaprueba (4), no rechaza (3) ni cierra como DGD (6/7)
+    def test_ctd_no_aprueba_ni_cierra_como_sgd(self):
+        # F8: el CTD no se autoaprueba (4), no rechaza (3) ni cierra como SGD (6/7)
         for destino in (1, 3, 4, 6, 7):
             status, actualizado = self.patch_(CTD, destino, actual=1)
             self.assertEqual(status, 403, destino)
@@ -146,7 +144,7 @@ class PatchPeriodoOaeTest(unittest.TestCase):
         for perfil in (EDITOR, 5, 6, 7, 8):
             self.assertEqual(self.patch_(perfil, 2, actual=1)[0], 403, perfil)
 
-    def test_admin_habilita_y_cierra_como_dgd(self):
+    def test_admin_habilita_y_cierra_como_sgd(self):
         for destino in (6, 7):
             self.assertEqual(self.patch_(ADMIN, destino, actual=2)[0], 200, destino)
         self.assertEqual(self.patch_(ADMIN, 4, actual=2)[0], 403)
@@ -176,12 +174,6 @@ class PatchPeriodoOaeTest(unittest.TestCase):
         status, actualizado = self.patch_(CTD, 5, actual=1, habilitado=False)
         self.assertEqual(status, 401)
         self.assertEqual(actualizado, [])
-
-
-class PatchPeriodoOaeSGDTest(PatchPeriodoOaeTest):
-    """Las mismas reglas con los nombres "SGD" que trae cpat_local."""
-
-    estados = ESTADOS_SGD
 
 
 if __name__ == "__main__":

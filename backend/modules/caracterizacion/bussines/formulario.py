@@ -790,7 +790,7 @@ def get_preguntas(oae_id: int, perfil_id: int, pa_id: int = None) -> dict:
 # PERMISSION CONSTANTS
 EN_PROCESO = "En proceso"
 RECHAZO_AUTORIDAD = "Rechazado por la autoridad"
-HABILITADO_DGD = "Habilitado por la DGD"
+HABILITADO_SGD = "Habilitado por la SGD"
 EN_VALIDACION_AUTORIDAD = "En validación por la autoridad"
 
 
@@ -829,10 +829,10 @@ def _check_edit_form_allowed_by_permission(profile_id, status_pa, profile_state_
                 "edit": False,
             },
             "Pendiente": {
-                "edit": True if profile_state_admin in [EN_PROCESO, RECHAZO_AUTORIDAD, HABILITADO_DGD] else False,
+                "edit": True if profile_state_admin in [EN_PROCESO, RECHAZO_AUTORIDAD, HABILITADO_SGD] else False,
             },
             "Completado": {
-                "edit": True if profile_state_admin in [EN_PROCESO, RECHAZO_AUTORIDAD, HABILITADO_DGD] else False,
+                "edit": True if profile_state_admin in [EN_PROCESO, RECHAZO_AUTORIDAD, HABILITADO_SGD] else False,
             },
             "default": {
                 "edit": False,
@@ -843,10 +843,10 @@ def _check_edit_form_allowed_by_permission(profile_id, status_pa, profile_state_
                 "edit": False,
             },
             "Pendiente": {
-                "edit": True if profile_state_admin in [EN_PROCESO, RECHAZO_AUTORIDAD, HABILITADO_DGD] else False,
+                "edit": True if profile_state_admin in [EN_PROCESO, RECHAZO_AUTORIDAD, HABILITADO_SGD] else False,
             },
             "Completado": {
-                "edit": True if profile_state_admin in [EN_PROCESO, RECHAZO_AUTORIDAD, HABILITADO_DGD] else False,
+                "edit": True if profile_state_admin in [EN_PROCESO, RECHAZO_AUTORIDAD, HABILITADO_SGD] else False,
             },
             "default": {
                 "edit": False,
@@ -857,10 +857,10 @@ def _check_edit_form_allowed_by_permission(profile_id, status_pa, profile_state_
                 "edit": False,
             },
             "Pendiente": {
-                "edit": True if profile_state_admin in [EN_PROCESO, RECHAZO_AUTORIDAD, HABILITADO_DGD] else False,
+                "edit": True if profile_state_admin in [EN_PROCESO, RECHAZO_AUTORIDAD, HABILITADO_SGD] else False,
             },
             "Completado": {
-                "edit": True if profile_state_admin in [EN_PROCESO, RECHAZO_AUTORIDAD, HABILITADO_DGD] else False,
+                "edit": True if profile_state_admin in [EN_PROCESO, RECHAZO_AUTORIDAD, HABILITADO_SGD] else False,
             },
             "default": {
                 "edit": False,
