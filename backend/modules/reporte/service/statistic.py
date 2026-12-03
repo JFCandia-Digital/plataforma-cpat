@@ -20,6 +20,8 @@ logger.setLevel(logging.INFO)
 logger.info(f"Conectando con redis: {os.getenv('REDIS_HOST', 'cpat-redis')}:{os.getenv('REDIS_PORT', 6379)}")
 redis_cache = Cache(os.getenv("REDIS_HOST"), os.getenv("REDIS_PORT"))
 
+PERFILES_TODAS_LAS_INSTITUCIONES = (1, 6)  # Administrador e Invitado General
+
 
 class StatisticDetail(MethodView):
     """
@@ -32,6 +34,16 @@ class StatisticDetail(MethodView):
         try:
             perfil_id = int(headers.get("perfil"))
             header_oae_id = int(headers.get("oae"))
+
+            # Sin institución (filtro vacío en el inicio): totales de todas las instituciones,
+            # solo para quienes pueden ver cualquier institución.
+            if statistic_id is None:
+                if perfil_id not in PERFILES_TODAS_LAS_INSTITUCIONES:
+                    return {
+                        "message": "No tiene permisos para acceder a las estadísticas de todas las instituciones."
+                    }, 403
+                return get_estadisticas(None)
+
             target_oae_id = int(statistic_id)
 
             if not _is_oae_authorized(perfil_id, header_oae_id, target_oae_id):
@@ -71,7 +83,7 @@ class StatisticGeneral(MethodView):
 
 def _is_oae_authorized(perfil_id: int, header_oae_id: int, target_oae_id: int) -> bool:
     """Valida si el perfil autenticado tiene alcance sobre target_oae_id."""
-    if perfil_id in (1, 6):  # Admin / Invitado General
+    if perfil_id in PERFILES_TODAS_LAS_INSTITUCIONES:
         return True
     if target_oae_id == header_oae_id:
         return True

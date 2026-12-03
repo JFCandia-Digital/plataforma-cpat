@@ -161,6 +161,19 @@ class StatisticHandlersTest(unittest.TestCase):
         _, consulta = self.llamar(StatisticDetail, 2, 30, 30, "get_estadisticas")
         consulta.assert_called_once_with(30)
 
+    def test_detalle_sin_institucion_todas(self):
+        # El inicio pide /reports/statistics sin id cuando el filtro de institución queda vacío
+        for perfil in (1, 6):
+            resultado, consulta = self.llamar(StatisticDetail, perfil, 30, None, "get_estadisticas")
+            self.assertEqual(resultado, ({"ok": True}, 200), perfil)
+            consulta.assert_called_once_with(None)
+
+    def test_detalle_sin_institucion_otros_perfiles(self):
+        for perfil in (2, 3, 4, 5, 7, 8):
+            resultado, consulta = self.llamar(StatisticDetail, perfil, 30, None, "get_estadisticas")
+            self.assertEqual(resultado[1], 403, perfil)
+            consulta.assert_not_called()
+
     def test_detalle_id_invalido(self):
         resultado, consulta = self.llamar(StatisticDetail, 2, 30, "abc", "get_estadisticas")
         self.assertEqual(resultado[1], 400)
