@@ -36,19 +36,27 @@ _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 _XLSX_SAFE_OPTIONS = {"options": {"strings_to_formulas": False, "strings_to_urls": False}}
 
 
-def _sanitize_cell(value):
+def _csv_safe_cell(value):
+    """CSV no tiene tipo de celda: se antepone una comilla a lo que una planilla leería como fórmula."""
     if isinstance(value, str) and value.lstrip().startswith(_FORMULA_PREFIXES):
         return f"'{value}"
     return value
 
 
-def _sanitize_df(df: pd.DataFrame) -> pd.DataFrame:
+def _csv_safe_df(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
         return df
     sanitized = df.copy()
     for col in sanitized.select_dtypes(include=["object", "string"]).columns:
-        sanitized[col] = sanitized[col].map(_sanitize_cell)
+        sanitized[col] = sanitized[col].map(_csv_safe_cell)
     return sanitized
+
+
+def _celda_como_texto(celda) -> None:
+    """openpyxl guarda como fórmula todo string que empieza con '='; se fuerza a texto, sin comilla visible.
+    En xlsxwriter basta con _XLSX_SAFE_OPTIONS."""
+    if celda.data_type == "f" and isinstance(celda.value, str):
+        celda.data_type = "s"
 
 
 class _ReporteURLFetcher(URLFetcher):
@@ -108,7 +116,7 @@ class CSVReportGenerator(IReportGenerator):
             raise ValueError(
                 f"Invalid data provider type: must be a list or a dictionary. Found: {type(data_provider)}."
             )
-        _sanitize_df(df).to_csv(f"{TMP_DIR}/{output_file}", index=False)
+        _csv_safe_df(df).to_csv(f"{TMP_DIR}/{output_file}", index=False)
 
 
 class XLSXReportGenerator(IReportGenerator):
@@ -142,7 +150,7 @@ class XLSXReportGenerator(IReportGenerator):
         with pd.ExcelWriter(
             f"{TMP_DIR}/{output_file}", engine="xlsxwriter", engine_kwargs=_XLSX_SAFE_OPTIONS
         ) as writer:
-            _sanitize_df(df).to_excel(writer, index=False)
+            df.to_excel(writer, index=False)
 
 
 class DTIReportGenerator(IReportGenerator):
@@ -166,7 +174,8 @@ class DTIReportGenerator(IReportGenerator):
             head_cell = row[0]
             data_cell = row[1]
             if head_cell.value:
-                data_cell.value = _sanitize_cell(summary_value)
+                data_cell.value = summary_value
+                _celda_como_texto(data_cell)
 
         if "Nomina" in workbook.sheetnames:
             nomina_sheet = workbook["Nomina"]
@@ -183,7 +192,10 @@ class DTIReportGenerator(IReportGenerator):
         df = pd.DataFrame.from_dict(payroll_data, orient="index")
 
         with pd.ExcelWriter(file_path, engine="openpyxl", mode="a") as writer:
-            _sanitize_df(df).to_excel(writer, sheet_name=sheets[1], index=False)
+            df.to_excel(writer, sheet_name=sheets[1], index=False)
+            for row in writer.sheets[sheets[1]].iter_rows():
+                for celda in row:
+                    _celda_como_texto(celda)
 
 
 class ZIPReportGenerator(IReportGenerator):
@@ -241,7 +253,7 @@ class XLSXCustom(IReportGenerator):
                     if filas_a_borrar:
                         df = df.drop(filas_a_borrar, axis=0)
 
-                _sanitize_df(df).to_excel(writer, item["nombre_hoja"], index=False, header=header)
+                df.to_excel(writer, item["nombre_hoja"], index=False, header=header)
                 worksheet = writer.sheets[item["nombre_hoja"]]
                 width = item.get("estilo_width", 30)
                 worksheet.set_column(0, df.shape[1] - 1, width=width, cell_format=None)
@@ -270,7 +282,7 @@ class XLSXCustom(IReportGenerator):
                         texto = df.columns[celda["id_nombre_celda"]]
                     estilo_celda = writer.book.add_format(celda["estilo"])
                     # worksheet.merge_range(celda["celda"], df.columns[celda["id_nombre_celda"]], estilo_celda)
-                    worksheet.merge_range(celda["celda"], _sanitize_cell(texto), estilo_celda)
+                    worksheet.merge_range(celda["celda"], texto, estilo_celda)
 
                 for fondo in item.get("estilo_por_rango_celdas", []):
                     rango_celdas = fondo["rango"]
@@ -332,7 +344,7 @@ class CSVCustom(IReportGenerator):
             dfs.append(df)
 
         df_combinado = pd.concat(dfs, axis=0)
-        _sanitize_df(df_combinado).to_csv(f"{TMP_DIR}/{output_file}", index=False, encoding="utf-8")
+        _csv_safe_df(df_combinado).to_csv(f"{TMP_DIR}/{output_file}", index=False, encoding="utf-8")
 
 
 class ZIPCustom(IReportGenerator):

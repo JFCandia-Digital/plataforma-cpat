@@ -65,7 +65,14 @@ def _cell(value):
     if isinstance(value, (datetime, date)):
         return value
     if isinstance(value, bytes):
-        value = value.decode("utf-8", errors="replace")
+        return value.decode("utf-8", errors="replace")
+    return value
+
+
+def _csv_cell(value):
+    """CSV no tiene tipo de celda: se antepone una comilla a lo que una planilla leería como fórmula.
+    En XLSX no hace falta: el Workbook se crea con strings_to_formulas=False."""
+    value = _cell(value)
     if isinstance(value, str) and value.lstrip().startswith(_FORMULA_PREFIXES):
         return f"'{value}"
     return value
@@ -173,7 +180,7 @@ def _write_csv(path, headers, keys, rows) -> int:
         writer = csv.writer(handle)
         writer.writerow(headers)
         for row in rows:
-            writer.writerow([_cell(row.get(key)) for key in keys])
+            writer.writerow([_csv_cell(row.get(key)) for key in keys])
             count += 1
     logger.info("CT csv filas=%s path=%s", count, path)
     return count
