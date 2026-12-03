@@ -73,19 +73,20 @@ def _is_oae_authorized(perfil_id: int, header_oae_id: int, target_oae_id: int) -
     """Valida si el perfil autenticado tiene alcance sobre target_oae_id."""
     if perfil_id in (1, 6):  # Admin / Invitado General
         return True
-    if perfil_id == 7:  # Invitado Ministerial: solo instituciones hijas de header_oae_id
+    if target_oae_id == header_oae_id:
+        return True
+    if perfil_id == 7:  # Invitado Ministerial: su ministerio (arriba) y las instituciones hijas
         from backend.shared.db_connector.connector import DbConnector
 
-        with DbConnector() as conn:
-            with conn.cursor() as cursor:
-                cursor.execute(
-                    """
-                    SELECT 1
-                    FROM cpat.instituciones
-                    WHERE id = %s AND padre = %s AND vigente = TRUE
-                    LIMIT 1
-                    """,
-                    (target_oae_id, header_oae_id),
-                )
-                return cursor.fetchone() is not None
-    return target_oae_id == header_oae_id
+        with DbConnector(return_cursor=True) as cursor:
+            cursor.execute(
+                """
+                SELECT 1
+                FROM cpat.instituciones
+                WHERE id = %s AND padre = %s AND vigente = TRUE
+                LIMIT 1
+                """,
+                (target_oae_id, header_oae_id),
+            )
+            return cursor.fetchone() is not None
+    return False
