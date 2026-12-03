@@ -435,6 +435,31 @@ def pa_type_patch(data, headers, oae_id, pa_id):
     check_http_codes_per_path={"path": "/caracterizacion/change_pa_status", "http_codes": [200]},
     audit_after=True,
 )
+def change_pa_status(headers, args):
+    """
+    Cambia el estado de un PA de Eliminado a Pendiente (restaurar).
+    El Administrador restaura en cualquier institución; el resto, solo PAs de su institución (header oae).
+    """
+    pa_id = args.get("pa_id")
+    institucion = institucion_de_pa(pa_id)
+    if institucion is None:
+        return make_response(jsonify({"error": "No existe el registro."}), 404)
+    if not puede_editar_pa(headers.get("perfil"), headers.get("oae"), institucion["id_institucion"]):
+        return make_response(jsonify({"error": "Solo puedes restaurar registros de tu institución."}), 403)
+    if institucion["estado"] != "Eliminado":
+        return make_response(jsonify({"error": "Solo se pueden restaurar registros eliminados."}), 409)
+
+    result = change_pa_status_procedimiento(
+        id_procedimiento=pa_id,
+        perfil_id=headers.get("perfil"),
+        rut=headers.get("rut"),
+        oae_id=institucion["id_institucion"],
+    )
+    g.data["id_record"] = str(pa_id)
+    g.data.update(_build_caracterizacion_status_detail(pa_id))
+    return make_response(jsonify({"message": result}), 200)
+
+
 @blp.route("/caracterizacion/filtro-pa", methods=["GET"])
 @use_args(SecurityHeaders(), location="headers")
 @jwt_required()
