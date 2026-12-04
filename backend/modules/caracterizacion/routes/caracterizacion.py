@@ -629,7 +629,7 @@ def handle_respuestas_put(formulario, headers, pa_id):
     # logger.info(f'Procesando [PUT] /caracterizacion/formulario/respuesta/{pa_id}')
     # logger.info(f'Formulario recibido endpoint: {formulario}')
     try:
-        pa_id_int = int(pa_id)
+        int(pa_id)  # solo valida que el identificador sea numérico
     except (TypeError, ValueError):
         return make_response(jsonify({"message": "El identificador del procedimiento debe ser numérico"}), 400)
 
