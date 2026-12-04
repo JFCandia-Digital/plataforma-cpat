@@ -99,7 +99,7 @@ INSERT INTO cpat.periodos (
 )
 ON CONFLICT (id) DO NOTHING;
 
--- estado 6 = 'Habilitado por la DGD' (migration 496c902b88e2).
+-- estado 6 = 'Habilitado por la SGD' (migración 45eaba0aa39e).
 INSERT INTO cpat.periodos_instituciones (periodo_id, oae_id, habilitado, estado)
 VALUES
   (9001, 990001, true, 6),

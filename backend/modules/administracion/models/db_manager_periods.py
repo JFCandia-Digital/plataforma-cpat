@@ -140,33 +140,52 @@ class DBPeriodsManager(BaseDBMaganer):
         response, status_code = self._check_open_period(cursor=cursor)
         if status_code != 200:
             return response, status_code
-        response, status_code = self._check_period_exists(cursor=cursor, period_id=kwargs["period_id"])
+        period, status_code = self._check_period_exists(cursor=cursor, period_id=kwargs["period_id"])
         if status_code != 200:
-            return response, status_code
-        response, status_code = self._check_oae(
+            return period, status_code
+        period_oae, status_code = self._check_oae(
             cursor=cursor, oae_id=kwargs["body"]["oae_id"], period_id=kwargs["period_id"]
         )
         if status_code != 200:
-            return response, status_code
-        if not kwargs["body"]["habilitado"] and kwargs["body"]["estado"] != 3:
-            is_aoe_with_pas_complete = self._is_oae_with_all_PA_complete(cursor, kwargs["body"]["oae_id"])
-            if not is_aoe_with_pas_complete:
-                return ResponseFactory.not_allowed(
-                    key="message", message="Para cerrar el periodo debe completar todos los registros."
-                )
+            return period_oae, status_code
+
         profile = self._get_user_profile(cursor=cursor, headers=kwargs["headers"])
-        if not response["habilitado"] and profile["perfil_id"] != 1:
-            return ResponseFactory.not_allowed(
-                key="fecha_cierre", message="El periodo para la OAE se encuentra cerrado."
+        if not profile:
+            return ResponseFactory.forbidden(
+                key="perfil", message="No tiene un perfil válido asignado para esta institución."
             )
-        kwargs["body"]["habilitado"], end_date = self._get_availability_and_end_date(kwargs["body"]["estado"])
+
+        estado_destino = int(kwargs["body"]["estado"])
+        rules = self._get_transition_rules(cursor)
+
+        error = self._validate_state_transition(
+            rules=rules,
+            period=period,
+            period_oae=period_oae,
+            perfil_id=int(profile["perfil_id"]),
+            estado_destino=estado_destino,
+            oae_id=kwargs["body"]["oae_id"],
+            oae_header=kwargs["headers"].get("oae"),
+        )
+        if error:
+            return error
+
+        error = self._validate_completeness(
+            cursor=cursor, rules=rules, estado_destino=estado_destino, oae_id=kwargs["body"]["oae_id"]
+        )
+        if error:
+            return error
+
+        kwargs["body"]["habilitado"], end_date = self._get_availability_and_end_date(
+            estado_destino, rules["estados_cierre"]
+        )
         try:
             cursor.execute(
                 self.queries.update_query(
                     table=self.queries.periods_oaes,
                     values=[
                         (self.queries.periods_oaes.habilitado, kwargs["body"]["habilitado"]),
-                        (self.queries.periods_oaes.estado, kwargs["body"]["estado"]),
+                        (self.queries.periods_oaes.estado, estado_destino),
                         (self.queries.periods_oaes.fecha_cierre, end_date),
                     ],
                     where=[
@@ -177,10 +196,8 @@ class DBPeriodsManager(BaseDBMaganer):
                 )
             )
         except psycopg2.errors.ForeignKeyViolation:
-            return ResponseFactory.not_found(
-                key="estado", message=f"No existe el id de estado {kwargs['body']['estado']}"
-            )
-        if not response["habilitado"]:
+            return ResponseFactory.not_found(key="estado", message=f"No existe el id de estado {estado_destino}")
+        if not period_oae["habilitado"]:
             cursor.execute(
                 self.queries.update_query(
                     table=self.queries.periods,
@@ -202,6 +219,99 @@ class DBPeriodsManager(BaseDBMaganer):
             cursor=cursor, oae_id=kwargs["body"]["oae_id"], period_id=kwargs["period_id"]
         )
         return cursor.fetchone(), status_code
+
+    def _validate_state_transition(
+        self, rules, period, period_oae, perfil_id, estado_destino, oae_id, oae_header
+    ) -> tuple | None:
+        """
+        Devuelve la respuesta de error si el perfil no puede llevar el periodo de la OAE al estado de destino
+        """
+        admin_id = rules["perfiles"].get("administrador")
+
+        # F2 (CWE-639): Un usuario no-administrador solo puede modificar el periodo de su propia institución (header oae)
+        if perfil_id != admin_id and (oae_header is None or int(oae_id) != int(oae_header)):
+            return ResponseFactory.forbidden(
+                key="oae_id",
+                message="Solo puede modificar el estado del periodo de su propia institución.",
+            )
+
+        if not period_oae["habilitado"] and perfil_id != admin_id:
+            return ResponseFactory.not_allowed(
+                key="fecha_cierre", message="El periodo para la OAE se encuentra cerrado."
+            )
+
+        # F8 (CWE-863): Validar transición permitida según perfil verificado y estado actual consultados en BD
+        estados_permitidos = rules["transiciones"].get(perfil_id, {}).get(int(period_oae["estado"]), set())
+        if estado_destino not in estados_permitidos:
+            return ResponseFactory.forbidden(
+                key="estado",
+                message="No tiene permisos para realizar esta transición de estado en el periodo.",
+            )
+
+        # Si el periodo exige cierre por Autoridad Institucional, el CTD no puede cerrarlo directamente
+        autoridad_id = rules["perfiles"].get("autoridad_institucional")
+        enviado_ctd_id = rules["estados"].get("Enviado por el CTD")
+        if estado_destino == enviado_ctd_id and period.get("perfil_cierre") == autoridad_id:
+            return ResponseFactory.forbidden(
+                key="estado",
+                message="Este periodo requiere aprobación de la Autoridad Institucional.",
+            )
+        return None
+
+    def _validate_completeness(self, cursor, rules, estado_destino, oae_id) -> tuple | None:
+        """
+        F8: Valida la completitud según el estado de destino (envío a validación y cierres), ignorando habilitado
+        del body. Devuelve la respuesta de error si la OAE tiene registros incompletos
+        """
+        if estado_destino not in rules["estados_completitud"] or self._is_oae_with_all_PA_complete(cursor, oae_id):
+            return None
+        accion = "enviar a validación" if estado_destino not in rules["estados_cierre"] else "cerrar el periodo"
+        return ResponseFactory.not_allowed(key="message", message=f"Para {accion} debe completar todos los registros.")
+
+    def _get_transition_rules(self, cursor) -> dict:
+        cursor.execute("SELECT id, nombre FROM cpat.perfiles")
+        perfiles = {row["nombre"]: int(row["id"]) for row in cursor.fetchall()}
+
+        cursor.execute("SELECT id, estado FROM cpat.estado_periodos")
+        estados = {row["estado"]: int(row["id"]) for row in cursor.fetchall()}
+
+        id_admin = perfiles.get("administrador")
+        id_ctd = perfiles.get("coordinador_de_transformacion_digital")
+        id_autoridad = perfiles.get("autoridad_institucional")
+
+        st_proceso = estados.get("En proceso")
+        st_validacion = estados.get("En validación por la autoridad")
+        st_rechazado = estados.get("Rechazado por la autoridad")
+        st_aprobado = estados.get("Aprobado por la autoridad")
+        st_enviado_ctd = estados.get("Enviado por el CTD")
+        st_habilitado_sgd = estados.get("Habilitado por la SGD")
+        st_cerrado_sgd = estados.get("Cerrado por la SGD")
+
+        estados_cierre = {s for s in (st_aprobado, st_enviado_ctd, st_cerrado_sgd) if s is not None}
+        # Enviar a validación no cierra el periodo, pero la Autoridad no puede completar registros: se exigen antes
+        estados_completitud = estados_cierre | ({st_validacion} if st_validacion is not None else set())
+        todos_estados = set(estados.values())
+
+        transiciones = {}
+        if id_admin is not None:
+            admin_destinos = {s for s in (st_habilitado_sgd, st_cerrado_sgd) if s is not None}
+            transiciones[id_admin] = {origen: (admin_destinos - {origen}) for origen in todos_estados}
+        if id_ctd is not None:
+            ctd_destinos = {s for s in (st_validacion, st_enviado_ctd) if s is not None}
+            transiciones[id_ctd] = {
+                origen: ctd_destinos for origen in (st_proceso, st_rechazado, st_habilitado_sgd) if origen is not None
+            }
+        if id_autoridad is not None and st_validacion is not None:
+            aut_destinos = {s for s in (st_rechazado, st_aprobado) if s is not None}
+            transiciones[id_autoridad] = {st_validacion: aut_destinos}
+
+        return {
+            "perfiles": perfiles,
+            "estados": estados,
+            "estados_cierre": estados_cierre,
+            "estados_completitud": estados_completitud,
+            "transiciones": transiciones,
+        }
 
     def _check_open_period(self, cursor: object) -> tuple:
         today = datetime.now(pytz.timezone(self.tzone)).strftime(self.dateformat_specific)
@@ -245,10 +355,11 @@ class DBPeriodsManager(BaseDBMaganer):
         cursor.execute(self.queries.select_query(table=self.queries.oaes, where=[self.queries.oaes.id == oae_id]))
         return cursor.fetchone()["descripcion"]
 
-    def _get_availability_and_end_date(self, status):
+    def _get_availability_and_end_date(self, status, closing_statuses=None):
         availability = True
         end_date = None
-        if status in [4, 5, 7]:
+        closing = closing_statuses if closing_statuses is not None else {4, 5, 7}
+        if status in closing:
             availability = False
             end_date = datetime.now(pytz.timezone(self.tzone)).strftime(self.dateformat_specific)
         return availability, end_date
@@ -273,13 +384,31 @@ class DBPeriodsManager(BaseDBMaganer):
 
     @logger_decorator
     def _get_user_profile(self, cursor, headers):
+        perfil_header = headers.get("perfil")
+        if perfil_header is not None and int(perfil_header) == PERFIL_ADMINISTRADOR:
+            cursor.execute(
+                self.queries.select_query(
+                    table=self.queries.users_inst_prof,
+                    where=[
+                        (self.queries.users_inst_prof.rut == headers["rut"]),
+                        (self.queries.users_inst_prof.perfil_id == PERFIL_ADMINISTRADOR),
+                    ],
+                    order_by={"perfil_id": Order.asc},
+                )
+            )
+            return cursor.fetchone()
+
+        where_clauses = [
+            (self.queries.users_inst_prof.rut == headers["rut"]),
+            (self.queries.users_inst_prof.oae_id == headers["oae"]),
+        ]
+        if perfil_header is not None:
+            where_clauses.append((self.queries.users_inst_prof.perfil_id == int(perfil_header)))
+
         cursor.execute(
             self.queries.select_query(
                 table=self.queries.users_inst_prof,
-                where=[
-                    (self.queries.users_inst_prof.rut == headers["rut"]),
-                    (self.queries.users_inst_prof.oae_id == headers["oae"]),
-                ],
+                where=where_clauses,
                 order_by={"perfil_id": Order.asc},
             )
         )

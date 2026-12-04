@@ -4,8 +4,8 @@ select_transaction_register y delete_archivo_transaccion."""
 
 import logging
 import os
-
 from pypika import PostgreSQLQuery as Query, Schema
+from backend.shared.periodos import estado_periodo_actual
 
 logger = logging.getLogger(__name__)
 
@@ -13,17 +13,23 @@ cpat = Schema("cpat")
 archivo_transacciones = cpat.archivo_transacciones
 usuarios_instituciones_perfiles = cpat.usuarios_instituciones_perfiles
 accesos = cpat.accesos
+instituciones = cpat.instituciones
 
 MODULO_TRANSACCIONES = 5
 PERFIL_ADMIN = 1
-# Pueden borrar el archivo de cualquier oae; el resto solo el de su oae (header).
-PERFILES_CUALQUIER_OAE = (1, 6, 7)
+PERFIL_INVITADO_MINISTERIAL = 7
+# Pueden borrar el archivo de cualquier oae; el Invitado Ministerial, su ministerio y sus hijas;
+# el resto solo el de su oae (header).
+PERFILES_CUALQUIER_OAE = (1, 6)
 PERFILES_SU_OAE = (2, 3, 4, 5, 8)
 PREFIX_CARGAS = "transacciones/cargas/"
 EXTENSION_XLSX = ".xlsx"
 
 ERROR_PERFIL = "El perfil proporcionado no coincide con el RUT"
 ERROR_PERMISOS = "No cuenta con los permisos para realizar esta acción"
+PERIODOS_NO_DISPONIBLE_EXCEP = "Servicio periodos no disponible, por excepción no esperada"
+PERIODOS_NO_DISPONIBLE = "Servicio periodos no disponible"
+FUERA_PERIODO = "Fuera del periodo definido"
 
 
 def _s3_client():
@@ -65,10 +71,30 @@ def puede_borrar(cursor, perfil) -> bool:
     return bool(filas) and filas[0]["borrar"] is True
 
 
-def oae_permitida(oae_header, oae_query, perfil):
-    """oae sobre la que puede actuar el perfil, o None si no puede."""
+def es_institucion_hija(cursor, oae_id, padre) -> bool:
+    cursor.execute(
+        Query.from_(instituciones)
+        .select(instituciones.id)
+        .where((instituciones.id == oae_id) & (instituciones.padre == padre))
+        .get_sql()
+    )
+    return bool(cursor.fetchall())
+
+
+def oae_permitida(oae_header, oae_query, perfil, cursor=None):
+    """
+    oae sobre la que puede actuar el perfil, o None si no puede.
+    El Invitado Ministerial actúa sobre su ministerio (header oae) y sus instituciones hijas;
+    sin cursor no se puede comprobar el parentesco y solo se acepta su propia oae.
+    """
     if perfil in PERFILES_CUALQUIER_OAE:
         return oae_query
+    if perfil == PERFIL_INVITADO_MINISTERIAL:
+        if oae_query == oae_header:
+            return oae_query
+        if cursor is not None and es_institucion_hija(cursor, oae_query, oae_header):
+            return oae_query
+        return None
     if perfil in PERFILES_SU_OAE and oae_header == oae_query:
         return oae_header
     return None
@@ -107,7 +133,9 @@ def borrar_archivo(cursor, oae_id, rut, nombre=None, s3=None) -> bool:
     return True
 
 
-def eliminar_archivo_transacciones(cursor, rut, oae_header, perfil, oae_id, s3=None) -> tuple[dict, int]:
+def eliminar_archivo_transacciones(
+    cursor, rut, oae_header, perfil, oae_id, s3=None, validar_periodo: bool = True
+) -> tuple[dict, int]:
     """
     Devuelve (respuesta, status_code) igual que DELETE /transacciones/archivo?oae_id=
     con headers rut/oae/perfil. Los ids deben venir como int (como los deja SecurityHeaders).
@@ -118,9 +146,19 @@ def eliminar_archivo_transacciones(cursor, rut, oae_header, perfil, oae_id, s3=N
         logger.info(ERROR_PERMISOS)
         return {"message": ERROR_PERMISOS}, 403
 
-    oae = oae_permitida(oae_header, oae_id, perfil)
+    oae = oae_permitida(oae_header, oae_id, perfil, cursor=cursor)
     if oae is None:
         return {"Error": "Acceso de usuario no permitido"}, 401
+
+    if validar_periodo and perfil != PERFIL_ADMIN:
+        try:
+            body, _ = estado_periodo_actual(oae, "transacciones")
+        except Exception:
+            logger.exception(PERIODOS_NO_DISPONIBLE)
+            return {"message": PERIODOS_NO_DISPONIBLE_EXCEP}, 503
+
+        if body.get("periodo_abierto") is not True:
+            return {"message": FUERA_PERIODO}, 423
 
     nombre = nombre_archivo(cursor, oae)
     if not nombre:
@@ -130,9 +168,9 @@ def eliminar_archivo_transacciones(cursor, rut, oae_header, perfil, oae_id, s3=N
     return {"message": ['"Se ha eliminado el registro"']}, 200
 
 
-def eliminar(rut, oae_header, perfil, oae_id) -> tuple[dict, int]:
+def eliminar(rut, oae_header, perfil, oae_id, validar_periodo: bool = True) -> tuple[dict, int]:
     """Igual que eliminar_archivo_transacciones, abriendo su propia conexión."""
     from backend.shared.db_connector.connector import DbConnector
 
     with DbConnector() as cursor:
-        return eliminar_archivo_transacciones(cursor, rut, oae_header, perfil, oae_id)
+        return eliminar_archivo_transacciones(cursor, rut, oae_header, perfil, oae_id, validar_periodo=validar_periodo)

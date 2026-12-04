@@ -5,8 +5,8 @@ from __future__ import annotations
 import backend.shared.log_connector.log_connector  # formato CPAT + hora Chile (devel 897e6b2)
 import logging
 import os
+import hashlib
 from datetime import timedelta
-
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 from flask_cors import CORS
@@ -68,13 +68,26 @@ def create_app():
 
     app.config["PROPAGATE_EXCEPTIONS"] = True
     app.config.update(openapi_app_config())
-    jwt_secret = os.getenv("JWT_SECRET_KEY")
+    jwt_secret = (os.getenv("JWT_SECRET_KEY") or "").strip()
+
+    # Sin valor por defecto en ningún ambiente, local incluido. Una clave aleatoria por proceso no sirve:
+    # cada worker de gunicorn tendría la suya (un token de uno falla en el otro) y --reload la cambiaría en
+    # cada guardado.
     if not jwt_secret:
-        if os.getenv("ENVIRONMENT", "").strip().lower() == "local":
-            jwt_secret = "dev"
-        else:
-            raise RuntimeError("Falta JWT_SECRET_KEY")
+        raise RuntimeError(
+            "Falta JWT_SECRET_KEY. En local puedes generar una con: "
+            'python -c "import secrets; print(secrets.token_urlsafe(32))"'
+        )
+    if len(jwt_secret.encode("utf-8")) < 32:
+        # Deriva una clave de 64 caracteres (64 bytes) desde el valor actual del .env
+        # para cumplir RFC 7518 sin exigir que el equipo modifique su archivo .env.
+        jwt_secret = hashlib.sha256(jwt_secret.encode("utf-8")).hexdigest()
+        logging.getLogger(__name__).warning(
+            "JWT_SECRET_KEY tenía menos de 32 bytes: se derivó una clave de 64 bytes automáticamente."
+        )
+
     app.config["JWT_SECRET_KEY"] = jwt_secret
+
     # El redirect de autenticacion no pasa refresh_token al SPA.
     # app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=4)
     # app.config["JWT_REFRESH_TOKEN_EXPIRES"] = timedelta(hours=4)
@@ -160,27 +173,33 @@ def create_app():
         error = verificar_token_en_before_request()
         if error:
             return error
+        identidad = get_jwt_identity()
         # Los módulos del legado confían en el header rut: debe ser el del token
         rut = request.headers.get("rut")
-        if rut and rut.strip() != get_jwt_identity():
+        if rut and rut.strip() != identidad:
             return jsonify(message="El rut no corresponde al token.", error="rut_mismatch"), 403
         # perfil y oae también vienen del cliente: deben ser una asignación real del usuario.
         # El administrador (perfil 1) puede consultar cualquier institución.
-        # Solo dígitos ASCII: "+1" o "1_0" no se validarían aquí pero el schema (int()) los aceptaría como 1 y 10.
         for nombre in ("perfil", "oae"):
             valor = (request.headers.get(nombre) or "").strip()
             if valor and not (valor.isascii() and valor.isdigit()):
                 return jsonify(message=f"Header {nombre} inválido.", error="header_invalido"), 403
         perfil = _header_int("perfil")
         oae = _header_int("oae")
-        if perfil is None and oae is None:
-            return None
         with DbConnector() as cursor:
+            cursor.execute(
+                "select 1 from cpat.usuarios where rut::text = %s and estado is true limit 1",
+                (identidad,),
+            )
+            if cursor.fetchone() is None:
+                return jsonify(message="Usuario inactivo o inexistente.", error="usuario_inactivo"), 401
+            if perfil is None and oae is None:
+                return None
             cursor.execute(
                 "select 1 from cpat.usuarios_instituciones_perfiles where rut::text = %s"
                 " and (%s::int is null or perfil_id = %s::int)"
                 " and (%s::int is null or oae_id = %s::int or perfil_id = 1) limit 1",
-                (get_jwt_identity(), perfil, perfil, oae, oae),
+                (identidad, perfil, perfil, oae, oae),
             )
             if cursor.fetchone() is None:
                 return jsonify(message="Perfil o institución no asignados al usuario.", error="perfil_invalido"), 403

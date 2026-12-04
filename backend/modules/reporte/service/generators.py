@@ -32,6 +32,32 @@ TPT_DIR = BaseConfig.REPORTS_TEMPLATE_DIR
 
 logger = logging.getLogger(__name__)
 
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+_XLSX_SAFE_OPTIONS = {"options": {"strings_to_formulas": False, "strings_to_urls": False}}
+
+
+def _csv_safe_cell(value):
+    """CSV no tiene tipo de celda: se antepone una comilla a lo que una planilla leería como fórmula."""
+    if isinstance(value, str) and value.lstrip().startswith(_FORMULA_PREFIXES):
+        return f"'{value}"
+    return value
+
+
+def _csv_safe_df(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return df
+    sanitized = df.copy()
+    for col in sanitized.select_dtypes(include=["object", "string"]).columns:
+        sanitized[col] = sanitized[col].map(_csv_safe_cell)
+    return sanitized
+
+
+def _celda_como_texto(celda) -> None:
+    """openpyxl guarda como fórmula todo string que empieza con '='; se fuerza a texto, sin comilla visible.
+    En xlsxwriter basta con _XLSX_SAFE_OPTIONS."""
+    if celda.data_type == "f" and isinstance(celda.value, str):
+        celda.data_type = "s"
+
 
 class _ReporteURLFetcher(URLFetcher):
     """WeasyPrint incrusta <link/a rel=attachment href=file://...> y resuelve <img src> como file:// bajo base_url.
@@ -90,8 +116,7 @@ class CSVReportGenerator(IReportGenerator):
             raise ValueError(
                 f"Invalid data provider type: must be a list or a dictionary. Found: {type(data_provider)}."
             )
-
-        df.to_csv(f"{TMP_DIR}/{output_file}", index=False)
+        _csv_safe_df(df).to_csv(f"{TMP_DIR}/{output_file}", index=False)
 
 
 class XLSXReportGenerator(IReportGenerator):
@@ -122,8 +147,10 @@ class XLSXReportGenerator(IReportGenerator):
             raise ValueError(
                 f"Invalid data provider type: must be a list or a dictionary. Found: {type(data_provider)}."
             )
-
-        df.to_excel(f"{TMP_DIR}/{output_file}", index=False)
+        with pd.ExcelWriter(
+            f"{TMP_DIR}/{output_file}", engine="xlsxwriter", engine_kwargs=_XLSX_SAFE_OPTIONS
+        ) as writer:
+            df.to_excel(writer, index=False)
 
 
 class DTIReportGenerator(IReportGenerator):
@@ -148,6 +175,7 @@ class DTIReportGenerator(IReportGenerator):
             data_cell = row[1]
             if head_cell.value:
                 data_cell.value = summary_value
+                _celda_como_texto(data_cell)
 
         if "Nomina" in workbook.sheetnames:
             nomina_sheet = workbook["Nomina"]
@@ -163,9 +191,11 @@ class DTIReportGenerator(IReportGenerator):
         # Convert payroll_data to DataFrame
         df = pd.DataFrame.from_dict(payroll_data, orient="index")
 
-        # Append the DataFrame to a new sheet in the saved Excel file
         with pd.ExcelWriter(file_path, engine="openpyxl", mode="a") as writer:
             df.to_excel(writer, sheet_name=sheets[1], index=False)
+            for row in writer.sheets[sheets[1]].iter_rows():
+                for celda in row:
+                    _celda_como_texto(celda)
 
 
 class ZIPReportGenerator(IReportGenerator):
@@ -197,7 +227,9 @@ class XLSXCustom(IReportGenerator):
             writer(f"{TMP_DIR}/{output_file}", "xlsx")
             return
         data = data_provider.get_data()
-        with pd.ExcelWriter(f"{TMP_DIR}/{output_file}", engine="xlsxwriter") as writer:
+        with pd.ExcelWriter(
+            f"{TMP_DIR}/{output_file}", engine="xlsxwriter", engine_kwargs=_XLSX_SAFE_OPTIONS
+        ) as writer:
             for item in data:
                 df = pd.DataFrame(item["data"])
 
@@ -312,7 +344,7 @@ class CSVCustom(IReportGenerator):
             dfs.append(df)
 
         df_combinado = pd.concat(dfs, axis=0)
-        df_combinado.to_csv(f"{TMP_DIR}/{output_file}", index=False, encoding="utf-8")
+        _csv_safe_df(df_combinado).to_csv(f"{TMP_DIR}/{output_file}", index=False, encoding="utf-8")
 
 
 class ZIPCustom(IReportGenerator):

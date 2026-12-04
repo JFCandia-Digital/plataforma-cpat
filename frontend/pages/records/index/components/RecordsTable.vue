@@ -44,7 +44,7 @@ const labeltype = {
 const labeltypereverse = Object.fromEntries(Object.entries(labeltype).map(([value, label]) => [label, value]))
 
 // Estados del período en que se puede crear un registro (el administrador siempre puede).
-const OPEN_PERIOD_STATES = new Set(['En proceso', 'Habilitado por la DGD', 'Rechazado por la autoridad'])
+const OPEN_PERIOD_STATES = new Set(['En proceso', 'Habilitado por la SGD', 'Rechazado por la autoridad'])
 const canCreateRecord = computed(
     () => OPEN_PERIOD_STATES.has(sessionStore.period?.estado) || sessionStore.profile?.profile?.name == 'administrador'
 )

@@ -1,6 +1,8 @@
 from datetime import datetime
 from marshmallow import Schema, fields, validate, validates_schema, ValidationError
 import pytz
+from backend.modules.administracion.utils.responses_factory import ResponseFactory
+from backend.modules.administracion.validations.validate_users import PERFIL_ADMINISTRADOR, _entero
 
 
 class StartDateValidator(validate.Validator):
@@ -64,9 +66,9 @@ class ValidateModOAEPeriods(Schema):
     cuando el metodo es PUT
     """
 
-    estado = fields.Int(required=True)
-    habilitado = fields.Bool(required=True)
-    oae_id = fields.Int(required=True)
+    estado = fields.Int(required=True, strict=True)
+    habilitado = fields.Bool(required=True, strict=True)
+    oae_id = fields.Int(required=True, strict=True)
 
 
 class ValidatePeriodStatus(Schema):
@@ -94,3 +96,20 @@ class ValidateProcessPeriod(Schema):
 
     oae_id = fields.Int(required=True)
     period_id = fields.Int(required=True)
+
+
+def validar_modificacion_periodo_oae(oae_id_body, perfil_header, oae_header) -> tuple | None:
+    """
+    Reglas de PATCH /periodos/<period_id>/oaes. El Administrador (perfil 1) puede modificar
+    el estado de cualquier institución; el resto (CTD, Autoridad, etc.) solo el de su propia
+    institución.
+    """
+    perfil = _entero(perfil_header)
+    if perfil is None:
+        return ResponseFactory.forbidden("perfil", "Perfil de solicitante inválido.")
+    if perfil == PERFIL_ADMINISTRADOR:
+        return None
+    oae = _entero(oae_header)
+    if oae is None or oae != _entero(oae_id_body):
+        return ResponseFactory.forbidden("oae_id", "Solo puedes modificar el estado del periodo de tu institución.")
+    return None

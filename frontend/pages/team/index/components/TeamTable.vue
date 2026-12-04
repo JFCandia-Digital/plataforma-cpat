@@ -43,7 +43,8 @@ const getData = () => {
 }
 
 // No se puede editar ni borrar a sí mismo con el perfil activo.
-const isCurrentUser = (row) => row.rut == sessionStore.user.rut && row.perfil_etiqueta == sessionStore.profile.profile.label
+// const isCurrentUser = (row) => row.rut == sessionStore.user.rut && row.perfil_etiqueta == sessionStore.profile.profile.label
+const isCurrentUser = (row) => row.rut == sessionStore.user.rut
 
 const addUserTeam = () => {
     router.push('/team/newuser')

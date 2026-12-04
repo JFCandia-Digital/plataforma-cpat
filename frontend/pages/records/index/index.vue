@@ -145,7 +145,7 @@ const updateOaeFilter = () => {
                             <InputsBtnPrimary
                                 v-if="
                                     sessionStore.period?.estado == 'En proceso' ||
-                                    sessionStore.period?.estado == 'Habilitado por la DGD' ||
+                                    sessionStore.period?.estado == 'Habilitado por la SGD' ||
                                     sessionStore.period?.estado == 'Rechazado por la autoridad' ||
                                     sessionStore.profile?.profile?.name == 'administrador'
                                 "
