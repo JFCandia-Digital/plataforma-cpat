@@ -53,6 +53,7 @@ def _s3_client(region: str):
 def _probe_client():
     """Solo si no hay AWS_REGION. Timeout corto: el este no sale del clúster."""
     prefer_access_keys()
+    region = env_region() or "us-east-1"
     config = Config(
         signature_version="s3v4",
         connect_timeout=3,
@@ -61,7 +62,7 @@ def _probe_client():
         s3={"addressing_style": "virtual"},
     )
     try:
-        return boto3.client("s3", region_name="us-east-1", config=config)
+        return boto3.client("s3", region_name=region, config=config)
     except ProfileNotFound as exc:
         raise RuntimeError(_SIN_CREDENCIALES_S3) from exc
 
