@@ -73,7 +73,9 @@ const getData = () => {
                         <v-autocomplete
                             v-if="show_selected == true && data.length > 0"
                             v-model="data_selected"
-                            @update:model-value="(sessionStore.setTransactionFilter(data_selected?.id), refresh++)"
+                            @update:model-value="
+                                data_selected?.id && (sessionStore.setTransactionFilter(data_selected.id), refresh++)
+                            "
                             no-data-text="No hay registros"
                             :items="data"
                             item-title="descripcion"

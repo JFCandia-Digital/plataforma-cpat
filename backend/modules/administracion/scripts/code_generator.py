@@ -218,15 +218,18 @@ def create_code_generator_data(procedimiento: dict, cod_number: str) -> dict:
     return data
 
 
-def iterate_insertion_codes(period_id, date, url, key):
+def iterate_insertion_codes(period_id, date, url=None, key=None):
     """
     Esta funcion invoca la creacion de codigos
     por cada institucion
     """
     logger.info("iterate_insertion_codes")
+    if not url and os.getenv("URL_GESTOR_CODIGO"):
+        url = os.getenv("URL_GESTOR_CODIGO") + "/admin/codificacion/31/codigo"
+    if not key:
+        key = os.getenv("KEY_GESTOR_CODIGO")
     integration_pa_with_decodificador(period_id, date, url, key)
     close_period(period_id)
-    # populate_bechas_instituciones(period_id)
 
 
 def set_pa_code_per_oae(oae_id, period_id, date, url, key):

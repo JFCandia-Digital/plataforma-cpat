@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 MUNICIPALITY_FILTERS = frozenset({"municipalidad", "municipios", "municipio"})
 HEAVY_ACRONYMS = frozenset({"CT", "CAPF", "INST", "CAPFZ"})
 STREAM_ITERSIZE = 1500
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
 def is_municipality_filter(value) -> bool:
@@ -65,6 +66,15 @@ def _cell(value):
         return value
     if isinstance(value, bytes):
         return value.decode("utf-8", errors="replace")
+    return value
+
+
+def _csv_cell(value):
+    """CSV no tiene tipo de celda: se antepone una comilla a lo que una planilla leería como fórmula.
+    En XLSX no hace falta: el Workbook se crea con strings_to_formulas=False."""
+    value = _cell(value)
+    if isinstance(value, str) and value.lstrip().startswith(_FORMULA_PREFIXES):
+        return f"'{value}"
     return value
 
 
@@ -170,7 +180,7 @@ def _write_csv(path, headers, keys, rows) -> int:
         writer = csv.writer(handle)
         writer.writerow(headers)
         for row in rows:
-            writer.writerow([_cell(row.get(key)) for key in keys])
+            writer.writerow([_csv_cell(row.get(key)) for key in keys])
             count += 1
     logger.info("CT csv filas=%s path=%s", count, path)
     return count
@@ -179,7 +189,14 @@ def _write_csv(path, headers, keys, rows) -> int:
 def _write_xlsx(path, headers, keys, rows) -> int:
     import xlsxwriter
 
-    workbook = xlsxwriter.Workbook(path, {"constant_memory": True})
+    workbook = xlsxwriter.Workbook(
+        path,
+        {
+            "constant_memory": True,
+            "strings_to_formulas": False,
+            "strings_to_urls": False,
+        },
+    )
     sheet = workbook.add_worksheet("Transacciones")
     for col, title in enumerate(headers):
         sheet.write(0, col, title)

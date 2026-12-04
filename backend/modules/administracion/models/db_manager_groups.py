@@ -28,6 +28,10 @@ class DBGroupsManager(BaseDBMaganer):
         """
         Metodo para eliminar un usuario de un grupo en la BD
         """
+        if int(kwargs["perfil_id"]) == 1 and int(kwargs["headers"]["perfil"]) != 1:
+            return ResponseFactory.forbidden(
+                key="perfil_id", message="Solo un Administrador puede quitar el perfil Administrador."
+            )
         cursor.execute(self.queries.get_users_groups(oae_id=kwargs["headers"]["oae"], rut=kwargs["rut"]))
         if not cursor.fetchone():
             return ResponseFactory.not_found(

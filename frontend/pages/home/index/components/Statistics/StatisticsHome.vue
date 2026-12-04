@@ -151,7 +151,7 @@ watch(
                             clear-icon="mdi:mdi-close"
                             :loading="loadingData"
                             no-data-text="No hay datos disponibles"
-                            clearable
+                            :clearable="[1, 6].includes(sessionStore.profile?.profile?.profile_id)"
                         ></v-autocomplete>
 
                         <!-- <p>Porcentaje de cumplimiento del Estándar Ley de Transformación Digital</p> -->
@@ -182,7 +182,7 @@ watch(
                             clear-icon="mdi:mdi-close"
                             :loading="loadingData"
                             no-data-text="No hay datos disponibles"
-                            clearable
+                            :clearable="[1, 6].includes(sessionStore.profile?.profile?.profile_id)"
                         ></v-autocomplete>
 
 

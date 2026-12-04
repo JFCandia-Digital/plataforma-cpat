@@ -13,13 +13,11 @@ from openpyxl.utils import get_column_letter
 import json
 import os
 import uuid
-
+import io
 from backend.shared.db_connector.connector import DbConnector
 from backend.modules.transaccion.functions import generals
 from backend.modules.transaccion.functions import s3_actions
-
 from sqlalchemy import create_engine
-
 from tabulate import tabulate
 
 logger = logging.getLogger(__name__)
@@ -34,11 +32,21 @@ class OAENotFoundException(Exception):
 
 
 def generate_excel_file_with_data(file, df, msg):
-
     try:
         with pd.ExcelWriter(file, engine="openpyxl") as writer:
             df.to_excel(writer, index=False, startrow=1)
             worksheet = writer.sheets["Sheet1"]
+
+            # F29 (CWE-1236): Forzar tipo texto en celdas de texto/fórmulas para neutralizar formula injection
+            formula_prefixes = ("=", "+", "-", "@", "\t", "\r")
+            for row in worksheet.iter_rows(min_row=2):
+                for celda in row:
+                    if isinstance(celda.value, str) and (
+                        celda.data_type == "f" or celda.value.lstrip().startswith(formula_prefixes)
+                    ):
+                        celda.data_type = "s"
+                        celda.number_format = "@"
+
             worksheet.merge_cells("A1:J1")
             worksheet.cell(row=1, column=1).value = msg
             cell = worksheet["A1"]
@@ -76,7 +84,6 @@ def generate_excel_file_with_data(file, df, msg):
             worksheet.column_dimensions["M"].width = 20
             worksheet.column_dimensions["N"].width = 20
             worksheet.column_dimensions["O"].width = 20
-
     except Exception as e:
         logger.error(f"Error al generar el archivo excel: {e}")
         raise TransactionException(e)
@@ -419,10 +426,10 @@ class Transactions:
             * En el caso de que no cuente con un registro de información de transacciones, se debe indicar "Sin información".
         """
 
-        generate_excel_file_with_data(self.excel_file, df_reporte, msg)
+        buffer = io.BytesIO()
+        generate_excel_file_with_data(buffer, df_reporte, msg)
+        data = buffer.getvalue()
 
-        with open(self.excel_file, "rb") as file:
-            data = file.read()
         logger.debug(f"Data a subir a S3 : tipo {type(data)}")
         s3_actions.put_s3_object(
             data, os.getenv("S3_BUCKET_NAME"), "transacciones/descargas/" + str(oae), self.excel_file

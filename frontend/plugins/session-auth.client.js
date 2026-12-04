@@ -4,7 +4,7 @@ import { useSessionStore } from '~~/stores/session.store'
 import { currentPathHeader } from '~~/utils/currentPathHeader'
 import { writeReportesAccessCookie } from '~~/utils/reportesAccessCookie'
 
-const AUTH_SKIP = /\/auth\/local(?:\/|$)|\/auth\/exchange(?:\/|$)|\/oauth(?:\/|$)|\/callback\/claveunica|\/refresh(?:\/|$)/
+const AUTH_SKIP = /\/auth\/local(?:\/|$)|\/auth\/exchange(?:\/|$)|\/oauth(?:\/|$)|\/auth\/callback(?:\/|$)|\/refresh(?:\/|$)/
 const S3_SKIP = /amazonaws\.com|\.s3[.-]/i
 
 function isWrite(method) {

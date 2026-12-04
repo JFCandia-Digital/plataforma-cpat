@@ -9,8 +9,8 @@ export const patchPeriodsOaesDetailService = (oae_id, rut, period_id, data) => {
         { id: 3, name: 'Rechazado por la autoridad' },
         { id: 4, name: 'Aprobado por la autoridad' },
         { id: 5, name: 'Enviado por el CTD' },
-        { id: 6, name: 'Habilitado por la DGD' },
-        { id: 7, name: 'Cerrado por la DGD' },
+        { id: 6, name: 'Habilitado por la SGD' },
+        { id: 7, name: 'Cerrado por la SGD' },
     ]
     const controller = loadAbort()
     const url = API_BASE + '/periodos/' + period_id + '/oaes' + currentPeriodQuery()

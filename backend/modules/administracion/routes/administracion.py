@@ -65,6 +65,7 @@ from backend.shared.check_permission import check_permission
 from backend.shared.constantes import PermissionEnum, ModuleEnum
 from backend.modules.administracion.utils.helpers import strip_html
 from backend.modules.auditoria.utils.detail_builder import _build_user_profile_change_detail
+from marshmallow import ValidationError
 
 logger = logging.getLogger(__name__)
 audit = AuditContext(queue_name=os.getenv("QUEUE_NAME_AUDIT", "auditoria"))
@@ -409,9 +410,12 @@ def get_user(headers, user_id):
         return errors, 400
     response, status_code = endpoints.get(rut=user_id, params=request.args)
     if status_code == 200:
-        response = validate_users.filtrar_usuario_visible(
+        filtrado = validate_users.filtrar_usuario_visible(
             response, user_id, headers["rut"], request.headers.get("perfil"), request.headers.get("oae")
         )
+        if filtrado is None:
+            return build_response({"message": "Usuario no encontrado."}, 404)
+        response = filtrado
     return build_response(response, status_code)
 
 
@@ -460,12 +464,13 @@ def update_user(headers, user_id):
     logging.info("ALL /usuarios/<user_id>")
     body = get_body_from_request(request)
     endpoints = users_endpoints.UsersEndpoints(db_manager_users.DBUsersManager)
-    errors = validate_users.ValidateModUsers().validate(body)
-    if errors:
-        return build_response(errors, 400)
+    try:
+        validated_body = validate_users.ValidateModUsers().load(body)
+    except validate_users.ValidationError as err:
+        return build_response(err.messages, 400)
     headers["perfil"] = request.headers.get("perfil")
     headers["oae"] = request.headers.get("oae")
-    response, status_code = endpoints.put(rut=user_id, body=body, headers=headers)
+    response, status_code = endpoints.put(rut=user_id, body=validated_body, headers=headers)
     return build_response(response, status_code)
 
 
@@ -486,7 +491,13 @@ def update_user_profile(headers, user_id):
     errors = validate_users.ValidateModUserProfile().validate(body)
     if errors:
         return build_response(errors, 400)
-    rechazo = validate_users.validar_cambio_perfil(body, headers["oae"])
+    rechazo = validate_users.validar_cambio_perfil(
+        body,
+        headers["oae"],
+        perfil_header=request.headers.get("perfil"),
+        rut_objetivo=user_id,
+        rut_solicitante=request.headers.get("rut"),
+    )
     if rechazo:
         return build_response(*rechazo)
     response, status_code = endpoints.patch(rut=user_id, body=body, headers=headers)
@@ -584,6 +595,17 @@ def delete_group_member(headers):
     errors = validate_groups.ValidateGroup().validate(request.args)
     if errors:
         return build_response(errors, 400)
+
+    error_permiso = validate_users.validar_quitar_perfil(
+        oae_id=headers["oae"],
+        perfil_id=request.args["perfil_id"],
+        perfil_header=headers["perfil"],
+        oae_header=headers["oae"],
+    )
+    if error_permiso:
+        body, status = error_permiso
+        return build_response(body, status)
+
     endpoints = groups_endpoints.GroupsEndpoints(db_manager_groups.DBGroupsManager)
     response, status_code = endpoints.delete(
         rut=request.args["rut"], perfil_id=request.args["perfil_id"], headers=headers
@@ -857,12 +879,21 @@ def update_period_oaes(headers, period_id):
     """
     Envía, aprueba o rechaza el periodo de una institución
     """
-    body = get_body_from_request(request)
-    endpoints = periods_endpoints.PeriodsEndpoints(db_manager_periods.DBPeriodsManager)
-    errors = validate_periods.ValidateModOAEPeriods().validate(body)
-    if errors:
-        return build_response(errors, 400)
+    raw_body = get_body_from_request(request)
+    try:
+        body = validate_periods.ValidateModOAEPeriods().load(raw_body)
+    except ValidationError as err:
+        return build_response(err.messages, 400)
 
+    error_permisos = validate_periods.validar_modificacion_periodo_oae(
+        oae_id_body=body["oae_id"],
+        perfil_header=headers.get("perfil"),
+        oae_header=headers.get("oae"),
+    )
+    if error_permisos:
+        return build_response(*error_permisos)
+
+    endpoints = periods_endpoints.PeriodsEndpoints(db_manager_periods.DBPeriodsManager)
     response, status_code = endpoints.patch(period_id=period_id, body=body, headers=headers)
     if status_code == 200:
         notification_handler(body=body, endpoints=endpoints)

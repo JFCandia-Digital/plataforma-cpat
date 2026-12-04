@@ -3,7 +3,7 @@ from flask import current_app, request
 from webargs.flaskparser import use_args
 from backend.modules.reporte.config.common import BaseConfig
 from backend.modules.reporte.config.extensions import queue
-from backend.modules.reporte.models.report import Report
+from backend.modules.reporte.models import Report, ReportProfile
 from backend.modules.reporte.service import REPORT_FILE_FORMATS
 from backend.modules.reporte.service.data_providers import (
     CAPFDataProviderCustom,
@@ -38,9 +38,14 @@ from backend.shared.constantes import PermissionEnum, ModuleEnum
 
 logger = logging.getLogger(__name__)
 
+_FILTRO_NO_VALIDO_PERFIL = "Filtro no valido para el perfil actual"
+
 
 class ReportFileContentCustom(MethodView):
     available_formats = REPORT_FILE_FORMATS
+    GLOBAL_REPORT_ACRONYMS = {"CNAD", "CMNA", "CDRA", "CPAD", "HAPF", "INST"}
+    GLOBAL_PROFILES = {1, 6}  # Administrador (1) e Invitado General (6)
+
     data_provider_classes = {
         "CAPF": CAPFDataProviderCustom,
         "PS": PSDataProviderCustom,
@@ -65,6 +70,25 @@ class ReportFileContentCustom(MethodView):
         report = db.get_or_404(Report, report_id)
         oae = request.headers.get("oae")
         profile = request.headers.get("perfil")
+        profile_id = int(profile)
+
+        has_profile_access = db.session.scalar(
+            db.select(ReportProfile.id).where(
+                ReportProfile.id_report == report.id,
+                ReportProfile.id_profile == profile_id,
+                ReportProfile.active.is_(True),
+            )
+        )
+        if not has_profile_access:
+            return {"error": "No tienes permisos para generar este reporte."}, 403
+
+        # solo_admin agrupa los reportes de alcance global: Administrador e Invitado General (ver report_api.py)
+        if getattr(report, "only_admin", False) and profile_id not in self.GLOBAL_PROFILES:
+            return {"error": "Este reporte está restringido a administradores e invitados generales."}, 403
+
+        if (report.acronym or "").upper() in self.GLOBAL_REPORT_ACRONYMS and profile_id not in self.GLOBAL_PROFILES:
+            return {"error": "No tienes permisos para generar reportes consolidados de todas las instituciones."}, 403
+
         file_format = str(query_params.get("_format", "csv")).upper()
         filter_by = query_params.get("filters", "")
         year = query_params.get("year", get_current_year())
@@ -123,10 +147,16 @@ class ReportFileContentCustom(MethodView):
                 and reporte_acronimo == "capf"
                 and not (is_municipality_filter(institucion) or is_central_filter(institucion))
             ):
-                raise RuntimeError("Filtro no valido para el perfil actual")
+                raise RuntimeError(_FILTRO_NO_VALIDO_PERFIL)
 
             if reporte_acronimo in ["ps", "cdu"] and perfil != PERFIL.ADMINISTRADOR.value:
-                raise RuntimeError("Filtro no valido para el perfil actual")
+                raise RuntimeError(_FILTRO_NO_VALIDO_PERFIL)
+
+            if (
+                reporte_acronimo in ["cnad", "cmna", "cdra", "cpad", "hapf", "inst"]
+                and perfil not in self.GLOBAL_PROFILES
+            ):
+                raise RuntimeError(_FILTRO_NO_VALIDO_PERFIL)
 
             generator_class = self.generator_classes.get(file_format)
             if generator_class is None or file_format.lower() not in supported_formats:

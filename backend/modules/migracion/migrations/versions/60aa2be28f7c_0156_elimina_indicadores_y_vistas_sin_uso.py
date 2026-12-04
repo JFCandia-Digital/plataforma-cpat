@@ -67,6 +67,8 @@ SECUENCIA_INDICADORES = [
     "SELECT setval('cpat.indicadores_id_seq', (SELECT coalesce(max(id), 1) FROM cpat.indicadores))",
 ]
 
+DESCRIPCION_PENDIENTE = "Descripción pendiente"
+
 # Filas de cpat.indicadores al momento de eliminarla (25)
 FILAS_INDICADORES = (
     [{'id': 1,
@@ -274,7 +276,7 @@ FILAS_INDICADORES = (
       'tipo': 'percentage',
       'visible': True,
       'query': 'select count(*) from cpat.indicador_proc_adm_digitales pa where pa.id_institucion is not null',
-      'descripcion': 'Descripción pendiente',
+      'descripcion': DESCRIPCION_PENDIENTE,
       'fecha_creacion': datetime.datetime(2023, 9, 5, 17, 30, 27),
       'fecha_actualizacion': datetime.datetime(2023, 9, 5, 17, 30, 29),
       'orden': 1,
@@ -290,7 +292,7 @@ FILAS_INDICADORES = (
                "r.id_procedimiento where pa.tipo_procedimiento = 'TR' and (r.id_pregunta = 23 and "
                "r.id_alternativa = 88) and (pa.tipo_procedimiento = 'TR' and pa.estado in ('Pendiente', "
                "'Completado'))",
-      'descripcion': 'Descripción pendiente',
+      'descripcion': DESCRIPCION_PENDIENTE,
       'fecha_creacion': datetime.datetime(2023, 9, 5, 17, 32, 41),
       'fecha_actualizacion': datetime.datetime(2023, 9, 5, 17, 32, 42),
       'orden': 2,
@@ -333,7 +335,7 @@ FILAS_INDICADORES = (
       'tipo': 'number',
       'visible': True,
       'query': 'select count(*) from cpat.proc_tramites_digitales pa where pa.id_institucion is not null',
-      'descripcion': 'Descripción pendiente',
+      'descripcion': DESCRIPCION_PENDIENTE,
       'fecha_creacion': datetime.datetime(2023, 9, 13, 22, 22, 32),
       'fecha_actualizacion': datetime.datetime(2023, 9, 13, 22, 22, 33),
       'orden': 2,
@@ -393,7 +395,7 @@ FILAS_INDICADORES = (
                "and pa.estado in ('Pendiente', 'Completado'))\n"
                '    group by r.id_procedimiento\n'
                ') as sq where sq.count = 3',
-      'descripcion': 'Descripción pendiente',
+      'descripcion': DESCRIPCION_PENDIENTE,
       'fecha_creacion': datetime.datetime(2023, 9, 13, 22, 32, 36),
       'fecha_actualizacion': datetime.datetime(2023, 9, 13, 22, 32, 38),
       'orden': 4,
@@ -422,7 +424,7 @@ FILAS_INDICADORES = (
                "and pa.estado in ('Pendiente', 'Completado'))\n"
                '        group by r.id_procedimiento\n'
                '        ) as sq where sq.count >= 1',
-      'descripcion': 'Descripción pendiente',
+      'descripcion': DESCRIPCION_PENDIENTE,
       'fecha_creacion': datetime.datetime(2023, 10, 11, 14, 56, 50),
       'fecha_actualizacion': datetime.datetime(2023, 10, 11, 14, 56, 52),
       'orden': 2,

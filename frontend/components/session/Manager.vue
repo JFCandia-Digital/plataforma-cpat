@@ -61,7 +61,7 @@ const watcher = () => {
 /**
  * @returns Procesa el inicio de sesión */
 const invalidSession = async () => {
-    if (!validateIsPathname(['/auth/callback'])) return true
+    if (!validateIsPathname(['/auth/waiting'])) return true
 
     const code = process.client && new URLSearchParams(window.location.search).get('code')
     if (!code) {
