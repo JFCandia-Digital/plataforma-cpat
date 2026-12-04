@@ -180,22 +180,35 @@ def completar_formatos(nodo: Any, nombre: str | None = None) -> None:
     if isinstance(nodo, list):
         for item in nodo:
             completar_formatos(item, nombre)
-        return
-    if not isinstance(nodo, dict):
-        return
+    elif isinstance(nodo, dict):
+        completar_nodo(nodo, nombre)
+        completar_hijos(nodo, nombre)
+
+
+def completar_nodo(nodo: dict[str, Any], nombre: str | None) -> None:
+    """Lo que se completa en el propio nodo, sin bajar a sus hijos."""
     if nodo.get("type") == "integer":
         nodo.setdefault("format", "int64" if nombre in ENTEROS_64 else "int32")
         nodo.setdefault("minimum", 0)
         nodo.setdefault("maximum", MAXIMO_ENTERO[nodo["format"]])
-    if nodo.get("format") in MAX_LENGTH_FECHAS and "maxLength" not in nodo:
-        nodo["maxLength"] = MAX_LENGTH_FECHAS[nodo["format"]]
+    if nodo.get("format") in MAX_LENGTH_FECHAS:
+        nodo.setdefault("maxLength", MAX_LENGTH_FECHAS[nodo["format"]])
+    if nodo.get("title") == "Links":
+        completar_links(nodo)
+
+
+def completar_links(nodo: dict[str, Any]) -> None:
+    """Cada link del schema `Links` (texto o null) con el largo máximo `MAX_LENGTH_LINKS`."""
+    for schema in nodo["properties"].values():
+        for variante in schema.get("anyOf", [schema]):
+            if variante.get("type") == "string":
+                variante.setdefault("maxLength", MAX_LENGTH_LINKS)
+
+
+def completar_hijos(nodo: dict[str, Any], nombre: str | None) -> None:
+    """Baja a los hijos: cada propiedad con su nombre; lo demás con el del parámetro, si el nodo es uno."""
     if "in" in nodo and "name" in nodo:  # un parámetro
         nombre = nodo["name"]
-    if nodo.get("title") == "Links":
-        for schema in nodo["properties"].values():
-            for variante in schema.get("anyOf", [schema]):
-                if variante.get("type") == "string":
-                    variante.setdefault("maxLength", MAX_LENGTH_LINKS)
     for clave, valor in nodo.items():
         if clave == "properties":
             for propiedad, schema in valor.items():
