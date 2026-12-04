@@ -25,8 +25,12 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # Vacía a propósito: solo registra en la cadena la marca que ya tiene la base
+    # de producción; su esquema ya tiene estos objetos, así que no hay nada que crear.
     pass
 
 
 def downgrade() -> None:
+    # Vacía a propósito: upgrade no cambió objetos, así que no hay nada que revertir;
+    # bajar solo mueve la marca a e7c1a9b04d22.
     pass
