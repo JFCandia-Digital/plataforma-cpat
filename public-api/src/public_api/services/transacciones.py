@@ -69,7 +69,9 @@ class TransaccionesService:
             )
         )
         pagina = cursor.armar_pagina(filas, query.limit, query.sort, huella, desempate=["id", "canal"])
-        total = None if query.cursor else (filas[0]["total_filas"] if filas else 0)
+        total: int | None = None  # el total va solo en la primera página (sin cursor)
+        if not query.cursor:
+            total = filas[0]["total_filas"] if filas else 0
         data = [TransaccionResponse.from_row(fila) for fila in pagina.filas]
         meta = TransaccionesMeta(
             limit=query.limit, count=len(data), total=total, next_cursor=pagina.next_cursor, anio=query.anio
