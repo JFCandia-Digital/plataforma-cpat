@@ -1,0 +1,1811 @@
+{
+  "info": {
+    "name": "CPAT API pública",
+    "description": "Colección de la API pública del CPAT, generada desde openapi/openapi.json con scripts/export_postman.py.\n\n**Cómo usarla**\n\n1. Con Postman web, instala y elige el **Browser Agent** (o el Desktop Agent): sin él, Postman web no llega a `localhost`. En local, el compose ya permite los orígenes de Postman web (CORS).\n2. Corre primero **Registros > Listar**: guarda `cursor`, `etag` y los datos de la primera fila. Luego **Transacciones > Por código de institución**, que guarda el registro y canal que usan las requests siguientes de esa carpeta. Correr la colección completa en orden con el Runner hace lo mismo.\n3. En el Runner, pon un **delay de ~300 ms** entre requests: la API limita a 60 solicitudes por minuto por IP (20 en transacciones) y responde 429 al pasarse.\n\nTodas las requests mandan `X-Client-Id: postman` (opcional; identifica, no autentica). La URL base está en la variable `base_url`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"trae X-Request-ID\", () => pm.response.to.have.header(\"X-Request-ID\"));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8001"
+    },
+    {
+      "key": "anio",
+      "value": "2025"
+    },
+    {
+      "key": "id",
+      "value": "22855"
+    },
+    {
+      "key": "codigo",
+      "value": "PA-AGN00597-00001"
+    },
+    {
+      "key": "codigo_institucion",
+      "value": "PE-AGN-00597"
+    },
+    {
+      "key": "id_institucion",
+      "value": "597"
+    },
+    {
+      "key": "id_pregunta",
+      "value": "42"
+    },
+    {
+      "key": "id_alternativa",
+      "value": "140"
+    },
+    {
+      "key": "cursor",
+      "value": ""
+    },
+    {
+      "key": "etag",
+      "value": ""
+    },
+    {
+      "key": "ids_primera_pagina",
+      "value": "[]"
+    },
+    {
+      "key": "tx_id",
+      "value": ""
+    },
+    {
+      "key": "tx_canal",
+      "value": ""
+    },
+    {
+      "key": "tx_vigencia_canal",
+      "value": ""
+    },
+    {
+      "key": "tx_id_estado",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Registros",
+      "description": "Registros del catálogo (procedimientos y tramitaciones). Solo se publican registros con código y validados por la autoridad. Las respuestas del formulario vienen en `nomina`. Se filtra por datos del registro, de su institución y por las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /cpat/v1/preguntas-respuestas); no hay búsqueda por texto. Paginación por cursor: `meta.total` solo viene en la primera página.",
+      "item": [
+        {
+          "name": "Listar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "const fila = cuerpo.data[0];",
+                  "pm.test(\"primera página con total\", () => pm.expect(cuerpo.meta.total).to.be.a(\"number\"));",
+                  "pm.collectionVariables.set(\"cursor\", cuerpo.meta.next_cursor);",
+                  "pm.collectionVariables.set(\"etag\", pm.response.headers.get(\"ETag\"));",
+                  "pm.collectionVariables.set(\"ids_primera_pagina\", JSON.stringify(cuerpo.data.map((f) => f.id)));",
+                  "pm.collectionVariables.set(\"id\", fila.id);",
+                  "pm.collectionVariables.set(\"codigo\", fila.codigo);",
+                  "pm.collectionVariables.set(\"codigo_institucion\", fila.institucion.codigo);",
+                  "pm.collectionVariables.set(\"id_institucion\", fila.institucion.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros?limit=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100",
+                  "description": "Filas por página (1 a 100).",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "None",
+                  "description": "Texto opaco de `meta.next_cursor` para pedir la página siguiente. Sirve solo con el mismo `sort` y los mismos filtros.",
+                  "disabled": true
+                },
+                {
+                  "key": "id",
+                  "value": "6",
+                  "description": "Identificador numérico del registro.",
+                  "disabled": true
+                },
+                {
+                  "key": "codigo",
+                  "value": "TR-SUP00604-00032",
+                  "description": "Código del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+                  "disabled": true
+                },
+                {
+                  "key": "tipo_id",
+                  "value": "TR",
+                  "description": "Código del tipo (`tipo_procedimiento.id`): PA, PT o TR.",
+                  "disabled": true
+                },
+                {
+                  "key": "id_pregunta",
+                  "value": "42",
+                  "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+                  "disabled": true
+                },
+                {
+                  "key": "id_alternativa",
+                  "value": "140",
+                  "description": "Deja los registros que eligieron esta alternativa (`nomina.caracterizacion[].alternativas[].id_alternativa`). Sin `id_pregunta`, la busca en todas las preguntas que se pueden filtrar.",
+                  "disabled": true
+                },
+                {
+                  "key": "id_institucion",
+                  "value": "604",
+                  "description": "Identificador de la institución (`institucion.id`).",
+                  "disabled": true
+                },
+                {
+                  "key": "codigo_institucion",
+                  "value": "PE-SUP-00604",
+                  "description": "Código de la institución (`institucion.codigo`). Igualdad exacta sin distinguir mayúsculas ni espacios.",
+                  "disabled": true
+                },
+                {
+                  "key": "nivel_institucion",
+                  "value": "municipalidad",
+                  "description": "`municipalidad` o `nivel_central` (`institucion.nivel`).",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "-fecha_actualizacion",
+                  "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id`.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Todos los filtros de la spec están en Params, apagados. Guarda el cursor, el ETag y los datos de la primera fila para las demás requests."
+          }
+        },
+        {
+          "name": "Página siguiente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"total en null fuera de la primera página\", () => pm.expect(cuerpo.meta.total).to.be.null);",
+                  "pm.test(\"no repite ids de la primera página\", () => {",
+                  "    const anteriores = JSON.parse(pm.collectionVariables.get(\"ids_primera_pagina\"));",
+                  "    cuerpo.data.forEach((fila) => pm.expect(anteriores).to.not.include(fila.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros?limit=100&cursor={{cursor}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Revalidación (304)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 304\", () => pm.response.to.have.status(304));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              },
+              {
+                "key": "If-None-Match",
+                "value": "{{etag}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros?limit=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Con el ETag de Listar: si nada cambió, 304 sin cuerpo."
+          }
+        },
+        {
+          "name": "Por tipo_id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"todas cumplen tipo_id\", () => cuerpo.data.forEach((fila) => pm.expect(fila.tipo_procedimiento.id === \"PA\").to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros?limit=100&tipo_id=PA",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "tipo_id",
+                  "value": "PA"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Por nivel_institucion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"todas cumplen nivel_institucion\", () => cuerpo.data.forEach((fila) => pm.expect(fila.institucion.nivel === \"municipalidad\").to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros?limit=100&nivel_institucion=municipalidad",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "nivel_institucion",
+                  "value": "municipalidad"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Por id_institucion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"todas cumplen id_institucion\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros?limit=100&id_institucion={{id_institucion}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "id_institucion",
+                  "value": "{{id_institucion}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Por id_pregunta e id_alternativa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"todas cumplen id_pregunta, id_alternativa\", () => cuerpo.data.forEach((fila) => pm.expect(fila.nomina.caracterizacion.some((r) => String(r.id_pregunta) === String(pm.collectionVariables.get(\"id_pregunta\")) && r.alternativas.some((a) => String(a.id_alternativa) === String(pm.collectionVariables.get(\"id_alternativa\"))))).to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros?limit=100&id_pregunta={{id_pregunta}}&id_alternativa={{id_alternativa}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "id_pregunta",
+                  "value": "{{id_pregunta}}"
+                },
+                {
+                  "key": "id_alternativa",
+                  "value": "{{id_alternativa}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Detalle por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"es el registro pedido\", () => pm.expect(String(pm.response.json().data.id)).to.eql(String(pm.collectionVariables.get(\"id\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "description": "Un registro por su `id` numérico. 404 si no existe o no es publicable."
+          }
+        },
+        {
+          "name": "Por institución",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(fila.institucion.codigo === pm.collectionVariables.get(\"codigo_institucion\")).to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/instituciones/codigo/{{codigo_institucion}}/registros?limit=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "instituciones",
+                "codigo",
+                "{{codigo_institucion}}",
+                "registros"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Los registros de una institución por su código, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`."
+          }
+        },
+        {
+          "name": "Por institución (id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/instituciones/id/{{id_institucion}}/registros?limit=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
+                "registros"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Los registros de una institución por su id, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transacciones",
+      "description": "Transacciones de cada registro por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. Hay que indicar el alcance: un registro (`id` o `codigo`), una institución (`id_institucion` o `codigo_institucion`) o todo un nivel (`nivel_institucion`); se usa el primero de esos que venga. Sin ninguno, responde 400. Un registro o una institución que no existen responden 200 con `data: []`. `canal`, `vigencia_canal` e `id_estado_transaccion` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`, `nivel_central`). Cada página recalcula el año completo: `meta.total` solo viene en la primera.",
+      "item": [
+        {
+          "name": "Nivel central",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
+                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
+                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
+                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
+                  "    cuerpo.data.forEach((fila) => {",
+                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
+                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
+                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&nivel_institucion=nivel_central&sort=-total",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "transacciones"
+              ],
+              "query": [
+                {
+                  "key": "anio",
+                  "value": "{{anio}}"
+                },
+                {
+                  "key": "nivel_institucion",
+                  "value": "nivel_central"
+                },
+                {
+                  "key": "sort",
+                  "value": "-total"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Municipalidades",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
+                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
+                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
+                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
+                  "    cuerpo.data.forEach((fila) => {",
+                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
+                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
+                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&nivel_institucion=municipalidad&sort=-total",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "transacciones"
+              ],
+              "query": [
+                {
+                  "key": "anio",
+                  "value": "{{anio}}"
+                },
+                {
+                  "key": "nivel_institucion",
+                  "value": "municipalidad"
+                },
+                {
+                  "key": "sort",
+                  "value": "-total"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Por código de institución",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
+                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
+                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
+                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
+                  "    cuerpo.data.forEach((fila) => {",
+                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
+                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
+                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
+                  "    });",
+                  "});",
+                  "const fila = cuerpo.data[0];",
+                  "pm.test(\"la institución tiene filas\", () => pm.expect(cuerpo.data.length).to.be.above(0));",
+                  "pm.collectionVariables.set(\"tx_id\", fila.id);",
+                  "pm.collectionVariables.set(\"tx_canal\", fila.canal);",
+                  "pm.collectionVariables.set(\"tx_vigencia_canal\", fila.vigencia_canal);",
+                  "pm.collectionVariables.set(\"tx_id_estado\", fila.estado_transaccion.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&codigo_institucion={{codigo_institucion}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "transacciones"
+              ],
+              "query": [
+                {
+                  "key": "anio",
+                  "value": "{{anio}}"
+                },
+                {
+                  "key": "codigo_institucion",
+                  "value": "{{codigo_institucion}}"
+                }
+              ]
+            },
+            "description": "Guarda el registro, el canal y el estado de transacción de la primera fila para las siguientes."
+          }
+        },
+        {
+          "name": "Por id de institución",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
+                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
+                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
+                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
+                  "    cuerpo.data.forEach((fila) => {",
+                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
+                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
+                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
+                  "    });",
+                  "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&id_institucion={{id_institucion}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "transacciones"
+              ],
+              "query": [
+                {
+                  "key": "anio",
+                  "value": "{{anio}}"
+                },
+                {
+                  "key": "id_institucion",
+                  "value": "{{id_institucion}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Por código de registro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
+                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
+                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
+                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
+                  "    cuerpo.data.forEach((fila) => {",
+                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
+                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
+                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
+                  "    });",
+                  "});",
+                  "pm.test(\"todas son del registro\", () => cuerpo.data.forEach((fila) => pm.expect(fila.codigo === pm.collectionVariables.get(\"codigo\")).to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&codigo={{codigo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "transacciones"
+              ],
+              "query": [
+                {
+                  "key": "anio",
+                  "value": "{{anio}}"
+                },
+                {
+                  "key": "codigo",
+                  "value": "{{codigo}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Por id de registro, canal y vigencia_canal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
+                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
+                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
+                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
+                  "    cuerpo.data.forEach((fila) => {",
+                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
+                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
+                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
+                  "    });",
+                  "});",
+                  "pm.test(\"trae la fila pedida\", () => pm.expect(cuerpo.data.length).to.be.above(0));",
+                  "pm.test(\"todas son de ese registro y canal\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.id) === String(pm.collectionVariables.get(\"tx_id\")) && fila.canal === pm.collectionVariables.get(\"tx_canal\")).to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&id={{tx_id}}&canal={{tx_canal}}&vigencia_canal={{tx_vigencia_canal}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "transacciones"
+              ],
+              "query": [
+                {
+                  "key": "anio",
+                  "value": "{{anio}}"
+                },
+                {
+                  "key": "id",
+                  "value": "{{tx_id}}"
+                },
+                {
+                  "key": "canal",
+                  "value": "{{tx_canal}}"
+                },
+                {
+                  "key": "vigencia_canal",
+                  "value": "{{tx_vigencia_canal}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Por estado de transacción",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
+                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
+                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
+                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
+                  "    cuerpo.data.forEach((fila) => {",
+                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
+                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
+                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
+                  "    });",
+                  "});",
+                  "pm.test(\"todas tienen ese estado\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.estado_transaccion.id) === String(pm.collectionVariables.get(\"tx_id_estado\"))).to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&id_estado_transaccion={{tx_id_estado}}&codigo_institucion={{codigo_institucion}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "transacciones"
+              ],
+              "query": [
+                {
+                  "key": "anio",
+                  "value": "{{anio}}"
+                },
+                {
+                  "key": "id_estado_transaccion",
+                  "value": "{{tx_id_estado}}"
+                },
+                {
+                  "key": "codigo_institucion",
+                  "value": "{{codigo_institucion}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Preguntas y respuestas",
+      "description": "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de `id_pregunta` e `id_alternativa` de `nomina` en /cpat/v1/registros, y de los filtros `id_pregunta` e `id_alternativa` de ese endpoint. Sin paginación: responde todas las preguntas que cumplen los filtros.",
+      "item": [
+        {
+          "name": "Listar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"sin paginación: data y meta.total, sin links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo).to.not.have.property(\"links\");",
+                  "    pm.expect(cuerpo.meta.total).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"tipo_registro y alternativas son listas\", () => cuerpo.data.forEach((fila) => {",
+                  "    pm.expect(fila.tipo_registro).to.be.an(\"array\");",
+                  "    pm.expect(fila.alternativas).to.be.an(\"array\");",
+                  "}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/preguntas-respuestas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "preguntas-respuestas"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Por id_pregunta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"sin paginación: data y meta.total, sin links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo).to.not.have.property(\"links\");",
+                  "    pm.expect(cuerpo.meta.total).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"tipo_registro y alternativas son listas\", () => cuerpo.data.forEach((fila) => {",
+                  "    pm.expect(fila.tipo_registro).to.be.an(\"array\");",
+                  "    pm.expect(fila.alternativas).to.be.an(\"array\");",
+                  "}));",
+                  "pm.test(\"una pregunta\", () => pm.expect(cuerpo.data.length).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/preguntas-respuestas?id_pregunta={{id_pregunta}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "preguntas-respuestas"
+              ],
+              "query": [
+                {
+                  "key": "id_pregunta",
+                  "value": "{{id_pregunta}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Por sección y tipo de registro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"sin paginación: data y meta.total, sin links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo).to.not.have.property(\"links\");",
+                  "    pm.expect(cuerpo.meta.total).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"tipo_registro y alternativas son listas\", () => cuerpo.data.forEach((fila) => {",
+                  "    pm.expect(fila.tipo_registro).to.be.an(\"array\");",
+                  "    pm.expect(fila.alternativas).to.be.an(\"array\");",
+                  "}));",
+                  "pm.test(\"todas las ve Otra Tramitación\", () => cuerpo.data.forEach((fila) => pm.expect(fila.tipo_registro.includes(\"Otra Tramitación\")).to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/preguntas-respuestas?seccion=datos_y_documentos_requeridos&tipo_registro=Otra Tramitación",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "preguntas-respuestas"
+              ],
+              "query": [
+                {
+                  "key": "seccion",
+                  "value": "datos_y_documentos_requeridos"
+                },
+                {
+                  "key": "tipo_registro",
+                  "value": "Otra Tramitación"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Búsqueda q",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"sin paginación: data y meta.total, sin links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo).to.not.have.property(\"links\");",
+                  "    pm.expect(cuerpo.meta.total).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"tipo_registro y alternativas son listas\", () => cuerpo.data.forEach((fila) => {",
+                  "    pm.expect(fila.tipo_registro).to.be.an(\"array\");",
+                  "    pm.expect(fila.alternativas).to.be.an(\"array\");",
+                  "}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/preguntas-respuestas?q=pago",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "preguntas-respuestas"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "pago"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errores esperados",
+      "description": "Cada error sale como application/problem+json (RFC 9457), con `status` igual al HTTP.",
+      "item": [
+        {
+          "name": "404 registro inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"application/problem+json\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"status del cuerpo igual al HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros/2147483647",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros",
+                "2147483647"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "404 ruta inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"application/problem+json\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"status del cuerpo igual al HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/no-existe",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "no-existe"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "422 con ?page=",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"application/problem+json\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"status del cuerpo igual al HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros?page=2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "422 límite fuera de rango",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"application/problem+json\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"status del cuerpo igual al HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros?limit=500",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "500"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "400 cursor alterado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Cambia el final del cursor guardado: deja de ser válido.",
+                  "const cursor = pm.collectionVariables.get(\"cursor\") || \"eyJ4IjoxfQ\";",
+                  "pm.variables.set(\"cursor_alterado\", cursor.slice(0, -6) + \"AAAAAA\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"application/problem+json\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"status del cuerpo igual al HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));",
+                  "pm.test(\"apunta al cursor\", () => pm.expect(pm.response.json().errors[0].parameter).to.eql(\"cursor\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros?limit=100&cursor={{cursor_alterado}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{cursor_alterado}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "400 transacciones sin registro, institución ni nivel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"application/problem+json\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"status del cuerpo igual al HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "transacciones"
+              ],
+              "query": [
+                {
+                  "key": "anio",
+                  "value": "{{anio}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "405 método no permitido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"application/problem+json\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"status del cuerpo igual al HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));",
+                  "pm.test(\"Allow: GET\", () => pm.expect(pm.response.headers.get(\"Allow\")).to.eql(\"GET\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cpat/v1/registros",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cpat",
+                "v1",
+                "registros"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operación",
+      "description": "Probes y spec. No están en la spec (salvo /openapi.json, que es la spec misma).",
+      "item": [
+        {
+          "name": "/health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "/ready",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ready",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ready"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "/openapi.json",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"es OpenAPI 3\", () => pm.expect(pm.response.json().openapi).to.match(/^3\\./));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/openapi.json",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "openapi.json"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    }
+  ]
+}

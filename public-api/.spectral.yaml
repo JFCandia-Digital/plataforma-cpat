@@ -1,0 +1,118 @@
+# Lint de openapi/openapi.json: `just public-api-spectral` (falla también con warnings).
+extends:
+  - spectral:oas
+  - https://unpkg.com/@stoplight/spectral-owasp-ruleset@2.0.1/dist/ruleset.mjs
+
+rules:
+  # --- Excepciones de OWASP, cada una con su porqué ---
+
+  # La API es anónima y de solo lectura: no hay datos restringidos ni respuesta 401.
+  owasp:api2:2023-read-restricted: off
+  owasp:api8:2023-define-error-responses-401: off
+  # `registro_id` es el identificador público de un catálogo abierto, sin datos por usuario.
+  owasp:api1:2023-no-numeric-ids: off
+  # Los textos libres (nombres, descripciones) no admiten un patrón. El largo máximo (string-limit) sí se exige.
+  owasp:api4:2023-string-restricted: off
+
+  # --- Reglas propias del contrato ---
+
+  cpat-licencia:
+    description: La spec declara la licencia CC BY 4.0 y los términos de uso.
+    severity: error
+    given: $.info
+    then:
+      - field: license.name
+        function: pattern
+        functionOptions:
+          match: "^CC BY 4\\.0$"
+      - field: termsOfService
+        function: truthy
+
+  cpat-cursor-limit-y-cursor:
+    description: Las colecciones paginadas declaran `limit` y `cursor`.
+    severity: error
+    given: "$.paths[?(@property.match(/(registros|transacciones)$/))].get.parameters"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: array
+          allOf:
+            - contains: {type: object, properties: {name: {const: limit}}, required: [name]}
+            - contains: {type: object, properties: {name: {const: cursor}}, required: [name]}
+
+  cpat-sin-page:
+    description: La paginación es por cursor; ninguna operación declara `page`.
+    severity: error
+    given: "$.paths[*][*].parameters[*].name"
+    then:
+      function: pattern
+      functionOptions:
+        notMatch: "^page$"
+
+  cpat-parametros-snake-case:
+    description: Los parámetros de query y de ruta van en snake_case.
+    severity: error
+    given: "$.paths[*][*].parameters[?(@.in == 'query' || @.in == 'path')].name"
+    then:
+      function: pattern
+      functionOptions:
+        match: "^[a-z][a-z0-9_]*$"
+
+  cpat-propiedades-snake-case:
+    description: Las propiedades de los schemas van en snake_case.
+    severity: error
+    given: "$.components.schemas[*]..properties[*]~"
+    then:
+      function: pattern
+      functionOptions:
+        match: "^[a-z][a-z0-9_]*$"
+
+  cpat-rutas:
+    description: Rutas bajo /cpat/vN, con recursos en plural y en kebab-case.
+    severity: error
+    given: "$.paths[*]~"
+    then:
+      function: pattern
+      functionOptions:
+        match: "^/cpat/v[0-9]+(/[a-z][a-z-]*s(/\\{[a-z_]+\\})?)+$"
+
+  cpat-rutas-sin-verbos:
+    description: Las rutas nombran recursos, no acciones.
+    severity: error
+    given: "$.paths[*]~"
+    then:
+      function: pattern
+      functionOptions:
+        notMatch: "/(^|[/-])(get|post|put|patch|delete|list|create|update|obtener|listar|crear|actualizar|borrar|eliminar)([/-]|$)/i"
+
+  cpat-errores-problem-json:
+    description: Las respuestas 4xx y 5xx son application/problem+json, nunca application/json.
+    severity: error
+    given: "$.paths[*][*].responses[?(@property.match(/^[45]/))].content"
+    then:
+      - field: application/problem+json
+        function: truthy
+      - field: application/json
+        function: falsy
+
+  cpat-errores-ref-problem:
+    description: El cuerpo de los errores es el schema Problem (RFC 9457).
+    severity: error
+    resolved: false
+    given: "$.paths[*][*].responses[?(@property.match(/^[45]/))].content['application/problem+json'].schema"
+    then:
+      # `pattern` no reclama si falta el campo: `truthy` exige que haya un $ref.
+      - field: $ref
+        function: truthy
+      - field: $ref
+        function: pattern
+        functionOptions:
+          match: "^#/components/schemas/Problem$"
+
+overrides:
+  # `X-Client-Id` es opcional y la API no rechaza ningún valor (uno inválido o largo se registra como `invalid`).
+  # Declarar un maxLength sería prometer un 422 que no existe; el schemathesis del contrato lo detecta.
+  - files: ["openapi/openapi.json#/components/parameters/X-Client-Id/schema"]
+    rules:
+      owasp:api4:2023-string-limit: "off"

@@ -27,6 +27,7 @@ export default {
       [
         'backend',
         'frontend',
+        'public-api',
         'infra',
         'root',
         'deps',

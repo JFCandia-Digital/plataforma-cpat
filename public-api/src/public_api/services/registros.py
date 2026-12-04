@@ -1,0 +1,137 @@
+"""Reglas de registros: filtros, cursor y total solo en la primera página."""
+
+from typing import Annotated
+from zoneinfo import ZoneInfo
+
+from fastapi import Depends
+
+from public_api.core.config import Settings, get_settings
+from public_api.core.errors import NotFound
+from public_api.repositories.registros import FiltrosRegistros, PedidoPagina, RegistrosRepository
+from public_api.schemas.common import CursorMeta, parse_sort
+from public_api.schemas.registros import (
+    PREGUNTAS_FILTRABLES,
+    RegistroResponse,
+    RegistrosDeInstitucionQuery,
+    RegistrosQuery,
+)
+from public_api.services import cache, cursor
+from public_api.services.cache import Condiciones, Revalidacion
+from public_api.services.cursor import Pagina
+
+# /registros acepta los filtros de institución; las rutas por institución, no.
+QueryRegistros = RegistrosQuery | RegistrosDeInstitucionQuery
+
+
+class RegistrosService:
+    def __init__(
+        self,
+        repository: Annotated[RegistrosRepository, Depends()],
+        settings: Annotated[Settings, Depends(get_settings)],
+    ) -> None:
+        self.repository = repository
+        self.zona = ZoneInfo(settings.time_zone)
+        self.max_age_s = settings.cache_max_age_s
+
+    async def revalidar_listado(
+        self,
+        query: QueryRegistros,
+        condiciones: Condiciones,
+        codigo_institucion: str | None = None,
+        id_institucion: int | None = None,
+    ) -> Revalidacion:
+        """El validador es global: los filtros (y el cursor) entran al ETag como parámetros, no a la consulta.
+
+        La institución de la ruta va aparte de la query: en /registros, `codigo_institucion` también es un filtro.
+        """
+        valores = await self.repository.validador_listado()
+        parametros = {
+            "query": query.model_dump(mode="json"),
+            "ruta": {"codigo_institucion": codigo_institucion, "id_institucion": id_institucion},
+        }
+        return cache.revalidar(
+            "registros",
+            parametros,
+            [valores["fecha"], valores["cantidad"], valores["instituciones"]],
+            [valores["fecha"], valores["instituciones"]],
+            self.zona,
+            self.max_age_s,
+            condiciones,
+        )
+
+    async def revalidar_registro(self, registro_id: int, condiciones: Condiciones) -> Revalidacion | None:
+        """None si el registro no existe o no se publica: el endpoint sigue y `obtener` responde 404."""
+        valores = await self.repository.validador_registro(registro_id)
+        if valores is None:
+            return None
+        return cache.revalidar(
+            "registro",
+            {"id": registro_id},
+            [valores["fecha"], valores["institucion"]],
+            [valores["fecha"], valores["institucion"]],
+            self.zona,
+            self.max_age_s,
+            condiciones,
+        )
+
+    async def listar(
+        self, query: QueryRegistros, codigo_institucion: str | None = None, id_institucion: int | None = None
+    ) -> tuple[list[RegistroResponse], CursorMeta]:
+        """Una página del listado. Con `codigo_institucion` o `id_institucion` (de la ruta), solo esa institución."""
+        filtros = filtros_desde(query, codigo_institucion, id_institucion)
+        pagina = await self.pagina(query, filtros)
+        # El total solo en la primera página: no se paga el conteo en cada página.
+        total = None if query.cursor else await self.repository.total(filtros)
+        data = [RegistroResponse.from_row(fila) for fila in pagina.filas]
+        meta = CursorMeta(limit=query.limit, count=len(data), total=total, next_cursor=pagina.next_cursor)
+        return data, meta
+
+    async def pagina(self, query: QueryRegistros, filtros: FiltrosRegistros) -> Pagina:
+        huella = cursor.huella_filtros(filtros)
+        posicion = cursor.decodificar(query.cursor, query.sort, huella) if query.cursor else None
+        orden = parse_sort(query.sort)
+        pedido = PedidoPagina(
+            filtros=filtros,
+            orden=orden.campo,
+            descendente=orden.descendente,
+            limite=query.limit + 1,  # una de más para saber si hay página siguiente
+            posicion=posicion,
+        )
+        filas = await self.repository.pagina(pedido)
+        return cursor.armar_pagina(filas, query.limit, query.sort, huella, desempate=["id"])
+
+    async def obtener(self, registro_id: int) -> RegistroResponse:
+        fila = await self.repository.obtener(registro_id)
+        if fila is None:
+            raise NotFound("Registro no encontrado")
+        return RegistroResponse.from_row(fila)
+
+
+def filtros_desde(
+    query: QueryRegistros, codigo_institucion: str | None, id_institucion: int | None
+) -> FiltrosRegistros:
+    """La institución viene de la ruta o, en /registros, de la query (las rutas por institución no la aceptan)."""
+    nivel_institucion = None
+    if isinstance(query, RegistrosQuery):
+        id_institucion = query.id_institucion
+        codigo_institucion = query.codigo_institucion
+        nivel_institucion = query.nivel_institucion
+    return FiltrosRegistros(
+        id=query.id,
+        codigo=query.codigo,
+        tipo_id=query.tipo_id,
+        id_institucion=id_institucion,
+        codigo_institucion=codigo_institucion,
+        nivel_institucion=nivel_institucion,
+        preguntas=preguntas_a_buscar(query),
+        id_alternativa=query.id_alternativa,
+    )
+
+
+def preguntas_a_buscar(query: QueryRegistros) -> tuple[int, ...] | None:
+    """La pregunta pedida; si solo vino la alternativa, todas las que se pueden filtrar; si no, ninguna."""
+    if query.id_pregunta is not None:
+        return (query.id_pregunta,)
+    if query.id_alternativa is not None:
+        return PREGUNTAS_FILTRABLES
+    return None

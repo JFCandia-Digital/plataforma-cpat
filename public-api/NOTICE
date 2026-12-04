@@ -1,0 +1,6 @@
+API pública del Catálogo de Procedimientos Administrativos y Tramitaciones (CPAT)
+Copyright 2026 Secretaría de Gobierno Digital, Ministerio de Hacienda, Gobierno de Chile
+
+El código fuente se distribuye bajo la licencia Apache 2.0 (ver LICENSE).
+Los datos que entrega la API se publican bajo Creative Commons Atribución 4.0 Internacional (CC BY 4.0):
+ver docs/terminos.md.
