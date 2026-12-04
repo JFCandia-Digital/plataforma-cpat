@@ -43,7 +43,8 @@ function url(ruta, params) {
   const query = Object.entries(params)
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
     .join("&");
-  return `${BASE_URL}${ruta}${query ? `?${query}` : ""}`;
+  const sufijo = query ? `?${query}` : "";
+  return `${BASE_URL}${ruta}${sufijo}`;
 }
 
 function pedir(ruta, params, endpoint) {
@@ -78,7 +79,7 @@ function azar(lista) {
   return lista[Math.floor(Math.random() * lista.length)];
 }
 
-export default function (datos) {
+export default function iteracion(datos) {
   if (Math.random() < 0.7) {
     // Registros: la mitad primera página, la mitad una página cualquiera.
     const params = Math.random() < 0.5 || datos.cursores.length === 0 ? { limit: LIMIT } : { limit: LIMIT, cursor: azar(datos.cursores) };
