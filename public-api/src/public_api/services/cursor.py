@@ -6,7 +6,6 @@ valores llegan a la base como bind params, así que alterarlo no permite inyecta
 """
 
 import base64
-import binascii
 import hashlib
 import json
 from collections.abc import Sequence
@@ -50,7 +49,8 @@ def decodificar(cursor: str, sort: str, huella: str) -> Posicion:
         datos = json.loads(base64.urlsafe_b64decode(cursor + relleno))
         posicion = Posicion(valor=datos["valor"], desempate=tuple(datos["desempate"]))
         mismo_sort, mismos_filtros = datos["sort"] == sort, datos["filtros"] == huella
-    except (ValueError, binascii.Error, KeyError, TypeError) as exc:
+    # ValueError cubre el base64 dañado (binascii.Error), el JSON inválido y los bytes que no son UTF-8.
+    except (ValueError, KeyError, TypeError) as exc:
         raise cursor_invalido("No se pudo leer el cursor") from exc
     if not (mismo_sort and mismos_filtros):
         raise cursor_invalido("El cursor es de otra consulta: usa el mismo sort y los mismos filtros")
