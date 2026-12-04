@@ -26,6 +26,8 @@ CLIENT_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{3,64}$")
 RUTAS_SIN_HTTPS = {"/health", "/ready"}  # los probes del kubelet llegan por HTTP
 RUTAS_DOCS = {"/docs", "/docs/oauth2-redirect", "/redoc"}
 STATUS_WARNING = {400, 405, 422, 429}
+# El mensaje ASGI que inicia la respuesta (status y headers); después vienen los `http.response.body`.
+HTTP_RESPONSE_START = "http.response.start"
 
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -52,7 +54,7 @@ async def send_problem(
     body = json.dumps(problem_body(error_code, detail, scope["path"]), ensure_ascii=False).encode()
     raw_headers = [(b"content-type", PROBLEM_MEDIA_TYPE.encode()), (b"content-length", str(len(body)).encode())]
     raw_headers += [(k.lower().encode(), v.encode()) for k, v in (headers or {}).items()]
-    await send({"type": "http.response.start", "status": error_code.status, "headers": raw_headers})
+    await send({"type": HTTP_RESPONSE_START, "status": error_code.status, "headers": raw_headers})
     await send({"type": "http.response.body", "body": body})
 
 
@@ -83,7 +85,7 @@ class RequestContextMiddleware:
         estado = {"status": 500, "started": False}
 
         async def send_with_headers(message: Message) -> None:
-            if message["type"] == "http.response.start":
+            if message["type"] == HTTP_RESPONSE_START:
                 estado["status"], estado["started"] = message["status"], True
                 response_headers = MutableHeaders(scope=message)
                 self.add_headers(response_headers, scope["path"], request_id, message["status"])
@@ -144,7 +146,7 @@ class RequestTimeoutMiddleware:
 
         async def send_tracking(message: Message) -> None:
             nonlocal started
-            started = started or message["type"] == "http.response.start"
+            started = started or message["type"] == HTTP_RESPONSE_START
             await send(message)
 
         inicio = time.perf_counter()
