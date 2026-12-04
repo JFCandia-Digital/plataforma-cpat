@@ -1073,7 +1073,7 @@ def get_fecha_procedimiento_administrativo(cursor, id_procedimiento):
         return {"success": True, "fecha_actualizacion": row["fecha_actualizacion"] if row else None}
 
     except Exception as e:
-        logger.error(f"Error al obtener fecha de procedimiento: {e}")
+        logger.exception("Error al obtener fecha de procedimiento")
         return {"error": str(e)}
 
 

@@ -68,7 +68,7 @@ def diagnostico_bucket(bucket_name: str):
         )
     except ClientError as e:
         meta = e.response.get("ResponseMetadata", {})
-        logger.error(
+        logger.exception(
             f"S3 head_bucket falló: bucket={bucket_name} status={meta.get('HTTPStatusCode')} "
             f"code={e.response.get('Error', {}).get('Code')} message={e.response.get('Error', {}).get('Message')} "
             f"region_bucket={meta.get('HTTPHeaders', {}).get('x-amz-bucket-region')} region_firma={region_firma}"
