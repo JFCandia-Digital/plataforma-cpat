@@ -18,10 +18,10 @@ DESCRIPCION = (
     "Sin autenticación. Los datos se publican bajo licencia CC BY 4.0; atribución sugerida: "
     '"Fuente: Catálogo de Procedimientos Administrativos y Tramitaciones (CPAT), Gobierno de Chile".'
 )
+# La licencia de los datos que entrega la API. El código va bajo Apache 2.0 (public-api/LICENSE).
 LICENCIA = {"name": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/deed.es"}
-# TODO(fase 5): reemplazar por la URL definitiva de public-api/docs/terminos.md.
-TERMINOS = "https://example.invalid/cpat/terminos"
-# TODO(fase 5): el contacto definitivo (por ahora, la misma página de prueba de los términos).
+# public-api/docs/terminos.md en la rama main del repositorio. El contacto apunta a la misma página.
+TERMINOS = "https://github.com/digital-gob-cl/plataforma-cpat/blob/main/public-api/docs/terminos.md"
 CONTACTO = {"name": "Equipo CPAT", "url": TERMINOS}
 SERVIDORES = [
     {

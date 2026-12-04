@@ -1409,14 +1409,14 @@
   "info": {
     "contact": {
       "name": "Equipo CPAT",
-      "url": "https://example.invalid/cpat/terminos"
+      "url": "https://github.com/digital-gob-cl/plataforma-cpat/blob/main/public-api/docs/terminos.md"
     },
     "description": "API pública de solo lectura del Catálogo de Procedimientos Administrativos y Tramitaciones (CPAT). Sin autenticación. Los datos se publican bajo licencia CC BY 4.0; atribución sugerida: \"Fuente: Catálogo de Procedimientos Administrativos y Tramitaciones (CPAT), Gobierno de Chile\".",
     "license": {
       "name": "CC BY 4.0",
       "url": "https://creativecommons.org/licenses/by/4.0/deed.es"
     },
-    "termsOfService": "https://example.invalid/cpat/terminos",
+    "termsOfService": "https://github.com/digital-gob-cl/plataforma-cpat/blob/main/public-api/docs/terminos.md",
     "title": "CPAT API pública",
     "version": "1.0.0"
   },
