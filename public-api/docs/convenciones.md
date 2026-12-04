@@ -176,6 +176,9 @@ Los datos se publican bajo **CC BY 4.0**, declarada en `info.license` de la spec
 Catálogo de Procedimientos Administrativos y Tramitaciones (CPAT), Gobierno de Chile". Ver
 [terminos.md](terminos.md).
 
+El código de la API es otra cosa: va bajo **Apache 2.0** ([LICENSE](../LICENSE) y [NOTICE](../NOTICE)).
+`info.license` de la spec se refiere a los datos, no al código.
+
 ## La spec versionada
 
 1. La spec se genera desde el código (FastAPI + `src/public_api/openapi.py`) y se guarda en

@@ -3,6 +3,8 @@ name = "public-api"
 version = "0.0.0"
 description = "API pública de solo lectura del Catálogo de Procedimientos Administrativos y Tramitaciones (CPAT)"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.120",

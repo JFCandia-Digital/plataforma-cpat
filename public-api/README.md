@@ -161,8 +161,9 @@ preguntas-respuestas.
 
 ## Licencia y términos de uso
 
-Datos bajo **CC BY 4.0**. Atribución sugerida: "Fuente: Catálogo de Procedimientos Administrativos y
-Tramitaciones (CPAT), Gobierno de Chile". Términos completos: [docs/terminos.md](docs/terminos.md).
+- **Código:** licencia **Apache 2.0**. Ver [LICENSE](LICENSE) y [NOTICE](NOTICE).
+- **Datos:** **CC BY 4.0**. Atribución sugerida: "Fuente: Catálogo de Procedimientos Administrativos y
+  Tramitaciones (CPAT), Gobierno de Chile". Términos completos: [docs/terminos.md](docs/terminos.md).
 
 ## Versionamiento y deprecación
 
