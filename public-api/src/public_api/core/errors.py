@@ -103,10 +103,35 @@ def problem_response(
     return JSONResponse(body, status_code=error_code.status, headers=headers, media_type=PROBLEM_MEDIA_TYPE)
 
 
+type ExceptionHandler = Callable[[Request, Any], Coroutine[Any, Any, Response]]
+
+# Se pasan a `FastAPI(exception_handlers=...)`: cada excepción con el handler que la convierte en Problem. Los llena
+# `@exception_handler`. Sin handler para `Exception`: el 500 lo arma RequestContextMiddleware, que además le pone los
+# headers.
+EXCEPTION_HANDLERS: dict[int | type[Exception], ExceptionHandler] = {}
+
+
+def exception_handler[H: ExceptionHandler](*excepciones: type[Exception]) -> Callable[[H], H]:
+    """Registra el handler en `EXCEPTION_HANDLERS` para esas excepciones.
+
+    Los handlers son `async` aunque no esperen nada: Starlette corre en el event loop los que son corrutinas y
+    manda los demás a un threadpool (`run_in_threadpool`). Los handlers por defecto de FastAPI son iguales.
+    """
+
+    def registrar(handler: H) -> H:
+        for excepcion in excepciones:
+            EXCEPTION_HANDLERS[excepcion] = handler
+        return handler
+
+    return registrar
+
+
+@exception_handler(ApiError)
 async def handle_api_error(request: Request, exc: ApiError) -> JSONResponse:
     return problem_response(request, exc.error_code, exc.detail, exc.errors, exc.headers)
 
 
+@exception_handler(StarletteHTTPException)
 async def handle_http_exception(request: Request, exc: StarletteHTTPException) -> JSONResponse:
     # Starlette lanza estas excepciones para rutas inexistentes (404) y métodos no soportados (405, con `Allow`).
     if exc.status_code == 405:
@@ -116,12 +141,14 @@ async def handle_http_exception(request: Request, exc: StarletteHTTPException) -
     return problem_response(request, ErrorCode.BAD_REQUEST, "Solicitud inválida")
 
 
+@exception_handler(RequestValidationError)
 async def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
     # Nunca se devuelve el `input` del cliente: solo el parámetro y el mensaje.
     errors = [{"parameter": str(error["loc"][-1]), "message": error["msg"]} for error in exc.errors()]
     return problem_response(request, ErrorCode.VALIDATION_ERROR, "Uno o más parámetros no son válidos", errors)
 
 
+@exception_handler(OperationalError, PoolTimeoutError)
 async def handle_database_unavailable(request: Request, _exc: Exception) -> JSONResponse:
     # Base caída, pool sin conexiones libres o consulta cortada por statement_timeout.
     return problem_response(
@@ -130,14 +157,3 @@ async def handle_database_unavailable(request: Request, _exc: Exception) -> JSON
         "La base de datos no está disponible; intenta de nuevo más tarde",
         headers={"Retry-After": RETRY_AFTER_S},
     )
-
-
-# Se pasan a `FastAPI(exception_handlers=...)`: cada excepción con el handler que la convierte en Problem.
-EXCEPTION_HANDLERS: dict[int | type[Exception], Callable[[Request, Any], Coroutine[Any, Any, Response]]] = {
-    ApiError: handle_api_error,
-    StarletteHTTPException: handle_http_exception,
-    RequestValidationError: handle_validation_error,
-    OperationalError: handle_database_unavailable,
-    PoolTimeoutError: handle_database_unavailable,
-    # Sin handler para `Exception`: el 500 lo arma RequestContextMiddleware, que además le pone los headers.
-}
