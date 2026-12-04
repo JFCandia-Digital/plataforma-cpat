@@ -54,7 +54,7 @@ class StatisticDetail(MethodView):
         except (TypeError, ValueError):
             return {"message": "Identificador de institución inválido."}, 400
         except Exception as e:
-            logger.error(f"error: {e}")
+            logger.exception("Error al obtener las estadísticas de la institución")
             return {"message": str(e)}, 500
 
 
