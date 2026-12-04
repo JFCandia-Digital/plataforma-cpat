@@ -1422,6 +1422,531 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/cpat/v1/instituciones/codigo/{codigo_institucion}/registros": {
+      "get": {
+        "description": "Los registros de una institución por su código, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
+        "operationId": "listar_registros_de_institucion",
+        "parameters": [
+          {
+            "description": "Código de la institución (`institucion.codigo`).",
+            "in": "path",
+            "name": "codigo_institucion",
+            "required": true,
+            "schema": {
+              "description": "Código de la institución (`institucion.codigo`).",
+              "examples": [
+                "PE-SUP-00604"
+              ],
+              "maxLength": 50,
+              "pattern": "^[A-Za-z0-9._-]{1,50}$",
+              "title": "Codigo Institucion",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filas por página (1 a 100).",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "description": "Filas por página (1 a 100).",
+              "examples": [
+                100
+              ],
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Texto opaco de `meta.next_cursor` para pedir la página siguiente. Sirve solo con el mismo `sort` y los mismos filtros.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Texto opaco de `meta.next_cursor` para pedir la página siguiente. Sirve solo con el mismo `sort` y los mismos filtros.",
+              "examples": [
+                null
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "Identificador numérico del registro.",
+            "in": "query",
+            "name": "id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Identificador numérico del registro.",
+              "examples": [
+                6
+              ],
+              "title": "Id"
+            }
+          },
+          {
+            "description": "Código del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+            "in": "query",
+            "name": "codigo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Código del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+              "examples": [
+                "TR-SUP00604-00032"
+              ],
+              "title": "Codigo"
+            }
+          },
+          {
+            "description": "Código del tipo (`tipo_procedimiento.id`): PA, PT o TR.",
+            "in": "query",
+            "name": "tipo_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CodigoTipoRegistro"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Código del tipo (`tipo_procedimiento.id`): PA, PT o TR.",
+              "examples": [
+                "TR"
+              ],
+              "title": "Tipo Id"
+            }
+          },
+          {
+            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+            "in": "query",
+            "name": "id_pregunta",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    4,
+                    6,
+                    8,
+                    11,
+                    15,
+                    18,
+                    19,
+                    23,
+                    27,
+                    28,
+                    29,
+                    32,
+                    33,
+                    34,
+                    35,
+                    42,
+                    59,
+                    63,
+                    100,
+                    101,
+                    102,
+                    103,
+                    105,
+                    106,
+                    107,
+                    109,
+                    110
+                  ],
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+              "examples": [
+                42
+              ],
+              "title": "Id Pregunta"
+            }
+          },
+          {
+            "description": "Deja los registros que eligieron esta alternativa (`nomina.caracterizacion[].alternativas[].id_alternativa`). Sin `id_pregunta`, la busca en todas las preguntas que se pueden filtrar.",
+            "in": "query",
+            "name": "id_alternativa",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "int32",
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Deja los registros que eligieron esta alternativa (`nomina.caracterizacion[].alternativas[].id_alternativa`). Sin `id_pregunta`, la busca en todas las preguntas que se pueden filtrar.",
+              "examples": [
+                140
+              ],
+              "title": "Id Alternativa"
+            }
+          },
+          {
+            "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id`.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "codigo",
+              "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id`.",
+              "examples": [
+                "-fecha_actualizacion"
+              ],
+              "maxLength": 20,
+              "pattern": "^-?(codigo|id|nombre_institucion|fecha_creacion|fecha_actualizacion)$",
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "description": "ETag de una respuesta anterior: si no cambió, responde 304 sin cuerpo.",
+            "in": "header",
+            "name": "If-None-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1024,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag de una respuesta anterior: si no cambió, responde 304 sin cuerpo.",
+              "title": "If-None-Match"
+            }
+          },
+          {
+            "description": "Fecha HTTP de una respuesta anterior: si no cambió desde entonces, responde 304. Se ignora si viene `If-None-Match`.",
+            "in": "header",
+            "name": "If-Modified-Since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fecha HTTP de una respuesta anterior: si no cambió desde entonces, responde 304. Se ignora si viene `If-None-Match`.",
+              "title": "If-Modified-Since"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/X-Client-Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrosResponse"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Last-Modified": {
+                "$ref": "#/components/headers/Last-Modified"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "304": {
+            "description": "No cambió desde la respuesta que el cliente ya tiene (`If-None-Match` o `If-Modified-Since`).",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Last-Modified": {
+                "$ref": "#/components/headers/Last-Modified"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Solicitud inválida (por ejemplo, un cursor que no corresponde a la consulta).",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Recurso no encontrado.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Parámetros inválidos.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Se superó el límite de solicitudes por IP.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Error inesperado.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Servicio no disponible: base de datos, o la solicitud superó el tope de tiempo.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "$ref": "#/components/headers/Access-Control-Allow-Origin"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "RateLimit-Limit": {
+                "$ref": "#/components/headers/RateLimit-Limit"
+              },
+              "RateLimit-Remaining": {
+                "$ref": "#/components/headers/RateLimit-Remaining"
+              },
+              "RateLimit-Reset": {
+                "$ref": "#/components/headers/RateLimit-Reset"
+              },
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              }
+            }
+          }
+        },
+        "summary": "Registros de una institución, por su código",
+        "tags": [
+          "registros"
+        ]
+      }
+    },
     "/cpat/v1/instituciones/id/{id_institucion}/registros": {
       "get": {
         "description": "Los registros de una institución por su id, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
@@ -1943,531 +2468,6 @@
           }
         },
         "summary": "Registros de una institución, por su id",
-        "tags": [
-          "registros"
-        ]
-      }
-    },
-    "/cpat/v1/instituciones/codigo/{codigo_institucion}/registros": {
-      "get": {
-        "description": "Los registros de una institución por su código, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
-        "operationId": "listar_registros_de_institucion",
-        "parameters": [
-          {
-            "description": "Código de la institución (`institucion.codigo`).",
-            "in": "path",
-            "name": "codigo_institucion",
-            "required": true,
-            "schema": {
-              "description": "Código de la institución (`institucion.codigo`).",
-              "examples": [
-                "PE-SUP-00604"
-              ],
-              "maxLength": 50,
-              "pattern": "^[A-Za-z0-9._-]{1,50}$",
-              "title": "Codigo Institucion",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Filas por página (1 a 100).",
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 100,
-              "description": "Filas por página (1 a 100).",
-              "examples": [
-                100
-              ],
-              "format": "int32",
-              "maximum": 100,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Texto opaco de `meta.next_cursor` para pedir la página siguiente. Sirve solo con el mismo `sort` y los mismos filtros.",
-            "in": "query",
-            "name": "cursor",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 512,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Texto opaco de `meta.next_cursor` para pedir la página siguiente. Sirve solo con el mismo `sort` y los mismos filtros.",
-              "examples": [
-                null
-              ],
-              "title": "Cursor"
-            }
-          },
-          {
-            "description": "Identificador numérico del registro.",
-            "in": "query",
-            "name": "id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "int32",
-                  "maximum": 2147483647,
-                  "minimum": 1,
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Identificador numérico del registro.",
-              "examples": [
-                6
-              ],
-              "title": "Id"
-            }
-          },
-          {
-            "description": "Código del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-            "in": "query",
-            "name": "codigo",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 255,
-                  "minLength": 1,
-                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Código del registro. Igualdad exacta sin distinguir mayúsculas ni espacios.",
-              "examples": [
-                "TR-SUP00604-00032"
-              ],
-              "title": "Codigo"
-            }
-          },
-          {
-            "description": "Código del tipo (`tipo_procedimiento.id`): PA, PT o TR.",
-            "in": "query",
-            "name": "tipo_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/CodigoTipoRegistro"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Código del tipo (`tipo_procedimiento.id`): PA, PT o TR.",
-              "examples": [
-                "TR"
-              ],
-              "title": "Tipo Id"
-            }
-          },
-          {
-            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
-            "in": "query",
-            "name": "id_pregunta",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    4,
-                    6,
-                    8,
-                    11,
-                    15,
-                    18,
-                    19,
-                    23,
-                    27,
-                    28,
-                    29,
-                    32,
-                    33,
-                    34,
-                    35,
-                    42,
-                    59,
-                    63,
-                    100,
-                    101,
-                    102,
-                    103,
-                    105,
-                    106,
-                    107,
-                    109,
-                    110
-                  ],
-                  "format": "int32",
-                  "maximum": 2147483647,
-                  "minimum": 0,
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
-              "examples": [
-                42
-              ],
-              "title": "Id Pregunta"
-            }
-          },
-          {
-            "description": "Deja los registros que eligieron esta alternativa (`nomina.caracterizacion[].alternativas[].id_alternativa`). Sin `id_pregunta`, la busca en todas las preguntas que se pueden filtrar.",
-            "in": "query",
-            "name": "id_alternativa",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "int32",
-                  "maximum": 2147483647,
-                  "minimum": 1,
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Deja los registros que eligieron esta alternativa (`nomina.caracterizacion[].alternativas[].id_alternativa`). Sin `id_pregunta`, la busca en todas las preguntas que se pueden filtrar.",
-              "examples": [
-                140
-              ],
-              "title": "Id Alternativa"
-            }
-          },
-          {
-            "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id`.",
-            "in": "query",
-            "name": "sort",
-            "required": false,
-            "schema": {
-              "default": "codigo",
-              "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id`.",
-              "examples": [
-                "-fecha_actualizacion"
-              ],
-              "maxLength": 20,
-              "pattern": "^-?(codigo|id|nombre_institucion|fecha_creacion|fecha_actualizacion)$",
-              "title": "Sort",
-              "type": "string"
-            }
-          },
-          {
-            "description": "ETag de una respuesta anterior: si no cambió, responde 304 sin cuerpo.",
-            "in": "header",
-            "name": "If-None-Match",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 1024,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "ETag de una respuesta anterior: si no cambió, responde 304 sin cuerpo.",
-              "title": "If-None-Match"
-            }
-          },
-          {
-            "description": "Fecha HTTP de una respuesta anterior: si no cambió desde entonces, responde 304. Se ignora si viene `If-None-Match`.",
-            "in": "header",
-            "name": "If-Modified-Since",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 64,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Fecha HTTP de una respuesta anterior: si no cambió desde entonces, responde 304. Se ignora si viene `If-None-Match`.",
-              "title": "If-Modified-Since"
-            }
-          },
-          {
-            "$ref": "#/components/parameters/X-Client-Id"
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RegistrosResponse"
-                }
-              }
-            },
-            "description": "Successful Response",
-            "headers": {
-              "Access-Control-Allow-Origin": {
-                "$ref": "#/components/headers/Access-Control-Allow-Origin"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/Cache-Control"
-              },
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              },
-              "Last-Modified": {
-                "$ref": "#/components/headers/Last-Modified"
-              },
-              "RateLimit-Limit": {
-                "$ref": "#/components/headers/RateLimit-Limit"
-              },
-              "RateLimit-Remaining": {
-                "$ref": "#/components/headers/RateLimit-Remaining"
-              },
-              "RateLimit-Reset": {
-                "$ref": "#/components/headers/RateLimit-Reset"
-              },
-              "X-Request-ID": {
-                "$ref": "#/components/headers/X-Request-ID"
-              }
-            }
-          },
-          "304": {
-            "description": "No cambió desde la respuesta que el cliente ya tiene (`If-None-Match` o `If-Modified-Since`).",
-            "headers": {
-              "Access-Control-Allow-Origin": {
-                "$ref": "#/components/headers/Access-Control-Allow-Origin"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/Cache-Control"
-              },
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              },
-              "Last-Modified": {
-                "$ref": "#/components/headers/Last-Modified"
-              },
-              "RateLimit-Limit": {
-                "$ref": "#/components/headers/RateLimit-Limit"
-              },
-              "RateLimit-Remaining": {
-                "$ref": "#/components/headers/RateLimit-Remaining"
-              },
-              "RateLimit-Reset": {
-                "$ref": "#/components/headers/RateLimit-Reset"
-              },
-              "X-Request-ID": {
-                "$ref": "#/components/headers/X-Request-ID"
-              }
-            }
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Solicitud inválida (por ejemplo, un cursor que no corresponde a la consulta).",
-            "headers": {
-              "Access-Control-Allow-Origin": {
-                "$ref": "#/components/headers/Access-Control-Allow-Origin"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/Cache-Control"
-              },
-              "RateLimit-Limit": {
-                "$ref": "#/components/headers/RateLimit-Limit"
-              },
-              "RateLimit-Remaining": {
-                "$ref": "#/components/headers/RateLimit-Remaining"
-              },
-              "RateLimit-Reset": {
-                "$ref": "#/components/headers/RateLimit-Reset"
-              },
-              "X-Request-ID": {
-                "$ref": "#/components/headers/X-Request-ID"
-              }
-            }
-          },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Recurso no encontrado.",
-            "headers": {
-              "Access-Control-Allow-Origin": {
-                "$ref": "#/components/headers/Access-Control-Allow-Origin"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/Cache-Control"
-              },
-              "RateLimit-Limit": {
-                "$ref": "#/components/headers/RateLimit-Limit"
-              },
-              "RateLimit-Remaining": {
-                "$ref": "#/components/headers/RateLimit-Remaining"
-              },
-              "RateLimit-Reset": {
-                "$ref": "#/components/headers/RateLimit-Reset"
-              },
-              "X-Request-ID": {
-                "$ref": "#/components/headers/X-Request-ID"
-              }
-            }
-          },
-          "422": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Parámetros inválidos.",
-            "headers": {
-              "Access-Control-Allow-Origin": {
-                "$ref": "#/components/headers/Access-Control-Allow-Origin"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/Cache-Control"
-              },
-              "RateLimit-Limit": {
-                "$ref": "#/components/headers/RateLimit-Limit"
-              },
-              "RateLimit-Remaining": {
-                "$ref": "#/components/headers/RateLimit-Remaining"
-              },
-              "RateLimit-Reset": {
-                "$ref": "#/components/headers/RateLimit-Reset"
-              },
-              "X-Request-ID": {
-                "$ref": "#/components/headers/X-Request-ID"
-              }
-            }
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Se superó el límite de solicitudes por IP.",
-            "headers": {
-              "Access-Control-Allow-Origin": {
-                "$ref": "#/components/headers/Access-Control-Allow-Origin"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/Cache-Control"
-              },
-              "RateLimit-Limit": {
-                "$ref": "#/components/headers/RateLimit-Limit"
-              },
-              "RateLimit-Remaining": {
-                "$ref": "#/components/headers/RateLimit-Remaining"
-              },
-              "RateLimit-Reset": {
-                "$ref": "#/components/headers/RateLimit-Reset"
-              },
-              "Retry-After": {
-                "$ref": "#/components/headers/Retry-After"
-              },
-              "X-Request-ID": {
-                "$ref": "#/components/headers/X-Request-ID"
-              }
-            }
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Error inesperado.",
-            "headers": {
-              "Access-Control-Allow-Origin": {
-                "$ref": "#/components/headers/Access-Control-Allow-Origin"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/Cache-Control"
-              },
-              "RateLimit-Limit": {
-                "$ref": "#/components/headers/RateLimit-Limit"
-              },
-              "RateLimit-Remaining": {
-                "$ref": "#/components/headers/RateLimit-Remaining"
-              },
-              "RateLimit-Reset": {
-                "$ref": "#/components/headers/RateLimit-Reset"
-              },
-              "X-Request-ID": {
-                "$ref": "#/components/headers/X-Request-ID"
-              }
-            }
-          },
-          "503": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Servicio no disponible: base de datos, o la solicitud superó el tope de tiempo.",
-            "headers": {
-              "Access-Control-Allow-Origin": {
-                "$ref": "#/components/headers/Access-Control-Allow-Origin"
-              },
-              "Cache-Control": {
-                "$ref": "#/components/headers/Cache-Control"
-              },
-              "RateLimit-Limit": {
-                "$ref": "#/components/headers/RateLimit-Limit"
-              },
-              "RateLimit-Remaining": {
-                "$ref": "#/components/headers/RateLimit-Remaining"
-              },
-              "RateLimit-Reset": {
-                "$ref": "#/components/headers/RateLimit-Reset"
-              },
-              "Retry-After": {
-                "$ref": "#/components/headers/Retry-After"
-              },
-              "X-Request-ID": {
-                "$ref": "#/components/headers/X-Request-ID"
-              }
-            }
-          }
-        },
-        "summary": "Registros de una institución, por su código",
         "tags": [
           "registros"
         ]
