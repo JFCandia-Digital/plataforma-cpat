@@ -155,53 +155,26 @@ class DBPeriodsManager(BaseDBMaganer):
                 key="perfil", message="No tiene un perfil válido asignado para esta institución."
             )
 
-        perfil_id = int(profile["perfil_id"])
-        estado_actual = int(period_oae["estado"])
         estado_destino = int(kwargs["body"]["estado"])
-
         rules = self._get_transition_rules(cursor)
-        admin_id = rules["perfiles"].get("administrador")
 
-        # F2 (CWE-639): Un usuario no-administrador solo puede modificar el periodo de su propia institución (header oae)
-        if perfil_id != admin_id:
-            oae_header = kwargs["headers"].get("oae")
-            if oae_header is None or int(kwargs["body"]["oae_id"]) != int(oae_header):
-                return ResponseFactory.forbidden(
-                    key="oae_id",
-                    message="Solo puede modificar el estado del periodo de su propia institución.",
-                )
+        error = self._validate_state_transition(
+            rules=rules,
+            period=period,
+            period_oae=period_oae,
+            perfil_id=int(profile["perfil_id"]),
+            estado_destino=estado_destino,
+            oae_id=kwargs["body"]["oae_id"],
+            oae_header=kwargs["headers"].get("oae"),
+        )
+        if error:
+            return error
 
-        autoridad_id = rules["perfiles"].get("autoridad_institucional")
-        enviado_ctd_id = rules["estados"].get("Enviado por el CTD")
-
-        if not period_oae["habilitado"] and perfil_id != admin_id:
-            return ResponseFactory.not_allowed(
-                key="fecha_cierre", message="El periodo para la OAE se encuentra cerrado."
-            )
-
-        # F8 (CWE-863): Validar transición permitida según perfil verificado y estado actual consultados en BD
-        estados_permitidos = rules["transiciones"].get(perfil_id, {}).get(estado_actual, set())
-        if estado_destino not in estados_permitidos:
-            return ResponseFactory.forbidden(
-                key="estado",
-                message="No tiene permisos para realizar esta transición de estado en el periodo.",
-            )
-
-        # Si el periodo exige cierre por Autoridad Institucional, el CTD no puede cerrarlo directamente
-        if estado_destino == enviado_ctd_id and period.get("perfil_cierre") == autoridad_id:
-            return ResponseFactory.forbidden(
-                key="estado",
-                message="Este periodo requiere aprobación de la Autoridad Institucional.",
-            )
-
-        # F8: Validar completitud según el estado de destino (envío a validación y cierres), ignorando habilitado del body
-        if estado_destino in rules["estados_completitud"]:
-            is_aoe_with_pas_complete = self._is_oae_with_all_PA_complete(cursor, kwargs["body"]["oae_id"])
-            if not is_aoe_with_pas_complete:
-                accion = "enviar a validación" if estado_destino not in rules["estados_cierre"] else "cerrar el periodo"
-                return ResponseFactory.not_allowed(
-                    key="message", message=f"Para {accion} debe completar todos los registros."
-                )
+        error = self._validate_completeness(
+            cursor=cursor, rules=rules, estado_destino=estado_destino, oae_id=kwargs["body"]["oae_id"]
+        )
+        if error:
+            return error
 
         kwargs["body"]["habilitado"], end_date = self._get_availability_and_end_date(
             estado_destino, rules["estados_cierre"]
@@ -246,6 +219,54 @@ class DBPeriodsManager(BaseDBMaganer):
             cursor=cursor, oae_id=kwargs["body"]["oae_id"], period_id=kwargs["period_id"]
         )
         return cursor.fetchone(), status_code
+
+    def _validate_state_transition(
+        self, rules, period, period_oae, perfil_id, estado_destino, oae_id, oae_header
+    ) -> tuple | None:
+        """
+        Devuelve la respuesta de error si el perfil no puede llevar el periodo de la OAE al estado de destino
+        """
+        admin_id = rules["perfiles"].get("administrador")
+
+        # F2 (CWE-639): Un usuario no-administrador solo puede modificar el periodo de su propia institución (header oae)
+        if perfil_id != admin_id and (oae_header is None or int(oae_id) != int(oae_header)):
+            return ResponseFactory.forbidden(
+                key="oae_id",
+                message="Solo puede modificar el estado del periodo de su propia institución.",
+            )
+
+        if not period_oae["habilitado"] and perfil_id != admin_id:
+            return ResponseFactory.not_allowed(
+                key="fecha_cierre", message="El periodo para la OAE se encuentra cerrado."
+            )
+
+        # F8 (CWE-863): Validar transición permitida según perfil verificado y estado actual consultados en BD
+        estados_permitidos = rules["transiciones"].get(perfil_id, {}).get(int(period_oae["estado"]), set())
+        if estado_destino not in estados_permitidos:
+            return ResponseFactory.forbidden(
+                key="estado",
+                message="No tiene permisos para realizar esta transición de estado en el periodo.",
+            )
+
+        # Si el periodo exige cierre por Autoridad Institucional, el CTD no puede cerrarlo directamente
+        autoridad_id = rules["perfiles"].get("autoridad_institucional")
+        enviado_ctd_id = rules["estados"].get("Enviado por el CTD")
+        if estado_destino == enviado_ctd_id and period.get("perfil_cierre") == autoridad_id:
+            return ResponseFactory.forbidden(
+                key="estado",
+                message="Este periodo requiere aprobación de la Autoridad Institucional.",
+            )
+        return None
+
+    def _validate_completeness(self, cursor, rules, estado_destino, oae_id) -> tuple | None:
+        """
+        F8: Valida la completitud según el estado de destino (envío a validación y cierres), ignorando habilitado
+        del body. Devuelve la respuesta de error si la OAE tiene registros incompletos
+        """
+        if estado_destino not in rules["estados_completitud"] or self._is_oae_with_all_PA_complete(cursor, oae_id):
+            return None
+        accion = "enviar a validación" if estado_destino not in rules["estados_cierre"] else "cerrar el periodo"
+        return ResponseFactory.not_allowed(key="message", message=f"Para {accion} debe completar todos los registros.")
 
     def _get_transition_rules(self, cursor) -> dict:
         cursor.execute("SELECT id, nombre FROM cpat.perfiles")
