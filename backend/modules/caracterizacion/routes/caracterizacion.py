@@ -102,6 +102,7 @@ def _encolar_aviso_codificador(pa_id, eliminar=False):
 
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 TIME_ZONE = os.getenv("TIME_ZONE", "Chile/Continental")
+REGISTRO_NO_EXISTE = "No existe el registro."
 santiagoTz = pytz.timezone(TIME_ZONE)
 
 rutas_sn_validacion_tkn = [
@@ -368,7 +369,7 @@ def listone_delete_update(headers, oae_id, pa_id):
     """
     institucion = institucion_de_pa(int(pa_id)) if pa_id.isdigit() else None
     if institucion is None:
-        return make_response(jsonify({"error": "No existe el registro."}), 404)
+        return make_response(jsonify({"error": REGISTRO_NO_EXISTE}), 404)
     if not puede_eliminar_pa(headers["perfil"], headers["oae"], oae_id, institucion):
         return make_response(jsonify({"error": "Solo puedes eliminar registros de tu institución."}), 403)
     error, codigo = remove_procedimiento(
@@ -393,7 +394,7 @@ def listone_delete_update(headers, oae_id, pa_id):
 def pa_type_patch(data, headers, oae_id, pa_id):
     institucion = institucion_de_pa(int(pa_id)) if pa_id.isdigit() else None
     if institucion is None:
-        return make_response(jsonify({"error": "No existe el registro."}), 404)
+        return make_response(jsonify({"error": REGISTRO_NO_EXISTE}), 404)
     if not puede_editar_pa(headers["perfil"], headers["oae"], oae_id) or not puede_editar_pa(
         headers["perfil"], headers["oae"], institucion["id_institucion"]
     ):
@@ -443,7 +444,7 @@ def change_pa_status(headers, args):
     pa_id = args.get("pa_id")
     institucion = institucion_de_pa(pa_id)
     if institucion is None:
-        return make_response(jsonify({"error": "No existe el registro."}), 404)
+        return make_response(jsonify({"error": REGISTRO_NO_EXISTE}), 404)
     if not puede_editar_pa(headers.get("perfil"), headers.get("oae"), institucion["id_institucion"]):
         return make_response(jsonify({"error": "Solo puedes restaurar registros de tu institución."}), 403)
     if institucion["estado"] != "Eliminado":

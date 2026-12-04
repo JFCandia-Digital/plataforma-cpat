@@ -38,6 +38,8 @@ from backend.shared.constantes import PermissionEnum, ModuleEnum
 
 logger = logging.getLogger(__name__)
 
+_FILTRO_NO_VALIDO_PERFIL = "Filtro no valido para el perfil actual"
+
 
 class ReportFileContentCustom(MethodView):
     available_formats = REPORT_FILE_FORMATS
@@ -145,16 +147,16 @@ class ReportFileContentCustom(MethodView):
                 and reporte_acronimo == "capf"
                 and not (is_municipality_filter(institucion) or is_central_filter(institucion))
             ):
-                raise RuntimeError("Filtro no valido para el perfil actual")
+                raise RuntimeError(_FILTRO_NO_VALIDO_PERFIL)
 
             if reporte_acronimo in ["ps", "cdu"] and perfil != PERFIL.ADMINISTRADOR.value:
-                raise RuntimeError("Filtro no valido para el perfil actual")
+                raise RuntimeError(_FILTRO_NO_VALIDO_PERFIL)
 
             if (
                 reporte_acronimo in ["cnad", "cmna", "cdra", "cpad", "hapf", "inst"]
                 and perfil not in self.GLOBAL_PROFILES
             ):
-                raise RuntimeError("Filtro no valido para el perfil actual")
+                raise RuntimeError(_FILTRO_NO_VALIDO_PERFIL)
 
             generator_class = self.generator_classes.get(file_format)
             if generator_class is None or file_format.lower() not in supported_formats:
