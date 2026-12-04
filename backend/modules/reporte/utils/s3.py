@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 _REGION_RE = re.compile(r"^[a-z]{2}(?:-[a-z0-9]+)+-\d+$")
 _BUCKET_REGION_CACHE: Dict[str, str] = {}
 _LAST_RESORT_REGION = "us-west-2"
+_SIN_CREDENCIALES_S3 = "No hay credenciales de S3 en este proceso."
 
 
 def _valid_region(value: Optional[str]) -> Optional[str]:
@@ -46,7 +47,7 @@ def _s3_client(region: str):
     try:
         return boto3.client("s3", region_name=region, config=_s3_config())
     except ProfileNotFound as exc:
-        raise RuntimeError("No hay credenciales de S3 en este proceso.") from exc
+        raise RuntimeError(_SIN_CREDENCIALES_S3) from exc
 
 
 def _probe_client():
@@ -62,7 +63,7 @@ def _probe_client():
     try:
         return boto3.client("s3", region_name="us-east-1", config=config)
     except ProfileNotFound as exc:
-        raise RuntimeError("No hay credenciales de S3 en este proceso.") from exc
+        raise RuntimeError(_SIN_CREDENCIALES_S3) from exc
 
 
 def _region_from_probe(bucket: str) -> Optional[str]:
@@ -119,7 +120,7 @@ def create_s3_resource(bucket: Optional[str] = None):
     try:
         return boto3.resource("s3", region_name=region, config=_s3_config())
     except ProfileNotFound as exc:
-        raise RuntimeError("No hay credenciales de S3 en este proceso.") from exc
+        raise RuntimeError(_SIN_CREDENCIALES_S3) from exc
 
 
 def parse_s3_url(url: str) -> Optional[Tuple[str, str]]:
