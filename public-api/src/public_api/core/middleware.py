@@ -65,6 +65,13 @@ def client_id_desde_header(valor: str | None) -> str | None:
     return valor if CLIENT_ID_PATTERN.fullmatch(valor) else "invalid"
 
 
+def nivel_de_log(status: int) -> int:
+    """El nivel del access log: ERROR en los 5xx, WARNING en los errores del cliente que vale mirar, INFO el resto."""
+    if status >= 500:
+        return logging.ERROR
+    return logging.WARNING if status in STATUS_WARNING else logging.INFO
+
+
 class RequestContextMiddleware:
     """El más externo: request id, headers de seguridad, HTTPS, access log y el 500 de último recurso."""
 
@@ -116,7 +123,7 @@ class RequestContextMiddleware:
             headers["Cache-Control"] = "no-store"
 
     def access_log(self, scope: Scope, headers: Headers, status: int, inicio: float) -> None:
-        nivel = logging.ERROR if status >= 500 else logging.WARNING if status in STATUS_WARNING else logging.INFO
+        nivel = nivel_de_log(status)
         cliente = scope.get("client")
         datos: dict[str, Any] = {
             "method": scope["method"],
