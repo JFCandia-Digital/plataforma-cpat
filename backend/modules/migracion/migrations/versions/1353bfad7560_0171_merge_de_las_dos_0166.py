@@ -23,8 +23,10 @@ depends_on = None
 
 
 def upgrade():
+    # Vacía a propósito: solo une las dos ramas en un head; los cambios están en sus migraciones.
     pass
 
 
 def downgrade():
+    # Vacía a propósito: al bajar se vuelve a las dos ramas, que no requieren deshacer nada aquí.
     pass
