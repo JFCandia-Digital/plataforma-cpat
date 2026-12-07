@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.4.2](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.4.1...frontend-v4.4.2) (2026-12-07)
+
+
+### Correcciones de Errores
+
+* **frontend:** avisa que el correo ingresado se guarda al sumar un usuario existente ([ba77f19](https://github.com/digital-gob-cl/plataforma-cpat/commit/ba77f195c39d7798ecb6ad0c4b9b7096e18a9ee0))
+* **frontend:** evitar get con oae indefinido al limpiar institución en transacciones ([0c70665](https://github.com/digital-gob-cl/plataforma-cpat/commit/0c7066501c342a2bc546689e13b4bb95b00444e3))
+* **frontend:** impide que el usuario se edite o elimine en cualquiera de sus perfiles ([6d1b70b](https://github.com/digital-gob-cl/plataforma-cpat/commit/6d1b70b918ad5de7e72d34bdf1166f403cc4b0b3))
+* **frontend:** impide vaciar el filtro de institución al invitado ministerial ([6b83670](https://github.com/digital-gob-cl/plataforma-cpat/commit/6b836702a31d2d54ab84c1fc1162702e1b37505b))
+* **frontend:** usa los nombres sgd en los estados de periodo ([1cafe35](https://github.com/digital-gob-cl/plataforma-cpat/commit/1cafe35863f420a058a44580db95be5925328d8e))
+
 ## [4.4.1](https://github.com/digital-gob-cl/plataforma-cpat/compare/frontend-v4.4.0...frontend-v4.4.1) (2026-12-02)
 
 
