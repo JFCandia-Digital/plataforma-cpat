@@ -9,15 +9,25 @@ import pytz
 from backend.modules.administracion.scripts.code_generator import (
     iterate_insertion_codes,
     llamada_servicio_notificaciones,
-    obtener_fecha_primer_dia_mes_siguiente,
     tarea_programada_historico,
     obtener_fecha_dia_siguiente,
 )
 from backend.modules.administracion.utils.logger import logger_decorator
+from backend.shared.tareas_programadas import (
+    TAREA_CIERRE_PERIODO,
+    TAREA_HISTORICO,
+    TAREA_NOTIFICACION_APERTURA,
+    marcar_cancelada,
+    programar,
+)
+from rq.job import Job
 from rq.registry import ScheduledJobRegistry, FailedJobRegistry, FinishedJobRegistry, StartedJobRegistry
 import re
 
 JOB_GESTOR_CODIGO_TIMEOUT = os.getenv("JOB_GESTOR_CODIGO_TIMEOUT", 3600)
+COLA_ADMINISTRACION = "administracion_process"
+NOMBRE_FUNCION_HISTORICO = "backend.modules.administracion.scripts.code_generator.tarea_programada_historico"
+DESCRIPCION_HISTORICO = "Histórico CPAT diario: historico.f_guardado_historico()"
 
 
 @logger_decorator
@@ -28,16 +38,19 @@ def create_cron_job(date, period_id):
     TIME_ZONE = os.getenv("TIME_ZONE", "Chile/Continental")
     santiagoTz = pytz.timezone(TIME_ZONE)
     fecha = santiagoTz.localize(date)
-    job = queue.enqueue_at(
+    job_id = programar(
+        queue,
         fecha,
         iterate_insertion_codes,
         period_id,
         fecha.strftime("%Y-%m-%d %H:%M:%S"),
+        nombre_tarea=TAREA_CIERRE_PERIODO,
+        descripcion=f"Cierre del periodo {period_id}",
         description=f"iterate_insertion_codes(period_id={period_id})",
         job_timeout=JOB_GESTOR_CODIGO_TIMEOUT,
     )
     logging.info(f"Job Creado para {fecha}:")
-    return job.id
+    return job_id
 
 
 def agregar_tarea_programada_notificaciones(notificacion_id, fecha, mes, nivel_notificacion):
@@ -50,16 +63,19 @@ def agregar_tarea_programada_notificaciones(notificacion_id, fecha, mes, nivel_n
     logging.info(f"La fecha date es {date}")
     conn = get_redis()
     queue = Queue("administracion_process", connection=conn)
-    job = queue.enqueue_at(
+    job_id = programar(
+        queue,
         fecha,
         llamada_servicio_notificaciones,
         notificacion_id,
         mes,
         nivel_notificacion,
+        nombre_tarea=TAREA_NOTIFICACION_APERTURA,
+        descripcion=f"Notificación de apertura del periodo ({mes})",
         job_timeout=JOB_GESTOR_CODIGO_TIMEOUT,
     )
     logging.info(f"Creando tarea programada envio notificacion creacion de periodo para la fecha {fecha}:")
-    return job.id
+    return job_id
 
 
 def eliminar_tarea_programada_notificaciones(job_id):
@@ -70,31 +86,69 @@ def eliminar_tarea_programada_notificaciones(job_id):
         if job:
             logging.info(f"Eliminando tarea programada{job_id}:")
             job.delete()
+            marcar_cancelada(job_id)
         return True
     except Exception as e:
         logging.error(f"Error al eliminar el job: {e}")
         return False
 
 
+def _cola_administracion():
+    # decode_responses=False: los registros de RQ se leen en pickle
+    return Queue(COLA_ADMINISTRACION, connection=get_redis(decode_responses=False))
+
+
 def ejecucion_primera_vez_historico():
+    """Corre la tarea histórico ahora. Al correr, programa la del día siguiente si no hay una"""
     fecha_actual = datetime.datetime.now()
-    conn = get_redis()
-    queue = Queue("administracion_process", connection=conn)
-    job = queue.enqueue(tarea_programada_historico, job_timeout=JOB_GESTOR_CODIGO_TIMEOUT)
+    job_id = programar(
+        _cola_administracion(),
+        None,
+        tarea_programada_historico,
+        nombre_tarea=TAREA_HISTORICO,
+        descripcion=DESCRIPCION_HISTORICO,
+        job_timeout=JOB_GESTOR_CODIGO_TIMEOUT,
+    )
     logging.info(f"****************************")
-    logging.info(f"Fecha: {fecha_actual} - id_tarea_nueva: {job.id}")
-    return job.id
+    logging.info(f"Fecha: {fecha_actual} - id_tarea_nueva: {job_id}")
+    return job_id
 
 
-def agregar_tarea_programada_historico():
-    fecha_actual = datetime.datetime.now()
+def existe_tarea_programada_historico(excluir_id=None):
+    """Id de la tarea histórico ya programada (sin contar excluir_id), o None si no hay"""
+    cola = _cola_administracion()
+    job_ids = [j_id for j_id in ScheduledJobRegistry(queue=cola).get_job_ids() if j_id != excluir_id]
+    if not job_ids:
+        return None
+
+    for job in Job.fetch_many(job_ids, connection=cola.connection):
+        if job and job.func_name == NOMBRE_FUNCION_HISTORICO:
+            return job.id
+    return None
+
+
+def agregar_tarea_programada_historico(excluir_id=None):
+    """
+    Programa la tarea histórico para mañana a las 05:00, hora de Chile, con su fila Pendiente.
+    Si ya hay una programada no crea otra: así no quedan dos cadenas diarias.
+    """
+    job_id = existe_tarea_programada_historico(excluir_id=excluir_id)
+    if job_id:
+        logging.info(f"Tarea histórico ya programada - id: {job_id}")
+        return job_id
+
     fecha_dia_siguiente = obtener_fecha_dia_siguiente()
-
-    conn = get_redis()
-    queue = Queue("administracion_process", connection=conn)
-    job = queue.enqueue_at(fecha_dia_siguiente, tarea_programada_historico, job_timeout=JOB_GESTOR_CODIGO_TIMEOUT)
+    job_id = programar(
+        _cola_administracion(),
+        fecha_dia_siguiente,
+        tarea_programada_historico,
+        nombre_tarea=TAREA_HISTORICO,
+        descripcion=DESCRIPCION_HISTORICO,
+        job_timeout=JOB_GESTOR_CODIGO_TIMEOUT,
+    )
     logging.info(f"****************************")
-    logging.info(f"Fecha: {fecha_actual} - Tarea programada para: {fecha_dia_siguiente} - id_tarea_nueva: {job.id}")
+    logging.info(f"Tarea histórico programada para: {fecha_dia_siguiente} - id_tarea_nueva: {job_id}")
+    return job_id
 
 
 """
@@ -217,18 +271,17 @@ def eliminar_tarea_programada_por_id(id):
 
     if tarea:
         tarea.delete()
+        marcar_cancelada(id)
         return {"message": "Tarea eliminada", "id": id, "status": 200}
 
     return {"message": "Tarea no encontrada", "id": id, "status": 400}
 
 
 def obtener_estado_tarea_programada_historico():
-    from rq.job import Job
-
     try:
         conn = get_redis(decode_responses=False)
         cola = Queue("administracion_process", connection=conn)
-        nombre_script = "backend.modules.administracion.scripts.code_generator.tarea_programada_historico"
+        nombre_script = NOMBRE_FUNCION_HISTORICO
 
         reg_sched = ScheduledJobRegistry(queue=cola)
         reg_started = StartedJobRegistry(queue=cola)
