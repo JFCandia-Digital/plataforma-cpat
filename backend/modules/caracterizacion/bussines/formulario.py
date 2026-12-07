@@ -1007,8 +1007,6 @@ def update_procedimiento_administrativo(cursor, id_pregunta, id_procedimiento, r
     - Nombre del PA
     - Descripcion del PA
     """
-    # logger.info('Ingresando a update_procedimiento_administrativo()')
-    # logger.info(f'Id procedimiento: {id_procedimiento}')
 
     procedimientos = Table("procedimiento_administrativo", schema=schema)
 
@@ -1021,13 +1019,13 @@ def update_procedimiento_administrativo(cursor, id_pregunta, id_procedimiento, r
             flag_editable = True
             query_procedimiento = query_procedimiento.set(
                 procedimientos.nombre_proceso_administrativo, respuesta["metadata"].get("texto_libre", "")
-            ).set(procedimientos.estado_modificacion_registro, True)
+            )
         elif id_pregunta == 3:  # ID pregunta 3: Descripcion del PA
             # logger.info(f'Actualizando descripcion del PA')
             flag_editable = True
             query_procedimiento = query_procedimiento.set(
                 procedimientos.descripcion, respuesta["metadata"].get("texto_libre", "")
-            ).set(procedimientos.estado_modificacion_registro, True)
+            )
 
         if flag_editable:
             query_procedimiento = query_procedimiento.where(procedimientos.id == id_procedimiento)
