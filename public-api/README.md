@@ -167,7 +167,8 @@ preguntas-respuestas.
 
 ## Versionamiento y deprecación
 
-- El paquete lo versiona release-please (componente `public-api`, tags `public-api-vX.Y.Z`).
+- El paquete no está en release-please: su versión (`version` en `pyproject.toml`) no sube sola y no hay tags
+  `public-api-vX.Y.Z`.
 - El contrato tiene su propia versión (`info.version`, `API_VERSION` en `core/config.py`).
 - Los cambios compatibles van en `/cpat/v1`. Los incompatibles van en `/cpat/v2`: se crea `api/v2/router.py`, que
   incluye los routers que no cambian y los nuevos; la operación de v1 se marca `deprecated=True` y responde con

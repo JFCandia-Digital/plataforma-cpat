@@ -45,7 +45,7 @@ Los filtros de institución también se llaman igual en los dos: `id_institucion
 - **Deprecación:** la operación vieja se marca `deprecated: true` en la spec y responde con los headers
   `Deprecation` y `Sunset` (fecha de apagado). Conviven las dos versiones hasta esa fecha.
 - `info.version` de la spec (`API_VERSION`, hoy `1.0.0`) es la versión del contrato, independiente de la versión
-  del paquete que maneja release-please.
+  del paquete (`version` en `pyproject.toml`).
 
 ## Envoltorio de respuesta
 

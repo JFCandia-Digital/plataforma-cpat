@@ -1,5 +1,4 @@
 {
   "frontend": "4.4.1",
-  "backend": "4.7.0",
-  "public-api": "0.0.0"
+  "backend": "4.7.0"
 }
