@@ -15,10 +15,9 @@ explican cada campo. Es un servicio independiente del backend (FastAPI, Python 3
 | Endpoint | Qué entrega | Fuente |
 |---|---|---|
 | `GET /cpat/v1/preguntas-respuestas` | Preguntas del formulario con sus alternativas | `cpat.preguntas`, `cpat.alternativas` |
-| `GET /cpat/v1/registros` | Registros del catálogo, con filtros por registro, institución y respuestas | vista `cpat.v_registros` |
 | `GET /cpat/v1/registros/{registro_id}` | Un registro por su `id` | vista `cpat.v_registros` |
-| `GET /cpat/v1/instituciones/codigo/{codigo_institucion}/registros` | Los registros de una institución, por su código | vista `cpat.v_registros` |
-| `GET /cpat/v1/instituciones/id/{id_institucion}/registros` | Los registros de una institución, por su id | vista `cpat.v_registros` |
+| `GET /cpat/v1/instituciones/codigo/{codigo_institucion}/registros` | Los registros de una institución, por su código, con filtros por registro y respuestas | vista `cpat.v_registros` |
+| `GET /cpat/v1/instituciones/id/{id_institucion}/registros` | Los registros de una institución, por su id, con filtros por registro y respuestas | vista `cpat.v_registros` |
 | `GET /cpat/v1/transacciones` | Transacciones por registro, canal y mes de un año | función `cpat.f_transacciones_api` |
 
 `/health` (proceso vivo) y `/ready` (la base responde) son para los probes y no están en la spec.
@@ -73,7 +72,7 @@ Una petición recorre `api → services → repositories → db`, y la respuesta
 
 Las preguntas que publica la API (las que tienen `llave_api` en la base; la `llave_api` no se publica), ordenadas
 por el orden del formulario, con sus alternativas en la misma respuesta. Sin paginación. Es el catálogo de los
-`id_pregunta` e `id_alternativa` que aparecen en `nomina` y que usan los filtros de `/registros`.
+`id_pregunta` e `id_alternativa` que aparecen en `nomina` y que usan los filtros de registros.
 
 `tipo_registro` dice qué tipos de registro ven la pregunta. Sale de `preguntas.aplicacion` con la misma regla que
 el formulario del backend (sin distinguir mayúsculas ni espacios):
@@ -91,6 +90,8 @@ El filtro `tipo_registro` recibe **un** tipo y deja las preguntas que ese tipo v
 
 - **Fuente:** la vista `cpat.v_registros` (migraciones 0166 y 0168), consultada directamente. La vista ya trae
   solo los registros publicables (con código y validados por la autoridad).
+- **Sin listado de todos los registros:** se piden por institución (por código o por id) o de a uno por su `id`.
+  `GET /cpat/v1/registros` se eliminó porque recorría el catálogo completo (~58 mil registros con su `nomina`).
 - **Campos:** las 11 columnas de la vista, en su orden: `id`, `codigo`, `tipo_procedimiento` (`{id,
   descripcion}`), `id_codificador`, `institucion` (`{id, codigo, nombre, nivel, codigo_ministerio, ministerio}`),
   `nomina`, `fecha_creacion`, `fecha_actualizacion`, `vigencia` (`vigente` o `no_vigente`), `fecha_fin_vigencia` y
@@ -99,12 +100,13 @@ El filtro `tipo_registro` recibe **un** tipo y deja las preguntas que ese tipo v
   `notificaciones`, `interop` y `marco_normativo` (null, o una lista de bloques `{respuestas}`). Cada respuesta es
   `{id_pregunta, pregunta, alternativas: [{id_alternativa, alternativa}]}`; en las preguntas de texto
   `id_alternativa` es null y `alternativa` trae lo escrito. Las preguntas 16 y 17 (moneda y monto) no se publican.
-- **Filtros:** del registro (`id`, `codigo`, `tipo_id`), de su institución (`id_institucion`,
-  `codigo_institucion`, `nivel_institucion`) y de sus respuestas de caracterización (`id_pregunta`,
-  `id_alternativa`, con los ids de `/preguntas-respuestas`). `id_pregunta` acepta solo las 27 preguntas con
-  alternativas; una pregunta sin respuestas sigue siendo filtro y da `data: []`. Sin `id_pregunta`,
-  `id_alternativa` busca en todas esas preguntas. No hay búsqueda por texto. Las rutas por institución aceptan
-  los mismos filtros menos los de institución (responden 422).
+- **Filtros de las rutas por institución:** del registro (`id`, `codigo`, `tipo_id`) y de sus respuestas de
+  caracterización (`id_pregunta`, `id_alternativa`, con los ids de `/preguntas-respuestas`). `id_pregunta` acepta
+  solo las 27 preguntas con alternativas; una pregunta sin respuestas sigue siendo filtro y da `data: []`. Sin
+  `id_pregunta`, `id_alternativa` busca en todas esas preguntas. No hay búsqueda por texto. La institución va en
+  la ruta: `id_institucion`, `codigo_institucion` o `nivel_institucion` como query responden 422.
+- **Orden:** `sort` por `codigo` (por defecto), `id`, `nombre_institucion`, `fecha_creacion` o
+  `fecha_actualizacion`; con `-` delante es descendente. Los null van al final y el desempate es `id`.
 - **Por qué los filtros de respuestas leen `cpat.respuestas`:** filtrar el json de `nomina` tarda ~10 veces más.
 - **Rutas de institución:** son `/instituciones/codigo/{codigo_institucion}/registros` e
   `/instituciones/id/{id_institucion}/registros`. Sin los segmentos `codigo` e `id` las dos serían
@@ -117,9 +119,9 @@ El filtro `tipo_registro` recibe **un** tipo y deja las preguntas que ese tipo v
 ### Transacciones
 
 - **Fuente:** `cpat.f_transacciones_api` (migraciones 0169, 0170 y 0173). Desde la 0173 no llama a
-  `cpat.f_transacciones`: deja los mismos registros que `/registros` (con código y validados por la autoridad,
-  vigentes o no) y, por cada uno, los canales declarados (`vigencia_canal` `vigente`) y los que tienen transacciones
-  en el año sin estar declarados (`no_vigente`).
+  `cpat.f_transacciones`: deja los mismos registros que `cpat.v_registros` (con código y validados por la
+  autoridad, vigentes o no) y, por cada uno, los canales declarados (`vigencia_canal` `vigente`) y los que tienen
+  transacciones en el año sin estar declarados (`no_vigente`).
 - **Campos:** los de la función, en su orden: `institucion` (igual que en registros), `id`, `codigo`, `nombre`,
   `canal` (`digital`, `presencial` o `telefonico`), `vigencia_canal` (`vigente` o `no_vigente`), `meses` (12 ×
   `{mes, cantidad}`), `total`, `vigencia` (del registro, `vigente` o `no_vigente`, como en registros) y `estado`
@@ -209,10 +211,12 @@ v1 es solo GET. Si algún día hay endpoints de escritura, se protegen con OAuth
 ## Prueba de carga
 
 [`carga/k6_registros_transacciones.js`](carga/k6_registros_transacciones.js) se corre en cert después del
-despliegue: 10 y luego 50 consumidores, 5 minutos cada uno, 70 % registros y 30 % transacciones.
+despliegue: 10 y luego 50 consumidores, 5 minutos cada uno, 70 % registros (de las instituciones de
+`INSTITUCIONES`) y 30 % transacciones.
 
 ```bash
-k6 run -e BASE_URL=https://<host-de-cert> -e ANIO=2025 carga/k6_registros_transacciones.js
+k6 run -e BASE_URL=https://<host-de-cert> -e ANIO=2025 -e INSTITUCIONES=<código>,<código> \
+    carga/k6_registros_transacciones.js
 ```
 
 Criterios: registros p95 bajo 300 ms; transacciones p95 bajo 1 s; errores (5xx) bajo 1 % sin contar los 429.
@@ -226,8 +230,8 @@ desde la spec con `uv run python scripts/export_postman.py`. Para usarla:
 
 1. En Postman: **Import** → el archivo.
 2. Con Postman web, instala y elige el **Browser Agent** (o el Desktop Agent) para llegar a `localhost`.
-3. Corre primero **Registros → Listar**: guarda en las variables el `cursor`, el `etag` y los datos de la primera
-   fila que usan las demás requests.
+3. Corre primero **Registros → Por institución (id)** (la institución está en la variable `id_institucion`):
+   guarda en las variables el `cursor`, el `etag` y los datos de la primera fila que usan las demás requests.
 4. En el Runner, pon un delay de ~300 ms entre requests, por el límite de solicitudes.
 
 ## Riesgos conocidos

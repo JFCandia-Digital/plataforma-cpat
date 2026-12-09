@@ -41,7 +41,6 @@ class FiltrosRegistros:
     tipo_id: str | None = None
     id_institucion: int | None = None
     codigo_institucion: str | None = None
-    nivel_institucion: str | None = None
     preguntas: tuple[int, ...] | None = None
     id_alternativa: int | None = None
 
@@ -70,8 +69,6 @@ def condiciones(filtros: FiltrosRegistros) -> list[ColumnElement[bool]]:
         cond.append(sa.cast(v.institucion["id"].astext, sa.Integer) == filtros.id_institucion)
     if filtros.codigo_institucion is not None:
         cond.append(texto_igual(v.institucion["codigo"].astext, filtros.codigo_institucion))
-    if filtros.nivel_institucion is not None:
-        cond.append(v.institucion["nivel"].astext == filtros.nivel_institucion)
     # Respuestas del formulario: en cpat.respuestas (filtrar el json de `nomina` es mucho más lento)
     if filtros.preguntas is not None:
         respondieron = sa.select(respuestas.c.id_procedimiento).where(respuestas.c.id_pregunta.in_(filtros.preguntas))

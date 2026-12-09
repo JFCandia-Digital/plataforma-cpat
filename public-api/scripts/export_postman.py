@@ -12,8 +12,9 @@ RAIZ = Path(__file__).resolve().parents[1]
 SPEC = RAIZ / "openapi" / "openapi.json"
 SALIDA = RAIZ / "postman" / "cpat-public-api.postman_collection.json"
 
-# Valores reales de la base local (cpat_devel, leídos en solo lectura con el rol de la API). `Registros > Listar`
-# vuelve a guardar `id`, `codigo`, `codigo_institucion` e `id_institucion` desde su primera fila.
+# Valores reales de la base local (cpat_devel, leídos en solo lectura con el rol de la API). `Registros > Por
+# institución (id)` lista los de `id_institucion` y vuelve a guardar `id`, `codigo` y `codigo_institucion` desde su
+# primera fila.
 VARIABLES = {
     "base_url": "http://localhost:8001",
     "anio": "2025",
@@ -39,9 +40,9 @@ scripts/export_postman.py.
 
 1. Con Postman web, instala y elige el **Browser Agent** (o el Desktop Agent): sin él, Postman web no llega a \
 `localhost`. En local, el compose ya permite los orígenes de Postman web (CORS).
-2. Corre primero **Registros > Listar**: guarda `cursor`, `etag` y los datos de la primera fila. Luego \
-**Transacciones > Por código de institución**, que guarda el registro y canal que usan las requests siguientes \
-de esa carpeta. Correr la colección completa en orden con el Runner hace lo mismo.
+2. Corre primero **Registros > Por institución (id)**: guarda `cursor`, `etag` y los datos de la primera fila. \
+Luego **Transacciones > Por código de institución**, que guarda el registro y canal que usan las requests \
+siguientes de esa carpeta. Correr la colección completa en orden con el Runner hace lo mismo.
 3. En el Runner, pon un **delay de ~300 ms** entre requests: la API limita a 60 solicitudes por minuto por IP \
 (20 en transacciones) y responde 429 al pasarse.
 
@@ -169,10 +170,10 @@ def parametros_desactivados(operacion: dict[str, Any], activos: dict[str, str]) 
 
 
 def registros(ops: dict[str, tuple[str, dict[str, Any]]]) -> dict[str, Any]:
-    ruta, listar = ops["listar_registros"]
+    # No hay listado de todos los registros: la carpeta parte por los de una institución (por id).
+    ruta, por_id = ops["listar_registros_de_institucion_por_id"]
     ruta_detalle, detalle = ops["obtener_registro"]
     ruta_institucion, institucion = ops["listar_registros_de_institucion"]
-    ruta_por_id, por_id = ops["listar_registros_de_institucion_por_id"]
     guardar = """const fila = cuerpo.data[0];
 pm.test("primera página con total", () => pm.expect(cuerpo.meta.total).to.be.a("number"));
 pm.collectionVariables.set("cursor", cuerpo.meta.next_cursor);
@@ -180,8 +181,11 @@ pm.collectionVariables.set("etag", pm.response.headers.get("ETag"));
 pm.collectionVariables.set("ids_primera_pagina", JSON.stringify(cuerpo.data.map((f) => f.id)));
 pm.collectionVariables.set("id", fila.id);
 pm.collectionVariables.set("codigo", fila.codigo);
-pm.collectionVariables.set("codigo_institucion", fila.institucion.codigo);
-pm.collectionVariables.set("id_institucion", fila.institucion.id);"""
+pm.collectionVariables.set("codigo_institucion", fila.institucion.codigo);"""
+    de_la_institucion = test_todas(
+        "todas son de la institución",
+        'String(fila.institucion.id) === String(pm.collectionVariables.get("id_institucion"))',
+    )
     siguiente = """pm.test("total en null fuera de la primera página", () => pm.expect(cuerpo.meta.total).to.be.null);
 pm.test("no repite ids de la primera página", () => {
     const anteriores = JSON.parse(pm.collectionVariables.get("ids_primera_pagina"));
@@ -193,20 +197,25 @@ pm.test("no repite ids de la primera página", () => {
             nombre,
             ruta,
             {"limit": "100", **params},
-            [test_status(200), TEST_CURSOR, test_todas(f"todas cumplen {', '.join(params)}", condicion)],
+            [
+                test_status(200),
+                TEST_CURSOR,
+                de_la_institucion,
+                test_todas(f"todas cumplen {', '.join(params)}", condicion),
+            ],
         )
 
     return carpeta(
         "Registros",
-        listar["description"],
+        por_id["description"],
         [
             request(
-                "Listar",
+                "Por institución (id)",
                 ruta,
-                parametros_desactivados(listar, {"limit": "100"}),
-                [test_status(200), TEST_CURSOR, guardar],
-                descripcion="Todos los filtros de la spec están en Params, apagados. Guarda el cursor, el ETag y "
-                "los datos de la primera fila para las demás requests.",
+                parametros_desactivados(por_id, {"limit": "100"}),
+                [test_status(200), TEST_CURSOR, de_la_institucion, guardar],
+                descripcion="Los registros de `id_institucion`. Todos los filtros de la spec están en Params, "
+                "apagados. Guarda el cursor, el ETag y los datos de la primera fila para las demás requests.",
             ),
             request(
                 "Página siguiente",
@@ -223,16 +232,6 @@ pm.test("no repite ids de la primera página", () => {
                 descripcion="Con el ETag de Listar: si nada cambió, 304 sin cuerpo.",
             ),
             filtro("Por tipo_id", {"tipo_id": "PA"}, 'fila.tipo_procedimiento.id === "PA"'),
-            filtro(
-                "Por nivel_institucion",
-                {"nivel_institucion": "municipalidad"},
-                'fila.institucion.nivel === "municipalidad"',
-            ),
-            filtro(
-                "Por id_institucion",
-                {"id_institucion": "{{id_institucion}}"},
-                'String(fila.institucion.id) === String(pm.collectionVariables.get("id_institucion"))',
-            ),
             filtro(
                 "Por id_pregunta e id_alternativa",
                 {"id_pregunta": "{{id_pregunta}}", "id_alternativa": "{{id_alternativa}}"},
@@ -251,7 +250,7 @@ pm.test("no repite ids de la primera página", () => {
                 descripcion=detalle["description"],
             ),
             request(
-                "Por institución",
+                "Por institución (código)",
                 ruta_institucion,
                 {"limit": "100"},
                 [
@@ -263,20 +262,6 @@ pm.test("no repite ids de la primera página", () => {
                     ),
                 ],
                 descripcion=institucion["description"],
-            ),
-            request(
-                "Por institución (id)",
-                ruta_por_id,
-                {"limit": "100"},
-                [
-                    test_status(200),
-                    TEST_CURSOR,
-                    test_todas(
-                        "todas son de la institución",
-                        'String(fila.institucion.id) === String(pm.collectionVariables.get("id_institucion"))',
-                    ),
-                ],
-                descripcion=por_id["description"],
             ),
         ],
     )
@@ -375,7 +360,7 @@ pm.test("tipo_registro y alternativas son listas", () => cuerpo.data.forEach((fi
 
 
 def errores(ops: dict[str, tuple[str, dict[str, Any]]]) -> dict[str, Any]:
-    ruta, _ = ops["listar_registros"]
+    ruta, _ = ops["listar_registros_de_institucion_por_id"]
     ruta_tx, _ = ops["listar_transacciones"]
     alterar = """// Cambia el final del cursor guardado: deja de ser válido.
 const cursor = pm.collectionVariables.get("cursor") || "eyJ4IjoxfQ";

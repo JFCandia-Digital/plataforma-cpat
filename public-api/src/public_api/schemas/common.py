@@ -31,7 +31,7 @@ class QueryModel(BaseModel):
 
 
 class TipoRegistro(StrEnum):
-    """Los tres tipos de registro, con la misma etiqueta que `tipo_procedimiento.descripcion` en /registros."""
+    """Los tres tipos de registro, con la misma etiqueta que `tipo_procedimiento.descripcion` en los registros."""
 
     FUNCION_COMUN = "Procedimiento administrativo de función común"
     FUNCION_ESPECIFICA = "Procedimiento administrativo de función específica"
@@ -84,10 +84,13 @@ class CursorMeta(ResponseModel):
 
 
 class Links(ResponseModel):
-    self: str = Field(description="Esta página (ruta y query, relativa).", examples=["/cpat/v1/registros?limit=100"])
+    self: str = Field(
+        description="Esta página (ruta y query, relativa).",
+        examples=["/cpat/v1/instituciones/id/604/registros?limit=100"],
+    )
     next: str | None = Field(
         description="Página siguiente (la misma query con el cursor nuevo); null en la última.",
-        examples=["/cpat/v1/registros?limit=100&cursor=eyJzb3J0Ijoi..."],
+        examples=["/cpat/v1/instituciones/id/604/registros?limit=100&cursor=eyJzb3J0Ijoi..."],
     )
 
 

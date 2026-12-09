@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CPAT API pública",
-    "description": "Colección de la API pública del CPAT, generada desde openapi/openapi.json con scripts/export_postman.py.\n\n**Cómo usarla**\n\n1. Con Postman web, instala y elige el **Browser Agent** (o el Desktop Agent): sin él, Postman web no llega a `localhost`. En local, el compose ya permite los orígenes de Postman web (CORS).\n2. Corre primero **Registros > Listar**: guarda `cursor`, `etag` y los datos de la primera fila. Luego **Transacciones > Por código de institución**, que guarda el registro y canal que usan las requests siguientes de esa carpeta. Correr la colección completa en orden con el Runner hace lo mismo.\n3. En el Runner, pon un **delay de ~300 ms** entre requests: la API limita a 60 solicitudes por minuto por IP (20 en transacciones) y responde 429 al pasarse.\n\nTodas las requests mandan `X-Client-Id: postman` (opcional; identifica, no autentica). La URL base está en la variable `base_url`.",
+    "description": "Colección de la API pública del CPAT, generada desde openapi/openapi.json con scripts/export_postman.py.\n\n**Cómo usarla**\n\n1. Con Postman web, instala y elige el **Browser Agent** (o el Desktop Agent): sin él, Postman web no llega a `localhost`. En local, el compose ya permite los orígenes de Postman web (CORS).\n2. Corre primero **Registros > Por institución (id)**: guarda `cursor`, `etag` y los datos de la primera fila. Luego **Transacciones > Por código de institución**, que guarda el registro y canal que usan las requests siguientes de esa carpeta. Correr la colección completa en orden con el Runner hace lo mismo.\n3. En el Runner, pon un **delay de ~300 ms** entre requests: la API limita a 60 solicitudes por minuto por IP (20 en transacciones) y responde 429 al pasarse.\n\nTodas las requests mandan `X-Client-Id: postman` (opcional; identifica, no autentica). La URL base está en la variable `base_url`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "version": "1.0.0"
   },
@@ -77,10 +77,10 @@
   "item": [
     {
       "name": "Registros",
-      "description": "Registros del catálogo (procedimientos y tramitaciones). Solo se publican registros con código y validados por la autoridad. Las respuestas del formulario vienen en `nomina`. Se filtra por datos del registro, de su institución y por las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /cpat/v1/preguntas-respuestas); no hay búsqueda por texto. Paginación por cursor: `meta.total` solo viene en la primera página.",
+      "description": "Los registros de una institución por su id. Registros del catálogo (procedimientos y tramitaciones) de esa institución. Solo se publican registros con código y validados por la autoridad; las respuestas del formulario vienen en `nomina`. Filtros: `id` y `codigo` del **registro**, `tipo_id` (PA, PT o TR) y las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /cpat/v1/preguntas-respuestas); no hay búsqueda por texto. `sort` ordena por `codigo`, `id`, `nombre_institucion`, `fecha_creacion` o `fecha_actualizacion` (con `-` delante, descendente). Paginación por cursor: `meta.total` solo viene en la primera página. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
       "item": [
         {
-          "name": "Listar",
+          "name": "Por institución (id)",
           "event": [
             {
               "listen": "test",
@@ -95,6 +95,7 @@
                   "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
                   "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
                   "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));",
                   "const fila = cuerpo.data[0];",
                   "pm.test(\"primera página con total\", () => pm.expect(cuerpo.meta.total).to.be.a(\"number\"));",
                   "pm.collectionVariables.set(\"cursor\", cuerpo.meta.next_cursor);",
@@ -102,8 +103,7 @@
                   "pm.collectionVariables.set(\"ids_primera_pagina\", JSON.stringify(cuerpo.data.map((f) => f.id)));",
                   "pm.collectionVariables.set(\"id\", fila.id);",
                   "pm.collectionVariables.set(\"codigo\", fila.codigo);",
-                  "pm.collectionVariables.set(\"codigo_institucion\", fila.institucion.codigo);",
-                  "pm.collectionVariables.set(\"id_institucion\", fila.institucion.id);"
+                  "pm.collectionVariables.set(\"codigo_institucion\", fila.institucion.codigo);"
                 ]
               }
             }
@@ -117,13 +117,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100",
+              "raw": "{{base_url}}/cpat/v1/instituciones/id/{{id_institucion}}/registros?limit=100",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "cpat",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -170,24 +173,6 @@
                   "disabled": true
                 },
                 {
-                  "key": "id_institucion",
-                  "value": "604",
-                  "description": "Identificador de la institución (`institucion.id`).",
-                  "disabled": true
-                },
-                {
-                  "key": "codigo_institucion",
-                  "value": "PE-SUP-00604",
-                  "description": "Código de la institución (`institucion.codigo`). Igualdad exacta sin distinguir mayúsculas ni espacios.",
-                  "disabled": true
-                },
-                {
-                  "key": "nivel_institucion",
-                  "value": "municipalidad",
-                  "description": "`municipalidad` o `nivel_central` (`institucion.nivel`).",
-                  "disabled": true
-                },
-                {
                   "key": "sort",
                   "value": "-fecha_actualizacion",
                   "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id`.",
@@ -195,7 +180,7 @@
                 }
               ]
             },
-            "description": "Todos los filtros de la spec están en Params, apagados. Guarda el cursor, el ETag y los datos de la primera fila para las demás requests."
+            "description": "Los registros de `id_institucion`. Todos los filtros de la spec están en Params, apagados. Guarda el cursor, el ETag y los datos de la primera fila para las demás requests."
           }
         },
         {
@@ -232,13 +217,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100&cursor={{cursor}}",
+              "raw": "{{base_url}}/cpat/v1/instituciones/id/{{id_institucion}}/registros?limit=100&cursor={{cursor}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "cpat",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -281,13 +269,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100",
+              "raw": "{{base_url}}/cpat/v1/instituciones/id/{{id_institucion}}/registros?limit=100",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "cpat",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -316,6 +307,7 @@
                   "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
                   "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
                   "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));",
                   "pm.test(\"todas cumplen tipo_id\", () => cuerpo.data.forEach((fila) => pm.expect(fila.tipo_procedimiento.id === \"PA\").to.be.true));"
                 ]
               }
@@ -330,13 +322,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100&tipo_id=PA",
+              "raw": "{{base_url}}/cpat/v1/instituciones/id/{{id_institucion}}/registros?limit=100&tipo_id=PA",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "cpat",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -347,112 +342,6 @@
                 {
                   "key": "tipo_id",
                   "value": "PA"
-                }
-              ]
-            },
-            "description": ""
-          }
-        },
-        {
-          "name": "Por nivel_institucion",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "const cuerpo = pm.response.json();",
-                  "pm.test(\"envoltorio data/meta/links\", () => {",
-                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
-                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
-                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
-                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
-                  "});",
-                  "pm.test(\"todas cumplen nivel_institucion\", () => cuerpo.data.forEach((fila) => pm.expect(fila.institucion.nivel === \"municipalidad\").to.be.true));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Client-Id",
-                "value": "postman"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100&nivel_institucion=municipalidad",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cpat",
-                "v1",
-                "registros"
-              ],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "100"
-                },
-                {
-                  "key": "nivel_institucion",
-                  "value": "municipalidad"
-                }
-              ]
-            },
-            "description": ""
-          }
-        },
-        {
-          "name": "Por id_institucion",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "const cuerpo = pm.response.json();",
-                  "pm.test(\"envoltorio data/meta/links\", () => {",
-                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
-                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
-                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
-                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
-                  "});",
-                  "pm.test(\"todas cumplen id_institucion\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Client-Id",
-                "value": "postman"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100&id_institucion={{id_institucion}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cpat",
-                "v1",
-                "registros"
-              ],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "100"
-                },
-                {
-                  "key": "id_institucion",
-                  "value": "{{id_institucion}}"
                 }
               ]
             },
@@ -475,6 +364,7 @@
                   "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
                   "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
                   "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));",
                   "pm.test(\"todas cumplen id_pregunta, id_alternativa\", () => cuerpo.data.forEach((fila) => pm.expect(fila.nomina.caracterizacion.some((r) => String(r.id_pregunta) === String(pm.collectionVariables.get(\"id_pregunta\")) && r.alternativas.some((a) => String(a.id_alternativa) === String(pm.collectionVariables.get(\"id_alternativa\"))))).to.be.true));"
                 ]
               }
@@ -489,13 +379,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100&id_pregunta={{id_pregunta}}&id_alternativa={{id_alternativa}}",
+              "raw": "{{base_url}}/cpat/v1/instituciones/id/{{id_institucion}}/registros?limit=100&id_pregunta={{id_pregunta}}&id_alternativa={{id_alternativa}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "cpat",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -555,7 +448,7 @@
           }
         },
         {
-          "name": "Por institución",
+          "name": "Por institución (código)",
           "event": [
             {
               "listen": "test",
@@ -603,59 +496,7 @@
                 }
               ]
             },
-            "description": "Los registros de una institución por su código, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`."
-          }
-        },
-        {
-          "name": "Por institución (id)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "const cuerpo = pm.response.json();",
-                  "pm.test(\"envoltorio data/meta/links\", () => {",
-                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
-                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
-                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
-                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
-                  "});",
-                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Client-Id",
-                "value": "postman"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/cpat/v1/instituciones/id/{{id_institucion}}/registros?limit=100",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cpat",
-                "v1",
-                "instituciones",
-                "id",
-                "{{id_institucion}}",
-                "registros"
-              ],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "100"
-                }
-              ]
-            },
-            "description": "Los registros de una institución por su id, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`."
+            "description": "Los registros de una institución por su código. Registros del catálogo (procedimientos y tramitaciones) de esa institución. Solo se publican registros con código y validados por la autoridad; las respuestas del formulario vienen en `nomina`. Filtros: `id` y `codigo` del **registro**, `tipo_id` (PA, PT o TR) y las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /cpat/v1/preguntas-respuestas); no hay búsqueda por texto. `sort` ordena por `codigo`, `id`, `nombre_institucion`, `fecha_creacion` o `fecha_actualizacion` (con `-` delante, descendente). Paginación por cursor: `meta.total` solo viene en la primera página. Una institución sin registros, o que no existe, responde 200 con `data: []`."
           }
         }
       ]
@@ -1095,7 +936,7 @@
     },
     {
       "name": "Preguntas y respuestas",
-      "description": "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de `id_pregunta` e `id_alternativa` de `nomina` en /cpat/v1/registros, y de los filtros `id_pregunta` e `id_alternativa` de ese endpoint. Sin paginación: responde todas las preguntas que cumplen los filtros.",
+      "description": "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de `id_pregunta` e `id_alternativa` de `nomina` en los registros, y de los filtros `id_pregunta` e `id_alternativa` de los registros de una institución. Sin paginación: responde todas las preguntas que cumplen los filtros.",
       "item": [
         {
           "name": "Listar",
@@ -1415,13 +1256,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?page=2",
+              "raw": "{{base_url}}/cpat/v1/instituciones/id/{{id_institucion}}/registros?page=2",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "cpat",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -1460,13 +1304,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=500",
+              "raw": "{{base_url}}/cpat/v1/instituciones/id/{{id_institucion}}/registros?limit=500",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "cpat",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -1517,13 +1364,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100&cursor={{cursor_alterado}}",
+              "raw": "{{base_url}}/cpat/v1/instituciones/id/{{id_institucion}}/registros?limit=100&cursor={{cursor_alterado}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "cpat",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -1612,13 +1462,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros",
+              "raw": "{{base_url}}/cpat/v1/instituciones/id/{{id_institucion}}/registros",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "cpat",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": []

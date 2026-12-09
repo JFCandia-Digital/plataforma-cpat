@@ -86,7 +86,6 @@ def test_record_and_institution_filters_are_bind_params() -> None:
         tipo_id="TR",
         id_institucion=604,
         codigo_institucion="PE-SUP-00604",
-        nivel_institucion="municipalidad",
     )
     sql, params = compilar(build_pagina_query(pedido(filtros=filtros)))
 
@@ -99,10 +98,8 @@ def test_record_and_institution_filters_are_bind_params() -> None:
     assert params["institucion_1"] == "id"
     assert "lower(trim((cpat.v_registros.institucion ->> %(institucion_2)s))) = lower(" in sql
     assert params["institucion_2"] == "codigo"
-    assert "(cpat.v_registros.institucion ->> %(institucion_3)s) = %(param_" in sql
-    assert params["institucion_3"] == "nivel"
+    assert "institucion_3" not in params  # sin filtro de nivel: los registros se piden por institución
     assert "PE-SUP-00604" not in sql
-    assert "municipalidad" not in sql
     assert "respuestas" not in sql
 
 

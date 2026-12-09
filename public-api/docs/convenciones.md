@@ -6,7 +6,7 @@ respuestas y los errores. Vale para los recursos actuales y para los que se agre
 
 ## Nombres
 
-- **El dominio va en español y la estructura en inglés.** Rutas, campos y filtros en español (`/cpat/v1/registros`,
+- **El dominio va en español y la estructura en inglés.** Rutas, campos y filtros en español (`/cpat/v1/transacciones`,
   `codigo`, `institucion.nombre`). Paginación, envoltorio y errores en inglés: `limit`, `cursor`, `sort`, `data`,
   `meta`, `links`, y los campos de RFC 9457.
 - **Rutas en kebab-case y en plural** (`/preguntas-respuestas`, `/transacciones`); los recursos anidados siguen el
@@ -23,7 +23,7 @@ respuestas y los errores. Vale para los recursos actuales y para los que se agre
 
 Un mismo dato se llama igual en los dos recursos; la vista y la función ya usan esos nombres:
 
-| En la API | En `/registros` (`v_registros`) | En `/transacciones` (`f_transacciones_api`) |
+| En la API | En registros (`v_registros`) | En `/transacciones` (`f_transacciones_api`) |
 |---|---|---|
 | `id` | `id` | `id` |
 | `codigo` | `codigo` | `codigo` |
@@ -50,14 +50,17 @@ Los filtros de institución también se llaman igual en los dos: `id_institucion
 
 ## Envoltorio de respuesta
 
-**Colección con cursor** (`/registros`, `/instituciones/codigo/{codigo_institucion}/registros`,
+**Colección con cursor** (`/instituciones/codigo/{codigo_institucion}/registros`,
 `/instituciones/id/{id_institucion}/registros`, `/transacciones`; en transacciones `meta` trae además `anio`):
 
 ```json
 {
   "data": [ ... ],
-  "meta": {"limit": 100, "count": 100, "total": 58670, "next_cursor": "eyJ..."},
-  "links": {"self": "/cpat/v1/registros?limit=100", "next": "/cpat/v1/registros?limit=100&cursor=eyJ..."}
+  "meta": {"limit": 100, "count": 100, "total": 146, "next_cursor": "eyJ..."},
+  "links": {
+    "self": "/cpat/v1/instituciones/id/441/registros?limit=100",
+    "next": "/cpat/v1/instituciones/id/441/registros?limit=100&cursor=eyJ..."
+  }
 }
 ```
 

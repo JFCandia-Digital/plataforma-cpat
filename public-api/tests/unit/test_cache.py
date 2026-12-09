@@ -32,7 +32,8 @@ from tests.fakes import (
 
 SANTIAGO = ZoneInfo("America/Santiago")
 PREGUNTAS = "/cpat/v1/preguntas-respuestas"
-REGISTROS = "/cpat/v1/registros"
+REGISTROS = "/cpat/v1/instituciones/codigo/PE-AGN-00600/registros"
+DETALLE = "/cpat/v1/registros"
 TRANSACCIONES = "/cpat/v1/transacciones"
 TX_PARAMS = {"anio": 2025, "nivel_institucion": "nivel_central"}
 
@@ -67,8 +68,7 @@ def transacciones(app: FastAPI) -> FakeTransaccionesRepository:
     [
         (PREGUNTAS, {}, 86400),
         (REGISTROS, {}, 300),
-        (f"{REGISTROS}/1", {}, 300),
-        ("/cpat/v1/instituciones/codigo/PE-AGN-00600/registros", {}, 300),
+        (f"{DETALLE}/1", {}, 300),
         ("/cpat/v1/instituciones/id/600/registros", {}, 300),
         (TRANSACCIONES, TX_PARAMS, 300),
     ],
@@ -162,15 +162,12 @@ def test_etag_depends_on_parameters(client: TestClient, registros: FakeRegistros
     con_filtro = client.get(REGISTROS, params={"tipo_id": "PA"}).headers["etag"]
     otra_pagina = client.get(REGISTROS, params={"limit": 1}).json()["meta"]["next_cursor"]
     con_cursor = client.get(REGISTROS, params={"limit": 1, "cursor": otra_pagina}).headers["etag"]
-    de_institucion = client.get("/cpat/v1/instituciones/codigo/PE-AGN-00600/registros").headers["etag"]
     de_otra_institucion = client.get("/cpat/v1/instituciones/codigo/PE-AGN-00601/registros").headers["etag"]
     por_id = client.get("/cpat/v1/instituciones/id/600/registros").headers["etag"]
     por_otro_id = client.get("/cpat/v1/instituciones/id/601/registros").headers["etag"]
-    # En /registros, el filtro de institución también cambia el ETag (no lo pisa la institución de la ruta).
-    filtro_de_institucion = client.get(REGISTROS, params={"codigo_institucion": "PE-AGN-00600"}).headers["etag"]
 
-    etags = [sin_filtro, con_filtro, con_cursor, de_institucion, de_otra_institucion, por_id, por_otro_id]
-    assert len({*etags, filtro_de_institucion}) == 8
+    etags = [sin_filtro, con_filtro, con_cursor, de_otra_institucion, por_id, por_otro_id]
+    assert len(set(etags)) == 6
 
 
 def test_registros_etag_changes_when_one_stops_being_published(
@@ -190,7 +187,7 @@ def test_registros_304_skips_page_and_total(client: TestClient, registros: FakeR
 
 
 def test_missing_registro_is_404_without_validators(client: TestClient, registros: FakeRegistrosRepository) -> None:
-    response = client.get(f"{REGISTROS}/999", headers={"If-None-Match": "*"})
+    response = client.get(f"{DETALLE}/999", headers={"If-None-Match": "*"})
 
     assert response.status_code == 404
     assert "etag" not in response.headers

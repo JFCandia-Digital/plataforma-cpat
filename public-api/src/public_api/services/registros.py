@@ -9,18 +9,10 @@ from public_api.core.config import Settings, get_settings
 from public_api.core.errors import NotFound
 from public_api.repositories.registros import FiltrosRegistros, PedidoPagina, RegistrosRepository
 from public_api.schemas.common import CursorMeta, parse_sort
-from public_api.schemas.registros import (
-    PREGUNTAS_FILTRABLES,
-    RegistroResponse,
-    RegistrosDeInstitucionQuery,
-    RegistrosQuery,
-)
+from public_api.schemas.registros import PREGUNTAS_FILTRABLES, RegistroResponse, RegistrosDeInstitucionQuery
 from public_api.services import cache, cursor
 from public_api.services.cache import Condiciones, Revalidacion
 from public_api.services.cursor import Pagina
-
-# /registros acepta los filtros de institución; las rutas por institución, no.
-QueryRegistros = RegistrosQuery | RegistrosDeInstitucionQuery
 
 
 class RegistrosService:
@@ -35,14 +27,14 @@ class RegistrosService:
 
     async def revalidar_listado(
         self,
-        query: QueryRegistros,
+        query: RegistrosDeInstitucionQuery,
         condiciones: Condiciones,
         codigo_institucion: str | None = None,
         id_institucion: int | None = None,
     ) -> Revalidacion:
         """El validador es global: los filtros (y el cursor) entran al ETag como parámetros, no a la consulta.
 
-        La institución de la ruta va aparte de la query: en /registros, `codigo_institucion` también es un filtro.
+        La institución viene de la ruta y entra al ETag aparte de la query.
         """
         valores = await self.repository.validador_listado()
         parametros = {
@@ -75,9 +67,12 @@ class RegistrosService:
         )
 
     async def listar(
-        self, query: QueryRegistros, codigo_institucion: str | None = None, id_institucion: int | None = None
+        self,
+        query: RegistrosDeInstitucionQuery,
+        codigo_institucion: str | None = None,
+        id_institucion: int | None = None,
     ) -> tuple[list[RegistroResponse], CursorMeta]:
-        """Una página del listado. Con `codigo_institucion` o `id_institucion` (de la ruta), solo esa institución."""
+        """Una página de los registros de la institución de la ruta (por `codigo_institucion` o `id_institucion`)."""
         filtros = filtros_desde(query, codigo_institucion, id_institucion)
         pagina = await self.pagina(query, filtros)
         # El total solo en la primera página: no se paga el conteo en cada página.
@@ -86,7 +81,7 @@ class RegistrosService:
         meta = CursorMeta(limit=query.limit, count=len(data), total=total, next_cursor=pagina.next_cursor)
         return data, meta
 
-    async def pagina(self, query: QueryRegistros, filtros: FiltrosRegistros) -> Pagina:
+    async def pagina(self, query: RegistrosDeInstitucionQuery, filtros: FiltrosRegistros) -> Pagina:
         huella = cursor.huella_filtros(filtros)
         posicion = cursor.decodificar(query.cursor, query.sort, huella) if query.cursor else None
         orden = parse_sort(query.sort)
@@ -108,27 +103,21 @@ class RegistrosService:
 
 
 def filtros_desde(
-    query: QueryRegistros, codigo_institucion: str | None, id_institucion: int | None
+    query: RegistrosDeInstitucionQuery, codigo_institucion: str | None, id_institucion: int | None
 ) -> FiltrosRegistros:
-    """La institución viene de la ruta o, en /registros, de la query (las rutas por institución no la aceptan)."""
-    nivel_institucion = None
-    if isinstance(query, RegistrosQuery):
-        id_institucion = query.id_institucion
-        codigo_institucion = query.codigo_institucion
-        nivel_institucion = query.nivel_institucion
+    """La institución viene de la ruta (la query no la acepta)."""
     return FiltrosRegistros(
         id=query.id,
         codigo=query.codigo,
         tipo_id=query.tipo_id,
         id_institucion=id_institucion,
         codigo_institucion=codigo_institucion,
-        nivel_institucion=nivel_institucion,
         preguntas=preguntas_a_buscar(query),
         id_alternativa=query.id_alternativa,
     )
 
 
-def preguntas_a_buscar(query: QueryRegistros) -> tuple[int, ...] | None:
+def preguntas_a_buscar(query: RegistrosDeInstitucionQuery) -> tuple[int, ...] | None:
     """La pregunta pedida; si solo vino la alternativa, todas las que se pueden filtrar; si no, ninguna."""
     if query.id_pregunta is not None:
         return (query.id_pregunta,)
