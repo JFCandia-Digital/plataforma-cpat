@@ -26,6 +26,8 @@ class CreateCronJobTest(unittest.TestCase):
             patch.dict(os.environ, ENTORNO),
             patch.object(cron, "get_redis"),
             patch.object(cron, "Queue", return_value=queue),
+            # La fila Pendiente de cpat.tareas_programadas (programar)
+            patch("backend.shared.tareas_programadas.DbConnector"),
             self.assertLogs(level=logging.DEBUG) as logs,
         ):
             job_id = cron.create_cron_job(datetime(2026, 12, 31, 23, 0), 7)

@@ -11,12 +11,14 @@ from rq.registry import ScheduledJobRegistry
 
 from backend.modules.caracterizacion.bussines.instituciones import carga_ctd_data
 from backend.modules.caracterizacion.bussines.procedimientos_integracion import actualiza_procedimientos_integraciones
+from backend.shared.tareas_programadas import TAREA_NOCTURNA, describir_error, programar, registrar_ejecucion
 
 logger = logging.getLogger(__name__)
 
 TAREA_NOCTURNA_HORA = int(os.getenv("TAREA_NOCTURNA_HORA", 2))
 TAREA_NOCTURNA_TIMEOUT = int(os.getenv("TAREA_NOCTURNA_TIMEOUT", 7200))
 TAREA_NOCTURNA_QUEUE = "administracion_process"
+DESCRIPCION_TAREA_NOCTURNA = "Carga CTD e integración de procedimientos"
 TIME_ZONE = os.getenv("TIME_ZONE", "Chile/Continental")
 santiagoTz = pytz.timezone(TIME_ZONE)
 
@@ -65,17 +67,34 @@ def programar_tarea_nocturna(excluir_id=None):
             return job_id
 
         fecha = obtener_fecha_proxima_ejecucion()
-        job = _obtener_cola().enqueue_at(fecha, ejecutar_tarea_nocturna, job_timeout=TAREA_NOCTURNA_TIMEOUT)
-        logger.info(f"Tarea nocturna programada para: {fecha} - id: {job.id}")
-        return job.id
+        job_id = programar(
+            _obtener_cola(),
+            fecha,
+            ejecutar_tarea_nocturna,
+            nombre_tarea=TAREA_NOCTURNA,
+            descripcion=DESCRIPCION_TAREA_NOCTURNA,
+            job_timeout=TAREA_NOCTURNA_TIMEOUT,
+        )
+        logger.info(f"Tarea nocturna programada para: {fecha} - id: {job_id}")
+        return job_id
     finally:
         fin = datetime.now(santiagoTz)
         logger.info(f"programar_tarea_nocturna: fin {fin.strftime('%Y-%m-%d %H:%M:%S %Z')} - duración: {fin - inicio}")
 
 
+class ErrorTareaNocturna(Exception):
+    """Algún paso de la tarea nocturna falló"""
+
+
+@registrar_ejecucion(TAREA_NOCTURNA)
 def ejecutar_tarea_nocturna():
-    """Ejecuta la carga CTD y la integración de procedimientos, y se reprograma para la noche siguiente"""
+    """
+    Ejecuta la carga CTD y la integración de procedimientos, y se reprograma para la noche siguiente.
+    Un paso que falla no detiene al otro; si alguno falló, al final lanza ErrorTareaNocturna con el
+    detalle, para que la ejecución quede como Error en cpat.tareas_programadas.
+    """
     resultado = {}
+    errores = []
     job = get_current_job()
     try:
         try:
@@ -84,6 +103,7 @@ def ejecutar_tarea_nocturna():
         except Exception as e:
             logger.exception(f"Tarea nocturna: error en carga_ctd_data: {e}")
             resultado["ctd"] = "error"
+            errores.append(f"carga CTD: {describir_error(e)}")
 
         try:
             logger.info("Tarea nocturna: inicio actualiza_procedimientos_integraciones")
@@ -92,11 +112,15 @@ def ejecutar_tarea_nocturna():
         except Exception as e:
             logger.exception(f"Tarea nocturna: error en actualiza_procedimientos_integraciones: {e}")
             resultado["integraciones"] = "error"
+            errores.append(f"integraciones: {describir_error(e)}")
     finally:
         try:
             programar_tarea_nocturna(excluir_id=job.id if job else None)
         except Exception as e:
             logger.exception(f"Tarea nocturna: no se pudo reprogramar: {e}")
+            errores.append(f"reprogramación: {describir_error(e)}")
 
     logger.info(f"Tarea nocturna finalizada: {resultado}")
+    if errores:
+        raise ErrorTareaNocturna("; ".join(errores))
     return resultado

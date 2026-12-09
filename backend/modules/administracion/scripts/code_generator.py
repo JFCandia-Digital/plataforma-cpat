@@ -18,6 +18,12 @@ from backend.modules.administracion.notificaciones.encryptors import Base64Notif
 from backend.modules.administracion.notificaciones.services import DGDEmailNotificationService
 from backend.modules.administracion.endpoints import emails_endpoints
 from backend.modules.administracion.models import db_manager_emails
+from backend.shared.tareas_programadas import (
+    TAREA_CIERRE_PERIODO,
+    TAREA_HISTORICO,
+    TAREA_NOTIFICACION_APERTURA,
+    registrar_ejecucion,
+)
 import os
 from datetime import datetime, time, timedelta
 import pytz
@@ -34,7 +40,6 @@ procedimiento_administrativo = cpat.procedimiento_administrativo
 instituciones = cpat.instituciones
 periods = cpat.periodos
 periods_oaes = cpat.periodos_instituciones
-tareas_programadas = cpat.tareas_programadas
 auditoria = cpat.auditoria_integracion_cod
 
 
@@ -218,6 +223,7 @@ def create_code_generator_data(procedimiento: dict, cod_number: str) -> dict:
     return data
 
 
+@registrar_ejecucion(TAREA_CIERRE_PERIODO)
 def iterate_insertion_codes(period_id, date, url=None, key=None):
     """
     Esta funcion invoca la creacion de codigos
@@ -335,24 +341,30 @@ def enviar_notificacion_programada(notificacion_id, destinatarios, mes):
         return False
 
 
+class ErrorNotificacionProgramada(Exception):
+    """La notificación programada no se envió"""
+
+
+@registrar_ejecucion(TAREA_NOTIFICACION_APERTURA)
 def llamada_servicio_notificaciones(notificacion_id, mes, nivel_notificacion):
-    try:
-        endpoints_emails = emails_endpoints.EmailsEndpoints(db_manager_emails.DBEmailsManager)
-        data_emails, status = endpoints_emails.get(nivel_notificacion=nivel_notificacion)
-        if status == 200 and data_emails != []:
-            correos = [mail["correo"] for mail in data_emails]
-            correos = correos
-            respuesta_notificacion = enviar_notificacion_programada(
-                notificacion_id=notificacion_id, destinatarios=correos, mes=mes
-            )
-            if respuesta_notificacion:
-                logger.info("Envio de notificaciones exitoso")
-            else:
-                logger.error("Error en el envio de notificaciones - id notificacion no encontrado o no se envio")
-        else:
-            logger.error("No se han encontrado emails")
-    except Exception as e:
-        logger.error(f"ha ocurrido un error {e}")
+    """
+    Envía la notificación programada a los correos del nivel. Si no hay correos o el envío falla
+    lanza un error, para que la ejecución quede registrada como Error en cpat.tareas_programadas.
+    """
+    endpoints_emails = emails_endpoints.EmailsEndpoints(db_manager_emails.DBEmailsManager)
+    data_emails, status = endpoints_emails.get(nivel_notificacion=nivel_notificacion)
+    if status != 200 or not data_emails:
+        raise ErrorNotificacionProgramada(f"No se han encontrado emails (status {status})")
+
+    correos = [mail["correo"] for mail in data_emails]
+    respuesta_notificacion = enviar_notificacion_programada(
+        notificacion_id=notificacion_id, destinatarios=correos, mes=mes
+    )
+    if not respuesta_notificacion:
+        raise ErrorNotificacionProgramada(
+            "Error en el envio de notificaciones - id notificacion no encontrado o no se envio"
+        )
+    logger.info("Envio de notificaciones exitoso")
 
 
 def integration_pa_with_decodificador(period_id, date, url, key):
@@ -684,122 +696,69 @@ def update_estado_modificacion_registro_pa():
         cursor.execute(update_query.get_sql())
 
 
-def gestion_tarea_programada_historico():
-    from backend.modules.administracion.utils.create_cron_job import agregar_tarea_programada_historico
-
-    with DbConnector() as cursor:
-        query = "Select count(1) from cpat.tareas_programadas"
-        cursor.execute(query)
-        data = cursor.fetchall()
-        if data[0]["count"] == 0:
-            agregar_tarea_programada_historico()
-            # tarea_programada_historico()
+HORA_TAREA_HISTORICO = time(hour=5)
 
 
-def obtener_fecha_primer_dia_mes_siguiente():
-
-    # today = datetime.now().date()
-    fecha = datetime.now(pytz.timezone("Chile/Continental"))
-    # fecha = obtener_fecha_primer_dia_mes_siguiente(fecha_actual)
-
-    if fecha.month == 12:
-        fecha_siguiente_mes = fecha.replace(year=fecha.year + 1, month=1, day=1)
-    else:
-        fecha_siguiente_mes = fecha.replace(month=fecha.month + 1, day=1)
-
-    # hora_proceso = time(hour=2, minute=20)
-    # hora_proceso = time(minute=15)
-    hora_proceso = time(hour=5)
-    return datetime.combine(fecha_siguiente_mes, hora_proceso)
+class ErrorHistorico(Exception):
+    """historico.f_guardado_historico() no terminó bien"""
 
 
 def obtener_fecha_dia_siguiente():
-
-    # today = datetime.now().date()
-    fecha = datetime.now(pytz.timezone("Chile/Continental"))
-    delta_dia = timedelta(days=1)
-    fecha_dia_siguiente = fecha + delta_dia
-    hora_proceso = time(hour=5)
-    return datetime.combine(fecha_dia_siguiente, hora_proceso)
+    """
+    Mañana a las 05:00, hora de Chile, con zona. RQ toma un datetime sin zona como hora del
+    servidor (UTC), y la tarea quedaba a las 05:00 UTC en vez de las 05:00 de Chile.
+    """
+    zona = pytz.timezone(os.getenv("TIME_ZONE", "Chile/Continental"))
+    manana = datetime.now(zona).date() + timedelta(days=1)
+    return zona.localize(datetime.combine(manana, HORA_TAREA_HISTORICO))
 
 
 def hilo_historico_cpat():
-    logger.info(f"Ejecución historico")
-    try:
-        with DbConnector() as cursor:
-            query = "select historico.f_guardado_historico();"
-            cursor.execute(query)
-    except Exception:
-        logger.exception("Error en ejecución función historico")
-        raise
+    """
+    Corre historico.f_guardado_historico(). La función atrapa sus propios errores: los avisa con
+    RAISE NOTICE y retorna 500 en vez de 200. Por eso se revisa lo que retorna y, si no es 200, se
+    lanza el error con el aviso de la función.
+    """
+    logger.info("Ejecución historico")
+    with DbConnector() as cursor:
+        avisos = getattr(cursor.connection, "notices", None)
+        if avisos is not None:
+            del avisos[:]
+        cursor.execute("select historico.f_guardado_historico() as resultado;")
+        fila = cursor.fetchone()
+
+    resultado = fila["resultado"] if fila else None
+    if resultado != 200:
+        aviso = next((a.strip() for a in reversed(avisos or []) if "f_guardado_historico" in a), None)
+        raise ErrorHistorico(aviso or f"historico.f_guardado_historico() retornó {resultado}")
+    return resultado
 
 
+@registrar_ejecucion(TAREA_HISTORICO)
 def tarea_programada_historico():
+    """
+    Corre todas las noches a las 05:00, hora de Chile. Primero programa la del día siguiente, así la
+    cadena sigue aunque este proceso muera (timeout, OOM o deploy). Después corre el histórico:
+    historico.f_guardado_historico() decide qué guardar según el día.
+    El resultado de cada ejecución queda en cpat.tareas_programadas (registrar_ejecucion).
+    """
     from backend.modules.administracion.utils.create_cron_job import agregar_tarea_programada_historico
 
-    fecha_actualizacion = datetime.now(pytz.timezone("Chile/Continental"))
-    fecha_verificacion = fecha_actualizacion.date().isoformat()
-    flag_ejecucion = True
-
+    job = get_current_job()
+    error_programacion = None
     try:
-        with DbConnector() as cursor:
-            logger.info(f"****************************")
-            logger.info(f"Búsqueda de tarea para el día de hoy")
-
-            query_tarea = "Select id from cpat.tareas_programadas where estado='Pendiente' and fecha_limite::DATE = %s"
-            cursor.execute(query_tarea, (str(fecha_verificacion),))
-            id_tarea = cursor.fetchone()
-
-            if id_tarea:
-                # El histórico va antes de marcar la tarea: la conexión es autocommit y si falla debe quedar Pendiente
-                logger.info(f"****************************")
-                logger.info(f"Ejecución procedimiento historico")
-                hilo_historico_cpat()
-
-                logger.info(f"****************************")
-                logger.info(f"Actualización tarea anterior")
-                update_query = (
-                    Query.update(tareas_programadas)
-                    .set(tareas_programadas.estado, "Completada")
-                    .set(tareas_programadas.fecha_actualizacion, fecha_actualizacion)
-                    .where(tareas_programadas.id == id_tarea["id"])
-                )
-                cursor.execute(update_query.get_sql())
-
-                logger.info(f"****************************")
-                logger.info(f"Creación en base de nueva tarea programada")
-                fecha_tarea = obtener_fecha_primer_dia_mes_siguiente()
-
-                query_tarea = (
-                    Query.into(tareas_programadas)
-                    .columns(
-                        tareas_programadas.nombre_tarea,
-                        tareas_programadas.descripcion,
-                        tareas_programadas.fecha_creacion,
-                        tareas_programadas.fecha_limite,
-                        tareas_programadas.estado,
-                    )
-                    .insert(
-                        (
-                            "tarea_programada_historico",
-                            "Creación de tarea programada para generar reporte mensual de historico cpat",
-                            fecha_actualizacion,
-                            fecha_tarea,
-                            "Pendiente",
-                        )
-                    )
-                )
-                cursor.execute(str(query_tarea))
-            else:
-                logger.info(f"****************************")
-                logger.info(f"No existe tarea para el día de hoy")
-
+        agregar_tarea_programada_historico(excluir_id=job.id if job else None)
     except Exception as e:
-        logger.error(f"Error: {e}")
-        flag_ejecucion = False
-    finally:
-        agregar_tarea_programada_historico()
-        return flag_ejecucion
+        logger.exception("Tarea histórico: no se pudo programar la del día siguiente")
+        error_programacion = e
+
+    resultado = hilo_historico_cpat()
+
+    if error_programacion is not None:
+        raise ErrorHistorico(
+            f"El histórico corrió, pero no se pudo programar la tarea del día siguiente: {error_programacion}"
+        ) from error_programacion
+    return resultado
 
 
 def persist_api_result(cursor, pa_insert, audit_insert, pa_update):

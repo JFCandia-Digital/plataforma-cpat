@@ -6,6 +6,7 @@ from rq import Queue
 from backend.shared.otel_log_context import OtelContextFilter
 from backend.shared.redis_client import get_redis
 from backend.shared.rq_tracing import TracedWorker
+from backend.shared.tareas_programadas import registrar_proceso_terminado
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +38,9 @@ conn = get_redis(decode_responses=False)
 # Pasamos la conexión explícitamente a cada Queue
 queues = [Queue(q_name, connection=conn) for q_name in listen]
 
-# Pasamos la conexión explícitamente al Worker
-worker = TracedWorker(queues, connection=conn)
+# Pasamos la conexión explícitamente al Worker. Si el proceso que corre un job muere (timeout con el
+# proceso bloqueado, OOM), registrar_proceso_terminado deja la tarea programada como Error en la BD
+worker = TracedWorker(queues, connection=conn, work_horse_killed_handler=registrar_proceso_terminado)
 worker.work(with_scheduler=True)
 
 logger.info(f"Worker: {worker}")

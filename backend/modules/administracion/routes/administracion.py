@@ -53,7 +53,6 @@ from backend.modules.administracion.utils.create_cron_job import (
     mostrar_tareas_programadas,
     eliminar_tarea_programada_por_id as borrar_tarea_programada_por_id,
 )
-from backend.modules.administracion.scripts.code_generator import gestion_tarea_programada_historico
 from backend.modules.caracterizacion.bussines.tarea_nocturna import programar_tarea_nocturna, existe_tarea_nocturna
 from backend.modules.administracion.notificaciones.notificacion import find_auto_notifications
 from backend.modules.administracion.notificaciones.models import Notification
