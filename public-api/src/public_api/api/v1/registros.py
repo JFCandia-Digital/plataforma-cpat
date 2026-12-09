@@ -1,4 +1,4 @@
-"""GET /cpat/v1/registros, /cpat/v1/registros/{registro_id} y los registros de una institución (por código o por id)."""
+"""GET /api/v1/registros, /api/v1/registros/{registro_id} y los registros de una institución (por código o por id)."""
 
 from typing import Annotated
 
@@ -21,12 +21,12 @@ DESCRIPCION_LISTADO = (
     "Registros del catálogo (procedimientos y tramitaciones). Solo se publican registros con código y validados "
     "por la autoridad. Las respuestas del formulario vienen en `nomina`. Se filtra por datos del registro, de su "
     "institución y por las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de "
-    "/cpat/v1/preguntas-respuestas); no hay búsqueda por texto. Paginación por cursor: `meta.total` solo viene en "
+    "/api/v1/preguntas-respuestas); no hay búsqueda por texto. Paginación por cursor: `meta.total` solo viene en "
     "la primera página."
 )
 DESCRIPCION_DE_INSTITUCION = (
     "con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que "
-    "/cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una "
+    "/api/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una "
     "institución sin registros, o que no existe, responde 200 con `data: []`."
 )
 

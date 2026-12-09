@@ -1,4 +1,4 @@
-"""Contrato de GET /cpat/v1/transacciones: una fila por registro y canal (clave `id` + `canal`)."""
+"""Contrato de GET /api/v1/transacciones: una fila por registro y canal (clave `id` + `canal`)."""
 
 from collections.abc import Mapping
 from enum import StrEnum
@@ -43,7 +43,7 @@ class TransaccionesQuery(CursorQuery):
         description="Año del reporte. Obligatorio. Se publican los años desde 2024 hasta el actual.", examples=[2025]
     )
     id: EnteroPositivo | None = Field(
-        None, description="`id` de un registro (el mismo de /cpat/v1/registros): deja solo sus filas.", examples=[6]
+        None, description="`id` de un registro (el mismo de /api/v1/registros): deja solo sus filas.", examples=[6]
     )
     codigo: TextoLibre | None = Field(
         None,
@@ -107,7 +107,7 @@ class EstadoTransaccionResponse(ResponseModel):
 
 class TransaccionResponse(ResponseModel):
     institucion: InstitucionResponse = Field(description="Institución dueña del registro.")
-    id: int = Field(description="`id` del registro (el mismo de /cpat/v1/registros).", examples=[6])
+    id: int = Field(description="`id` del registro (el mismo de /api/v1/registros).", examples=[6])
     codigo: str | None = Field(max_length=50, description="Código del registro.", examples=["TR-SUP00604-00032"])
     nombre: str | None = Field(max_length=5000, description="Nombre del registro.")
     canal: Canal | None = Field(description="Canal transaccional.", examples=["digital"])
@@ -124,7 +124,7 @@ class TransaccionResponse(ResponseModel):
         description="Estado del **reporte de transacciones** de la institución (no del registro)."
     )
     estado: str | None = Field(
-        max_length=200, description="Estado del **registro** (como en /cpat/v1/registros).", examples=["Completado"]
+        max_length=200, description="Estado del **registro** (como en /api/v1/registros).", examples=["Completado"]
     )
 
     @classmethod

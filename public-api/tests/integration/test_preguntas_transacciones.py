@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 from public_api.main import create_app
 from tests.integration.conftest import settings_api
 
-PREGUNTAS = "/cpat/v1/preguntas-respuestas"
-TRANSACCIONES = "/cpat/v1/transacciones"
+PREGUNTAS = "/api/v1/preguntas-respuestas"
+TRANSACCIONES = "/api/v1/transacciones"
 
 
 def id_preguntas(respuesta: Any) -> list[int]:

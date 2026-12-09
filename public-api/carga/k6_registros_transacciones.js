@@ -63,7 +63,7 @@ export function setup() {
   let cursor = null;
   do {
     const params = cursor ? { limit: LIMIT, cursor } : { limit: LIMIT };
-    const respuesta = http.get(url("/cpat/v1/registros", params), { headers: HEADERS, tags: { endpoint: "setup" } });
+    const respuesta = http.get(url("/api/v1/registros", params), { headers: HEADERS, tags: { endpoint: "setup" } });
     if (respuesta.status !== 200) {
       throw new Error(`setup: /registros respondió ${respuesta.status}`);
     }
@@ -83,7 +83,7 @@ export default function iteracion(datos) {
   if (Math.random() < 0.7) {
     // Registros: la mitad primera página, la mitad una página cualquiera.
     const params = Math.random() < 0.5 || datos.cursores.length === 0 ? { limit: LIMIT } : { limit: LIMIT, cursor: azar(datos.cursores) };
-    pedir("/cpat/v1/registros", params, "registros");
+    pedir("/api/v1/registros", params, "registros");
     return;
   }
   const consultas = [
@@ -91,5 +91,5 @@ export default function iteracion(datos) {
     { anio: ANIO, tipo_institucion: "Municipalidad" },
     { anio: ANIO, codigo_institucion: azar(INSTITUCIONES) },
   ];
-  pedir("/cpat/v1/transacciones", azar(consultas), "transacciones");
+  pedir("/api/v1/transacciones", azar(consultas), "transacciones");
 }

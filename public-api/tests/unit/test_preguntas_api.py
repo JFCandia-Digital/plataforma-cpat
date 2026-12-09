@@ -8,7 +8,7 @@ from public_api.repositories.preguntas_respuestas import PreguntasRespuestasRepo
 from public_api.schemas.common import TipoRegistro
 from tests.fakes import FakePreguntasRepository, fila_pregunta
 
-URL = "/cpat/v1/preguntas-respuestas"
+URL = "/api/v1/preguntas-respuestas"
 
 
 @pytest.fixture

@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from tests.integration.conftest import ids
 
-URL = "/cpat/v1/registros"
+URL = "/api/v1/registros"
 PUBLICADOS = [101, 102, 103, 104, 107]
 
 
@@ -65,7 +65,7 @@ def test_parameters_outside_the_list_are_422(client: TestClient, parametro: str)
 
 
 @pytest.mark.parametrize(
-    "url", ["/cpat/v1/instituciones/codigo/PE-MUN-00230/registros", "/cpat/v1/instituciones/id/230/registros"]
+    "url", ["/api/v1/instituciones/codigo/PE-MUN-00230/registros", "/api/v1/instituciones/id/230/registros"]
 )
 def test_by_institution(client: TestClient, url: str) -> None:
     assert ids(client.get(url, params={"sort": "id"})) == [103, 104]
@@ -73,7 +73,7 @@ def test_by_institution(client: TestClient, url: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "url", ["/cpat/v1/instituciones/codigo/PE-NOX-00000/registros", "/cpat/v1/instituciones/id/12345/registros"]
+    "url", ["/api/v1/instituciones/codigo/PE-NOX-00000/registros", "/api/v1/instituciones/id/12345/registros"]
 )
 def test_unknown_institution_is_empty_200(client: TestClient, url: str) -> None:
     vacia = client.get(url)
@@ -83,8 +83,8 @@ def test_unknown_institution_is_empty_200(client: TestClient, url: str) -> None:
 
 
 def test_by_code_and_by_id_return_the_same(client: TestClient) -> None:
-    por_codigo = client.get("/cpat/v1/instituciones/codigo/PE-AGN-00600/registros").json()
-    por_id = client.get("/cpat/v1/instituciones/id/600/registros").json()
+    por_codigo = client.get("/api/v1/instituciones/codigo/PE-AGN-00600/registros").json()
+    por_id = client.get("/api/v1/instituciones/id/600/registros").json()
 
     assert por_codigo["data"] == por_id["data"]
     assert por_codigo["meta"] == por_id["meta"]

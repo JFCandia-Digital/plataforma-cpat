@@ -31,9 +31,9 @@ from tests.fakes import (
 )
 
 SANTIAGO = ZoneInfo("America/Santiago")
-PREGUNTAS = "/cpat/v1/preguntas-respuestas"
-REGISTROS = "/cpat/v1/registros"
-TRANSACCIONES = "/cpat/v1/transacciones"
+PREGUNTAS = "/api/v1/preguntas-respuestas"
+REGISTROS = "/api/v1/registros"
+TRANSACCIONES = "/api/v1/transacciones"
 TX_PARAMS = {"anio": 2025, "nivel_institucion": "nivel_central"}
 
 
@@ -68,8 +68,8 @@ def transacciones(app: FastAPI) -> FakeTransaccionesRepository:
         (PREGUNTAS, {}, 86400),
         (REGISTROS, {}, 300),
         (f"{REGISTROS}/1", {}, 300),
-        ("/cpat/v1/instituciones/codigo/PE-AGN-00600/registros", {}, 300),
-        ("/cpat/v1/instituciones/id/600/registros", {}, 300),
+        ("/api/v1/instituciones/codigo/PE-AGN-00600/registros", {}, 300),
+        ("/api/v1/instituciones/id/600/registros", {}, 300),
         (TRANSACCIONES, TX_PARAMS, 300),
     ],
 )
@@ -162,10 +162,10 @@ def test_etag_depends_on_parameters(client: TestClient, registros: FakeRegistros
     con_filtro = client.get(REGISTROS, params={"tipo_id": "PA"}).headers["etag"]
     otra_pagina = client.get(REGISTROS, params={"limit": 1}).json()["meta"]["next_cursor"]
     con_cursor = client.get(REGISTROS, params={"limit": 1, "cursor": otra_pagina}).headers["etag"]
-    de_institucion = client.get("/cpat/v1/instituciones/codigo/PE-AGN-00600/registros").headers["etag"]
-    de_otra_institucion = client.get("/cpat/v1/instituciones/codigo/PE-AGN-00601/registros").headers["etag"]
-    por_id = client.get("/cpat/v1/instituciones/id/600/registros").headers["etag"]
-    por_otro_id = client.get("/cpat/v1/instituciones/id/601/registros").headers["etag"]
+    de_institucion = client.get("/api/v1/instituciones/codigo/PE-AGN-00600/registros").headers["etag"]
+    de_otra_institucion = client.get("/api/v1/instituciones/codigo/PE-AGN-00601/registros").headers["etag"]
+    por_id = client.get("/api/v1/instituciones/id/600/registros").headers["etag"]
+    por_otro_id = client.get("/api/v1/instituciones/id/601/registros").headers["etag"]
     # En /registros, el filtro de institución también cambia el ETag (no lo pisa la institución de la ruta).
     filtro_de_institucion = client.get(REGISTROS, params={"codigo_institucion": "PE-AGN-00600"}).headers["etag"]
 

@@ -81,7 +81,7 @@
   "item": [
     {
       "name": "Registros",
-      "description": "Registros del catálogo (procedimientos y tramitaciones). Solo se publican registros con código y validados por la autoridad. Las respuestas del formulario vienen en `nomina`. Se filtra por datos del registro, de su institución y por las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /cpat/v1/preguntas-respuestas); no hay búsqueda por texto. Paginación por cursor: `meta.total` solo viene en la primera página.",
+      "description": "Registros del catálogo (procedimientos y tramitaciones). Solo se publican registros con código y validados por la autoridad. Las respuestas del formulario vienen en `nomina`. Se filtra por datos del registro, de su institución y por las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /api/v1/preguntas-respuestas); no hay búsqueda por texto. Paginación por cursor: `meta.total` solo viene en la primera página.",
       "item": [
         {
           "name": "Listar",
@@ -121,12 +121,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100",
+              "raw": "{{base_url}}/api/v1/registros?limit=100",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros"
               ],
@@ -164,7 +164,7 @@
                 {
                   "key": "id_pregunta",
                   "value": "42",
-                  "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+                  "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /api/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
                   "disabled": true
                 },
                 {
@@ -236,12 +236,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100&cursor={{cursor}}",
+              "raw": "{{base_url}}/api/v1/registros?limit=100&cursor={{cursor}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros"
               ],
@@ -285,12 +285,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100",
+              "raw": "{{base_url}}/api/v1/registros?limit=100",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros"
               ],
@@ -334,12 +334,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100&tipo_id=PA",
+              "raw": "{{base_url}}/api/v1/registros?limit=100&tipo_id=PA",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros"
               ],
@@ -387,12 +387,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100&nivel_institucion=municipalidad",
+              "raw": "{{base_url}}/api/v1/registros?limit=100&nivel_institucion=municipalidad",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros"
               ],
@@ -440,12 +440,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100&id_institucion={{id_institucion}}",
+              "raw": "{{base_url}}/api/v1/registros?limit=100&id_institucion={{id_institucion}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros"
               ],
@@ -493,12 +493,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100&id_pregunta={{id_pregunta}}&id_alternativa={{id_alternativa}}",
+              "raw": "{{base_url}}/api/v1/registros?limit=100&id_pregunta={{id_pregunta}}&id_alternativa={{id_alternativa}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros"
               ],
@@ -543,12 +543,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros/{{id}}",
+              "raw": "{{base_url}}/api/v1/registros/{{id}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros",
                 "{{id}}"
@@ -588,12 +588,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/instituciones/codigo/{{codigo_institucion}}/registros?limit=100",
+              "raw": "{{base_url}}/api/v1/instituciones/codigo/{{codigo_institucion}}/registros?limit=100",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "instituciones",
                 "codigo",
@@ -607,7 +607,7 @@
                 }
               ]
             },
-            "description": "Los registros de una institución por su código, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`."
+            "description": "Los registros de una institución por su código, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /api/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`."
           }
         },
         {
@@ -640,12 +640,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/instituciones/id/{{id_institucion}}/registros?limit=100",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/registros?limit=100",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "instituciones",
                 "id",
@@ -659,7 +659,7 @@
                 }
               ]
             },
-            "description": "Los registros de una institución por su id, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`."
+            "description": "Los registros de una institución por su id, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /api/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`."
           }
         }
       ]
@@ -711,12 +711,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&nivel_institucion=nivel_central&sort=-total",
+              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&nivel_institucion=nivel_central&sort=-total",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "transacciones"
               ],
@@ -781,12 +781,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&nivel_institucion=municipalidad&sort=-total",
+              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&nivel_institucion=municipalidad&sort=-total",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "transacciones"
               ],
@@ -857,12 +857,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&codigo_institucion={{codigo_institucion}}",
+              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&codigo_institucion={{codigo_institucion}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "transacciones"
               ],
@@ -924,12 +924,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&id_institucion={{id_institucion}}",
+              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&id_institucion={{id_institucion}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "transacciones"
               ],
@@ -991,12 +991,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&codigo={{codigo}}",
+              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&codigo={{codigo}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "transacciones"
               ],
@@ -1059,12 +1059,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&id={{tx_id}}&canal={{tx_canal}}&vigencia_canal={{tx_vigencia_canal}}",
+              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&id={{tx_id}}&canal={{tx_canal}}&vigencia_canal={{tx_vigencia_canal}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "transacciones"
               ],
@@ -1134,12 +1134,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&id_estado_transaccion={{tx_id_estado}}&codigo_institucion={{codigo_institucion}}",
+              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&id_estado_transaccion={{tx_id_estado}}&codigo_institucion={{codigo_institucion}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "transacciones"
               ],
@@ -1165,7 +1165,7 @@
     },
     {
       "name": "Preguntas y respuestas",
-      "description": "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de `id_pregunta` e `id_alternativa` de `nomina` en /cpat/v1/registros, y de los filtros `id_pregunta` e `id_alternativa` de ese endpoint. Sin paginación: responde todas las preguntas que cumplen los filtros.",
+      "description": "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de `id_pregunta` e `id_alternativa` de `nomina` en /api/v1/registros, y de los filtros `id_pregunta` e `id_alternativa` de ese endpoint. Sin paginación: responde todas las preguntas que cumplen los filtros.",
       "item": [
         {
           "name": "Listar",
@@ -1199,12 +1199,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/preguntas-respuestas",
+              "raw": "{{base_url}}/api/v1/preguntas-respuestas",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "preguntas-respuestas"
               ],
@@ -1246,12 +1246,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/preguntas-respuestas?id_pregunta={{id_pregunta}}",
+              "raw": "{{base_url}}/api/v1/preguntas-respuestas?id_pregunta={{id_pregunta}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "preguntas-respuestas"
               ],
@@ -1298,12 +1298,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/preguntas-respuestas?seccion=datos_y_documentos_requeridos&tipo_registro=Otra Tramitación",
+              "raw": "{{base_url}}/api/v1/preguntas-respuestas?seccion=datos_y_documentos_requeridos&tipo_registro=Otra Tramitación",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "preguntas-respuestas"
               ],
@@ -1353,12 +1353,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/preguntas-respuestas?q=pago",
+              "raw": "{{base_url}}/api/v1/preguntas-respuestas?q=pago",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "preguntas-respuestas"
               ],
@@ -1404,12 +1404,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros/2147483647",
+              "raw": "{{base_url}}/api/v1/registros/2147483647",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros",
                 "2147483647"
@@ -1445,12 +1445,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/no-existe",
+              "raw": "{{base_url}}/api/v1/no-existe",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "no-existe"
               ],
@@ -1485,12 +1485,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?page=2",
+              "raw": "{{base_url}}/api/v1/registros?page=2",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros"
               ],
@@ -1530,12 +1530,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=500",
+              "raw": "{{base_url}}/api/v1/registros?limit=500",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros"
               ],
@@ -1587,12 +1587,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros?limit=100&cursor={{cursor_alterado}}",
+              "raw": "{{base_url}}/api/v1/registros?limit=100&cursor={{cursor_alterado}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros"
               ],
@@ -1636,12 +1636,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}",
+              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "transacciones"
               ],
@@ -1682,12 +1682,12 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cpat/v1/registros",
+              "raw": "{{base_url}}/api/v1/registros",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "cpat",
+                "api",
                 "v1",
                 "registros"
               ],

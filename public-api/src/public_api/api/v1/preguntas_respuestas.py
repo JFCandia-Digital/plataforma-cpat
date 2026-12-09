@@ -1,4 +1,4 @@
-"""GET /cpat/v1/preguntas-respuestas."""
+"""GET /api/v1/preguntas-respuestas."""
 
 from typing import Annotated
 
@@ -21,7 +21,7 @@ router = APIRouter(tags=["preguntas-respuestas"])
     summary="Preguntas del formulario con sus alternativas",
     description=(
         "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de "
-        "`id_pregunta` e `id_alternativa` de `nomina` en /cpat/v1/registros, y de los filtros `id_pregunta` e "
+        "`id_pregunta` e `id_alternativa` de `nomina` en /api/v1/registros, y de los filtros `id_pregunta` e "
         "`id_alternativa` de ese endpoint. Sin paginación: responde todas las preguntas que cumplen los filtros."
     ),
 )

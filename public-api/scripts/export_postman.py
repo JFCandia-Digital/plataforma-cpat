@@ -394,10 +394,8 @@ pm.variables.set("cursor_alterado", cursor.slice(0, -6) + "AAAAAA");"""
         "Errores esperados",
         "Cada error sale como application/problem+json (RFC 9457), con `status` igual al HTTP.",
         [
-            request(
-                "404 registro inexistente", "/cpat/v1/registros/2147483647", tests=[test_status(404), TEST_PROBLEM]
-            ),
-            request("404 ruta inexistente", "/cpat/v1/no-existe", tests=[test_status(404), TEST_PROBLEM]),
+            request("404 registro inexistente", "/api/v1/registros/2147483647", tests=[test_status(404), TEST_PROBLEM]),
+            request("404 ruta inexistente", "/api/v1/no-existe", tests=[test_status(404), TEST_PROBLEM]),
             request("422 con ?page=", ruta, {"page": "2"}, [test_status(422), TEST_PROBLEM]),
             request("422 límite fuera de rango", ruta, {"limit": "500"}, [test_status(422), TEST_PROBLEM]),
             request(

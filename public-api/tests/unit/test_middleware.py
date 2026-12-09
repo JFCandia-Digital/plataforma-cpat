@@ -13,7 +13,7 @@ from public_api.repositories.preguntas_respuestas import PreguntasRespuestasRepo
 from tests.conftest import make_settings
 from tests.fakes import FakePreguntasRepository, fila_pregunta
 
-URL = "/cpat/v1/preguntas-respuestas"
+URL = "/api/v1/preguntas-respuestas"
 
 
 def app_con(repo: Any, **settings: Any) -> FastAPI:

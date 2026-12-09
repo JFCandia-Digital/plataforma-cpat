@@ -34,7 +34,7 @@ Si transformas los datos, indica que los modificaste.
 ## Cambios y deprecación
 
 - Los cambios compatibles (un campo, un filtro opcional o un endpoint nuevos) se agregan en la versión vigente
-  (`/cpat/v1`) sin aviso previo. Tu aplicación debe ignorar los campos que no conoce.
+  (`/api/v1`) sin aviso previo. Tu aplicación debe ignorar los campos que no conoce.
 - Los cambios incompatibles (quitar o renombrar un campo o filtro, cambiar un tipo) se publican en una versión
   nueva (`/cpat/v2`). La versión anterior se marca como deprecada en la spec, responde con los headers
   `Deprecation` y `Sunset` (la fecha en que se apaga) y sigue funcionando hasta esa fecha.
