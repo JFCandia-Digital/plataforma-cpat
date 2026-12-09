@@ -45,9 +45,8 @@ COLUMNAS = {
     "alternativas": ["id_pregunta", "id_alternativa", "labels", "descripcion_api", "orden_alternativa"],
 }
 FUNCIONES = [
+    # Desde la 0173 no llama a cpat.f_transacciones: el rol solo necesita EXECUTE sobre esta.
     "cpat.f_transacciones_api(integer, character varying, integer, integer, character varying)",
-    # f_transacciones_api la llama y las dos son SECURITY INVOKER: el rol necesita EXECUTE sobre las dos.
-    "cpat.f_transacciones(integer, integer, integer)",
 ]
 
 # Qué preguntas van a qué grupo de `nomina` (migración 0166). Las demás van a caracterización, salvo 16 y 17.
@@ -159,7 +158,7 @@ def test_f_transacciones_api_signature_and_columns(conexion: psycopg.Connection[
         "_anio integer, _nivel_institucion character varying, _id_institucion integer, _id_registro integer, "
         "_codigo_registro character varying"
     )
-    assert resultado == f"TABLE({esperado})", "db/tables.py (COLUMNAS_F_TRANSACCIONES_API) no sigue la 0170"
+    assert resultado == f"TABLE({esperado})", "db/tables.py (COLUMNAS_F_TRANSACCIONES_API) no sigue la 0173"
 
 
 def test_question_and_alternative_columns_exist(conexion: psycopg.Connection[Any]) -> None:
@@ -261,14 +260,13 @@ def test_transacciones_tie_break_is_unique_and_values_match_the_enums(
     assert nulos == 0, f"{nulos} filas de {nivel} {anio} con id o canal NULL"
     assert distintos == total, f"(id, canal) se repite en {nivel} {anio}"
 
-    canales, vigencias, estados = filas(
+    canales, vigencias_canal, vigencias = filas(
         conexion,
-        "SELECT array_agg(DISTINCT canal), array_agg(DISTINCT vigencia_canal), "
-        "array_agg(DISTINCT (estado_transaccion ->> 'id')::int) "
+        "SELECT array_agg(DISTINCT canal), array_agg(DISTINCT vigencia_canal), array_agg(DISTINCT vigencia) "
         "FROM cpat.f_transacciones_api(%s, %s, NULL, NULL, NULL)",
         anio,
         nivel,
     )[0]
     assert set(canales) <= {canal.value for canal in Canal}
-    assert set(vigencias) - {None} <= {vigencia.value for vigencia in VigenciaCanal}
-    assert set(estados) <= {1, 2, 3, 4}
+    assert set(vigencias_canal) - {None} <= {vigencia.value for vigencia in VigenciaCanal}
+    assert set(vigencias) - {None} <= {vigencia.value for vigencia in Vigencia}

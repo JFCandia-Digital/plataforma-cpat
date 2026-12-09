@@ -72,10 +72,6 @@
     {
       "key": "tx_vigencia_canal",
       "value": ""
-    },
-    {
-      "key": "tx_id_estado",
-      "value": ""
     }
   ],
   "item": [
@@ -666,7 +662,7 @@
     },
     {
       "name": "Transacciones",
-      "description": "Transacciones de cada registro por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. Hay que indicar el alcance: un registro (`id` o `codigo`), una institución (`id_institucion` o `codigo_institucion`) o todo un nivel (`nivel_institucion`); se usa el primero de esos que venga. Sin ninguno, responde 400. Un registro o una institución que no existen responden 200 con `data: []`. `canal`, `vigencia_canal` e `id_estado_transaccion` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`, `nivel_central`). Cada página recalcula el año completo: `meta.total` solo viene en la primera.",
+      "description": "Transacciones de cada registro por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. Hay que indicar el alcance: un registro (`id` o `codigo`), una institución (`id_institucion` o `codigo_institucion`) o todo un nivel (`nivel_institucion`); se usa el primero de esos que venga. Sin ninguno, responde 400. Un registro o una institución que no existen responden 200 con `data: []`. `canal` y `vigencia_canal` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`, `nivel_central`). Cada página recalcula el año completo: `meta.total` solo viene en la primera.",
       "item": [
         {
           "name": "Nivel central",
@@ -688,13 +684,14 @@
                   "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
                   "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
                   "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\",",
+                  "        \"estado_transaccion\"];",
                   "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
                   "    cuerpo.data.forEach((fila) => {",
                   "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
                   "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"vigencia\");",
+                  "        pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
                   "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
                   "    });",
                   "});"
@@ -758,13 +755,14 @@
                   "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
                   "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
                   "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\",",
+                  "        \"estado_transaccion\"];",
                   "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
                   "    cuerpo.data.forEach((fila) => {",
                   "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
                   "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"vigencia\");",
+                  "        pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
                   "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
                   "    });",
                   "});"
@@ -828,13 +826,14 @@
                   "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
                   "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
                   "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\",",
+                  "        \"estado_transaccion\"];",
                   "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
                   "    cuerpo.data.forEach((fila) => {",
                   "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
                   "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"vigencia\");",
+                  "        pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
                   "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
                   "    });",
                   "});",
@@ -842,8 +841,7 @@
                   "pm.test(\"la institución tiene filas\", () => pm.expect(cuerpo.data.length).to.be.above(0));",
                   "pm.collectionVariables.set(\"tx_id\", fila.id);",
                   "pm.collectionVariables.set(\"tx_canal\", fila.canal);",
-                  "pm.collectionVariables.set(\"tx_vigencia_canal\", fila.vigencia_canal);",
-                  "pm.collectionVariables.set(\"tx_id_estado\", fila.estado_transaccion.id);"
+                  "pm.collectionVariables.set(\"tx_vigencia_canal\", fila.vigencia_canal);"
                 ]
               }
             }
@@ -877,7 +875,7 @@
                 }
               ]
             },
-            "description": "Guarda el registro, el canal y el estado de transacción de la primera fila para las siguientes."
+            "description": "Guarda el registro y el canal de la primera fila para las siguientes."
           }
         },
         {
@@ -900,13 +898,14 @@
                   "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
                   "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
                   "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\",",
+                  "        \"estado_transaccion\"];",
                   "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
                   "    cuerpo.data.forEach((fila) => {",
                   "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
                   "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"vigencia\");",
+                  "        pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
                   "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
                   "    });",
                   "});",
@@ -967,13 +966,14 @@
                   "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
                   "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
                   "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\",",
+                  "        \"estado_transaccion\"];",
                   "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
                   "    cuerpo.data.forEach((fila) => {",
                   "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
                   "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"vigencia\");",
+                  "        pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
                   "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
                   "    });",
                   "});",
@@ -1034,13 +1034,14 @@
                   "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
                   "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
                   "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\",",
+                  "        \"estado_transaccion\"];",
                   "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
                   "    cuerpo.data.forEach((fila) => {",
                   "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
                   "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"vigencia\");",
+                  "        pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
                   "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
                   "    });",
                   "});",
@@ -1084,77 +1085,6 @@
                 {
                   "key": "vigencia_canal",
                   "value": "{{tx_vigencia_canal}}"
-                }
-              ]
-            },
-            "description": ""
-          }
-        },
-        {
-          "name": "Por estado de transacción",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "const cuerpo = pm.response.json();",
-                  "pm.test(\"envoltorio data/meta/links\", () => {",
-                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
-                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
-                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
-                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
-                  "});",
-                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
-                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
-                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
-                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
-                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
-                  "    cuerpo.data.forEach((fila) => {",
-                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
-                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
-                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
-                  "    });",
-                  "});",
-                  "pm.test(\"todas tienen ese estado\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.estado_transaccion.id) === String(pm.collectionVariables.get(\"tx_id_estado\"))).to.be.true));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Client-Id",
-                "value": "postman"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/cpat/v1/transacciones?anio={{anio}}&id_estado_transaccion={{tx_id_estado}}&codigo_institucion={{codigo_institucion}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cpat",
-                "v1",
-                "transacciones"
-              ],
-              "query": [
-                {
-                  "key": "anio",
-                  "value": "{{anio}}"
-                },
-                {
-                  "key": "id_estado_transaccion",
-                  "value": "{{tx_id_estado}}"
-                },
-                {
-                  "key": "codigo_institucion",
-                  "value": "{{codigo_institucion}}"
                 }
               ]
             },

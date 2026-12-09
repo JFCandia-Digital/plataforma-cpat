@@ -111,16 +111,18 @@ El filtro `tipo_registro` recibe **un** tipo y deja las preguntas que ese tipo v
   `/instituciones/{…}/registros`, rutas equivalentes (FastAPI tomaría siempre la primera y Spectral las rechaza).
 - **Equivalencias con transacciones:** ver la tabla de
   [docs/convenciones.md](docs/convenciones.md#mismos-nombres-entre-registros-y-transacciones).
-- **Prerrequisito:** la base tiene que estar al menos en la migración **0170** (`6b7bc33ec55e`). Las migraciones
+- **Prerrequisito:** la base tiene que estar al menos en la migración **0173** (`875b93dd9f70`). Las migraciones
   son del backend; esta API no crea ninguna.
 
 ### Transacciones
 
-- **Fuente:** `cpat.f_transacciones_api` (migraciones 0169 y 0170), que envuelve a `cpat.f_transacciones` y ya
-  deja solo los registros validados por la autoridad.
+- **Fuente:** `cpat.f_transacciones_api` (migraciones 0169, 0170 y 0173). Desde la 0173 no llama a
+  `cpat.f_transacciones`: deja los mismos registros que `/registros` (con código y validados por la autoridad,
+  vigentes o no) y, por cada uno, los canales declarados (`vigencia_canal` `vigente`) y los que tienen transacciones
+  en el año sin estar declarados (`no_vigente`).
 - **Campos:** los de la función, en su orden: `institucion` (igual que en registros), `id`, `codigo`, `nombre`,
   `canal` (`digital`, `presencial` o `telefonico`), `vigencia_canal` (`vigente` o `no_vigente`), `meses` (12 ×
-  `{mes, cantidad}`), `total`, `estado_transaccion` (`{id, estado}`, del reporte de la institución) y `estado`
+  `{mes, cantidad}`), `total`, `vigencia` (del registro, `vigente` o `no_vigente`, como en registros) y `estado`
   (del registro). Una fila por registro y canal (clave `id` + `canal`). `cantidad` y `total` son null si no hay
   datos o si se declaró sin información. `meta.anio` repite el año pedido.
 - `anio` es obligatorio (desde 2024 hasta el año actual), y además hay que indicar el alcance. La función usa el
@@ -134,8 +136,7 @@ El filtro `tipo_registro` recibe **un** tipo y deja las preguntas que ese tipo v
 
   Sin ninguno responde 400 (`parameter: nivel_institucion`). Un registro o una institución que no existen
   responden 200 con `data: []`.
-- `canal`, `vigencia_canal` e `id_estado_transaccion` (1 No informa transacciones, 2 Declara no tener
-  información, 3 Sin demanda, 4 Informa transacciones) filtran el resultado.
+- `canal` y `vigencia_canal` filtran el resultado.
 
 ## Base de datos
 
@@ -239,13 +240,13 @@ desde la spec con `uv run python scripts/export_postman.py`. Para usarla:
   `just public-api-drift` lo detecta antes de desplegar.
 - **Consultas costosas:** cada página de transacciones recalcula el año completo (por nivel, hasta ~1,7 s). Dentro
   del `statement_timeout` y del tope de 20 s.
-- **El rol lee tablas internas por `f_transacciones_api` y `f_transacciones`** (las dos `SECURITY INVOKER`),
-  incluida `cpat.respuestas`. A futuro, un wrapper `SECURITY DEFINER` para dar solo `EXECUTE`.
+- **El rol lee tablas internas por `f_transacciones_api`** (`SECURITY INVOKER`), incluida `cpat.respuestas`. A
+  futuro, un wrapper `SECURITY DEFINER` para dar solo `EXECUTE`.
 - **IP real:** el límite por IP solo es correcto si `FORWARDED_ALLOW_IPS` declara exactamente el proxy que se
   conecta al pod.
 - **Datos personales en textos libres** (las respuestas de texto de `nomina`, como la descripción): el script de
   búsqueda encontró correos, teléfonos y un RUT en cpat_devel; publicar queda pendiente de decidir si se
   enmascaran o se excluyen.
-- **cert y production todavía no están en la 0170:** la API no funciona allá hasta que se migren.
+- **cert y production todavía no están en la 0173:** la API no funciona allá hasta que se migren.
 - **Una pregunta nueva de caracterización con alternativas** sale en `nomina`, pero no es filtro hasta agregarla a
   `PREGUNTAS_FILTRABLES` (cambio minor). La deriva lo detecta.

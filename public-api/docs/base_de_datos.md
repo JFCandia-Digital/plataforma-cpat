@@ -6,8 +6,8 @@ migraciones.
 
 ## Requisitos
 
-- La base tiene que estar al menos en la migración **0170** (`6b7bc33ec55e`): la vista `cpat.v_registros` de la
-  0166 (con `vigencia` de la 0168), la función `cpat.f_transacciones_api` de la 0169 y 0170, y
+- La base tiene que estar al menos en la migración **0173** (`875b93dd9f70`): la vista `cpat.v_registros` de la
+  0166 (con `vigencia` de la 0168), la función `cpat.f_transacciones_api` de la 0173, y
   `cpat.alternativas.descripcion_api` de la 0165. `just public-api-drift` lo verifica y nombra la migración que falte.
 - Las credenciales del rol van en las variables `PUBLIC_API_DB_*` (ver `.env.example`), **nunca** las `DB_*` del
   backend. En cert y production van como secreto, distinto del del backend.
@@ -63,14 +63,13 @@ GRANT SELECT (id_pregunta, pregunta, seccion, aplicacion, llave_api, descripcion
 GRANT SELECT (id_pregunta, id_alternativa, labels, descripcion_api, orden_alternativa)
     ON cpat.alternativas TO cpat_public_api;
 
--- Transacciones: cpat.f_transacciones_api llama a cpat.f_transacciones, y las dos corren con los permisos de quien
--- las llama: el rol necesita EXECUTE sobre las dos y leer las tablas que consultan. Los validadores de caché leen
--- algunas de esas tablas, y los filtros de registros por respuestas leen cpat.respuestas.
+-- Transacciones: cpat.f_transacciones_api corre con los permisos de quien la llama: el rol necesita EXECUTE sobre
+-- ella y leer las tablas que consulta. Los validadores de caché leen algunas de esas tablas, y los filtros de
+-- registros por respuestas leen cpat.respuestas.
 GRANT SELECT ON cpat.instituciones, cpat.procedimiento_administrativo, cpat.transacciones, cpat.respuestas,
                 cpat.canales, cpat.periodos, cpat.periodos_instituciones
     TO cpat_public_api;
 GRANT EXECUTE ON FUNCTION cpat.f_transacciones_api(integer, varchar, integer, integer, varchar) TO cpat_public_api;
-GRANT EXECUTE ON FUNCTION cpat.f_transacciones(integer, integer, integer) TO cpat_public_api;
 -- fin rol
 ```
 
@@ -79,7 +78,8 @@ GRANT EXECUTE ON FUNCTION cpat.f_transacciones(integer, integer, integer) TO cpa
 Una migración que hace `DROP VIEW` y `CREATE VIEW` de `cpat.v_registros` (como la 0166) borra el
 `GRANT SELECT ON cpat.v_registros`, y la API responde 503 en registros. Lo mismo con `DROP FUNCTION` de
 `cpat.f_transacciones_api` (como la 0170) y su `GRANT EXECUTE`. Un `CREATE OR REPLACE` (como la 0168) los conserva.
-Después de una migración así, vuelve a ejecutar:
+La 0173 también hace `DROP FUNCTION`, pero vuelve a dar el `GRANT EXECUTE` si el rol existe. Después de una
+migración que no lo haga, vuelve a ejecutar:
 
 ```sql
 GRANT SELECT ON cpat.v_registros TO cpat_public_api;
@@ -91,9 +91,10 @@ columna. El test de deriva (`just public-api-drift`) nombra el permiso que falte
 
 ## Por qué el rol lee tablas internas
 
-`cpat.f_transacciones_api` y `cpat.f_transacciones` (que la primera llama) son `SECURITY INVOKER`: corren con los
-permisos de quien las llama, así que el rol necesita `SELECT` sobre las tablas que leen, incluida `cpat.respuestas`. A futuro conviene un wrapper `SECURITY DEFINER`
-en una migración del backend, para que al rol le baste con `EXECUTE`.
+`cpat.f_transacciones_api` es `SECURITY INVOKER`: corre con los permisos de quien la llama, así que el rol necesita
+`SELECT` sobre las tablas que lee, incluida `cpat.respuestas`. Desde la 0173 ya no llama a `cpat.f_transacciones`, y
+el rol no necesita `EXECUTE` sobre esa. A futuro conviene un wrapper `SECURITY DEFINER` en una migración del backend,
+para que al rol le baste con `EXECUTE`.
 
 ## Verificar
 

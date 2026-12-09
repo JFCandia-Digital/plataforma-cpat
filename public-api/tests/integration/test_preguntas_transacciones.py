@@ -93,7 +93,7 @@ def test_by_level_with_the_shape_of_the_function(client: TestClient) -> None:
         "vigencia_canal",
         "meses",
         "total",
-        "estado_transaccion",
+        "vigencia",
         "estado",
     ]
     assert fila["institucion"]["id"] == 600
@@ -131,8 +131,6 @@ def test_tie_break_by_registro_and_canal(client: TestClient) -> None:
         ({"codigo_institucion": "PE-AGN-00600", "id_institucion": 230}, []),
         ({"nivel_institucion": "nivel_central", "canal": "presencial"}, [(101, "presencial"), (102, "presencial")]),
         ({"nivel_institucion": "nivel_central", "vigencia_canal": "no_vigente"}, [(107, "digital")]),
-        ({"nivel_institucion": "nivel_central", "id_estado_transaccion": 1}, [(107, "digital")]),
-        ({"nivel_institucion": "municipalidad", "id_estado_transaccion": 3}, [(103, "telefonico")]),
     ],
 )
 def test_scope_and_filters(client: TestClient, params: dict[str, Any], esperados: list[tuple[int, str]]) -> None:
@@ -150,7 +148,8 @@ def test_totals_and_months(client: TestClient) -> None:
     assert por_id[102]["meses"][5] == {"mes": "junio", "cantidad": 5}
     assert por_id[102]["meses"][6] == {"mes": "julio", "cantidad": None}
     assert por_id[107]["total"] is None
-    assert por_id[107]["estado_transaccion"] == {"id": 1, "estado": "No informa transacciones"}
+    assert por_id[102]["vigencia"] == "vigente"
+    assert (por_id[107]["vigencia"], por_id[107]["estado"]) == ("no_vigente", "Eliminado")
 
 
 def test_sort_by_total_puts_null_last(client: TestClient) -> None:

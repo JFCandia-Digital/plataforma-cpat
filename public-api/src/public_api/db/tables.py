@@ -98,7 +98,7 @@ periodos_instituciones = sa.table(
     schema="cpat",
 )
 
-# Las 10 columnas de cpat.f_transacciones_api, en orden (versión de la 0170).
+# Las 10 columnas de cpat.f_transacciones_api, en orden (versión de la 0173).
 COLUMNAS_F_TRANSACCIONES_API: list[sa.ColumnClause[Any]] = [
     sa.column("institucion", JSON),
     sa.column("id", sa.Integer),
@@ -108,7 +108,7 @@ COLUMNAS_F_TRANSACCIONES_API: list[sa.ColumnClause[Any]] = [
     sa.column("vigencia_canal", sa.String),
     sa.column("meses", JSON),
     sa.column("total", sa.BigInteger),
-    sa.column("estado_transaccion", JSON),
+    sa.column("vigencia", sa.Text),
     sa.column("estado", sa.String),
 ]
 

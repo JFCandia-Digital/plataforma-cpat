@@ -29,6 +29,7 @@ Un mismo dato se llama igual en los dos recursos; la vista y la función ya usan
 | `codigo` | `codigo` | `codigo` |
 | `nombre` | en `nomina` (pregunta 2) | `nombre` |
 | `estado` | `estado` | `estado` |
+| `vigencia` | `vigencia` | `vigencia` |
 | `institucion` (`id`, `codigo`, `nombre`, `nivel`, `codigo_ministerio`, `ministerio`) | `institucion` | `institucion` |
 
 Los filtros de institución también se llaman igual en los dos: `id_institucion`, `codigo_institucion` y

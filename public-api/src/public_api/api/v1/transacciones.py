@@ -18,7 +18,7 @@ DESCRIPCION = (
     "`canal`). Solo registros validados por la autoridad. Hay que indicar el alcance: un registro (`id` o `codigo`), "
     "una institución (`id_institucion` o `codigo_institucion`) o todo un nivel (`nivel_institucion`); se usa el "
     "primero de esos que venga. Sin ninguno, responde 400. Un registro o una institución que no existen responden 200 "
-    "con `data: []`. `canal`, `vigencia_canal` e `id_estado_transaccion` filtran el resultado; los valores van en "
+    "con `data: []`. `canal` y `vigencia_canal` filtran el resultado; los valores van en "
     "minúsculas y sin tildes (`digital`, `no_vigente`, `nivel_central`). Cada página recalcula el año completo: "
     "`meta.total` solo viene en la primera."
 )

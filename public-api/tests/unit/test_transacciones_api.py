@@ -22,7 +22,7 @@ CAMPOS = [
     "vigencia_canal",
     "meses",
     "total",
-    "estado_transaccion",
+    "vigencia",
     "estado",
 ]
 
@@ -101,14 +101,13 @@ def test_result_filters_reach_the_repository(client: TestClient, fake: FakeTrans
         nivel_institucion="nivel_central",
         canal="telefonico",
         vigencia_canal="no_vigente",
-        id_estado_transaccion=2,
     )
 
     filtros = fake.pedidos[0].consulta.filtros
-    assert (filtros.canal, filtros.vigencia_canal, filtros.id_estado_transaccion) == ("telefonico", "no_vigente", 2)
+    assert (filtros.canal, filtros.vigencia_canal) == ("telefonico", "no_vigente")
 
 
-@pytest.mark.parametrize("params", [{}, {"canal": "digital"}, {"id_estado_transaccion": 4}])
+@pytest.mark.parametrize("params", [{}, {"canal": "digital"}])
 def test_without_record_institution_or_level_is_400(
     client: TestClient, fake: FakeTransaccionesRepository, params: dict[str, Any]
 ) -> None:
@@ -140,6 +139,7 @@ def test_missing_or_invalid_year_is_422(client: TestClient, fake: FakeTransaccio
         {"nombre_institucion": "x"},
         {"nombre": "x"},
         {"estado": "Pendiente"},
+        {"id_estado_transaccion": "4"},
         # Nombres de la función o valores inválidos
         {"id_registro": "1"},
         {"codigo_registro": "x"},
@@ -147,8 +147,6 @@ def test_missing_or_invalid_year_is_422(client: TestClient, fake: FakeTransaccio
         {"nivel_institucion": "Nivel central"},
         {"canal": "Canal digital"},
         {"vigencia_canal": "Vigente"},
-        {"id_estado_transaccion": "5"},
-        {"id_estado_transaccion": "0"},
         {"id_institucion": "0"},
         {"sort": "estado"},
     ],
@@ -169,7 +167,8 @@ def test_response_has_the_shape_of_the_function(client: TestClient, fake: FakeTr
     assert [m["mes"] for m in fila["meses"]][-1] == "diciembre"
     assert len(fila["meses"]) == 12
     assert fila["total"] == 120
-    assert fila["estado_transaccion"] == {"id": 4, "estado": "Informa transacciones"}
+    assert fila["vigencia"] == "vigente"
+    assert "estado_transaccion" not in fila
     assert body["meta"]["anio"] == 2025
 
 

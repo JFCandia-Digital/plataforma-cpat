@@ -40,7 +40,6 @@ class FiltrosTransacciones:
 
     canal: str | None = None
     vigencia_canal: str | None = None
-    id_estado_transaccion: int | None = None
 
 
 @dataclass(frozen=True)
@@ -81,8 +80,6 @@ def condiciones(t: sa.TableValuedAlias, filtros: FiltrosTransacciones) -> list[C
         cond.append(t.c.canal == filtros.canal)
     if filtros.vigencia_canal is not None:
         cond.append(t.c.vigencia_canal == filtros.vigencia_canal)
-    if filtros.id_estado_transaccion is not None:
-        cond.append(sa.cast(t.c.estado_transaccion["id"].astext, sa.Integer) == filtros.id_estado_transaccion)
     return cond
 
 

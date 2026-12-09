@@ -300,36 +300,6 @@
         "title": "CursorMeta",
         "type": "object"
       },
-      "EstadoTransaccionResponse": {
-        "properties": {
-          "estado": {
-            "description": "Nombre del estado.",
-            "examples": [
-              "Informa transacciones"
-            ],
-            "maxLength": 200,
-            "title": "Estado",
-            "type": "string"
-          },
-          "id": {
-            "description": "1 a 4 (ver `id_estado_transaccion`).",
-            "examples": [
-              4
-            ],
-            "format": "int32",
-            "maximum": 4.0,
-            "minimum": 1.0,
-            "title": "Id",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "estado"
-        ],
-        "title": "EstadoTransaccionResponse",
-        "type": "object"
-      },
       "InstitucionResponse": {
         "description": "La institución como la arman `cpat.v_registros` y `cpat.f_transacciones_api` (mismas llaves y orden).",
         "properties": {
@@ -1193,10 +1163,6 @@
             ],
             "title": "Estado"
           },
-          "estado_transaccion": {
-            "$ref": "#/components/schemas/EstadoTransaccionResponse",
-            "description": "Estado del **reporte de transacciones** de la institución (no del registro)."
-          },
           "id": {
             "description": "`id` del registro (el mismo de /cpat/v1/registros).",
             "examples": [
@@ -1253,6 +1219,20 @@
             ],
             "title": "Total"
           },
+          "vigencia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Vigencia"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Si el **registro** está vigente: `vigente` o `no_vigente` (como en /cpat/v1/registros).",
+            "examples": [
+              "vigente"
+            ]
+          },
           "vigencia_canal": {
             "anyOf": [
               {
@@ -1277,7 +1257,7 @@
           "vigencia_canal",
           "meses",
           "total",
-          "estado_transaccion",
+          "vigencia",
           "estado"
         ],
         "title": "TransaccionResponse",
@@ -3792,7 +3772,7 @@
     },
     "/cpat/v1/transacciones": {
       "get": {
-        "description": "Transacciones de cada registro por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. Hay que indicar el alcance: un registro (`id` o `codigo`), una institución (`id_institucion` o `codigo_institucion`) o todo un nivel (`nivel_institucion`); se usa el primero de esos que venga. Sin ninguno, responde 400. Un registro o una institución que no existen responden 200 con `data: []`. `canal`, `vigencia_canal` e `id_estado_transaccion` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`, `nivel_central`). Cada página recalcula el año completo: `meta.total` solo viene en la primera.",
+        "description": "Transacciones de cada registro por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. Hay que indicar el alcance: un registro (`id` o `codigo`), una institución (`id_institucion` o `codigo_institucion`) o todo un nivel (`nivel_institucion`); se usa el primero de esos que venga. Sin ninguno, responde 400. Un registro o una institución que no existen responden 200 con `data: []`. `canal` y `vigencia_canal` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`, `nivel_central`). Cada página recalcula el año completo: `meta.total` solo viene en la primera.",
         "operationId": "listar_transacciones",
         "parameters": [
           {
@@ -4009,36 +3989,6 @@
                 "vigente"
               ],
               "title": "Vigencia Canal"
-            }
-          },
-          {
-            "description": "Estado del reporte de transacciones (`estado_transaccion.id`): 1 No informa transacciones, 2 Declara no tener información, 3 Sin demanda, 4 Informa transacciones.",
-            "in": "query",
-            "name": "id_estado_transaccion",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    1,
-                    2,
-                    3,
-                    4
-                  ],
-                  "format": "int32",
-                  "maximum": 2147483647,
-                  "minimum": 0,
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Estado del reporte de transacciones (`estado_transaccion.id`): 1 No informa transacciones, 2 Declara no tener información, 3 Sin demanda, 4 Informa transacciones.",
-              "examples": [
-                4
-              ],
-              "title": "Id Estado Transaccion"
             }
           },
           {

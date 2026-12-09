@@ -2,9 +2,9 @@
 
 from collections.abc import Mapping
 from enum import StrEnum
-from typing import Annotated, Any, Literal, Self
+from typing import Annotated, Any, Self
 
-from pydantic import BeforeValidator, Field
+from pydantic import Field
 
 from public_api.schemas.common import (
     CursorMeta,
@@ -15,10 +15,10 @@ from public_api.schemas.common import (
     NivelInstitucion,
     ResponseModel,
     TextoLibre,
-    entero_desde_texto,
     sort_max_length,
     sort_pattern,
 )
+from public_api.schemas.registros import Vigencia
 
 SORT_TRANSACCIONES = ["nombre_institucion", "nombre", "codigo", "canal", "total"]
 
@@ -32,10 +32,6 @@ class Canal(StrEnum):
 class VigenciaCanal(StrEnum):
     VIGENTE = "vigente"
     NO_VIGENTE = "no_vigente"
-
-
-# 1 No informa transacciones, 2 Declara no tener información, 3 Sin demanda, 4 Informa transacciones.
-IdEstadoTransaccion = Literal[1, 2, 3, 4]
 
 
 class TransaccionesQuery(CursorQuery):
@@ -73,14 +69,6 @@ class TransaccionesQuery(CursorQuery):
     vigencia_canal: VigenciaCanal | None = Field(
         None, description="Si el canal está vigente: `vigente` o `no_vigente`.", examples=["vigente"]
     )
-    id_estado_transaccion: Annotated[IdEstadoTransaccion, BeforeValidator(entero_desde_texto)] | None = Field(
-        None,
-        description=(
-            "Estado del reporte de transacciones (`estado_transaccion.id`): 1 No informa transacciones, 2 Declara "
-            "no tener información, 3 Sin demanda, 4 Informa transacciones."
-        ),
-        examples=[4],
-    )
     sort: str = Field(
         "nombre_institucion",
         pattern=sort_pattern(SORT_TRANSACCIONES),
@@ -100,11 +88,6 @@ class MesResponse(ResponseModel):
     )
 
 
-class EstadoTransaccionResponse(ResponseModel):
-    id: int = Field(ge=1, le=4, description="1 a 4 (ver `id_estado_transaccion`).", examples=[4])
-    estado: str = Field(max_length=200, description="Nombre del estado.", examples=["Informa transacciones"])
-
-
 class TransaccionResponse(ResponseModel):
     institucion: InstitucionResponse = Field(description="Institución dueña del registro.")
     id: int = Field(description="`id` del registro (el mismo de /cpat/v1/registros).", examples=[6])
@@ -120,8 +103,9 @@ class TransaccionResponse(ResponseModel):
     total: int | None = Field(
         description="Total del año; null si no hay datos o si se declaró sin información.", examples=[120]
     )
-    estado_transaccion: EstadoTransaccionResponse = Field(
-        description="Estado del **reporte de transacciones** de la institución (no del registro)."
+    vigencia: Vigencia | None = Field(
+        description="Si el **registro** está vigente: `vigente` o `no_vigente` (como en /cpat/v1/registros).",
+        examples=["vigente"],
     )
     estado: str | None = Field(
         max_length=200, description="Estado del **registro** (como en /cpat/v1/registros).", examples=["Completado"]

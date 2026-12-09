@@ -189,7 +189,7 @@ def fila_transaccion(**overrides: Any) -> dict[str, Any]:
         "vigencia_canal": "vigente",
         "meses": [{"mes": mes, "cantidad": 10} for mes in MESES],
         "total": 120,
-        "estado_transaccion": {"id": 4, "estado": "Informa transacciones"},
+        "vigencia": "vigente",
         "estado": "Pendiente",
         "valor_orden": "Superintendencia de Educación Superior",
         "total_filas": 1,

@@ -91,11 +91,7 @@ class TransaccionesService:
 
         La función usa el primero que venga: un registro (`id`, `codigo`), una institución o un nivel.
         """
-        filtros = FiltrosTransacciones(
-            canal=query.canal,
-            vigencia_canal=query.vigencia_canal,
-            id_estado_transaccion=query.id_estado_transaccion,
-        )
+        filtros = FiltrosTransacciones(canal=query.canal, vigencia_canal=query.vigencia_canal)
         id_institucion = query.id_institucion
         if query.codigo_institucion is not None:
             encontradas = await self.repository.buscar_instituciones(query.codigo_institucion)

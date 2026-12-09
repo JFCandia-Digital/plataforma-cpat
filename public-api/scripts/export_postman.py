@@ -30,7 +30,6 @@ VARIABLES = {
     "tx_id": "",
     "tx_canal": "",
     "tx_vigencia_canal": "",
-    "tx_id_estado": "",
 }
 
 DESCRIPCION = """Colección de la API pública del CPAT, generada desde openapi/openapi.json con \
@@ -75,13 +74,14 @@ TEST_TRANSACCIONES = """pm.test("filas con la forma de la función y sin campos 
     const ocultos = ["anio", "validado_autoridad", "validado_ctd", "tipo_institucion", "detalle_tipo_institucion",
         "grupo_ltd", "sigla", "region", "tipologia_subdere", "estado_transaccion_id", "clasificacion_bid",
         "afecta_ltd", "seguimiento_ltd", "codigo_institucion", "nombre_institucion", "nivel_institucion",
-        "id_registro", "codigo_registro", "nombre_registro", "estado_registro", "canal_transaccional"];
+        "id_registro", "codigo_registro", "nombre_registro", "estado_registro", "canal_transaccional",
+        "estado_transaccion"];
     pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get("anio")));
     cuerpo.data.forEach((fila) => {
         pm.expect(Object.keys(fila.institucion).sort()).to.eql(
             ["codigo", "codigo_ministerio", "id", "ministerio", "nivel", "nombre"]);
-        pm.expect(fila).to.include.keys("id", "codigo", "nombre", "canal", "meses", "total", "estado_transaccion");
-        pm.expect(fila.estado_transaccion).to.have.keys("id", "estado");
+        pm.expect(fila).to.include.keys("id", "codigo", "nombre", "canal", "meses", "total", "vigencia");
+        pm.expect(["vigente", "no_vigente"]).to.include(fila.vigencia);
         ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));
     });
 });"""
@@ -288,8 +288,7 @@ def transacciones(ops: dict[str, tuple[str, dict[str, Any]]]) -> dict[str, Any]:
 pm.test("la institución tiene filas", () => pm.expect(cuerpo.data.length).to.be.above(0));
 pm.collectionVariables.set("tx_id", fila.id);
 pm.collectionVariables.set("tx_canal", fila.canal);
-pm.collectionVariables.set("tx_vigencia_canal", fila.vigencia_canal);
-pm.collectionVariables.set("tx_id_estado", fila.estado_transaccion.id);"""
+pm.collectionVariables.set("tx_vigencia_canal", fila.vigencia_canal);"""
 
     def tx(nombre: str, params: dict[str, str], *extra: str, descripcion: str = "") -> dict[str, Any]:
         return request(
@@ -310,8 +309,7 @@ pm.collectionVariables.set("tx_id_estado", fila.estado_transaccion.id);"""
                 "Por código de institución",
                 {"codigo_institucion": "{{codigo_institucion}}"},
                 guardar,
-                descripcion="Guarda el registro, el canal y el estado de transacción de la primera fila para las "
-                "siguientes.",
+                descripcion="Guarda el registro y el canal de la primera fila para las siguientes.",
             ),
             tx(
                 "Por id de institución",
@@ -334,14 +332,6 @@ pm.collectionVariables.set("tx_id_estado", fila.estado_transaccion.id);"""
                     "todas son de ese registro y canal",
                     'String(fila.id) === String(pm.collectionVariables.get("tx_id")) '
                     '&& fila.canal === pm.collectionVariables.get("tx_canal")',
-                ),
-            ),
-            tx(
-                "Por estado de transacción",
-                {"id_estado_transaccion": "{{tx_id_estado}}", "codigo_institucion": "{{codigo_institucion}}"},
-                test_todas(
-                    "todas tienen ese estado",
-                    'String(fila.estado_transaccion.id) === String(pm.collectionVariables.get("tx_id_estado"))',
                 ),
             ),
         ],
