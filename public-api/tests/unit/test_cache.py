@@ -35,7 +35,7 @@ PREGUNTAS = "/cpat/v1/preguntas-respuestas"
 REGISTROS = "/cpat/v1/instituciones/codigo/PE-AGN-00600/registros"
 DETALLE = "/cpat/v1/registros"
 TRANSACCIONES = "/cpat/v1/transacciones"
-TX_PARAMS = {"anio": 2025, "nivel_institucion": "nivel_central"}
+TX_PARAMS = {"anio": 2025, "id_institucion": 604}
 
 
 @pytest.fixture

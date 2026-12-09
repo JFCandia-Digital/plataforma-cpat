@@ -45,26 +45,18 @@ def llamada(fake: FakeTransaccionesRepository) -> LlamadaFuncion:
     return fake.pedidos[0].consulta.llamada
 
 
-@pytest.mark.parametrize("nivel", ["nivel_central", "municipalidad"])
-def test_by_level(client: TestClient, fake: FakeTransaccionesRepository, nivel: str) -> None:
-    assert get(client, nivel_institucion=nivel).status_code == 200
-
-    assert llamada(fake) == LlamadaFuncion(anio=2025, nivel_institucion=nivel)
-    assert fake.busquedas == []
-
-
 def test_by_institution_id(client: TestClient, fake: FakeTransaccionesRepository) -> None:
     assert get(client, id_institucion=604).status_code == 200
 
     assert llamada(fake) == LlamadaFuncion(anio=2025, id_institucion=604)
+    assert fake.busquedas == []
 
 
 def test_by_institution_code_looks_up_its_id(client: TestClient, fake: FakeTransaccionesRepository) -> None:
-    assert get(client, codigo_institucion="pe-sup-00604", nivel_institucion="municipalidad").status_code == 200
+    assert get(client, codigo_institucion="pe-sup-00604").status_code == 200
 
     assert fake.busquedas == ["pe-sup-00604"]
-    # El nivel va igual: la función usa la institución, que viene primero.
-    assert llamada(fake) == LlamadaFuncion(anio=2025, nivel_institucion="municipalidad", id_institucion=604)
+    assert llamada(fake) == LlamadaFuncion(anio=2025, id_institucion=604)
 
 
 def test_by_record_goes_to_the_function_with_its_institution(
@@ -98,7 +90,7 @@ def test_unknown_or_mismatched_institution_is_empty_200_without_calling_the_func
 def test_result_filters_reach_the_repository(client: TestClient, fake: FakeTransaccionesRepository) -> None:
     get(
         client,
-        nivel_institucion="nivel_central",
+        id_institucion=604,
         canal="telefonico",
         vigencia_canal="no_vigente",
     )
@@ -107,20 +99,21 @@ def test_result_filters_reach_the_repository(client: TestClient, fake: FakeTrans
     assert (filtros.canal, filtros.vigencia_canal) == ("telefonico", "no_vigente")
 
 
-@pytest.mark.parametrize("params", [{}, {"canal": "digital"}])
-def test_without_record_institution_or_level_is_400(
+@pytest.mark.parametrize("params", [{}, {"canal": "digital"}, {"id": 6}, {"codigo": "TR-1"}])
+def test_without_institution_is_400(
     client: TestClient, fake: FakeTransaccionesRepository, params: dict[str, Any]
 ) -> None:
+    """La institución es obligatoria, también para un registro: `id` y `codigo` filtran dentro de ella."""
     response = get(client, **params)
 
     assert response.status_code == 400
-    assert response.json()["errors"][0]["parameter"] == "nivel_institucion"
+    assert response.json()["errors"][0]["parameter"] == "id_institucion"
     assert fake.pedidos == []
 
 
 @pytest.mark.parametrize("anio", [2023, ANIO_ACTUAL + 1])
 def test_year_outside_published_range_is_400(client: TestClient, fake: FakeTransaccionesRepository, anio: int) -> None:
-    response = client.get(URL, params={"anio": anio, "nivel_institucion": "nivel_central"})
+    response = client.get(URL, params={"anio": anio, "id_institucion": 604})
 
     assert response.status_code == 400
     assert response.json()["errors"][0]["parameter"] == "anio"
@@ -128,7 +121,7 @@ def test_year_outside_published_range_is_400(client: TestClient, fake: FakeTrans
 
 @pytest.mark.parametrize("params", [{}, {"anio": "1999"}, {"anio": "2101"}, {"anio": "abc"}])
 def test_missing_or_invalid_year_is_422(client: TestClient, fake: FakeTransaccionesRepository, params: Any) -> None:
-    assert client.get(URL, params={"nivel_institucion": "nivel_central", **params}).status_code == 422
+    assert client.get(URL, params={"id_institucion": 604, **params}).status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -140,11 +133,11 @@ def test_missing_or_invalid_year_is_422(client: TestClient, fake: FakeTransaccio
         {"nombre": "x"},
         {"estado": "Pendiente"},
         {"id_estado_transaccion": "4"},
+        {"nivel_institucion": "nivel_central"},
         # Nombres de la función o valores inválidos
         {"id_registro": "1"},
         {"codigo_registro": "x"},
         {"validado_autoridad": "Sí"},
-        {"nivel_institucion": "Nivel central"},
         {"canal": "Canal digital"},
         {"vigencia_canal": "Vigente"},
         {"id_institucion": "0"},
@@ -154,11 +147,11 @@ def test_missing_or_invalid_year_is_422(client: TestClient, fake: FakeTransaccio
 def test_removed_or_invalid_params_are_422(
     client: TestClient, fake: FakeTransaccionesRepository, params: dict[str, str]
 ) -> None:
-    assert get(client, **{"nivel_institucion": "nivel_central", **params}).status_code == 422
+    assert get(client, **{"id_institucion": 604, **params}).status_code == 422
 
 
 def test_response_has_the_shape_of_the_function(client: TestClient, fake: FakeTransaccionesRepository) -> None:
-    body = get(client, nivel_institucion="nivel_central").json()
+    body = get(client, id_institucion=604).json()
     fila = body["data"][0]
 
     assert list(fila) == CAMPOS
@@ -176,7 +169,7 @@ def test_null_total_and_months(client: TestClient, app: FastAPI) -> None:
     meses = [{"mes": m["mes"], "cantidad": None} for m in fila_transaccion()["meses"]]
     usar(app, FakeTransaccionesRepository([fila_transaccion(total=None, meses=meses)]))
 
-    fila = get(client, id=6).json()["data"][0]
+    fila = get(client, id_institucion=604, id=6).json()["data"][0]
 
     assert fila["total"] is None
     assert {m["cantidad"] for m in fila["meses"]} == {None}
@@ -186,7 +179,7 @@ def test_total_only_on_first_page_and_cursor_uses_id_and_canal(client: TestClien
     filas = [fila_transaccion(id=i, canal="digital", total_filas=3) for i in (1, 2, 3)]
     repo = usar(app, FakeTransaccionesRepository(filas))
 
-    primera = get(client, nivel_institucion="nivel_central", limit=2).json()
+    primera = get(client, id_institucion=604, limit=2).json()
     segunda = client.get(primera["links"]["next"]).json()
 
     assert primera["meta"]["total"] == 3
@@ -200,7 +193,7 @@ def test_total_only_on_first_page_and_cursor_uses_id_and_canal(client: TestClien
 def test_empty_result_has_total_zero(client: TestClient, app: FastAPI) -> None:
     usar(app, FakeTransaccionesRepository([]))
 
-    body = get(client, id=999999).json()
+    body = get(client, id_institucion=604, id=999999).json()
 
     assert body["data"] == []
     assert body["meta"]["total"] == 0
@@ -209,9 +202,9 @@ def test_empty_result_has_total_zero(client: TestClient, app: FastAPI) -> None:
 def test_cursor_of_another_scope_is_400(client: TestClient, app: FastAPI) -> None:
     filas = [fila_transaccion(id=i) for i in (1, 2, 3)]
     usar(app, FakeTransaccionesRepository(filas))
-    cursor = get(client, nivel_institucion="nivel_central", limit=1).json()["meta"]["next_cursor"]
+    cursor = get(client, id_institucion=604, limit=1).json()["meta"]["next_cursor"]
 
-    response = get(client, nivel_institucion="municipalidad", limit=1, cursor=cursor)
+    response = get(client, id_institucion=605, limit=1, cursor=cursor)
 
     assert response.status_code == 400
     assert response.json()["errors"][0]["parameter"] == "cursor"

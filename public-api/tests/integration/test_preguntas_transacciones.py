@@ -71,17 +71,15 @@ def filas(respuesta: Any) -> list[tuple[int, str]]:
     return [(f["id"], f["canal"]) for f in respuesta.json()["data"]]
 
 
-def test_by_level_with_the_shape_of_the_function(client: TestClient) -> None:
-    respuesta = tx(client, nivel_institucion="nivel_central", sort="codigo")
+def test_by_institution_with_the_shape_of_the_function(client: TestClient) -> None:
+    respuesta = tx(client, id_institucion=600, sort="codigo")
 
     assert respuesta.status_code == 200
-    # La institución 999 (lenta) también es de nivel central: solo tarda cuando se la pide sola.
     assert filas(respuesta) == [
         (102, "presencial"),
         (101, "digital"),
         (101, "presencial"),
         (107, "digital"),
-        (900, "digital"),
     ]
     fila = respuesta.json()["data"][0]
     assert list(fila) == [
@@ -119,18 +117,17 @@ def test_tie_break_by_registro_and_canal(client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("params", "esperados"),
     [
-        ({"nivel_institucion": "municipalidad"}, [(103, "telefonico")]),
         ({"id_institucion": 230}, [(103, "telefonico")]),
-        ({"id": 101}, [(101, "digital"), (101, "presencial")]),
-        ({"codigo": " tr-agp-00001 "}, [(101, "digital"), (101, "presencial")]),
+        ({"codigo_institucion": "pe-mun-00230"}, [(103, "telefonico")]),
         ({"id": 101, "id_institucion": 600}, [(101, "digital"), (101, "presencial")]),
+        ({"codigo": " tr-agp-00001 ", "codigo_institucion": "PE-AGN-00600"}, [(101, "digital"), (101, "presencial")]),
         ({"id": 101, "id_institucion": 230}, []),  # el registro no es de esa institución
         ({"id": 101, "codigo_institucion": "PE-MUN-00230"}, []),
-        ({"id": 999999}, []),
+        ({"id": 999999, "id_institucion": 600}, []),
         ({"codigo_institucion": "PE-NOX-00000"}, []),
         ({"codigo_institucion": "PE-AGN-00600", "id_institucion": 230}, []),
-        ({"nivel_institucion": "nivel_central", "canal": "presencial"}, [(101, "presencial"), (102, "presencial")]),
-        ({"nivel_institucion": "nivel_central", "vigencia_canal": "no_vigente"}, [(107, "digital")]),
+        ({"id_institucion": 600, "canal": "presencial"}, [(101, "presencial"), (102, "presencial")]),
+        ({"id_institucion": 600, "vigencia_canal": "no_vigente"}, [(107, "digital")]),
     ],
 )
 def test_scope_and_filters(client: TestClient, params: dict[str, Any], esperados: list[tuple[int, str]]) -> None:
@@ -142,7 +139,7 @@ def test_scope_and_filters(client: TestClient, params: dict[str, Any], esperados
 
 
 def test_totals_and_months(client: TestClient) -> None:
-    por_id = {f["id"]: f for f in tx(client, nivel_institucion="nivel_central").json()["data"]}
+    por_id = {f["id"]: f for f in tx(client, id_institucion=600).json()["data"]}
 
     assert por_id[102]["total"] == 30
     assert por_id[102]["meses"][5] == {"mes": "junio", "cantidad": 5}
@@ -158,16 +155,20 @@ def test_sort_by_total_puts_null_last(client: TestClient) -> None:
     assert [f["total"] for f in respuesta.json()["data"]] == [120, 120, 30, None]
 
 
-def test_without_scope_is_400(client: TestClient) -> None:
-    respuesta = tx(client, canal="digital")
+@pytest.mark.parametrize("params", [{"canal": "digital"}, {"id": 101}, {"codigo": "TR-AGP-00001"}])
+def test_without_institution_is_400(client: TestClient, params: dict[str, Any]) -> None:
+    """La institución es obligatoria, también para un registro."""
+    respuesta = tx(client, **params)
 
     assert respuesta.status_code == 400
-    assert respuesta.json()["errors"][0]["parameter"] == "nivel_institucion"
+    assert respuesta.json()["errors"][0]["parameter"] == "id_institucion"
 
 
-@pytest.mark.parametrize("parametro", ["tipo_institucion", "nombre_institucion", "nombre", "estado"])
+@pytest.mark.parametrize(
+    "parametro", ["tipo_institucion", "nombre_institucion", "nombre", "estado", "nivel_institucion"]
+)
 def test_removed_parameters_are_422(client: TestClient, parametro: str) -> None:
-    respuesta = tx(client, nivel_institucion="nivel_central", **{parametro: "x"})
+    respuesta = tx(client, id_institucion=600, **{parametro: "x"})
 
     assert respuesta.status_code == 422
     assert respuesta.json()["errors"][0]["parameter"] == parametro

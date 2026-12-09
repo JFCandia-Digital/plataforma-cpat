@@ -27,9 +27,7 @@ def compilar(query: sa.Select[Any]) -> tuple[str, dict[str, Any]]:
 
 def pedido(**kwargs: Any) -> PedidoTransacciones:
     valores: dict[str, Any] = {
-        "consulta": ConsultaTransacciones(
-            LlamadaFuncion(anio=2025, nivel_institucion="nivel_central"), FiltrosTransacciones()
-        ),
+        "consulta": ConsultaTransacciones(LlamadaFuncion(anio=2025, id_institucion=604), FiltrosTransacciones()),
         "orden": "nombre_institucion",
         "descendente": False,
         "limite": 101,
@@ -44,7 +42,8 @@ def test_calls_the_function_with_typed_bind_params() -> None:
     consulta = ConsultaTransacciones(llamada, FiltrosTransacciones())
     sql, params = compilar(build_pagina_query(pedido(consulta=consulta)))
 
-    # Cada argumento con su tipo: un NULL tiene que llegar tipado para que Postgres encuentre la función.
+    # Cada argumento con su tipo: un NULL tiene que llegar tipado para que Postgres encuentre la función. El nivel
+    # (segundo argumento) va siempre en NULL: la API consulta por institución.
     assert (
         "FROM cpat.f_transacciones_api(CAST(%(param_1)s AS INTEGER), CAST(NULL AS VARCHAR), "
         "CAST(%(param_2)s AS INTEGER), CAST(%(param_3)s AS INTEGER), CAST(%(param_4)s AS VARCHAR)) AS t" in sql

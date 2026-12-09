@@ -89,7 +89,8 @@ class TransaccionesService:
     async def armar_consulta(self, query: TransaccionesQuery) -> ConsultaTransacciones | None:
         """Los argumentos de la función según lo que vino. None: la consulta no puede tener filas.
 
-        La función usa el primero que venga: un registro (`id`, `codigo`), una institución o un nivel.
+        La institución es obligatoria (`id_institucion` o `codigo_institucion`); `id` y `codigo` filtran un registro
+        dentro de ella.
         """
         filtros = FiltrosTransacciones(canal=query.canal, vigencia_canal=query.vigencia_canal)
         id_institucion = query.id_institucion
@@ -98,16 +99,13 @@ class TransaccionesService:
             if not encontradas or (id_institucion is not None and encontradas[0]["id"] != id_institucion):
                 return None
             id_institucion = encontradas[0]["id"]
-        viene_registro = query.id is not None or query.codigo is not None
-        if not viene_registro and id_institucion is None and query.nivel_institucion is None:
+        if id_institucion is None:
             raise BadRequest(
-                "Falta `nivel_institucion`, una institución (`id_institucion`, `codigo_institucion`) o un registro "
-                "(`id`, `codigo`)",
-                errors=[{"parameter": "nivel_institucion", "message": "Obligatorio sin institución ni registro"}],
+                "Falta la institución: `id_institucion` o `codigo_institucion`",
+                errors=[{"parameter": "id_institucion", "message": "Obligatorio si no viene `codigo_institucion`"}],
             )
         llamada = LlamadaFuncion(
             anio=query.anio,
-            nivel_institucion=query.nivel_institucion,
             id_institucion=id_institucion,
             id_registro=query.id,
             codigo_registro=query.codigo,

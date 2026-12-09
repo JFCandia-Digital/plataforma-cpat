@@ -25,11 +25,11 @@ from public_api.repositories.paginacion import Posicion, keyset_condition, orden
 
 @dataclass(frozen=True)
 class LlamadaFuncion:
-    """Los argumentos de cpat.f_transacciones_api. Usa el primero que venga: registro, institución o nivel."""
+    """Los argumentos de cpat.f_transacciones_api: siempre una institución; el registro, si viene, filtra dentro de
+    ella (si no es de esa institución, la función no devuelve filas)."""
 
     anio: int
-    nivel_institucion: str | None = None
-    id_institucion: int | None = None
+    id_institucion: int
     id_registro: int | None = None
     codigo_registro: str | None = None
 
@@ -85,9 +85,7 @@ def condiciones(t: sa.TableValuedAlias, filtros: FiltrosTransacciones) -> list[C
 
 def build_pagina_query(pedido: PedidoTransacciones) -> sa.Select[Any]:
     llamada = pedido.consulta.llamada
-    t = f_transacciones_api(
-        llamada.anio, llamada.nivel_institucion, llamada.id_institucion, llamada.id_registro, llamada.codigo_registro
-    )
+    t = f_transacciones_api(llamada.anio, llamada.id_institucion, llamada.id_registro, llamada.codigo_registro)
     columna = columna_orden(t, pedido.orden)
     desempate = [t.c.id, t.c.canal]
     query = (

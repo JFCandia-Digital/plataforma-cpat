@@ -12,7 +12,6 @@ from public_api.schemas.common import (
     EnteroPositivo,
     InstitucionResponse,
     Links,
-    NivelInstitucion,
     ResponseModel,
     TextoLibre,
     sort_max_length,
@@ -38,32 +37,29 @@ class TransaccionesQuery(CursorQuery):
     anio: Annotated[int, Field(ge=2000, le=2100)] = Field(
         description="Año del reporte. Obligatorio. Se publican los años desde 2024 hasta el actual.", examples=[2025]
     )
-    id: EnteroPositivo | None = Field(
-        None, description="`id` de un registro (el mismo de /cpat/v1/registros): deja solo sus filas.", examples=[6]
-    )
-    codigo: TextoLibre | None = Field(
-        None,
-        description="Código de un registro: deja solo sus filas. Igualdad exacta sin distinguir mayúsculas ni "
-        "espacios.",
-        examples=["TR-SUP00604-00032"],
-    )
     id_institucion: EnteroPositivo | None = Field(
-        None, description="Identificador de la institución (`institucion.id`).", examples=[604]
+        None,
+        description="Identificador de la institución (`institucion.id`). Hay que indicar la institución: este o "
+        "`codigo_institucion`.",
+        examples=[604],
     )
     codigo_institucion: TextoLibre | None = Field(
         None,
         description="Código de la institución (`institucion.codigo`). Igualdad exacta sin distinguir mayúsculas ni "
-        "espacios.",
+        "espacios. Hay que indicar la institución: este o `id_institucion`.",
         examples=["PE-SUP-00604"],
     )
-    nivel_institucion: NivelInstitucion | None = Field(
+    id: EnteroPositivo | None = Field(
         None,
-        description=(
-            "Todas las instituciones de nivel central o todas las municipalidades. Obligatorio si no viene un "
-            "registro (`id`, `codigo`) ni una institución (`id_institucion`, `codigo_institucion`); si vienen, se "
-            "ignora."
-        ),
-        examples=["nivel_central"],
+        description="`id` de un registro de la institución (el mismo de /cpat/v1/registros/{registro_id}): deja "
+        "solo sus filas.",
+        examples=[6],
+    )
+    codigo: TextoLibre | None = Field(
+        None,
+        description="Código de un registro de la institución: deja solo sus filas. Igualdad exacta sin distinguir "
+        "mayúsculas ni espacios.",
+        examples=["TR-SUP00604-00032"],
     )
     canal: Canal | None = Field(None, description="`digital`, `presencial` o `telefonico`.", examples=["digital"])
     vigencia_canal: VigenciaCanal | None = Field(

@@ -288,8 +288,6 @@ pm.collectionVariables.set("tx_vigencia_canal", fila.vigencia_canal);"""
         "Transacciones",
         listar["description"],
         [
-            tx("Nivel central", {"nivel_institucion": "nivel_central", "sort": "-total"}),
-            tx("Municipalidades", {"nivel_institucion": "municipalidad", "sort": "-total"}),
             tx(
                 "Por código de institución",
                 {"codigo_institucion": "{{codigo_institucion}}"},
@@ -306,12 +304,17 @@ pm.collectionVariables.set("tx_vigencia_canal", fila.vigencia_canal);"""
             ),
             tx(
                 "Por código de registro",
-                {"codigo": "{{codigo}}"},
+                {"codigo_institucion": "{{codigo_institucion}}", "codigo": "{{codigo}}"},
                 test_todas("todas son del registro", 'fila.codigo === pm.collectionVariables.get("codigo")'),
             ),
             tx(
                 "Por id de registro, canal y vigencia_canal",
-                {"id": "{{tx_id}}", "canal": "{{tx_canal}}", "vigencia_canal": "{{tx_vigencia_canal}}"},
+                {
+                    "codigo_institucion": "{{codigo_institucion}}",
+                    "id": "{{tx_id}}",
+                    "canal": "{{tx_canal}}",
+                    "vigencia_canal": "{{tx_vigencia_canal}}",
+                },
                 'pm.test("trae la fila pedida", () => pm.expect(cuerpo.data.length).to.be.above(0));',
                 test_todas(
                     "todas son de ese registro y canal",
@@ -388,10 +391,15 @@ pm.variables.set("cursor_alterado", cursor.slice(0, -6) + "AAAAAA");"""
                 pre=alterar,
             ),
             request(
-                "400 transacciones sin registro, institución ni nivel",
+                "400 transacciones sin institución",
                 ruta_tx,
                 {"anio": "{{anio}}"},
-                [test_status(400), TEST_PROBLEM],
+                [
+                    test_status(400),
+                    TEST_PROBLEM,
+                    'pm.test("apunta a la institución", () => pm.expect(pm.response.json().errors[0].parameter)'
+                    '.to.eql("id_institucion"));',
+                ],
             ),
             request(
                 "405 método no permitido",

@@ -127,17 +127,12 @@ El filtro `tipo_registro` recibe **un** tipo y deja las preguntas que ese tipo v
   `{mes, cantidad}`), `total`, `vigencia` (del registro, `vigente` o `no_vigente`, como en registros) y `estado`
   (del registro). Una fila por registro y canal (clave `id` + `canal`). `cantidad` y `total` son null si no hay
   datos o si se declaró sin información. `meta.anio` repite el año pedido.
-- `anio` es obligatorio (desde 2024 hasta el año actual), y además hay que indicar el alcance. La función usa el
-  primero que venga:
-
-  | Alcance | Parámetros |
-  |---|---|
-  | Un registro | `id` o `codigo` (con `id_institucion` o `codigo_institucion`, si no es suyo no hay filas) |
-  | Una institución | `id_institucion` o `codigo_institucion` |
-  | Un nivel | `nivel_institucion` (`nivel_central` o `municipalidad`) |
-
-  Sin ninguno responde 400 (`parameter: nivel_institucion`). Un registro o una institución que no existen
-  responden 200 con `data: []`.
+- **Siempre por institución:** `anio` (desde 2024 hasta el año actual) y la institución (`id_institucion` o
+  `codigo_institucion`) son obligatorios. Sin institución responde 400 (`parameter: id_institucion`). Ya no hay
+  consulta por nivel (`nivel_institucion` responde 422): recorría todas las instituciones de nivel central o todas
+  las municipalidades.
+- `id` o `codigo` dejan un registro de esa institución; si no es suyo, no hay filas. Una institución que no existe
+  responde 200 con `data: []`.
 - `canal` y `vigencia_canal` filtran el resultado.
 
 ## Base de datos
@@ -211,8 +206,8 @@ v1 es solo GET. Si algún día hay endpoints de escritura, se protegen con OAuth
 ## Prueba de carga
 
 [`carga/k6_registros_transacciones.js`](carga/k6_registros_transacciones.js) se corre en cert después del
-despliegue: 10 y luego 50 consumidores, 5 minutos cada uno, 70 % registros (de las instituciones de
-`INSTITUCIONES`) y 30 % transacciones.
+despliegue: 10 y luego 50 consumidores, 5 minutos cada uno, 70 % registros y 30 % transacciones, de las
+instituciones de `INSTITUCIONES`.
 
 ```bash
 k6 run -e BASE_URL=https://<host-de-cert> -e ANIO=2025 -e INSTITUCIONES=<código>,<código> \
@@ -242,8 +237,8 @@ desde la spec con `uv run python scripts/export_postman.py`. Para usarla:
   final, o `ALTER DEFAULT PRIVILEGES`.
 - **La API depende de la estructura de la vista:** si se regenera con otras columnas, cambia el contrato.
   `just public-api-drift` lo detecta antes de desplegar.
-- **Consultas costosas:** cada página de transacciones recalcula el año completo (por nivel, hasta ~1,7 s). Dentro
-  del `statement_timeout` y del tope de 20 s.
+- **Consultas costosas:** cada página de transacciones recalcula el año completo de la institución (en local, ~15
+  ms para una de 270 filas). Dentro del `statement_timeout` y del tope de 20 s.
 - **El rol lee tablas internas por `f_transacciones_api`** (`SECURITY INVOKER`), incluida `cpat.respuestas`. A
   futuro, un wrapper `SECURITY DEFINER` para dar solo `EXECUTE`.
 - **IP real:** el límite por IP solo es correcto si `FORWARDED_ALLOW_IPS` declara exactamente el proxy que se

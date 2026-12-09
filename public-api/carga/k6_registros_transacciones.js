@@ -4,7 +4,7 @@
 //
 // Dos etapas seguidas: 10 consumidores por 5 minutos y luego 50 por 5 minutos. Mezcla: 70 % registros de las
 // instituciones de INSTITUCIONES (primera página y páginas en cualquier posición, con cursores juntados en `setup`)
-// y 30 % transacciones (nivel central, municipios e instituciones).
+// y 30 % transacciones de esas mismas instituciones.
 //
 // Criterios (thresholds): registros p95 < 300 ms; transacciones p95 < 1 s; errores (5xx o `request_timeout`) < 1 %,
 // sin contar los 429. Además, mirar en Grafana el p95 del backend y la CPU y las conexiones de RDS: si se salen
@@ -18,7 +18,7 @@ import { Rate } from "k6/metrics";
 
 const BASE_URL = (__ENV.BASE_URL || "http://localhost:8001").replace(/\/$/, "");
 const ANIO = __ENV.ANIO || "2025";
-// Códigos de institución para los registros y las transacciones por institución, separados por coma.
+// Códigos de institución, separados por coma: los registros y las transacciones se piden por institución.
 const INSTITUCIONES = (__ENV.INSTITUCIONES || "PE-MUN-00230").split(",");
 const LIMIT = 100;
 const MAX_CURSORES = Number(__ENV.MAX_CURSORES || 200);
@@ -98,10 +98,5 @@ export default function iteracion(datos) {
     }
     return;
   }
-  const consultas = [
-    { anio: ANIO, tipo_institucion: "Nivel central" },
-    { anio: ANIO, tipo_institucion: "Municipalidad" },
-    { anio: ANIO, codigo_institucion: azar(INSTITUCIONES) },
-  ];
-  pedir("/cpat/v1/transacciones", azar(consultas), "transacciones");
+  pedir("/cpat/v1/transacciones", { anio: ANIO, codigo_institucion: azar(INSTITUCIONES) }, "transacciones");
 }

@@ -32,8 +32,9 @@ Un mismo dato se llama igual en los dos recursos; la vista y la función ya usan
 | `vigencia` | `vigencia` | `vigencia` |
 | `institucion` (`id`, `codigo`, `nombre`, `nivel`, `codigo_ministerio`, `ministerio`) | `institucion` | `institucion` |
 
-Los filtros de institución también se llaman igual en los dos: `id_institucion`, `codigo_institucion` y
-`nivel_institucion`. Los argumentos de la función no son parámetros: `?id_registro=` responde 422.
+La institución también se llama igual en los dos: `id_institucion` y `codigo_institucion` (en registros van en
+la ruta; en transacciones, en la query). Los argumentos de la función no son parámetros: `?id_registro=` responde
+422.
 
 ## Prefijo y versionado
 

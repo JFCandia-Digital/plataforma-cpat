@@ -115,8 +115,7 @@ COLUMNAS_F_TRANSACCIONES_API: list[sa.ColumnClause[Any]] = [
 
 def f_transacciones_api(
     anio: int,
-    nivel_institucion: str | None,
-    id_institucion: int | None,
+    id_institucion: int,
     id_registro: int | None,
     codigo_registro: str | None,
 ) -> sa.TableValuedAlias:
@@ -126,7 +125,8 @@ def f_transacciones_api(
     """
     return sa.func.cpat.f_transacciones_api(
         sa.cast(anio, sa.Integer),
-        sa.cast(nivel_institucion, sa.String),
+        # _nivel_institucion: la función todavía lo acepta, pero la API consulta siempre por institución.
+        sa.cast(None, sa.String),
         sa.cast(id_institucion, sa.Integer),
         sa.cast(id_registro, sa.Integer),
         sa.cast(codigo_registro, sa.String),
