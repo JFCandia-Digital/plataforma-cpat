@@ -1,5 +1,54 @@
 # Changelog
 
+## [4.8.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.7.0...backend-v4.8.0) (2026-12-09)
+
+
+### Nuevas Funcionalidades
+
+* **backend:** ajusta la salida de cpat.f_transacciones_api ([4c82a8d](https://github.com/digital-gob-cl/plataforma-cpat/commit/4c82a8d74ba6dec88f9653428e1a15a22f181ece))
+* **backend:** crea la función cpat.f_transacciones_api ([62ccaa6](https://github.com/digital-gob-cl/plataforma-cpat/commit/62ccaa696135b25e2895cbc5354ada45269c958f))
+* **backend:** deja vigencia de cpat.v_registros en snake_case ([3c632f3](https://github.com/digital-gob-cl/plataforma-cpat/commit/3c632f36598b6f38a76822581aaec5373a819eb9))
+* **backend:** elimina la función cpat.f_generar_llaves_v_registros ([3fd28eb](https://github.com/digital-gob-cl/plataforma-cpat/commit/3fd28eb3cfef8d0787725141163b36222025832e))
+* **backend:** reemplaza cpat.v_registros por una vista con las respuestas en nomina ([7b3cf14](https://github.com/digital-gob-cl/plataforma-cpat/commit/7b3cf145e2060f8c26578b286e825e27300e79a3))
+
+
+### Correcciones de Errores
+
+* **backend:** acepta los nombres sgd y dgd en las transiciones de periodo ([2ad7101](https://github.com/digital-gob-cl/plataforma-cpat/commit/2ad710155ae79653bbffc77aa8b0f7ceb7b522b2))
+* **backend:** alinea el alcance del invitado ministerial en estadísticas ([295e3a3](https://github.com/digital-gob-cl/plataforma-cpat/commit/295e3a3e56094464ff2ace31fa5d8d0ca45d97ad))
+* **backend:** deja la comilla contra fórmulas solo en las exportaciones csv ([337d922](https://github.com/digital-gob-cl/plataforma-cpat/commit/337d9226e85d9606528c30a81d639fb0963fc0ea))
+* **backend:** exige jwt_secret_key también en local ([7948348](https://github.com/digital-gob-cl/plataforma-cpat/commit/7948348076f7dc1971d2731e53bcb2533d437ea1))
+* **backend:** exige registros completos al enviar el periodo a validación ([24a0a32](https://github.com/digital-gob-cl/plataforma-cpat/commit/24a0a3291b8fb65a6c1fd6b27752b3b8cf93ec84))
+* **backend:** guarda el correo ingresado al sumar un usuario existente ([c2aac16](https://github.com/digital-gob-cl/plataforma-cpat/commit/c2aac1630607858cfa723efcfd93f43177a934bc))
+* **backend:** limita al invitado ministerial a su ministerio al eliminar transacciones ([57aa899](https://github.com/digital-gob-cl/plataforma-cpat/commit/57aa899829a91adcfee33c204896c64ee3d118c7))
+* **backend:** permite al invitado general generar los reportes solo_admin asignados ([f9b691b](https://github.com/digital-gob-cl/plataforma-cpat/commit/f9b691befad2cbfbe7e8ead8bf6ad2b9f7bd1e83))
+* **backend:** permite al invitado ministerial ver las estadísticas de su ministerio ([f8ceb69](https://github.com/digital-gob-cl/plataforma-cpat/commit/f8ceb69981c187196321349c02e602481515bae3))
+* **backend:** permite la autoedición de usuarios sin cambiar su estado ([2f1fd1a](https://github.com/digital-gob-cl/plataforma-cpat/commit/2f1fd1a6ba38cada6c282f8601f543b3e5687236))
+* **backend:** renombra los estados de periodo dgd a sgd en una migración ([1db4d2d](https://github.com/digital-gob-cl/plataforma-cpat/commit/1db4d2d4447d691fe46d5853a75a9623ee2d2211))
+* **backend:** restaura el endpoint para reactivar pa eliminados ([ee80a71](https://github.com/digital-gob-cl/plataforma-cpat/commit/ee80a71d85b22673a70b922288a435616fb40151))
+* **backend:** restaura las estadísticas de todas las instituciones en el inicio ([dd81025](https://github.com/digital-gob-cl/plataforma-cpat/commit/dd810253528d483178d854c673d7a29469405fe5))
+* **backend:** une las dos migraciones 0166 con una migración de merge ([66f4c7f](https://github.com/digital-gob-cl/plataforma-cpat/commit/66f4c7f8a4f4cc8d7f821e2f32b4e589fdf46211))
+* **backend:** usa solo los nombres sgd en los estados de periodo ([53c86b7](https://github.com/digital-gob-cl/plataforma-cpat/commit/53c86b77eeb85785a932b17ac4cbd384363a7a9b))
+
+
+### Documentación
+
+* **backend:** explica por qué la migración 0171 no cambia objetos ([9a6d0af](https://github.com/digital-gob-cl/plataforma-cpat/commit/9a6d0afd7d024b1796a53b585e1d458d14b3acb7))
+* **backend:** explica por qué la migración 9611c2f091be no cambia objetos ([ca98bb3](https://github.com/digital-gob-cl/plataforma-cpat/commit/ca98bb38d4b5fce28c9fa942e2e6715efc4d4541))
+
+
+### Refactorización
+
+* **backend:** define constantes para los mensajes de error repetidos ([81519f9](https://github.com/digital-gob-cl/plataforma-cpat/commit/81519f95e367f0dea6cba66deb883ef71078dbe0))
+* **backend:** define constantes para los textos repetidos ([438bf83](https://github.com/digital-gob-cl/plataforma-cpat/commit/438bf83b6d8533d220a0bbabe44028c3a5d71c4c))
+* **backend:** quita el código comentado de la clave jwt ([0aa9666](https://github.com/digital-gob-cl/plataforma-cpat/commit/0aa9666b0e8e6c1c68b12b76a2e0064104abead3))
+* **backend:** quita la validación duplicada al consultar el archivo de transacciones ([08a8976](https://github.com/digital-gob-cl/plataforma-cpat/commit/08a89763903dfad7fb06963fb0f3b58ea1af46c6))
+* **backend:** quita la variable sin usar al validar el id del registro ([345a723](https://github.com/digital-gob-cl/plataforma-cpat/commit/345a7237d2b2c53629c4bad7038c5dd60ad3ff71))
+* **backend:** registra con logging.exception el error de las estadísticas ([e806472](https://github.com/digital-gob-cl/plataforma-cpat/commit/e80647204e6420c83ffced2309651451c6ff90a5))
+* **backend:** registra con logging.exception los errores capturados ([05547ff](https://github.com/digital-gob-cl/plataforma-cpat/commit/05547ff49e00197e6df9d1844989e10d6362856e))
+* **backend:** separa las validaciones del cambio de estado del periodo ([124950b](https://github.com/digital-gob-cl/plataforma-cpat/commit/124950bee18e7024216eba4945c99940f6ff5c61))
+* **backend:** toma la región de la sonda s3 desde las variables de entorno ([ed85c70](https://github.com/digital-gob-cl/plataforma-cpat/commit/ed85c70ff80a8d7d157d9f8e5f5d28ae2267c67e))
+
 ## [4.7.0](https://github.com/digital-gob-cl/plataforma-cpat/compare/backend-v4.6.1...backend-v4.7.0) (2026-11-30)
 
 
