@@ -59,7 +59,7 @@ function pedir(ruta, params, endpoint) {
 
 // No hay listado de todos los registros: se piden por institución.
 function registrosDe(codigo) {
-  return `/cpat/v1/instituciones/codigo/${encodeURIComponent(codigo)}/registros`;
+  return `/api/v1/instituciones/codigo/${encodeURIComponent(codigo)}/registros`;
 }
 
 // Recorre con cursor los registros de cada institución y guarda los cursores repartidos a lo largo de cada listado.
@@ -98,5 +98,5 @@ export default function iteracion(datos) {
     }
     return;
   }
-  pedir("/cpat/v1/transacciones", { anio: ANIO, codigo_institucion: azar(INSTITUCIONES) }, "transacciones");
+  pedir("/api/v1/transacciones", { anio: ANIO, codigo_institucion: azar(INSTITUCIONES) }, "transacciones");
 }

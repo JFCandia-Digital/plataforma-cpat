@@ -14,8 +14,8 @@ from public_api.repositories.transacciones import TransaccionesRepository
 from tests.conftest import make_settings
 from tests.fakes import FakePreguntasRepository, FakeTransaccionesRepository, fila_pregunta, fila_transaccion
 
-PREGUNTAS = "/cpat/v1/preguntas-respuestas"
-TRANSACCIONES = "/cpat/v1/transacciones"
+PREGUNTAS = "/api/v1/preguntas-respuestas"
+TRANSACCIONES = "/api/v1/transacciones"
 TX_PARAMS = {"anio": 2025, "id_institucion": 604}
 
 

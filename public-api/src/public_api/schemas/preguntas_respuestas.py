@@ -1,4 +1,4 @@
-"""Contrato de GET /cpat/v1/preguntas-respuestas."""
+"""Contrato de GET /api/v1/preguntas-respuestas."""
 
 from collections.abc import Mapping
 from typing import Annotated, Any, Self

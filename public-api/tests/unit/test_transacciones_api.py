@@ -1,4 +1,4 @@
-"""GET /cpat/v1/transacciones con el repositorio reemplazado por un fake."""
+"""GET /api/v1/transacciones con el repositorio reemplazado por un fake."""
 
 from datetime import datetime
 from typing import Any
@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from public_api.repositories.transacciones import LlamadaFuncion, TransaccionesRepository
 from tests.fakes import INSTITUCION, FakeTransaccionesRepository, fila_transaccion
 
-URL = "/cpat/v1/transacciones"
+URL = "/api/v1/transacciones"
 ANIO_ACTUAL = datetime.now(ZoneInfo("America/Santiago")).year
 CAMPOS = [
     "institucion",

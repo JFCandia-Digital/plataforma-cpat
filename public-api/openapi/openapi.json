@@ -425,14 +425,14 @@
             ],
             "description": "Página siguiente (la misma query con el cursor nuevo); null en la última.",
             "examples": [
-              "/cpat/v1/instituciones/id/604/registros?limit=100&cursor=eyJzb3J0Ijoi..."
+              "/api/v1/instituciones/id/604/registros?limit=100&cursor=eyJzb3J0Ijoi..."
             ],
             "title": "Next"
           },
           "self": {
             "description": "Esta página (ruta y query, relativa).",
             "examples": [
-              "/cpat/v1/instituciones/id/604/registros?limit=100"
+              "/api/v1/instituciones/id/604/registros?limit=100"
             ],
             "maxLength": 65536,
             "title": "Self",
@@ -714,7 +714,7 @@
           "instance": {
             "description": "Ruta de la solicitud, sin la query string.",
             "examples": [
-              "/cpat/v1/transacciones"
+              "/api/v1/transacciones"
             ],
             "maxLength": 2000,
             "title": "Instance",
@@ -1157,14 +1157,14 @@
                 "type": "null"
               }
             ],
-            "description": "Estado del **registro** (como en /cpat/v1/registros).",
+            "description": "Estado del **registro** (como en /api/v1/registros).",
             "examples": [
               "Completado"
             ],
             "title": "Estado"
           },
           "id": {
-            "description": "`id` del registro (el mismo de /cpat/v1/registros).",
+            "description": "`id` del registro (el mismo de /api/v1/registros).",
             "examples": [
               6
             ],
@@ -1228,7 +1228,7 @@
                 "type": "null"
               }
             ],
-            "description": "Si el **registro** está vigente: `vigente` o `no_vigente` (como en /cpat/v1/registros).",
+            "description": "Si el **registro** está vigente: `vigente` o `no_vigente` (como en /api/v1/registros).",
             "examples": [
               "vigente"
             ]
@@ -1402,9 +1402,9 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/cpat/v1/instituciones/codigo/{codigo_institucion}/registros": {
+    "/api/v1/instituciones/codigo/{codigo_institucion}/registros": {
       "get": {
-        "description": "Los registros de una institución por su código. Registros del catálogo (procedimientos y tramitaciones) de esa institución. Solo se publican registros con código y validados por la autoridad; las respuestas del formulario vienen en `nomina`. Filtros: `id` y `codigo` del **registro**, `tipo_id` (PA, PT o TR) y las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /cpat/v1/preguntas-respuestas); no hay búsqueda por texto. `sort` ordena por `codigo`, `id`, `nombre_institucion`, `fecha_creacion` o `fecha_actualizacion` (con `-` delante, descendente). Paginación por cursor: `meta.total` solo viene en la primera página. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
+        "description": "Los registros de una institución por su código. Registros del catálogo (procedimientos y tramitaciones) de esa institución. Solo se publican registros con código y validados por la autoridad; las respuestas del formulario vienen en `nomina`. Filtros: `id` y `codigo` del **registro**, `tipo_id` (PA, PT o TR) y las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /api/v1/preguntas-respuestas); no hay búsqueda por texto. `sort` ordena por `codigo`, `id`, `nombre_institucion`, `fecha_creacion` o `fecha_actualizacion` (con `-` delante, descendente). Paginación por cursor: `meta.total` solo viene en la primera página. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
         "operationId": "listar_registros_de_institucion",
         "parameters": [
           {
@@ -1533,7 +1533,7 @@
             }
           },
           {
-            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /api/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
             "in": "query",
             "name": "id_pregunta",
             "required": false,
@@ -1578,7 +1578,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /api/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
               "examples": [
                 42
               ],
@@ -1927,9 +1927,9 @@
         ]
       }
     },
-    "/cpat/v1/instituciones/id/{id_institucion}/registros": {
+    "/api/v1/instituciones/id/{id_institucion}/registros": {
       "get": {
-        "description": "Los registros de una institución por su id. Registros del catálogo (procedimientos y tramitaciones) de esa institución. Solo se publican registros con código y validados por la autoridad; las respuestas del formulario vienen en `nomina`. Filtros: `id` y `codigo` del **registro**, `tipo_id` (PA, PT o TR) y las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /cpat/v1/preguntas-respuestas); no hay búsqueda por texto. `sort` ordena por `codigo`, `id`, `nombre_institucion`, `fecha_creacion` o `fecha_actualizacion` (con `-` delante, descendente). Paginación por cursor: `meta.total` solo viene en la primera página. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
+        "description": "Los registros de una institución por su id. Registros del catálogo (procedimientos y tramitaciones) de esa institución. Solo se publican registros con código y validados por la autoridad; las respuestas del formulario vienen en `nomina`. Filtros: `id` y `codigo` del **registro**, `tipo_id` (PA, PT o TR) y las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /api/v1/preguntas-respuestas); no hay búsqueda por texto. `sort` ordena por `codigo`, `id`, `nombre_institucion`, `fecha_creacion` o `fecha_actualizacion` (con `-` delante, descendente). Paginación por cursor: `meta.total` solo viene en la primera página. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
         "operationId": "listar_registros_de_institucion_por_id",
         "parameters": [
           {
@@ -2059,7 +2059,7 @@
             }
           },
           {
-            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /api/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
             "in": "query",
             "name": "id_pregunta",
             "required": false,
@@ -2104,7 +2104,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /api/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
               "examples": [
                 42
               ],
@@ -2453,7 +2453,7 @@
         ]
       }
     },
-    "/cpat/v1/preguntas-respuestas": {
+    "/api/v1/preguntas-respuestas": {
       "get": {
         "description": "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de `id_pregunta` e `id_alternativa` de `nomina` en los registros, y de los filtros `id_pregunta` e `id_alternativa` de los registros de una institución. Sin paginación: responde todas las preguntas que cumplen los filtros.",
         "operationId": "listar_preguntas_respuestas",
@@ -2869,7 +2869,7 @@
         ]
       }
     },
-    "/cpat/v1/registros/{registro_id}": {
+    "/api/v1/registros/{registro_id}": {
       "get": {
         "description": "Un registro por su `id` numérico. 404 si no existe o no es publicable.",
         "operationId": "obtener_registro",
@@ -3192,7 +3192,7 @@
         ]
       }
     },
-    "/cpat/v1/transacciones": {
+    "/api/v1/transacciones": {
       "get": {
         "description": "Transacciones de los registros de una institución por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. La institución es obligatoria (`id_institucion` o `codigo_institucion`); sin ella, responde 400. `id` o `codigo` dejan un registro de esa institución. Una institución que no existe, o un registro que no es de ella, responden 200 con `data: []`. `canal` y `vigencia_canal` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`). Cada página recalcula el año completo de la institución: `meta.total` solo viene en la primera.",
         "operationId": "listar_transacciones",
@@ -3303,7 +3303,7 @@
             }
           },
           {
-            "description": "`id` de un registro de la institución (el mismo de /cpat/v1/registros/{registro_id}): deja solo sus filas.",
+            "description": "`id` de un registro de la institución (el mismo de /api/v1/registros/{registro_id}): deja solo sus filas.",
             "in": "query",
             "name": "id",
             "required": false,
@@ -3319,7 +3319,7 @@
                   "type": "null"
                 }
               ],
-              "description": "`id` de un registro de la institución (el mismo de /cpat/v1/registros/{registro_id}): deja solo sus filas.",
+              "description": "`id` de un registro de la institución (el mismo de /api/v1/registros/{registro_id}): deja solo sus filas.",
               "examples": [
                 6
               ],

@@ -1,4 +1,4 @@
-"""GET /cpat/v1/registros/{registro_id} y los registros de una institución (por código o por id)."""
+"""GET /api/v1/registros/{registro_id} y los registros de una institución (por código o por id)."""
 
 from typing import Annotated
 
@@ -20,7 +20,7 @@ DESCRIPCION_DE_INSTITUCION = (
     "Registros del catálogo (procedimientos y tramitaciones) de esa institución. Solo se publican registros con "
     "código y validados por la autoridad; las respuestas del formulario vienen en `nomina`. Filtros: `id` y "
     "`codigo` del **registro**, `tipo_id` (PA, PT o TR) y las respuestas de `nomina.caracterizacion` "
-    "(`id_pregunta`, `id_alternativa`, con los ids de /cpat/v1/preguntas-respuestas); no hay búsqueda por texto. "
+    "(`id_pregunta`, `id_alternativa`, con los ids de /api/v1/preguntas-respuestas); no hay búsqueda por texto. "
     "`sort` ordena por `codigo`, `id`, `nombre_institucion`, `fecha_creacion` o `fecha_actualizacion` (con `-` "
     "delante, descendente). Paginación por cursor: `meta.total` solo viene en la primera página. Una institución "
     "sin registros, o que no existe, responde 200 con `data: []`."

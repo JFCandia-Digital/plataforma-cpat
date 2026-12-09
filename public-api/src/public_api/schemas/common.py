@@ -86,11 +86,11 @@ class CursorMeta(ResponseModel):
 class Links(ResponseModel):
     self: str = Field(
         description="Esta página (ruta y query, relativa).",
-        examples=["/cpat/v1/instituciones/id/604/registros?limit=100"],
+        examples=["/api/v1/instituciones/id/604/registros?limit=100"],
     )
     next: str | None = Field(
         description="Página siguiente (la misma query con el cursor nuevo); null en la última.",
-        examples=["/cpat/v1/instituciones/id/604/registros?limit=100&cursor=eyJzb3J0Ijoi..."],
+        examples=["/api/v1/instituciones/id/604/registros?limit=100&cursor=eyJzb3J0Ijoi..."],
     )
 
 
@@ -144,7 +144,7 @@ class Problem(ResponseModel):
     instance: str = Field(
         max_length=2000,
         description="Ruta de la solicitud, sin la query string.",
-        examples=["/cpat/v1/transacciones"],
+        examples=["/api/v1/transacciones"],
     )
     code: str = Field(max_length=50, description="Código estable para programar contra él.", examples=["bad_request"])
     request_id: str | None = Field(

@@ -1,6 +1,6 @@
 """Rate limit por IP con `limits` (ventana móvil). En Redis, el contador es compartido entre todos los pods.
 
-Se usa como dependencia: el router `/cpat/v1` aplica el límite general y transacciones suma el suyo.
+Se usa como dependencia: el router `/api/v1` aplica el límite general y transacciones suma el suyo.
 """
 
 import logging
@@ -80,7 +80,7 @@ def get_rate_limiter(request: Request) -> RateLimiter:
 
 
 async def limite_general(request: Request, limiter: Annotated[RateLimiter, Depends(get_rate_limiter)]) -> None:
-    """Dependencia del router `/cpat/v1`: `RATE_LIMIT_DEFAULT` por IP."""
+    """Dependencia del router `/api/v1`: `RATE_LIMIT_DEFAULT` por IP."""
     await limiter.check(request, limiter.general, "general")
 
 

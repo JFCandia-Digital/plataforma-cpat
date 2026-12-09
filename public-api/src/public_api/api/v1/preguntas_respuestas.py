@@ -1,4 +1,4 @@
-"""GET /cpat/v1/preguntas-respuestas."""
+"""GET /api/v1/preguntas-respuestas."""
 
 from typing import Annotated
 

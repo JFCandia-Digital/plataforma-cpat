@@ -1,4 +1,4 @@
-"""Contrato de GET /cpat/v1/transacciones: una fila por registro y canal (clave `id` + `canal`)."""
+"""Contrato de GET /api/v1/transacciones: una fila por registro y canal (clave `id` + `canal`)."""
 
 from collections.abc import Mapping
 from enum import StrEnum
@@ -51,7 +51,7 @@ class TransaccionesQuery(CursorQuery):
     )
     id: EnteroPositivo | None = Field(
         None,
-        description="`id` de un registro de la institución (el mismo de /cpat/v1/registros/{registro_id}): deja "
+        description="`id` de un registro de la institución (el mismo de /api/v1/registros/{registro_id}): deja "
         "solo sus filas.",
         examples=[6],
     )
@@ -86,7 +86,7 @@ class MesResponse(ResponseModel):
 
 class TransaccionResponse(ResponseModel):
     institucion: InstitucionResponse = Field(description="Institución dueña del registro.")
-    id: int = Field(description="`id` del registro (el mismo de /cpat/v1/registros).", examples=[6])
+    id: int = Field(description="`id` del registro (el mismo de /api/v1/registros).", examples=[6])
     codigo: str | None = Field(max_length=50, description="Código del registro.", examples=["TR-SUP00604-00032"])
     nombre: str | None = Field(max_length=5000, description="Nombre del registro.")
     canal: Canal | None = Field(description="Canal transaccional.", examples=["digital"])
@@ -100,11 +100,11 @@ class TransaccionResponse(ResponseModel):
         description="Total del año; null si no hay datos o si se declaró sin información.", examples=[120]
     )
     vigencia: Vigencia | None = Field(
-        description="Si el **registro** está vigente: `vigente` o `no_vigente` (como en /cpat/v1/registros).",
+        description="Si el **registro** está vigente: `vigente` o `no_vigente` (como en /api/v1/registros).",
         examples=["vigente"],
     )
     estado: str | None = Field(
-        max_length=200, description="Estado del **registro** (como en /cpat/v1/registros).", examples=["Completado"]
+        max_length=200, description="Estado del **registro** (como en /api/v1/registros).", examples=["Completado"]
     )
 
     @classmethod

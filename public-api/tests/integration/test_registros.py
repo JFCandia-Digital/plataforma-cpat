@@ -8,14 +8,14 @@ from fastapi.testclient import TestClient
 
 from tests.integration.conftest import ids
 
-DETALLE = "/cpat/v1/registros"
+DETALLE = "/api/v1/registros"
 # Fixtures: la institución 600 (nivel central) tiene los registros 101, 102 y 107; la 230 (municipalidad), 103 y 104.
-INST_600 = "/cpat/v1/instituciones/id/600/registros"
-INST_230 = "/cpat/v1/instituciones/id/230/registros"
+INST_600 = "/api/v1/instituciones/id/600/registros"
+INST_230 = "/api/v1/instituciones/id/230/registros"
 
 
 def test_listing_of_all_records_does_not_exist(client: TestClient) -> None:
-    assert client.get("/cpat/v1/registros").status_code == 404
+    assert client.get("/api/v1/registros").status_code == 404
 
 
 @pytest.mark.parametrize(("url", "esperados"), [(INST_600, [101, 102, 107]), (INST_230, [103, 104])])
@@ -83,7 +83,7 @@ def test_parameters_outside_the_list_are_422(client: TestClient, parametro: str)
 
 
 @pytest.mark.parametrize(
-    "url", ["/cpat/v1/instituciones/codigo/PE-MUN-00230/registros", "/cpat/v1/instituciones/id/230/registros"]
+    "url", ["/api/v1/instituciones/codigo/PE-MUN-00230/registros", "/api/v1/instituciones/id/230/registros"]
 )
 def test_by_institution(client: TestClient, url: str) -> None:
     assert ids(client.get(url, params={"sort": "id"})) == [103, 104]
@@ -91,7 +91,7 @@ def test_by_institution(client: TestClient, url: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "url", ["/cpat/v1/instituciones/codigo/PE-NOX-00000/registros", "/cpat/v1/instituciones/id/12345/registros"]
+    "url", ["/api/v1/instituciones/codigo/PE-NOX-00000/registros", "/api/v1/instituciones/id/12345/registros"]
 )
 def test_unknown_institution_is_empty_200(client: TestClient, url: str) -> None:
     vacia = client.get(url)
@@ -101,8 +101,8 @@ def test_unknown_institution_is_empty_200(client: TestClient, url: str) -> None:
 
 
 def test_by_code_and_by_id_return_the_same(client: TestClient) -> None:
-    por_codigo = client.get("/cpat/v1/instituciones/codigo/PE-AGN-00600/registros").json()
-    por_id = client.get("/cpat/v1/instituciones/id/600/registros").json()
+    por_codigo = client.get("/api/v1/instituciones/codigo/PE-AGN-00600/registros").json()
+    por_id = client.get("/api/v1/instituciones/id/600/registros").json()
 
     assert por_codigo["data"] == por_id["data"]
     assert por_codigo["meta"] == por_id["meta"]
