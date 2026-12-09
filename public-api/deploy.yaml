@@ -1,0 +1,4 @@
+service_name: cpat-public-api
+repository: cpat/public-api
+region: [us-west-2]
+dockerfile: Dockerfile
