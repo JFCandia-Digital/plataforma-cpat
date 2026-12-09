@@ -14,12 +14,12 @@ explican cada campo. Es un servicio independiente del backend (FastAPI, Python 3
 
 | Endpoint | Qué entrega | Fuente |
 |---|---|---|
-| `GET /cpat/v1/preguntas-respuestas` | Preguntas del formulario con sus alternativas | `cpat.preguntas`, `cpat.alternativas` |
-| `GET /cpat/v1/registros` | Registros del catálogo, con filtros por registro, institución y respuestas | vista `cpat.v_registros` |
-| `GET /cpat/v1/registros/{registro_id}` | Un registro por su `id` | vista `cpat.v_registros` |
-| `GET /cpat/v1/instituciones/codigo/{codigo_institucion}/registros` | Los registros de una institución, por su código | vista `cpat.v_registros` |
-| `GET /cpat/v1/instituciones/id/{id_institucion}/registros` | Los registros de una institución, por su id | vista `cpat.v_registros` |
-| `GET /cpat/v1/transacciones` | Transacciones por registro, canal y mes de un año | función `cpat.f_transacciones_api` |
+| `GET /api/v1/preguntas-respuestas` | Preguntas del formulario con sus alternativas | `cpat.preguntas`, `cpat.alternativas` |
+| `GET /api/v1/registros` | Registros del catálogo, con filtros por registro, institución y respuestas | vista `cpat.v_registros` |
+| `GET /api/v1/registros/{registro_id}` | Un registro por su `id` | vista `cpat.v_registros` |
+| `GET /api/v1/instituciones/codigo/{codigo_institucion}/registros` | Los registros de una institución, por su código | vista `cpat.v_registros` |
+| `GET /api/v1/instituciones/id/{id_institucion}/registros` | Los registros de una institución, por su id | vista `cpat.v_registros` |
+| `GET /api/v1/transacciones` | Transacciones por registro, canal y mes de un año | función `cpat.f_transacciones_api` |
 
 `/health` (proceso vivo) y `/ready` (la base responde) son para los probes y no están en la spec.
 
@@ -146,7 +146,7 @@ y production; el SQL, las variables y cómo crearlo en local están en
 
 ## IP real y límite de uso
 
-- Límite por IP en Redis (compartido entre pods): 60 por minuto en `/cpat/v1` y 20 por minuto en
+- Límite por IP en Redis (compartido entre pods): 60 por minuto en `/api/v1` y 20 por minuto en
   `/transacciones`. **Redis es obligatorio** fuera de local/test: con memoria la API no arranca.
 - La IP sale de `X-Forwarded-For` solo si viene de un proxy declarado en `FORWARDED_ALLOW_IPS`. Qué proxy declarar
   y por qué nunca `*`: [docs/topologia.md](docs/topologia.md).
@@ -170,7 +170,7 @@ preguntas-respuestas.
 - El paquete no está en release-please: su versión (`version` en `pyproject.toml`) no sube sola y no hay tags
   `public-api-vX.Y.Z`.
 - El contrato tiene su propia versión (`info.version`, `API_VERSION` en `core/config.py`).
-- Los cambios compatibles van en `/cpat/v1`. Los incompatibles van en `/cpat/v2`: se crea `api/v2/router.py`, que
+- Los cambios compatibles van en `/api/v1`. Los incompatibles van en `/cpat/v2`: se crea `api/v2/router.py`, que
   incluye los routers que no cambian y los nuevos; la operación de v1 se marca `deprecated=True` y responde con
   `Deprecation` y `Sunset` hasta apagarla. Los endpoints nuevos van siempre en la versión más moderna.
 

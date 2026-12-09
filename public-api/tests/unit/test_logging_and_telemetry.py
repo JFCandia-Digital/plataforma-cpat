@@ -27,7 +27,7 @@ def test_logs_are_json_with_context() -> None:
     salida = io.StringIO()
     api_handler().setStream(salida)
 
-    TestClient(app).get("/cpat/v1/preguntas-respuestas", headers={"X-Request-ID": "log-123456"})
+    TestClient(app).get("/api/v1/preguntas-respuestas", headers={"X-Request-ID": "log-123456"})
 
     lineas = [json.loads(linea) for linea in salida.getvalue().splitlines()]
     acceso = next(linea for linea in lineas if linea["name"] == "public_api.access")
@@ -74,12 +74,12 @@ def test_telemetry_on_traces_data_routes_but_not_probes(monkeypatch: pytest.Monk
     client = TestClient(app)
 
     client.get("/health")
-    client.get("/cpat/v1/preguntas-respuestas")
+    client.get("/api/v1/preguntas-respuestas")
     from opentelemetry import trace
 
     provider: Any = trace.get_tracer_provider()
     provider.force_flush()
 
     rutas = {span.attributes.get("http.route") for span in spans.get_finished_spans() if span.attributes}
-    assert "/cpat/v1/preguntas-respuestas" in rutas
+    assert "/api/v1/preguntas-respuestas" in rutas
     assert "/health" not in rutas

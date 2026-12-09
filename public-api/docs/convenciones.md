@@ -6,7 +6,7 @@ respuestas y los errores. Vale para los recursos actuales y para los que se agre
 
 ## Nombres
 
-- **El dominio va en español y la estructura en inglés.** Rutas, campos y filtros en español (`/cpat/v1/registros`,
+- **El dominio va en español y la estructura en inglés.** Rutas, campos y filtros en español (`/api/v1/registros`,
   `codigo`, `institucion.nombre`). Paginación, envoltorio y errores en inglés: `limit`, `cursor`, `sort`, `data`,
   `meta`, `links`, y los campos de RFC 9457.
 - **Rutas en kebab-case y en plural** (`/preguntas-respuestas`, `/transacciones`); los recursos anidados siguen el
@@ -36,7 +36,7 @@ Los filtros de institución también se llaman igual en los dos: `id_institucion
 
 ## Prefijo y versionado
 
-- Las rutas de datos cuelgan de `/cpat/v1`. `/health` y `/ready` quedan fuera del prefijo y de la spec; `/docs`,
+- Las rutas de datos cuelgan de `/api/v1`. `/health` y `/ready` quedan fuera del prefijo y de la spec; `/docs`,
   `/redoc` y `/openapi.json` quedan en la raíz.
 - **Cambios compatibles van en la versión vigente:** agregar un campo, un filtro opcional o un endpoint. Los
   clientes deben ignorar campos que no conocen.
@@ -56,7 +56,7 @@ Los filtros de institución también se llaman igual en los dos: `id_institucion
 {
   "data": [ ... ],
   "meta": {"limit": 100, "count": 100, "total": 58670, "next_cursor": "eyJ..."},
-  "links": {"self": "/cpat/v1/registros?limit=100", "next": "/cpat/v1/registros?limit=100&cursor=eyJ..."}
+  "links": {"self": "/api/v1/registros?limit=100", "next": "/api/v1/registros?limit=100&cursor=eyJ..."}
 }
 ```
 
@@ -114,7 +114,7 @@ errores HTTP en JSON):
   "title": "Recurso no encontrado",
   "status": 404,
   "detail": "Registro no encontrado",
-  "instance": "/cpat/v1/registros/999",
+  "instance": "/api/v1/registros/999",
   "code": "not_found",
   "request_id": "0f8c2b7e5a4d4c1b9e6f3a2d1c0b9a8e",
   "errors": null
@@ -148,8 +148,8 @@ errores HTTP en JSON):
 
 ## Límite de solicitudes
 
-- Por IP: 60 por minuto en todo `/cpat/v1`, y además 20 por minuto en `/transacciones` (la consulta más cara).
-- Todas las respuestas de `/cpat/v1` traen `RateLimit-Limit`, `RateLimit-Remaining` y `RateLimit-Reset`
+- Por IP: 60 por minuto en todo `/api/v1`, y además 20 por minuto en `/transacciones` (la consulta más cara).
+- Todas las respuestas de `/api/v1` traen `RateLimit-Limit`, `RateLimit-Remaining` y `RateLimit-Reset`
   (segundos hasta que se libera cupo). Al pasarse: 429 con `Retry-After`.
 
 ## Tope por petición

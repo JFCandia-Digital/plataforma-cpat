@@ -1,4 +1,4 @@
-"""Contrato de GET /cpat/v1/preguntas-respuestas."""
+"""Contrato de GET /api/v1/preguntas-respuestas."""
 
 from collections.abc import Mapping
 from typing import Annotated, Any, Self
@@ -85,7 +85,7 @@ class PreguntaResponse(ResponseModel):
     tipo_registro: Annotated[list[TipoRegistro], Field(max_length=3)] = Field(
         description=(
             "Tipos de registro cuyo formulario incluye esta pregunta (mismos valores que "
-            "`tipo_procedimiento.descripcion` en /cpat/v1/registros)."
+            "`tipo_procedimiento.descripcion` en /api/v1/registros)."
         ),
     )
     alternativas: Annotated[list[AlternativaResponse], Field(max_length=2000)] = Field(

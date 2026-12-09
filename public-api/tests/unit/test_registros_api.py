@@ -11,9 +11,9 @@ from public_api.repositories.registros import RegistrosRepository
 from public_api.schemas.registros import PREGUNTAS_FILTRABLES, SORT_REGISTROS
 from tests.fakes import INSTITUCION, FakeRegistrosRepository, fila_registro
 
-URL = "/cpat/v1/registros"
-POR_CODIGO = "/cpat/v1/instituciones/codigo/PE-SUP-00604/registros"
-POR_ID = "/cpat/v1/instituciones/id/604/registros"
+URL = "/api/v1/registros"
+POR_CODIGO = "/api/v1/instituciones/codigo/PE-SUP-00604/registros"
+POR_ID = "/api/v1/instituciones/id/604/registros"
 CAMPOS = [
     "id",
     "codigo",
@@ -91,7 +91,7 @@ def test_links_keep_filters_and_replace_cursor(client: TestClient, fake: FakeReg
     siguiente = primera["links"]["next"]
     tercera_url = client.get(siguiente).json()["links"]["next"]
 
-    assert primera["links"]["self"].startswith("/cpat/v1/registros?")
+    assert primera["links"]["self"].startswith("/api/v1/registros?")
     assert not siguiente.startswith("http")
     query = parse_qs(urlsplit(tercera_url).query)
     assert query["tipo_id"] == ["TR"]
@@ -256,7 +256,7 @@ def test_detail_not_found_is_404(client: TestClient, fake: FakeRegistrosReposito
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Registro no encontrado"
-    assert response.json()["instance"] == "/cpat/v1/registros/999"
+    assert response.json()["instance"] == "/api/v1/registros/999"
 
 
 @pytest.mark.parametrize("registro_id", ["abc", "0", "2147483648"])
@@ -304,7 +304,7 @@ def test_institution_walk_with_cursor(client: TestClient, fake: FakeRegistrosRep
 
 
 @pytest.mark.parametrize(
-    "url", ["/cpat/v1/instituciones/codigo/NO-EXISTE/registros", "/cpat/v1/instituciones/id/9/registros"]
+    "url", ["/api/v1/instituciones/codigo/NO-EXISTE/registros", "/api/v1/instituciones/id/9/registros"]
 )
 def test_institution_without_records_is_empty_200(client: TestClient, app: FastAPI, url: str) -> None:
     app.dependency_overrides[RegistrosRepository] = lambda: FakeRegistrosRepository([])
@@ -317,12 +317,12 @@ def test_institution_without_records_is_empty_200(client: TestClient, app: FastA
 
 @pytest.mark.parametrize("codigo", ["con espacio", "a" * 51, "x;drop"])
 def test_institution_code_format_is_422(client: TestClient, fake: FakeRegistrosRepository, codigo: str) -> None:
-    assert client.get(f"/cpat/v1/instituciones/codigo/{codigo}/registros").status_code == 422
+    assert client.get(f"/api/v1/instituciones/codigo/{codigo}/registros").status_code == 422
 
 
 @pytest.mark.parametrize("id_institucion", ["0", "abc", "2147483648", "-1"])
 def test_institution_id_format_is_422(client: TestClient, fake: FakeRegistrosRepository, id_institucion: str) -> None:
-    assert client.get(f"/cpat/v1/instituciones/id/{id_institucion}/registros").status_code == 422
+    assert client.get(f"/api/v1/instituciones/id/{id_institucion}/registros").status_code == 422
 
 
 @pytest.mark.parametrize("url", [POR_CODIGO, POR_ID])
@@ -344,8 +344,8 @@ def test_listings_declare_the_expected_query_params(client: TestClient) -> None:
     def query_params(path: str) -> list[str]:
         return [p["name"] for p in paths[path]["get"]["parameters"] if p.get("in") == "query"]
 
-    de_institucion = query_params("/cpat/v1/instituciones/codigo/{codigo_institucion}/registros")
-    assert de_institucion == query_params("/cpat/v1/instituciones/id/{id_institucion}/registros")
+    de_institucion = query_params("/api/v1/instituciones/codigo/{codigo_institucion}/registros")
+    assert de_institucion == query_params("/api/v1/instituciones/id/{id_institucion}/registros")
     assert set(query_params(URL)) == set(de_institucion) | {"id_institucion", "codigo_institucion", "nivel_institucion"}
     assert len(de_institucion) == 5 + 3  # 5 filtros más limit, cursor y sort
 
@@ -353,11 +353,11 @@ def test_listings_declare_the_expected_query_params(client: TestClient) -> None:
 @pytest.mark.parametrize(
     "path",
     [
-        "/cpat/v1/registros/instituciones/X",
+        "/api/v1/registros/instituciones/X",
         "/v1/registros",
-        "/cpat/v1/preguntas",
-        "/cpat/v1/instituciones/X",
-        "/cpat/v1/instituciones/id/604",
+        "/api/v1/preguntas",
+        "/api/v1/instituciones/X",
+        "/api/v1/instituciones/id/604",
     ],
 )
 def test_routes_outside_the_contract_are_404(client: TestClient, path: str) -> None:

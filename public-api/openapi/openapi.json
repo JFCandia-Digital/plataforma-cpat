@@ -455,14 +455,14 @@
             ],
             "description": "Página siguiente (la misma query con el cursor nuevo); null en la última.",
             "examples": [
-              "/cpat/v1/registros?limit=100&cursor=eyJzb3J0Ijoi..."
+              "/api/v1/registros?limit=100&cursor=eyJzb3J0Ijoi..."
             ],
             "title": "Next"
           },
           "self": {
             "description": "Esta página (ruta y query, relativa).",
             "examples": [
-              "/cpat/v1/registros?limit=100"
+              "/api/v1/registros?limit=100"
             ],
             "maxLength": 65536,
             "title": "Self",
@@ -655,7 +655,7 @@
             "title": "Seccion"
           },
           "tipo_registro": {
-            "description": "Tipos de registro cuyo formulario incluye esta pregunta (mismos valores que `tipo_procedimiento.descripcion` en /cpat/v1/registros).",
+            "description": "Tipos de registro cuyo formulario incluye esta pregunta (mismos valores que `tipo_procedimiento.descripcion` en /api/v1/registros).",
             "items": {
               "$ref": "#/components/schemas/TipoRegistro"
             },
@@ -744,7 +744,7 @@
           "instance": {
             "description": "Ruta de la solicitud, sin la query string.",
             "examples": [
-              "/cpat/v1/transacciones"
+              "/api/v1/transacciones"
             ],
             "maxLength": 2000,
             "title": "Instance",
@@ -1187,7 +1187,7 @@
                 "type": "null"
               }
             ],
-            "description": "Estado del **registro** (como en /cpat/v1/registros).",
+            "description": "Estado del **registro** (como en /api/v1/registros).",
             "examples": [
               "Completado"
             ],
@@ -1198,7 +1198,7 @@
             "description": "Estado del **reporte de transacciones** de la institución (no del registro)."
           },
           "id": {
-            "description": "`id` del registro (el mismo de /cpat/v1/registros).",
+            "description": "`id` del registro (el mismo de /api/v1/registros).",
             "examples": [
               6
             ],
@@ -1422,9 +1422,9 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/cpat/v1/instituciones/codigo/{codigo_institucion}/registros": {
+    "/api/v1/instituciones/codigo/{codigo_institucion}/registros": {
       "get": {
-        "description": "Los registros de una institución por su código, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
+        "description": "Los registros de una institución por su código, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /api/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
         "operationId": "listar_registros_de_institucion",
         "parameters": [
           {
@@ -1553,7 +1553,7 @@
             }
           },
           {
-            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /api/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
             "in": "query",
             "name": "id_pregunta",
             "required": false,
@@ -1598,7 +1598,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /api/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
               "examples": [
                 42
               ],
@@ -1947,9 +1947,9 @@
         ]
       }
     },
-    "/cpat/v1/instituciones/id/{id_institucion}/registros": {
+    "/api/v1/instituciones/id/{id_institucion}/registros": {
       "get": {
-        "description": "Los registros de una institución por su id, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /cpat/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
+        "description": "Los registros de una institución por su id, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /api/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
         "operationId": "listar_registros_de_institucion_por_id",
         "parameters": [
           {
@@ -2079,7 +2079,7 @@
             }
           },
           {
-            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /api/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
             "in": "query",
             "name": "id_pregunta",
             "required": false,
@@ -2124,7 +2124,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /api/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
               "examples": [
                 42
               ],
@@ -2473,9 +2473,9 @@
         ]
       }
     },
-    "/cpat/v1/preguntas-respuestas": {
+    "/api/v1/preguntas-respuestas": {
       "get": {
-        "description": "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de `id_pregunta` e `id_alternativa` de `nomina` en /cpat/v1/registros, y de los filtros `id_pregunta` e `id_alternativa` de ese endpoint. Sin paginación: responde todas las preguntas que cumplen los filtros.",
+        "description": "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de `id_pregunta` e `id_alternativa` de `nomina` en /api/v1/registros, y de los filtros `id_pregunta` e `id_alternativa` de ese endpoint. Sin paginación: responde todas las preguntas que cumplen los filtros.",
         "operationId": "listar_preguntas_respuestas",
         "parameters": [
           {
@@ -2889,9 +2889,9 @@
         ]
       }
     },
-    "/cpat/v1/registros": {
+    "/api/v1/registros": {
       "get": {
-        "description": "Registros del catálogo (procedimientos y tramitaciones). Solo se publican registros con código y validados por la autoridad. Las respuestas del formulario vienen en `nomina`. Se filtra por datos del registro, de su institución y por las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /cpat/v1/preguntas-respuestas); no hay búsqueda por texto. Paginación por cursor: `meta.total` solo viene en la primera página.",
+        "description": "Registros del catálogo (procedimientos y tramitaciones). Solo se publican registros con código y validados por la autoridad. Las respuestas del formulario vienen en `nomina`. Se filtra por datos del registro, de su institución y por las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /api/v1/preguntas-respuestas); no hay búsqueda por texto. Paginación por cursor: `meta.total` solo viene en la primera página.",
         "operationId": "listar_registros",
         "parameters": [
           {
@@ -3004,7 +3004,7 @@
             }
           },
           {
-            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+            "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /api/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
             "in": "query",
             "name": "id_pregunta",
             "required": false,
@@ -3049,7 +3049,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
+              "description": "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con alternativas (los ids están en /api/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan respondido con esa alternativa.",
               "examples": [
                 42
               ],
@@ -3467,7 +3467,7 @@
         ]
       }
     },
-    "/cpat/v1/registros/{registro_id}": {
+    "/api/v1/registros/{registro_id}": {
       "get": {
         "description": "Un registro por su `id` numérico. 404 si no existe o no es publicable.",
         "operationId": "obtener_registro",
@@ -3790,7 +3790,7 @@
         ]
       }
     },
-    "/cpat/v1/transacciones": {
+    "/api/v1/transacciones": {
       "get": {
         "description": "Transacciones de cada registro por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. Hay que indicar el alcance: un registro (`id` o `codigo`), una institución (`id_institucion` o `codigo_institucion`) o todo un nivel (`nivel_institucion`); se usa el primero de esos que venga. Sin ninguno, responde 400. Un registro o una institución que no existen responden 200 con `data: []`. `canal`, `vigencia_canal` e `id_estado_transaccion` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`, `nivel_central`). Cada página recalcula el año completo: `meta.total` solo viene en la primera.",
         "operationId": "listar_transacciones",
@@ -3853,7 +3853,7 @@
             }
           },
           {
-            "description": "`id` de un registro (el mismo de /cpat/v1/registros): deja solo sus filas.",
+            "description": "`id` de un registro (el mismo de /api/v1/registros): deja solo sus filas.",
             "in": "query",
             "name": "id",
             "required": false,
@@ -3869,7 +3869,7 @@
                   "type": "null"
                 }
               ],
-              "description": "`id` de un registro (el mismo de /cpat/v1/registros): deja solo sus filas.",
+              "description": "`id` de un registro (el mismo de /api/v1/registros): deja solo sus filas.",
               "examples": [
                 6
               ],

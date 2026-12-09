@@ -1,8 +1,8 @@
-"""Contrato de /cpat/v1/registros, /cpat/v1/registros/{registro_id} y de los registros de una institución
-(/cpat/v1/instituciones/codigo/{codigo_institucion}/registros y /cpat/v1/instituciones/id/{id_institucion}/registros).
+"""Contrato de /api/v1/registros, /api/v1/registros/{registro_id} y de los registros de una institución
+(/api/v1/instituciones/codigo/{codigo_institucion}/registros y /api/v1/instituciones/id/{id_institucion}/registros).
 
 Cada registro sale con la forma de `cpat.v_registros` (migraciones 0166 y 0168). Las respuestas del formulario van
-en `nomina`; los ids de pregunta y de alternativa son los de /cpat/v1/preguntas-respuestas.
+en `nomina`; los ids de pregunta y de alternativa son los de /api/v1/preguntas-respuestas.
 """
 
 from collections.abc import Mapping
@@ -74,7 +74,7 @@ class FiltrosDeRegistro(CursorQuery):
         None,
         description=(
             "Deja los registros que respondieron esta pregunta de `nomina.caracterizacion`. Solo las preguntas con "
-            "alternativas (los ids están en /cpat/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan "
+            "alternativas (los ids están en /api/v1/preguntas-respuestas). Con `id_alternativa`, que la hayan "
             "respondido con esa alternativa."
         ),
         examples=[42],

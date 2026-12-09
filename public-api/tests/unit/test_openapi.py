@@ -55,7 +55,7 @@ def test_docs_can_be_turned_off(path: str) -> None:
 def test_spec_only_has_public_api_routes(spec: dict[str, Any]) -> None:
     assert spec["info"]["title"] == "CPAT API pública"
     assert spec["info"]["version"] == "1.0.0"
-    assert all(path.startswith("/cpat/v1/") for path in spec["paths"])
+    assert all(path.startswith("/api/v1/") for path in spec["paths"])
     assert len(spec["paths"]) == 6
 
 
@@ -145,7 +145,7 @@ def test_problem_schema_follows_rfc_9457(spec: dict[str, Any]) -> None:
 def test_problem_schema_matches_the_real_body() -> None:
     token = request_id_var.set("pedido-123456")
     try:
-        body = problem_body(ErrorCode.BAD_REQUEST, "detalle", "/cpat/v1/registros")
+        body = problem_body(ErrorCode.BAD_REQUEST, "detalle", "/api/v1/registros")
     finally:
         request_id_var.reset(token)
 
