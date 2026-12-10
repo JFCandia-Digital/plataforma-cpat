@@ -1560,7 +1560,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "fastapi", specifier = ">=0.120" },
+    { name = "fastapi", specifier = ">=0.121" },
     { name = "limits", extras = ["async-redis"], specifier = ">=5.8.0" },
     { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.38" },
     { name = "opentelemetry-instrumentation-fastapi", specifier = ">=0.59b0" },
