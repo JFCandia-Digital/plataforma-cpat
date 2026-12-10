@@ -1,7 +1,10 @@
+import json
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
-from public_api.core.config import Settings
+from public_api.core.config import CORS_HEADERS_POR_DEFECTO, IDLE_TIMEOUT_ALB_S, Settings
 from tests.conftest import make_settings
 
 DB_VARS = {
@@ -69,7 +72,7 @@ def test_cors_lists_are_comma_separated() -> None:
     settings = make_settings(cors_allowed_origins="https://a.cl, https://b.cl")
 
     assert settings.cors_allowed_origins == ["https://a.cl", "https://b.cl"]
-    assert settings.cors_allowed_headers == ["Accept", "Accept-Language", "Content-Language", "X-Request-ID"]
+    assert settings.cors_allowed_headers == CORS_HEADERS_POR_DEFECTO
 
 
 def test_cors_lists_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -133,3 +136,25 @@ def test_rate_limit_storage_uri_is_not_printed() -> None:
     settings = make_settings(rate_limit_storage_uri="async+redis://:clave-secreta@redis:6379/1")
 
     assert "clave-secreta" not in repr(settings)
+
+
+DOCKERFILE = Path(__file__).resolve().parents[2] / "Dockerfile"
+# Lo que Kubernetes espera entre SIGTERM y SIGKILL si el Deployment no dice otra cosa (terminationGracePeriodSeconds).
+GRACIA_KUBERNETES_S = 30
+
+
+def opcion_del_cmd(nombre: str) -> int:
+    linea = next(linea for linea in DOCKERFILE.read_text().splitlines() if linea.startswith("CMD "))
+    cmd = json.loads(linea.removeprefix("CMD "))
+    return int(cmd[cmd.index(nombre) + 1])
+
+
+def test_uvicorn_keeps_idle_connections_longer_than_the_alb() -> None:
+    """Si uvicorn las cerrara antes, el ALB reutilizaría una conexión ya cerrada: 502."""
+    assert opcion_del_cmd("--timeout-keep-alive") > IDLE_TIMEOUT_ALB_S
+
+
+def test_graceful_shutdown_waits_for_a_request_and_ends_before_kubernetes_kills_the_pod() -> None:
+    apagado = opcion_del_cmd("--timeout-graceful-shutdown")
+
+    assert make_settings().request_timeout_s < apagado < GRACIA_KUBERNETES_S

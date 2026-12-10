@@ -259,7 +259,7 @@
           "next_cursor": {
             "anyOf": [
               {
-                "maxLength": 512,
+                "maxLength": 4096,
                 "type": "string"
               },
               {
@@ -1301,7 +1301,7 @@
           "next_cursor": {
             "anyOf": [
               {
-                "maxLength": 512,
+                "maxLength": 4096,
                 "type": "string"
               },
               {
@@ -1449,7 +1449,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 512,
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 {
@@ -1974,7 +1974,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 512,
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 {
@@ -2461,7 +2461,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 512,
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 {
@@ -2987,7 +2987,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 512,
+                  "maxLength": 4096,
                   "type": "string"
                 },
                 {

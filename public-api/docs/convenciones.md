@@ -150,7 +150,9 @@ errores HTTP en JSON):
   que casi no cambia. Los errores van con `no-store`.
 - **Caché condicional:** cada respuesta trae `ETag` (débil, `W/"…"`) y `Last-Modified`. Reenvíalos en
   `If-None-Match` o `If-Modified-Since`: si los datos no cambiaron, la respuesta es **304** sin cuerpo y no se
-  ejecuta la consulta. `If-None-Match` manda sobre `If-Modified-Since`.
+  ejecuta la consulta. `If-None-Match` manda sobre `If-Modified-Since`. En registros solo `If-None-Match` da
+  304: un registro que deja de publicarse o un texto del formulario corregido no cambian `Last-Modified`, así
+  que `If-Modified-Since` responde siempre 200.
 
 ## Límite de solicitudes
 

@@ -20,6 +20,15 @@ from public_api.schemas.transacciones import TransaccionesMeta, TransaccionesQue
 from public_api.services import cache, cursor
 from public_api.services.cache import Condiciones, Revalidacion
 
+# El tipo del valor de orden de cada campo de `sort`, para validar el cursor. El desempate es `id` (entero) y `canal`.
+TIPOS_ORDEN: dict[str, cursor.TipoValor] = {
+    "nombre_institucion": str,
+    "nombre": str,
+    "codigo": str,
+    "canal": str,
+    "total": int,  # bigint
+}
+
 
 class TransaccionesService:
     def __init__(
@@ -74,8 +83,10 @@ class TransaccionesService:
             meta = TransaccionesMeta(limit=query.limit, count=0, total=0, next_cursor=None, anio=query.anio)
             return [], meta
         huella = cursor.huella_filtros(consulta)
-        posicion = cursor.decodificar(query.cursor, query.sort, huella) if query.cursor else None
         orden = parse_sort(query.sort)
+        posicion = None
+        if query.cursor:
+            posicion = cursor.decodificar(query.cursor, query.sort, huella, TIPOS_ORDEN[orden.campo], (int, str))
         filas = await self.repository.pagina(
             PedidoTransacciones(
                 consulta=consulta,

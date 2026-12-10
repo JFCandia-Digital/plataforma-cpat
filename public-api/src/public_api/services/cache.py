@@ -50,15 +50,21 @@ def revalidar(
     zona: ZoneInfo,
     max_age_s: int,
     condiciones: Condiciones,
+    *,
+    acepta_if_modified_since: bool = True,
 ) -> Revalidacion:
-    """`valores` arman el ETag; `fechas` (en hora local, como las guarda la base) el Last-Modified."""
+    """`valores` arman el ETag; `fechas` (en hora local, como las guarda la base) el Last-Modified.
+
+    Con `acepta_if_modified_since=False` solo el ETag puede dar 304: para los recursos que cambian sin que se mueva
+    ninguna fecha. El Last-Modified se sigue enviando (es parte del contrato), pero no decide.
+    """
     etag = calcular_etag(recurso, parametros, valores)
     last_modified = ultima_modificacion(fechas, zona)
     return Revalidacion(
         etag=etag,
         last_modified=last_modified,
         cache_control=f"public, max-age={max_age_s}",
-        sin_cambios=sin_cambios(condiciones, etag, last_modified),
+        sin_cambios=sin_cambios(condiciones, etag, last_modified if acepta_if_modified_since else None),
     )
 
 

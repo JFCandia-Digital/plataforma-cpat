@@ -1,5 +1,7 @@
 """Los endpoints de registros con el repositorio reemplazado por un fake."""
 
+import base64
+import json
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -8,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from public_api.repositories.registros import RegistrosRepository
+from public_api.schemas.common import LARGO_MAX_CURSOR
 from public_api.schemas.registros import PREGUNTAS_FILTRABLES, SORT_REGISTROS
 from tests.fakes import INSTITUCION, FakeRegistrosRepository, fila_registro
 
@@ -124,6 +127,25 @@ def test_damaged_cursor_is_400(client: TestClient, fake: FakeRegistrosRepository
     assert response.json()["code"] == "bad_request"
 
 
+@pytest.mark.parametrize(
+    ("campo", "valor"), [("valor", {"a": 1}), ("valor", ["x"]), ("desempate", [2**70]), ("desempate", [])]
+)
+def test_altered_cursor_is_400_and_does_not_reach_the_database(
+    client: TestClient, fake: FakeRegistrosRepository, campo: str, valor: Any
+) -> None:
+    """El sort y la huella se copian de un cursor válido; solo cambian los valores."""
+    cursor = client.get(POR_ID, params={"limit": 2}).json()["meta"]["next_cursor"]
+    datos = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
+    datos[campo] = valor
+    alterado = base64.urlsafe_b64encode(json.dumps(datos).encode()).decode()
+
+    response = client.get(POR_ID, params={"limit": 2, "cursor": alterado})
+
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["parameter"] == "cursor"
+    assert len(fake.pedidos) == 1  # solo la primera página llegó al repositorio
+
+
 def test_record_shape(client: TestClient, app: FastAPI) -> None:
     fila = fila_registro(tipo_procedimiento={"id": "XX", "descripcion": None})
     app.dependency_overrides[RegistrosRepository] = lambda: FakeRegistrosRepository([fila])
@@ -140,6 +162,20 @@ def test_record_shape(client: TestClient, app: FastAPI) -> None:
     assert registro["fecha_actualizacion"] == "2024-12-11T15:58:28-03:00"
     assert registro["fecha_fin_vigencia"] is None
     assert registro["vigencia"] == "vigente"
+
+
+@pytest.mark.parametrize("url", [POR_ID, POR_CODIGO, f"{DETALLE}/1"])
+def test_personal_data_in_nomina_is_masked(client: TestClient, app: FastAPI, url: str) -> None:
+    fila = fila_registro()
+    respuesta = fila["nomina"]["caracterizacion"][0]
+    respuesta["alternativas"] = [{"id_alternativa": None, "alternativa": "Consultas a ana@correo.cl o +56 9 1234 5678"}]
+    app.dependency_overrides[RegistrosRepository] = lambda: FakeRegistrosRepository([fila])
+
+    body = client.get(url).json()
+    registro = body["data"][0] if isinstance(body["data"], list) else body["data"]
+
+    alternativa = registro["nomina"]["caracterizacion"][0]["alternativas"][0]["alternativa"]
+    assert alternativa == "Consultas a ***@******.** o +** * **** ****"
 
 
 def test_dates_keep_the_offset_of_the_view(client: TestClient, app: FastAPI) -> None:
@@ -227,7 +263,7 @@ def test_without_answer_filters_there_is_no_question_filter(client: TestClient, 
         {"limit": "500"},
         {"limit": "0"},
         {"sort": "nombre"},
-        {"cursor": "x" * 513},
+        {"cursor": "x" * (LARGO_MAX_CURSOR + 1)},
         {"codigo": "a\x00b"},
     ],
 )

@@ -195,3 +195,19 @@ def test_conditional_cache_against_the_database(client: TestClient) -> None:
     assert segunda.status_code == 304
     # max(fecha_actualizacion) de la vista sin el offset: es hora de Chile (verano, UTC-3).
     assert primera.headers["last-modified"] == "Mon, 16 Nov 2026 14:35:03 GMT"
+
+
+def test_etag_changes_when_a_form_text_changes(client: TestClient, conexion_admin: psycopg.Connection[Any]) -> None:
+    """Una migración que corrige el texto de una pregunta no mueve ninguna fecha, pero cambia `nomina`."""
+    antes = client.get(INST_600).headers["etag"]
+    original = conexion_admin.execute("SELECT pregunta FROM cpat.preguntas WHERE id_pregunta = 11").fetchone()
+    assert original is not None
+    try:
+        conexion_admin.execute("UPDATE cpat.preguntas SET pregunta = pregunta || ' (corregida)' WHERE id_pregunta = 11")
+
+        respuesta = client.get(INST_600, headers={"If-None-Match": antes})
+    finally:
+        conexion_admin.execute("UPDATE cpat.preguntas SET pregunta = %s WHERE id_pregunta = 11", (original[0],))
+
+    assert respuesta.status_code == 200
+    assert respuesta.headers["etag"] != antes

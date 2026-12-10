@@ -18,6 +18,7 @@ preguntas = sa.table(
     sa.column("descripcion_api", sa.Text),
     sa.column("secuencia", sa.Integer),
     sa.column("fecha_actualizacion", sa.DateTime),
+    sa.column("tipo_respuesta_render", sa.String),
     schema="cpat",
 )
 

@@ -7,6 +7,7 @@ from pydantic import Field
 
 from public_api.schemas.common import (
     EnteroPositivo,
+    LargoDocumentado,
     QueryModel,
     ResponseModel,
     TextoLibre,
@@ -67,9 +68,10 @@ class PreguntasQuery(QueryModel):
 class AlternativaResponse(ResponseModel):
     id_pregunta: int = Field(description="Pregunta a la que pertenece.", examples=[15])
     id_alternativa: int = Field(description="Identificador de la alternativa.", examples=[61])
-    alternativa: str | None = Field(max_length=1000, description="Texto de la alternativa.", examples=["Sí"])
-    descripcion: str | None = Field(
-        max_length=5000,
+    alternativa: Annotated[str, LargoDocumentado(1000)] | None = Field(
+        description="Texto de la alternativa.", examples=["Sí"]
+    )
+    descripcion: Annotated[str, LargoDocumentado(5000)] | None = Field(
         description="Explicación de la alternativa. Puede venir null si no tiene una cargada.",
         examples=[None],
     )
@@ -77,18 +79,22 @@ class AlternativaResponse(ResponseModel):
 
 class PreguntaResponse(ResponseModel):
     id_pregunta: int = Field(description="Identificador de la pregunta.", examples=[15])
-    pregunta: str | None = Field(max_length=1000, description="Texto de la pregunta en el formulario.")
-    seccion: str | None = Field(max_length=200, description="Sección del formulario.", examples=["identificacion"])
-    descripcion: str | None = Field(
-        max_length=5000, description="Explicación de la pregunta; null si no tiene una cargada."
+    pregunta: Annotated[str, LargoDocumentado(1000)] | None = Field(
+        description="Texto de la pregunta en el formulario."
     )
-    tipo_registro: Annotated[list[TipoRegistro], Field(max_length=3)] = Field(
+    seccion: Annotated[str, LargoDocumentado(200)] | None = Field(
+        description="Sección del formulario.", examples=["identificacion"]
+    )
+    descripcion: Annotated[str, LargoDocumentado(5000)] | None = Field(
+        description="Explicación de la pregunta; null si no tiene una cargada."
+    )
+    tipo_registro: Annotated[list[TipoRegistro], LargoDocumentado(3)] = Field(
         description=(
             "Tipos de registro cuyo formulario incluye esta pregunta (mismos valores que "
             "`tipo_procedimiento.descripcion` en los registros)."
         ),
     )
-    alternativas: Annotated[list[AlternativaResponse], Field(max_length=2000)] = Field(
+    alternativas: Annotated[list[AlternativaResponse], LargoDocumentado(2000)] = Field(
         description="Alternativas de respuesta, en el orden del formulario. Vacía si la pregunta es de texto libre.",
     )
 
@@ -109,5 +115,5 @@ class TotalMeta(ResponseModel):
 
 
 class PreguntasResponse(ResponseModel):
-    data: Annotated[list[PreguntaResponse], Field(max_length=1000)]
+    data: Annotated[list[PreguntaResponse], LargoDocumentado(1000)]
     meta: TotalMeta

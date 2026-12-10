@@ -1,16 +1,12 @@
 """SQL de preguntas y respuestas: una sola consulta trae las preguntas con sus alternativas."""
 
 from dataclasses import dataclass
-from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import Depends
 from sqlalchemy.dialects.postgresql import aggregate_order_by
-from sqlalchemy.ext.asyncio import AsyncConnection
 
-from public_api.db.session import get_connection
 from public_api.db.tables import alternativas, preguntas
-from public_api.repositories import DbRow
+from public_api.repositories import Conexion, DbRow
 
 COLUMNAS_ORDEN = {
     "secuencia": preguntas.c.secuencia,
@@ -119,7 +115,7 @@ def build_validador_query() -> sa.Select[tuple[object, ...]]:
 
 
 class PreguntasRespuestasRepository:
-    def __init__(self, connection: Annotated[AsyncConnection, Depends(get_connection)]) -> None:
+    def __init__(self, connection: Conexion) -> None:
         self.connection = connection
 
     async def listar(self, filtros: FiltrosPreguntas) -> list[DbRow]:

@@ -1,6 +1,7 @@
 """Reglas de registros: filtros, cursor y total solo en la primera página."""
 
-from typing import Annotated
+from collections.abc import Mapping
+from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends
@@ -13,6 +14,16 @@ from public_api.schemas.registros import PREGUNTAS_FILTRABLES, RegistroResponse,
 from public_api.services import cache, cursor
 from public_api.services.cache import Condiciones, Revalidacion
 from public_api.services.cursor import Pagina
+from public_api.services.datos_personales import enmascarar_json
+
+# El tipo del valor de orden de cada campo de `sort`, para validar el cursor. El desempate es `id` (entero).
+TIPOS_ORDEN: dict[str, cursor.TipoValor] = {
+    "codigo": str,
+    "id": int,
+    "nombre_institucion": str,
+    "fecha_creacion": str,  # la vista las trae como texto ISO 8601
+    "fecha_actualizacion": str,
+}
 
 
 class RegistrosService:
@@ -41,14 +52,17 @@ class RegistrosService:
             "query": query.model_dump(mode="json"),
             "ruta": {"codigo_institucion": codigo_institucion, "id_institucion": id_institucion},
         }
+        # Solo el ETag da 304: un registro que deja de publicarse o un texto del formulario corregido no mueven
+        # ninguna fecha, así que If-Modified-Since respondería 304 con datos viejos.
         return cache.revalidar(
             "registros",
             parametros,
-            [valores["fecha"], valores["cantidad"], valores["instituciones"]],
+            [valores["fecha"], valores["cantidad"], valores["instituciones"], valores["textos"]],
             [valores["fecha"], valores["instituciones"]],
             self.zona,
             self.max_age_s,
             condiciones,
+            acepta_if_modified_since=False,
         )
 
     async def revalidar_registro(self, registro_id: int, condiciones: Condiciones) -> Revalidacion | None:
@@ -56,14 +70,16 @@ class RegistrosService:
         valores = await self.repository.validador_registro(registro_id)
         if valores is None:
             return None
+        # Igual que en el listado: un texto del formulario corregido no mueve la fecha del registro.
         return cache.revalidar(
             "registro",
             {"id": registro_id},
-            [valores["fecha"], valores["institucion"]],
+            [valores["fecha"], valores["institucion"], valores["textos"]],
             [valores["fecha"], valores["institucion"]],
             self.zona,
             self.max_age_s,
             condiciones,
+            acepta_if_modified_since=False,
         )
 
     async def listar(
@@ -77,14 +93,16 @@ class RegistrosService:
         pagina = await self.pagina(query, filtros)
         # El total solo en la primera página: no se paga el conteo en cada página.
         total = None if query.cursor else await self.repository.total(filtros)
-        data = [RegistroResponse.from_row(fila) for fila in pagina.filas]
+        data = [registro_publico(fila) for fila in pagina.filas]
         meta = CursorMeta(limit=query.limit, count=len(data), total=total, next_cursor=pagina.next_cursor)
         return data, meta
 
     async def pagina(self, query: RegistrosDeInstitucionQuery, filtros: FiltrosRegistros) -> Pagina:
         huella = cursor.huella_filtros(filtros)
-        posicion = cursor.decodificar(query.cursor, query.sort, huella) if query.cursor else None
         orden = parse_sort(query.sort)
+        posicion = None
+        if query.cursor:
+            posicion = cursor.decodificar(query.cursor, query.sort, huella, TIPOS_ORDEN[orden.campo], (int,))
         pedido = PedidoPagina(
             filtros=filtros,
             orden=orden.campo,
@@ -99,7 +117,12 @@ class RegistrosService:
         fila = await self.repository.obtener(registro_id)
         if fila is None:
             raise NotFound("Registro no encontrado")
-        return RegistroResponse.from_row(fila)
+        return registro_publico(fila)
+
+
+def registro_publico(fila: Mapping[str, Any]) -> RegistroResponse:
+    """El registro que se publica: RUT, correos y teléfonos de las respuestas (`nomina`) van enmascarados."""
+    return RegistroResponse.from_row({**fila, "nomina": enmascarar_json(fila["nomina"])})
 
 
 def filtros_desde(

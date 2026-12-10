@@ -1,5 +1,7 @@
 """Las transacciones de una institución (por id o por código) con el repositorio reemplazado por un fake."""
 
+import base64
+import json
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -222,3 +224,34 @@ def test_cursor_of_another_scope_is_400(client: TestClient, app: FastAPI) -> Non
 
     assert response.status_code == 400
     assert response.json()["errors"][0]["parameter"] == "cursor"
+
+
+def test_cursor_with_total_of_another_type_is_400(client: TestClient, app: FastAPI) -> None:
+    """Ordenado por `total` (bigint), el valor del cursor tiene que ser entero; el desempate, (id, canal)."""
+    filas = [fila_transaccion(id=i, total=i) for i in (1, 2, 3)]
+    repo = usar(app, FakeTransaccionesRepository(filas))
+    cursor = get(client, limit=1, sort="total").json()["meta"]["next_cursor"]
+    datos = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
+    datos["valor"] = "1"
+    alterado = base64.urlsafe_b64encode(json.dumps(datos).encode()).decode()
+
+    response = get(client, limit=1, sort="total", cursor=alterado)
+
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["parameter"] == "cursor"
+    assert len(repo.pedidos) == 1
+
+
+def test_long_order_value_pages_without_errors(client: TestClient, app: FastAPI) -> None:
+    """Ordenado por `nombre`, el cursor lleva el nombre completo: uno largo (con tildes, 2 bytes en UTF-8) no puede
+    dejar el cursor sobre su propio máximo, ni en la respuesta (500) ni al pedir la página siguiente (422)."""
+    nombre = "Solicitud de información ñandú " * 50  # 1500 caracteres
+    filas = [fila_transaccion(id=i, nombre=nombre, valor_orden=nombre) for i in (1, 2)]
+    usar(app, FakeTransaccionesRepository(filas))
+
+    primera = get(client, limit=1, sort="nombre")
+    assert primera.status_code == 200
+    assert len(primera.json()["meta"]["next_cursor"]) > 512
+
+    segunda = client.get(primera.json()["links"]["next"])
+    assert segunda.status_code == 200

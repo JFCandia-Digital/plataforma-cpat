@@ -1,15 +1,12 @@
 """SQL de transacciones: buscar la institución y consultar cpat.f_transacciones_api."""
 
 from dataclasses import dataclass
-from typing import Annotated, Any
+from typing import Any
 
 import sqlalchemy as sa
-from fastapi import Depends
 from sqlalchemy.dialects.postgresql import aggregate_order_by
-from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.sql.elements import ColumnElement
 
-from public_api.db.session import get_connection
 from public_api.db.tables import (
     f_transacciones_api,
     instituciones,
@@ -18,7 +15,7 @@ from public_api.db.tables import (
     procedimiento_administrativo,
     transacciones,
 )
-from public_api.repositories import DbRow
+from public_api.repositories import Conexion, DbRow
 from public_api.repositories.comun import texto_igual
 from public_api.repositories.paginacion import Posicion, keyset_condition, orden_keyset
 
@@ -150,7 +147,7 @@ def build_validador_query(anio: int) -> sa.Select[Any]:
 
 
 class TransaccionesRepository:
-    def __init__(self, connection: Annotated[AsyncConnection, Depends(get_connection)]) -> None:
+    def __init__(self, connection: Conexion) -> None:
         self.connection = connection
 
     async def buscar_instituciones(self, codigo: str) -> list[DbRow]:
