@@ -1,16 +1,13 @@
 """SQL de registros sobre la vista cpat.v_registros."""
 
 from dataclasses import dataclass
-from typing import Annotated, Any
+from typing import Any
 
 import sqlalchemy as sa
-from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.sql.elements import ColumnElement
 
-from public_api.db.session import get_connection
 from public_api.db.tables import instituciones, respuestas, v_registros
-from public_api.repositories import DbRow
+from public_api.repositories import Conexion, DbRow
 from public_api.repositories.comun import texto_igual
 from public_api.repositories.paginacion import Posicion, keyset_condition, orden_keyset
 
@@ -128,7 +125,7 @@ def build_validador_registro_query(registro_id: int) -> sa.Select[Any]:
 
 
 class RegistrosRepository:
-    def __init__(self, connection: Annotated[AsyncConnection, Depends(get_connection)]) -> None:
+    def __init__(self, connection: Conexion) -> None:
         self.connection = connection
 
     async def pagina(self, pedido: PedidoPagina) -> list[DbRow]:
