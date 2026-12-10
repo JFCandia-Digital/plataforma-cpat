@@ -16,6 +16,15 @@ from public_api.services.cache import Condiciones, Revalidacion
 from public_api.services.cursor import Pagina
 from public_api.services.datos_personales import enmascarar_json
 
+# El tipo del valor de orden de cada campo de `sort`, para validar el cursor. El desempate es `id` (entero).
+TIPOS_ORDEN: dict[str, cursor.TipoValor] = {
+    "codigo": str,
+    "id": int,
+    "nombre_institucion": str,
+    "fecha_creacion": str,  # la vista las trae como texto ISO 8601
+    "fecha_actualizacion": str,
+}
+
 
 class RegistrosService:
     def __init__(
@@ -85,8 +94,10 @@ class RegistrosService:
 
     async def pagina(self, query: RegistrosDeInstitucionQuery, filtros: FiltrosRegistros) -> Pagina:
         huella = cursor.huella_filtros(filtros)
-        posicion = cursor.decodificar(query.cursor, query.sort, huella) if query.cursor else None
         orden = parse_sort(query.sort)
+        posicion = None
+        if query.cursor:
+            posicion = cursor.decodificar(query.cursor, query.sort, huella, TIPOS_ORDEN[orden.campo], (int,))
         pedido = PedidoPagina(
             filtros=filtros,
             orden=orden.campo,

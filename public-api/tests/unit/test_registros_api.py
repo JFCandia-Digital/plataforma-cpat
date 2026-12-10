@@ -1,5 +1,7 @@
 """Los endpoints de registros con el repositorio reemplazado por un fake."""
 
+import base64
+import json
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -122,6 +124,25 @@ def test_damaged_cursor_is_400(client: TestClient, fake: FakeRegistrosRepository
 
     assert response.status_code == 400
     assert response.json()["code"] == "bad_request"
+
+
+@pytest.mark.parametrize(
+    ("campo", "valor"), [("valor", {"a": 1}), ("valor", ["x"]), ("desempate", [2**70]), ("desempate", [])]
+)
+def test_altered_cursor_is_400_and_does_not_reach_the_database(
+    client: TestClient, fake: FakeRegistrosRepository, campo: str, valor: Any
+) -> None:
+    """El sort y la huella se copian de un cursor válido; solo cambian los valores."""
+    cursor = client.get(POR_ID, params={"limit": 2}).json()["meta"]["next_cursor"]
+    datos = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
+    datos[campo] = valor
+    alterado = base64.urlsafe_b64encode(json.dumps(datos).encode()).decode()
+
+    response = client.get(POR_ID, params={"limit": 2, "cursor": alterado})
+
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["parameter"] == "cursor"
+    assert len(fake.pedidos) == 1  # solo la primera página llegó al repositorio
 
 
 def test_record_shape(client: TestClient, app: FastAPI) -> None:

@@ -1,5 +1,7 @@
 """Las transacciones de una institución (por id o por código) con el repositorio reemplazado por un fake."""
 
+import base64
+import json
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -222,3 +224,19 @@ def test_cursor_of_another_scope_is_400(client: TestClient, app: FastAPI) -> Non
 
     assert response.status_code == 400
     assert response.json()["errors"][0]["parameter"] == "cursor"
+
+
+def test_cursor_with_total_of_another_type_is_400(client: TestClient, app: FastAPI) -> None:
+    """Ordenado por `total` (bigint), el valor del cursor tiene que ser entero; el desempate, (id, canal)."""
+    filas = [fila_transaccion(id=i, total=i) for i in (1, 2, 3)]
+    repo = usar(app, FakeTransaccionesRepository(filas))
+    cursor = get(client, limit=1, sort="total").json()["meta"]["next_cursor"]
+    datos = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
+    datos["valor"] = "1"
+    alterado = base64.urlsafe_b64encode(json.dumps(datos).encode()).decode()
+
+    response = get(client, limit=1, sort="total", cursor=alterado)
+
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["parameter"] == "cursor"
+    assert len(repo.pedidos) == 1
