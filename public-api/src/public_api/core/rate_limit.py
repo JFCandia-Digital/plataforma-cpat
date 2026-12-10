@@ -3,6 +3,7 @@
 Se usa como dependencia: el router `/api/v1` aplica el límite general y transacciones suma el suyo.
 """
 
+import asyncio
 import logging
 import math
 import time
@@ -23,6 +24,10 @@ NAMESPACE = "cpat-public-api"
 UNIDADES = {"second": "segundo", "minute": "minuto", "hour": "hora", "day": "día", "month": "mes", "year": "año"}
 # Clave en `request.state` (o sea, en `scope["state"]`): RequestContextMiddleware copia estos headers a la respuesta.
 STATE_KEY = "rate_limit_headers"
+# Lo más que se espera al storage por solicitud (las dos llamadas juntas). Redis responde en milisegundos; si no
+# contesta (red cortada, failover), la espera de la librería llega a ~25 s y el tope por petición (20 s) respondería
+# 503: con este tope la solicitud pasa sin contar, igual que cuando Redis rechaza la conexión.
+TIEMPO_MAX_STORAGE_S = 0.5
 
 
 class RateLimiter:
@@ -45,9 +50,10 @@ class RateLimiter:
         # X-Client-Id no entra en la clave: si entrara, cambiarlo reiniciaría el contador.
         ip = request.client.host if request.client else "desconocida"
         try:
-            permitido = await self.limiter.hit(limite, NAMESPACE, nombre, ip)
-            stats = await self.limiter.get_window_stats(limite, NAMESPACE, nombre, ip)
-        except Exception:
+            async with asyncio.timeout(TIEMPO_MAX_STORAGE_S):
+                permitido = await self.limiter.hit(limite, NAMESPACE, nombre, ip)
+                stats = await self.limiter.get_window_stats(limite, NAMESPACE, nombre, ip)
+        except Exception:  # también TimeoutError: el storage no contestó a tiempo
             # Sin storage no hay cómo contar: es mejor responder que cortar la API completa.
             logger.warning("Rate limit sin storage disponible; la solicitud pasa sin contar", exc_info=True)
             return

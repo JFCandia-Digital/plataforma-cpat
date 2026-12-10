@@ -1,13 +1,17 @@
 """Rate limit por IP: 429, headers RateLimit-*, límite propio de transacciones, X-Client-Id e IP real tras el proxy."""
 
 import logging
+import socket
+import time
 from typing import Any
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
+from public_api.core import rate_limit
 from public_api.main import create_app
 from public_api.repositories.preguntas_respuestas import PreguntasRespuestasRepository
 from public_api.repositories.transacciones import TransaccionesRepository
@@ -143,6 +147,28 @@ def test_storage_failure_lets_the_request_through(caplog: pytest.LogCaptureFixtu
 
     assert response.status_code == 200
     assert "ratelimit-limit" not in response.headers
+    assert any("Rate limit sin storage" in r.getMessage() for r in caplog.records)
+
+
+def test_redis_that_does_not_answer_lets_the_request_through(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Con la librería real: un puerto que acepta la conexión y nunca contesta (red cortada, failover)."""
+    monkeypatch.setattr(rate_limit, "TIEMPO_MAX_STORAGE_S", 0.2)
+    with socket.socket() as mudo:
+        mudo.bind(("127.0.0.1", 0))
+        mudo.listen()  # el kernel completa la conexión, pero nadie lee ni responde
+        puerto = mudo.getsockname()[1]
+        app = app_con_limite(rate_limit_storage_uri=SecretStr(f"async+redis://127.0.0.1:{puerto}"))
+
+        inicio = time.monotonic()
+        with caplog.at_level(logging.WARNING, logger="public_api"):
+            response = TestClient(app).get(PREGUNTAS)
+        demora = time.monotonic() - inicio
+
+    assert response.status_code == 200
+    assert "ratelimit-limit" not in response.headers
+    assert demora < 2
     assert any("Rate limit sin storage" in r.getMessage() for r in caplog.records)
 
 
