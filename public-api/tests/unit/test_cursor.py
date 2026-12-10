@@ -65,7 +65,6 @@ def cursor_alterado(valor: Any, desempate: Any) -> str:
         (["x"], [7]),  # lista
         (5, [7]),  # entero donde va texto
         (True, [7]),
-        ("x" * 1001, [7]),  # texto demasiado largo
         ("a\x00b", [7]),  # Postgres no acepta \x00
         ("x", ["7"]),  # texto donde va entero
         ("x", [2**63]),  # fuera de bigint

@@ -19,10 +19,9 @@ from public_api.repositories import DbRow
 from public_api.repositories.paginacion import Posicion
 
 # Los valores que puede traer un cursor: texto o entero (y null). Los enteros, dentro de bigint; el texto, sin \x00
-# (Postgres no lo acepta) y con un largo razonable.
+# (Postgres no lo acepta). El largo del texto ya lo acota el máximo del parámetro `cursor` (LARGO_MAX_CURSOR).
 TipoValor = type[int] | type[str]
 ENTERO_MIN, ENTERO_MAX = -(2**63), 2**63 - 1
-LARGO_MAX_TEXTO = 1000
 
 
 @dataclass(frozen=True)
@@ -56,7 +55,7 @@ def valor_valido(valor: Any, tipo: TipoValor) -> bool:
         return True
     if tipo is int:
         return type(valor) is int and ENTERO_MIN <= valor <= ENTERO_MAX
-    return type(valor) is str and len(valor) <= LARGO_MAX_TEXTO and "\x00" not in valor
+    return type(valor) is str and "\x00" not in valor
 
 
 def decodificar(

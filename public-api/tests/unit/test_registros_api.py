@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from public_api.repositories.registros import RegistrosRepository
+from public_api.schemas.common import LARGO_MAX_CURSOR
 from public_api.schemas.registros import PREGUNTAS_FILTRABLES, SORT_REGISTROS
 from tests.fakes import INSTITUCION, FakeRegistrosRepository, fila_registro
 
@@ -262,7 +263,7 @@ def test_without_answer_filters_there_is_no_question_filter(client: TestClient, 
         {"limit": "500"},
         {"limit": "0"},
         {"sort": "nombre"},
-        {"cursor": "x" * 513},
+        {"cursor": "x" * (LARGO_MAX_CURSOR + 1)},
         {"codigo": "a\x00b"},
     ],
 )

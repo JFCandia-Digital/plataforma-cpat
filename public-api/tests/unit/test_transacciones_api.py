@@ -240,3 +240,18 @@ def test_cursor_with_total_of_another_type_is_400(client: TestClient, app: FastA
     assert response.status_code == 400
     assert response.json()["errors"][0]["parameter"] == "cursor"
     assert len(repo.pedidos) == 1
+
+
+def test_long_order_value_pages_without_errors(client: TestClient, app: FastAPI) -> None:
+    """Ordenado por `nombre`, el cursor lleva el nombre completo: uno largo (con tildes, 2 bytes en UTF-8) no puede
+    dejar el cursor sobre su propio máximo, ni en la respuesta (500) ni al pedir la página siguiente (422)."""
+    nombre = "Solicitud de información ñandú " * 50  # 1500 caracteres
+    filas = [fila_transaccion(id=i, nombre=nombre, valor_orden=nombre) for i in (1, 2)]
+    usar(app, FakeTransaccionesRepository(filas))
+
+    primera = get(client, limit=1, sort="nombre")
+    assert primera.status_code == 200
+    assert len(primera.json()["meta"]["next_cursor"]) > 512
+
+    segunda = client.get(primera.json()["links"]["next"])
+    assert segunda.status_code == 200

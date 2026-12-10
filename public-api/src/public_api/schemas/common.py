@@ -58,13 +58,19 @@ def parse_sort(sort: str) -> Orden:
     return Orden(campo=sort.removeprefix("-"), descendente=sort.startswith("-"))
 
 
+# El cursor lleva el valor del campo de orden de la última fila, así que su largo depende de los datos: el nombre de
+# registro más largo de cpat_devel (489 caracteres, en /transacciones?sort=nombre) da un cursor de 822. 4096 deja
+# margen para nombres de unos 1500 caracteres y sigue cabiendo holgado en una URL.
+LARGO_MAX_CURSOR = 4096
+
+
 class CursorQuery(QueryModel):
     """Parámetros de las colecciones paginadas por cursor."""
 
     limit: int = Field(100, ge=1, le=100, description="Filas por página (1 a 100).", examples=[100])
     cursor: str | None = Field(
         None,
-        max_length=512,
+        max_length=LARGO_MAX_CURSOR,
         description="Texto opaco de `meta.next_cursor` para pedir la página siguiente. Sirve solo con el mismo `sort` "
         "y los mismos filtros.",
         examples=[None],
@@ -79,7 +85,9 @@ class CursorMeta(ResponseModel):
         examples=[58670],
     )
     next_cursor: str | None = Field(
-        max_length=512, description="Cursor de la página siguiente; null en la última.", examples=["eyJzb3J0Ijoi..."]
+        max_length=LARGO_MAX_CURSOR,
+        description="Cursor de la página siguiente; null en la última.",
+        examples=["eyJzb3J0Ijoi..."],
     )
 
 
