@@ -185,6 +185,21 @@ def test_cors_preflight_only_get() -> None:
     assert client.options(URL, headers=post).status_code == 400
 
 
+@pytest.mark.parametrize("header", ["x-client-id", "if-none-match", "if-modified-since"])
+def test_cors_preflight_accepts_the_headers_the_api_documents(header: str) -> None:
+    """X-Client-Id (identifica al consumidor) y los de la caché condicional: sin ellos, el navegador no los manda."""
+    preflight = {
+        "Origin": "https://datos.gob.cl",
+        "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": header,
+    }
+
+    response = cors_client().options(URL, headers=preflight)
+
+    assert response.status_code == 200
+    assert header in response.headers["access-control-allow-headers"].lower()
+
+
 def test_cors_postman_headers_need_wildcard() -> None:
     preflight = {
         "Origin": "https://datos.gob.cl",

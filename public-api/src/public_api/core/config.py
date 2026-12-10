@@ -13,7 +13,16 @@ API_VERSION = "1.0.0"
 
 # Headers que un navegador puede mandar en una petición CORS. Postman web agrega otros (Cache-Control,
 # Postman-Token…): para eso, en local, PUBLIC_API_CORS_ALLOWED_HEADERS=*.
-CORS_HEADERS_POR_DEFECTO = ["Accept", "Accept-Language", "Content-Language", "X-Request-ID"]
+# X-Client-Id identifica al consumidor; If-None-Match e If-Modified-Since son los de la caché condicional (304).
+CORS_HEADERS_POR_DEFECTO = [
+    "Accept",
+    "Accept-Language",
+    "Content-Language",
+    "X-Request-ID",
+    "X-Client-Id",
+    "If-None-Match",
+    "If-Modified-Since",
+]
 AMBIENTES_DE_DESARROLLO = {"local", "test"}
 # El ALB corta las conexiones inactivas a los 60 s por defecto: el tope por petición tiene que ser menor.
 IDLE_TIMEOUT_ALB_S = 60

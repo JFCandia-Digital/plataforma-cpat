@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from public_api.core.config import IDLE_TIMEOUT_ALB_S, Settings
+from public_api.core.config import CORS_HEADERS_POR_DEFECTO, IDLE_TIMEOUT_ALB_S, Settings
 from tests.conftest import make_settings
 
 DB_VARS = {
@@ -72,7 +72,7 @@ def test_cors_lists_are_comma_separated() -> None:
     settings = make_settings(cors_allowed_origins="https://a.cl, https://b.cl")
 
     assert settings.cors_allowed_origins == ["https://a.cl", "https://b.cl"]
-    assert settings.cors_allowed_headers == ["Accept", "Accept-Language", "Content-Language", "X-Request-ID"]
+    assert settings.cors_allowed_headers == CORS_HEADERS_POR_DEFECTO
 
 
 def test_cors_lists_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
