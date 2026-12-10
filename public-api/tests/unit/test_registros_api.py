@@ -142,6 +142,20 @@ def test_record_shape(client: TestClient, app: FastAPI) -> None:
     assert registro["vigencia"] == "vigente"
 
 
+@pytest.mark.parametrize("url", [POR_ID, POR_CODIGO, f"{DETALLE}/1"])
+def test_personal_data_in_nomina_is_masked(client: TestClient, app: FastAPI, url: str) -> None:
+    fila = fila_registro()
+    respuesta = fila["nomina"]["caracterizacion"][0]
+    respuesta["alternativas"] = [{"id_alternativa": None, "alternativa": "Consultas a ana@correo.cl o +56 9 1234 5678"}]
+    app.dependency_overrides[RegistrosRepository] = lambda: FakeRegistrosRepository([fila])
+
+    body = client.get(url).json()
+    registro = body["data"][0] if isinstance(body["data"], list) else body["data"]
+
+    alternativa = registro["nomina"]["caracterizacion"][0]["alternativas"][0]["alternativa"]
+    assert alternativa == "Consultas a ***@******.** o +** * **** ****"
+
+
 def test_dates_keep_the_offset_of_the_view(client: TestClient, app: FastAPI) -> None:
     """La vista ya trae el offset de Chile (-04:00 en invierno, -03:00 en verano): sale tal cual."""
     fila = fila_registro(

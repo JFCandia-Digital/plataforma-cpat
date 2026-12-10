@@ -204,7 +204,8 @@ v1 es solo GET. Si algún día hay endpoints de escritura, se protegen con OAuth
 - **Logs, trazas y métricas:** [docs/observabilidad.md](docs/observabilidad.md).
 - **Variables:** todas las `PUBLIC_API_*`, con su valor por defecto, están en `.env.example`.
 - **Datos personales:** antes de publicar, `uv run python scripts/buscar_datos_personales.py` busca RUT, correos y
-  teléfonos en los textos de la vista (solo lectura, muestra ejemplos enmascarados).
+  teléfonos en los textos de la vista (solo lectura, muestra ejemplos enmascarados). La API los enmascara al
+  responder con los mismos patrones.
 
 ## Prueba de carga
 
@@ -246,9 +247,10 @@ desde la spec con `uv run python scripts/export_postman.py`. Para usarla:
   futuro, un wrapper `SECURITY DEFINER` para dar solo `EXECUTE`.
 - **IP real:** el límite por IP solo es correcto si `FORWARDED_ALLOW_IPS` declara exactamente el proxy que se
   conecta al pod.
-- **Datos personales en textos libres** (las respuestas de texto de `nomina`, como la descripción): el script de
-  búsqueda encontró correos, teléfonos y un RUT en cpat_devel; publicar queda pendiente de decidir si se
-  enmascaran o se excluyen.
+- **Datos personales en textos libres** (las respuestas de texto de `nomina`, como la descripción): la API
+  enmascara con `*` los RUT, correos y teléfonos al responder (`services/datos_personales.py`); la vista los sigue
+  teniendo. Lo que no calce con los patrones (por ejemplo, un nombre) sale tal cual, y algunos números de normas
+  pueden quedar enmascarados por parecer teléfonos.
 - **cert y production todavía no están en la 0173:** la API no funciona allá hasta que se migren.
 - **Una pregunta nueva de caracterización con alternativas** sale en `nomina`, pero no es filtro hasta agregarla a
   `PREGUNTAS_FILTRABLES` (cambio minor). La deriva lo detecta.

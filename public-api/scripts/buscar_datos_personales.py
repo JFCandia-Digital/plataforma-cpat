@@ -7,7 +7,8 @@ valor completo.
 Solo lectura: se conecta con el rol de la API (`PUBLIC_API_DB_*` del `.env` de la raíz o del entorno) y con
 `default_transaction_read_only=on`. Uso: `uv run python scripts/buscar_datos_personales.py`.
 
-Si encuentra datos personales, publicar queda pendiente de una decisión: enmascararlos en la vista o excluir el campo.
+Revisa la vista, no la respuesta: la API los enmascara al responder (`public_api.services.datos_personales`, con
+estos mismos patrones), así que lo que aparezca aquí sale con `*` en /api/v1/registros.
 """
 
 import os
@@ -20,20 +21,11 @@ from typing import Any
 
 import psycopg
 
+from public_api.services.datos_personales import PATRONES
+
 ENV_RAIZ = Path(__file__).resolve().parents[2] / ".env"
 HOST_POR_DEFECTO = "127.0.0.1"
 EJEMPLOS_POR_COLUMNA = 3
-
-PATRONES = {
-    "rut": re.compile(r"\b\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]\b"),
-    "correo": re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b"),
-    # +56 seguido de 8 o 9 dígitos, con o sin espacios o guiones.
-    "telefono_56": re.compile(r"\+\s?56[\s-]?\d(?:[\s-]?\d){7,8}\b"),
-    # Celular: 9 dígitos que empiezan con 9 (9 1234 5678).
-    "celular": re.compile(r"(?<![\d+])\b9[\s-]?\d{4}[\s-]?\d{4}\b"),
-    # Fijo con código de área: (2) 2345 6789, 2 2345 6789, (41) 223 4567, 32-2123456.
-    "fijo": re.compile(r"(?<![\d+])\(?\b(?:2|[3-7]\d)\)?[\s-]\d{3,4}[\s-]?\d{4}\b"),
-}
 
 
 def variables_de_la_api() -> dict[str, str]:

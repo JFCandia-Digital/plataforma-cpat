@@ -1,6 +1,7 @@
 """Reglas de registros: filtros, cursor y total solo en la primera página."""
 
-from typing import Annotated
+from collections.abc import Mapping
+from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends
@@ -13,6 +14,7 @@ from public_api.schemas.registros import PREGUNTAS_FILTRABLES, RegistroResponse,
 from public_api.services import cache, cursor
 from public_api.services.cache import Condiciones, Revalidacion
 from public_api.services.cursor import Pagina
+from public_api.services.datos_personales import enmascarar_json
 
 
 class RegistrosService:
@@ -77,7 +79,7 @@ class RegistrosService:
         pagina = await self.pagina(query, filtros)
         # El total solo en la primera página: no se paga el conteo en cada página.
         total = None if query.cursor else await self.repository.total(filtros)
-        data = [RegistroResponse.from_row(fila) for fila in pagina.filas]
+        data = [registro_publico(fila) for fila in pagina.filas]
         meta = CursorMeta(limit=query.limit, count=len(data), total=total, next_cursor=pagina.next_cursor)
         return data, meta
 
@@ -99,7 +101,12 @@ class RegistrosService:
         fila = await self.repository.obtener(registro_id)
         if fila is None:
             raise NotFound("Registro no encontrado")
-        return RegistroResponse.from_row(fila)
+        return registro_publico(fila)
+
+
+def registro_publico(fila: Mapping[str, Any]) -> RegistroResponse:
+    """El registro que se publica: RUT, correos y teléfonos de las respuestas (`nomina`) van enmascarados."""
+    return RegistroResponse.from_row({**fila, "nomina": enmascarar_json(fila["nomina"])})
 
 
 def filtros_desde(
