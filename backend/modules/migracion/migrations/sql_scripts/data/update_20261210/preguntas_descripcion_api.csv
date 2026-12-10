@@ -1,0 +1,53 @@
+id_pregunta,descripcion_api
+1,"El código de un registro está compuesto por el tipo de registro, el código institucional y un código correlativo de cada institución. Para el tipo de registro se considera lo siguiente:
+- PA: Hace referencia al procedimiento administrativo deriva de función común, el cual se desprende de funciones transversales a la gestión pública, en áreas de soporte o apoyo al mandato institucional, que se desprenden de las áreas de gestión de personas, abastecimiento y/o compras públicas, auditoría, bienes y servicios, entre otras.
+- PT: Hace referencia al procedimiento administrativo de función específica, el cual se desprende de funciones propias y particulares del órgano, que se derivan del cumplimiento de su mandato institucional. Lo anterior, comprende aquello que es representativo del quehacer de la institución de cara las personas y considera las acciones que realiza la institución para que las y los usuarios, personas naturales y/o jurídicas, accedan a sus productos institucionales.
+- TR: Hace referencia a una otra tramitación, el cual considera toda acción necesaria para que una persona, tanto natural y/o jurídica, obtenga un producto entregado por una institución pública (bienes y/o servicios), el cual se genera una respuesta final para quien lo solicita. Estas tramitaciones usualmente se desprenden de las funciones específicas de las instituciones, y aunque no constituyen un procedimiento administrativo en sí mismos, pueden estar relacionados o desprenderse de ellos."
+2,"Denominación del registro, por ejemplo :""Fondos Concursables sobre Transformación Digital""."
+3,Breve descripción que describe el objetivo y alcance de este registro.
+4,Área o dependencia interna a la cual pertenece el registro. En caso de que el registro interactúe con más de un área seleccione aquella responsable jerárquicamente. Esta pregunta considera una lista desplegable distinta para municipios y el resto de los organismos
+5,"Cargo de la o él funcionario responsable de la tramitación del registro. Por ejemplo ""Asesor(a) de Políticas y Estudios""."
+6,"Acto que inicia el procedimiento administrativo de funciones comunes o específica, los que podrán iniciar de oficio o a solicitud de parte interesada."
+8,Los productos son los bienes y/o servicios que pueden ser entregados a las personas en el ejercicio del mandato institucional. Seleccione el producto que mejor se adecúa a este registro.
+9,Indica el número de la Ley de la cual emana o se origina este registro.
+10,Indica la URL desde donde se puede acceder a la Ley señala en el campo anterior
+11,Indica si hay otra(s) fuente(s) adicional(es) a la Ley que regulen de manera complementaria este registro.
+15,Costo o tarifa que debe ser pagado por la o el usuario.
+18,"Identifica el tipo de usuario que realiza esta solicitud. Considerar que, si bien los Órganos de la Administración del Estado son personas jurídicas, se preguntan por separado para conocer con exactitud cuando la solicitud sólo esté disponible para instituciones públicas y no para otros usuarios."
+19,"Indica el segmento al cual se encuentra orientado este registro. En caso de no encontrarse dirigido a un grupo específico de usuarios(as) deberá seleccionar la alternativa ""No aplica""."
+23,"Escala de 0 a 5 que permite clasificar cada registro, según disponga o no de soporte electrónico. En esta escala el nivel 4 sólo aplica a procedimientos administrativos de función específica y otras tramitaciones."
+24,Indica el mes y el año en que este registro se digitalizó en nivel 5 (excluye los otros niveles de digitalización)
+27,"Medio a través del cuál se puede realizar la totalidad del procedimiento administrativo u otras tramitaciones, desde su inicio hasta la entrega de la respuesta final. Para estos canales se solicitarán transacciones."
+28,"Indica el estado actual del expediente asociado a este registro. El expediente es el registro íntegro de todas las actuaciones de un procedimiento administrativo, documentos, resoluciones, notificaciones y comunicaciones que deriven de éste."
+29,"De acuerdo al artículo 18 de la Ley N° 19.880, los(as) interesados(as) tendrán acceso permanente a los expedientes electrónicos, el cuál contendrá un registro de todas las actuaciones del procedimiento. Si dispone de un expediente electrónico, indique si los(as) interesados(as) pueden acceder a éste permanentemente. Si no dispone de expediente electrónico indicar la opción ""No""."
+30,"Indica el número de todas las plataformas electrónicas que apoyan la tramitación del registro, entendiendo como plataforma electrónica el software o conjunto de software, datos e
+infraestructura tecnológica que sustenta procesos o procedimientos."
+32,"Respecto de las plataformas indicadas en la pregunta anterior, señale si ellas cubren todo el procedimiento administrativo o algunas etapas de éste."
+33,"Método o conjunto de procesos electrónicos que sustentan la autenticación con un nivel de confianza determinado, lo anterior de acuerdo con la norma técnica de autenticación. Indique el o los mecanismos de autenticación que permite corroborar la identidad de la persona que realiza este registro."
+34,"Definición de apoyo: La firma electrónica avanzada es aquella certificada por un prestador acreditado, que ha sido creada usando medios que el titular mantiene bajo su exclusivo control, de manera que se vincule únicamente al mismo y a los datos a los que se refiere (Ley N°19.799)."
+35,"Indica si este registro requiere enviar notificaciones durante la tramitación, independiente si ellas se efectúan en papel o electrónicamente."
+36,Indica todas las etapas en la que este registro efectúa notificaciones.
+37,"Indica cómo se envían las notificaciones durante la etapa de inicio, sea ésta a solicitud de partes o de oficio"
+42,Indica si para efectuar este procedimiento administrativo o tramitación se requiere informacion que este en poder de otros órganos de la administración del Estado.
+43,"Esta pregunta debe ser contestada para cada dato, documento y/o expediente que se requiera de otros órganos de la administración del Estado, si hay más de uno debe presionar la opción ""agregar otro dato, documento y/o expediente"" y responder todas las preguntas de caracterización que se mostrarán."
+59,Señale si este registro requiere documentos notariales para su realización.
+60,"Indica el nombre del documento notarial necesario para la realización de este registro, por ejemplo ""escritura pública""."
+62,"Indica la URL de inicio para los procedimientos administrativos de función específica u otras tramitaciones. En el caso de una función común sin URL de inicio, indique la correspondiente a la plataforma preponderante."
+63,"El portal de ChileAtiende entrega información en lenguaje simple y claro sobre cómo y dónde realizar trámites, y los requisitos a cumplir para ello. Se solicita asociar la ficha ChileAteinde a este registro"
+68,"Indica el acto de inicio de este registro. Por ejemplo solicitud de oficio ""Solicitud formal de autoridad para iniciar proceso de investigación sumaria"" y solicitud de parte ""Solicitud de interesado(a) a postulación Fondo Concursable Transformación Digital""."
+69,"Indica el nombre del acto administrativo de término de este registro. Por ejemplo ""Resolución que adjudica Fondo Concursable sobre Transformación Digital""."
+72,Indica la URL de la ficha en ChileAtiende que se relaciona con este registro
+73,"Indica cómo se envían las notificaciones durante la etapa de instrucción, que comprende los actos necesarios para la determinación, conocimiento y comprobación de los datos en virtud de los cuales deba pronunciarse el acto."
+74,"Indica cómo se envían las notificaciones durante la etapa de finalización, que comprende la conclusión del procedimiento por medio de la emisión de la resolución final, por desistimiento, declaración de abandono o la renuncia al derecho en que se funda la solicitud."
+85,"Si no encuentra el documento en la lista, indicar la opción ""No se encuentra certificado"" e identifique el nombre en la siguiente pregunta que se habilitará."
+88,Indica si este registro intercambia manualmente datos/set de datos o documentos (certificado).
+89,"Si no encuentra el documento en la lista, indicar la opción ""No se encuentra certificado"" e identifique el nombre en la siguiente pregunta que se habilitará."
+95,El listado que se despliega a continuación corresponde a lo que actualmente se encuentra informado en el Catálogo de Servicios de la Red de Interoperabilidad del Estado.
+97,"Para complementar la información del Catálogo de Servicios de la Red de Interoperabilidad del Estado, por favor indique un nombre que facilite la identificación y comprensión del servicio web consumido."
+100,Herramienta utilizada para disponer de este registro en soporte electrónico.
+101,"Si este registro considera el envío y recepción de comunicaciones oficiales, indica a través de qué medio éstas se efectúan."
+105,Indica si este registro se encuentra disponible permanentemente para su realización o si sólo puede ser realizado durante períodos de tiempo determinados.
+106,Método o conjunto de procesos electrónicos que sustentan la autenticación con un nivel de confianza determinado para funcionarios.
+107,"El Decreto con Fuerza de Ley N° 1 de 2020 del Ministerio Secretaría General de la Presidencia determinó la aplicación gradual de la Ley de Transformación Digital en base a 7 fases obligatorias, una de ellas indica que el ingreso de las solicitudes debe realizarse por medios electrónicos. En base a lo anterior, se indica la opción que más se ajusta a este registro"
+109,"Esta pregunta despliega los programas sociales que han sido informados por el Ministerio de Desarrollo Social y Familia con los que cuenta su institución. Indique si este registro tiene relación con alguno de los programas sociales de la lista desplegable, en caso de no ser así, por favor seleccione la opción ""No se relaciona con un programa social"" que se encuentra al final del listado. Esta pregunta sólo se muestra a algunas instituciones del nivel central que han sido identificadas por el MInisterio de Desarrollo Social y Familia como sujetas a Programas Sociales."
+110,Indica si el expediente electrónico considera los siguientes estándares según corresponda
