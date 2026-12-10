@@ -17,6 +17,7 @@ from public_api.schemas.common import (
     CursorQuery,
     EnteroPositivo,
     InstitucionResponse,
+    LargoDocumentado,
     Links,
     ResponseModel,
     TextoLibre,
@@ -95,9 +96,10 @@ class RegistrosDeInstitucionQuery(FiltrosDeRegistro):
 
 
 class TipoProcedimientoResponse(ResponseModel):
-    id: str | None = Field(max_length=10, description="Código del tipo: PA, PT o TR.", examples=["TR"])
-    descripcion: str | None = Field(
-        max_length=200,
+    id: Annotated[str, LargoDocumentado(10)] | None = Field(
+        description="Código del tipo: PA, PT o TR.", examples=["TR"]
+    )
+    descripcion: Annotated[str, LargoDocumentado(200)] | None = Field(
         description="Etiqueta del tipo; null si el código no es uno de los tres.",
         examples=["Otra Tramitación"],
     )
@@ -107,8 +109,7 @@ class AlternativaNomina(ResponseModel):
     id_alternativa: int | None = Field(
         description="Identificador de la alternativa; null en las preguntas de texto.", examples=[140]
     )
-    alternativa: str | None = Field(
-        max_length=50000,
+    alternativa: Annotated[str, LargoDocumentado(50000)] | None = Field(
         description="La alternativa elegida o, en las preguntas de texto, lo que se escribió.",
         examples=["Sí"],
     )
@@ -116,36 +117,40 @@ class AlternativaNomina(ResponseModel):
 
 class RespuestaNomina(ResponseModel):
     id_pregunta: int = Field(description="Identificador de la pregunta.", examples=[42])
-    pregunta: str | None = Field(max_length=1000, description="Texto de la pregunta.", examples=["Documentos"])
-    alternativas: Annotated[list[AlternativaNomina], Field(max_length=100)] = Field(
+    pregunta: Annotated[str, LargoDocumentado(1000)] | None = Field(
+        description="Texto de la pregunta.", examples=["Documentos"]
+    )
+    alternativas: Annotated[list[AlternativaNomina], LargoDocumentado(100)] = Field(
         description="Lo respondido: una o más alternativas."
     )
 
 
 class BloqueNomina(ResponseModel):
-    respuestas: Annotated[list[RespuestaNomina], Field(max_length=50)] = Field(
+    respuestas: Annotated[list[RespuestaNomina], LargoDocumentado(50)] = Field(
         description="Las respuestas de un elemento del grupo (por ejemplo, un documento requerido)."
     )
 
 
 class NominaResponse(ResponseModel):
-    caracterizacion: Annotated[list[RespuestaNomina], Field(max_length=200)] = Field(
+    caracterizacion: Annotated[list[RespuestaNomina], LargoDocumentado(200)] = Field(
         description="Las respuestas de caracterización del registro."
     )
-    notificaciones: Annotated[list[BloqueNomina], Field(max_length=100)] | None = Field(
+    notificaciones: Annotated[list[BloqueNomina], LargoDocumentado(100)] | None = Field(
         description="Etapas de notificación; null si no tiene."
     )
-    interop: Annotated[list[BloqueNomina], Field(max_length=100)] | None = Field(
+    interop: Annotated[list[BloqueNomina], LargoDocumentado(100)] | None = Field(
         description="Datos y documentos requeridos (interoperabilidad); null si no tiene."
     )
-    marco_normativo: Annotated[list[BloqueNomina], Field(max_length=100)] | None = Field(
+    marco_normativo: Annotated[list[BloqueNomina], LargoDocumentado(100)] | None = Field(
         description="Otras fuentes normativas; null si no tiene."
     )
 
 
 class RegistroResponse(ResponseModel):
     id: int = Field(description="Identificador numérico del registro.", examples=[6])
-    codigo: str | None = Field(max_length=50, description="Código del registro.", examples=["TR-SUP00604-00032"])
+    codigo: Annotated[str, LargoDocumentado(50)] | None = Field(
+        description="Código del registro.", examples=["TR-SUP00604-00032"]
+    )
     tipo_procedimiento: TipoProcedimientoResponse = Field(description="Tipo del registro.")
     id_codificador: int | None = Field(description="Identificador en el codificador; null si no tiene.")
     institucion: InstitucionResponse = Field(description="Institución dueña del registro.")
@@ -164,8 +169,8 @@ class RegistroResponse(ResponseModel):
             "Desde cuándo el registro dejó de estar vigente, en ISO 8601 con la zona de Chile; null si sigue vigente."
         )
     )
-    estado: str | None = Field(
-        max_length=50, description="Estado del registro en el catálogo.", examples=["Completado"]
+    estado: Annotated[str, LargoDocumentado(50)] | None = Field(
+        description="Estado del registro en el catálogo.", examples=["Completado"]
     )
 
     @classmethod
@@ -178,7 +183,7 @@ class RegistroResponse(ResponseModel):
 
 
 class RegistrosResponse(ResponseModel):
-    data: Annotated[list[RegistroResponse], Field(max_length=100)]
+    data: Annotated[list[RegistroResponse], LargoDocumentado(100)]
     meta: CursorMeta
     links: Links
 

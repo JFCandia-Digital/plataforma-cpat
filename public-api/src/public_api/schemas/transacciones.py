@@ -13,6 +13,7 @@ from public_api.schemas.common import (
     CursorQuery,
     EnteroPositivo,
     InstitucionResponse,
+    LargoDocumentado,
     Links,
     ResponseModel,
     TextoLibre,
@@ -70,7 +71,9 @@ class TransaccionesQuery(CursorQuery):
 
 
 class MesResponse(ResponseModel):
-    mes: str = Field(max_length=10, description="Mes del año, de `enero` a `diciembre`.", examples=["enero"])
+    mes: Annotated[str, LargoDocumentado(10)] = Field(
+        description="Mes del año, de `enero` a `diciembre`.", examples=["enero"]
+    )
     cantidad: int | None = Field(
         description="Cantidad de transacciones; null si no hay dato o si se declaró sin información.", examples=[10]
     )
@@ -79,13 +82,15 @@ class MesResponse(ResponseModel):
 class TransaccionResponse(ResponseModel):
     institucion: InstitucionResponse = Field(description="Institución dueña del registro.")
     id: int = Field(description="`id` del registro (el mismo de /api/v1/registros).", examples=[6])
-    codigo: str | None = Field(max_length=50, description="Código del registro.", examples=["TR-SUP00604-00032"])
-    nombre: str | None = Field(max_length=5000, description="Nombre del registro.")
+    codigo: Annotated[str, LargoDocumentado(50)] | None = Field(
+        description="Código del registro.", examples=["TR-SUP00604-00032"]
+    )
+    nombre: Annotated[str, LargoDocumentado(5000)] | None = Field(description="Nombre del registro.")
     canal: Canal | None = Field(description="Canal transaccional.", examples=["digital"])
     vigencia_canal: VigenciaCanal | None = Field(
         description="Si el canal está vigente: `vigente` o `no_vigente`.", examples=["vigente"]
     )
-    meses: Annotated[list[MesResponse], Field(min_length=12, max_length=12)] = Field(
+    meses: Annotated[list[MesResponse], LargoDocumentado(12, minimo=12)] = Field(
         description="Las transacciones de cada mes, de enero a diciembre."
     )
     total: int | None = Field(
@@ -95,8 +100,8 @@ class TransaccionResponse(ResponseModel):
         description="Si el **registro** está vigente: `vigente` o `no_vigente` (como en /api/v1/registros).",
         examples=["vigente"],
     )
-    estado: str | None = Field(
-        max_length=200, description="Estado del **registro** (como en /api/v1/registros).", examples=["Completado"]
+    estado: Annotated[str, LargoDocumentado(200)] | None = Field(
+        description="Estado del **registro** (como en /api/v1/registros).", examples=["Completado"]
     )
 
     @classmethod
@@ -110,6 +115,6 @@ class TransaccionesMeta(CursorMeta):
 
 
 class TransaccionesResponse(ResponseModel):
-    data: Annotated[list[TransaccionResponse], Field(max_length=100)]
+    data: Annotated[list[TransaccionResponse], LargoDocumentado(100)]
     meta: TransaccionesMeta
     links: Links
