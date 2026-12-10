@@ -52,14 +52,17 @@ class RegistrosService:
             "query": query.model_dump(mode="json"),
             "ruta": {"codigo_institucion": codigo_institucion, "id_institucion": id_institucion},
         }
+        # Solo el ETag da 304: un registro que deja de publicarse o un texto del formulario corregido no mueven
+        # ninguna fecha, así que If-Modified-Since respondería 304 con datos viejos.
         return cache.revalidar(
             "registros",
             parametros,
-            [valores["fecha"], valores["cantidad"], valores["instituciones"]],
+            [valores["fecha"], valores["cantidad"], valores["instituciones"], valores["textos"]],
             [valores["fecha"], valores["instituciones"]],
             self.zona,
             self.max_age_s,
             condiciones,
+            acepta_if_modified_since=False,
         )
 
     async def revalidar_registro(self, registro_id: int, condiciones: Condiciones) -> Revalidacion | None:
@@ -67,14 +70,16 @@ class RegistrosService:
         valores = await self.repository.validador_registro(registro_id)
         if valores is None:
             return None
+        # Igual que en el listado: un texto del formulario corregido no mueve la fecha del registro.
         return cache.revalidar(
             "registro",
             {"id": registro_id},
-            [valores["fecha"], valores["institucion"]],
+            [valores["fecha"], valores["institucion"], valores["textos"]],
             [valores["fecha"], valores["institucion"]],
             self.zona,
             self.max_age_s,
             condiciones,
+            acepta_if_modified_since=False,
         )
 
     async def listar(

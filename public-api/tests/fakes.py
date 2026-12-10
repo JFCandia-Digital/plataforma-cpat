@@ -142,6 +142,7 @@ class FakeRegistrosRepository:
         self.totales: list[FiltrosRegistros] = []
         self.cantidad = len(filas) if cantidad is None else cantidad
         self.validaciones = 0
+        self.textos = "md5-textos"  # huella de los textos del formulario
 
     def ordenadas(self, pedido: PedidoPagina) -> list[dict[str, Any]]:
         con_valor = [f for f in self.filas if valor_de_orden(f, pedido.orden) is not None]
@@ -169,13 +170,18 @@ class FakeRegistrosRepository:
 
     async def validador_listado(self) -> dict[str, Any]:
         self.validaciones += 1
-        return {"fecha": FECHA_DATOS, "cantidad": self.cantidad, "instituciones": datetime(2026, 9, 30, 22, 8, 33)}
+        return {
+            "fecha": FECHA_DATOS,
+            "cantidad": self.cantidad,
+            "instituciones": datetime(2026, 9, 30, 22, 8, 33),
+            "textos": self.textos,
+        }
 
     async def validador_registro(self, registro_id: int) -> dict[str, Any] | None:
         self.validaciones += 1
         if not any(f["id"] == registro_id for f in self.filas):
             return None
-        return {"fecha": FECHA_DATOS, "institucion": datetime(2026, 9, 30, 22, 8, 33)}
+        return {"fecha": FECHA_DATOS, "institucion": datetime(2026, 9, 30, 22, 8, 33), "textos": self.textos}
 
 
 def fila_transaccion(**overrides: Any) -> dict[str, Any]:

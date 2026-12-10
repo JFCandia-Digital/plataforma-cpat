@@ -181,6 +181,31 @@ def test_registros_etag_changes_when_one_stops_being_published(
     assert client.get(REGISTROS, headers={"If-None-Match": etag}).status_code == 200
 
 
+@pytest.mark.parametrize("url", [REGISTROS, f"{DETALLE}/1"])
+def test_registros_etag_changes_when_form_texts_change(
+    client: TestClient, registros: FakeRegistrosRepository, url: str
+) -> None:
+    """`nomina` trae el texto de preguntas y alternativas: corregirlo en una migración no mueve ninguna fecha."""
+    etag = client.get(url).headers["etag"]
+    registros.textos = "md5-con-un-texto-corregido"
+
+    assert client.get(url, headers={"If-None-Match": etag}).status_code == 200
+
+
+@pytest.mark.parametrize("url", [REGISTROS, f"{DETALLE}/1"])
+def test_registros_ignore_if_modified_since_but_keep_last_modified(
+    client: TestClient, registros: FakeRegistrosRepository, url: str
+) -> None:
+    """Dejar de publicar un registro o corregir un texto no mueve la fecha: If-Modified-Since daría 304 viejos."""
+    primera = client.get(url)
+
+    segunda = client.get(url, headers={"If-Modified-Since": primera.headers["last-modified"]})
+
+    assert segunda.status_code == 200
+    assert segunda.headers["last-modified"] == primera.headers["last-modified"]
+    assert client.get(url, headers={"If-None-Match": primera.headers["etag"]}).status_code == 304
+
+
 def test_registros_304_skips_page_and_total(client: TestClient, registros: FakeRegistrosRepository) -> None:
     etag = client.get(REGISTROS).headers["etag"]
 
@@ -304,6 +329,11 @@ def test_registros_validators_sql() -> None:
     assert "WHERE" not in listado
     assert "max(cpat.instituciones.updated_at)" in listado
     assert "LEFT OUTER JOIN cpat.instituciones" in detalle
+    for texto in (listado, detalle):  # la huella de los textos del formulario que trae `nomina`
+        assert "md5" in texto
+        assert "cpat.preguntas.pregunta" in texto
+        assert "cpat.preguntas.tipo_respuesta_render" in texto
+        assert "cpat.alternativas.labels" in texto
     assert "cpat.v_registros.id = 7" in detalle
 
 

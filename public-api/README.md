@@ -160,6 +160,10 @@ respuesta). Con `If-None-Match` o `If-Modified-Since` vigentes la respuesta es 3
 datos (4 a 30 ms frente a hasta 0,8 s). `Cache-Control`: 5 minutos en registros y transacciones, 24 horas en
 preguntas-respuestas.
 
+En registros, el ETag incluye una huella de los textos de preguntas y alternativas que trae `nomina`, y solo
+`If-None-Match` da 304: dejar de publicar un registro o corregir un texto no mueve ninguna fecha, así que
+`If-Modified-Since` respondería 304 con datos viejos.
+
 ## Licencia y términos de uso
 
 - **Código:** licencia **Apache 2.0**. Ver [LICENSE](LICENSE) y [NOTICE](NOTICE).

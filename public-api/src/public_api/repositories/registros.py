@@ -4,9 +4,10 @@ from dataclasses import dataclass
 from typing import Any
 
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.sql.elements import ColumnElement
 
-from public_api.db.tables import instituciones, respuestas, v_registros
+from public_api.db.tables import alternativas, instituciones, preguntas, respuestas, v_registros
 from public_api.repositories import Conexion, DbRow
 from public_api.repositories.comun import texto_igual
 from public_api.repositories.paginacion import Posicion, keyset_condition, orden_keyset
@@ -98,26 +99,47 @@ def build_registro_query(registro_id: int) -> sa.Select[Any]:
     return sa.select(*COLUMNAS_RESPUESTA).where(v.id == registro_id)
 
 
+def huella_textos_formulario() -> ColumnElement[Any]:
+    """md5 de lo que `nomina` toma del catálogo: el texto y el orden de las preguntas, y el de las alternativas.
+
+    `tipo_respuesta_render` decide si una respuesta sale como texto libre o como alternativa. Ninguna de estas
+    columnas mueve la fecha de un registro, y hay migraciones que corrigen textos sin tocar ninguna fecha.
+    """
+    pregunta = sa.func.json_build_array(
+        preguntas.c.id_pregunta, preguntas.c.pregunta, preguntas.c.secuencia, preguntas.c.tipo_respuesta_render
+    )
+    alternativa = sa.func.json_build_array(
+        alternativas.c.id_alternativa, alternativas.c.labels, alternativas.c.orden_alternativa
+    )
+    todo = sa.func.json_build_array(
+        sa.select(sa.func.json_agg(aggregate_order_by(pregunta, preguntas.c.id_pregunta))).scalar_subquery(),
+        sa.select(sa.func.json_agg(aggregate_order_by(alternativa, alternativas.c.id_alternativa))).scalar_subquery(),
+    )
+    return sa.func.md5(sa.cast(todo, sa.Text))
+
+
 def build_validador_listado_query() -> sa.Select[Any]:
     """Global, sin los filtros del cliente: con filtros sobre respuestas costaría bastante más en cada página.
 
-    La fecha detecta registros editados; el `count(*)`, los que dejan de publicarse (eso no mueve ninguna fecha).
-    `fecha_actualizacion` es texto ISO 8601 con offset: el cast a `timestamp` descarta el offset y queda la hora de
-    Chile, como la guarda la base.
+    La fecha detecta registros editados; el `count(*)`, los que dejan de publicarse (eso no mueve ninguna fecha); la
+    huella, los textos del formulario. `fecha_actualizacion` es texto ISO 8601 con offset: el cast a `timestamp`
+    descarta el offset y queda la hora de Chile, como la guarda la base.
     """
     return sa.select(
         sa.cast(sa.func.max(v.fecha_actualizacion), sa.DateTime).label("fecha"),
         sa.func.count().label("cantidad"),
         sa.select(sa.func.max(instituciones.c.updated_at)).scalar_subquery().label("instituciones"),
+        huella_textos_formulario().label("textos"),
     )
 
 
 def build_validador_registro_query(registro_id: int) -> sa.Select[Any]:
-    """La fecha del registro y la de su institución (el nombre de la institución sale en la respuesta)."""
+    """La fecha del registro, la de su institución (su nombre sale en la respuesta) y la huella de los textos."""
     return (
         sa.select(
             sa.cast(v.fecha_actualizacion, sa.DateTime).label("fecha"),
             instituciones.c.updated_at.label("institucion"),
+            huella_textos_formulario().label("textos"),
         )
         .select_from(v_registros.outerjoin(instituciones, instituciones.c.codigo == v.institucion["codigo"].astext))
         .where(v.id == registro_id)
