@@ -201,6 +201,8 @@ v1 es solo GET. Si algún día hay endpoints de escritura, se protegen con OAuth
 - **Imagen:** `Dockerfile` multi-stage, usuario no root (UID 10001), dependencias con `uv sync --frozen`. Uvicorn
   lee `FORWARDED_ALLOW_IPS` y `WEB_CONCURRENCY` del entorno.
 - **Probes:** liveness en `/health`, readiness en `/ready`.
+- **Conexiones y apagado:** uvicorn mantiene las conexiones inactivas 65 s, más que el idle timeout del ALB (60 s),
+  para que no aparezcan 502. Al recibir SIGTERM espera hasta 25 s a las solicitudes en curso.
 - **Logs, trazas y métricas:** [docs/observabilidad.md](docs/observabilidad.md).
 - **Variables:** todas las `PUBLIC_API_*`, con su valor por defecto, están en `.env.example`.
 - **Datos personales:** antes de publicar, `uv run python scripts/buscar_datos_personales.py` busca RUT, correos y

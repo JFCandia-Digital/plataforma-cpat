@@ -23,4 +23,8 @@ ENV PATH=/opt/venv/bin:$PATH \
 USER 10001
 EXPOSE 8000
 # uvicorn lee FORWARDED_ALLOW_IPS y WEB_CONCURRENCY del entorno.
-CMD ["uvicorn","public_api.main:create_app","--factory","--host","0.0.0.0","--port","8000","--proxy-headers","--no-server-header","--no-access-log"]
+# --timeout-keep-alive 65: mayor que el idle timeout del ALB (60 s). Con el de uvicorn (5 s), el pod cerraba
+#   conexiones que el ALB seguía reutilizando y salían 502 esporádicos: quien cierra la conexión inactiva es el ALB.
+# --timeout-graceful-shutdown 25: al recibir SIGTERM, espera hasta 25 s a que terminen las solicitudes en curso
+#   (el tope por petición es 20 s), antes de los 30 s que Kubernetes da por defecto para el apagado.
+CMD ["uvicorn","public_api.main:create_app","--factory","--host","0.0.0.0","--port","8000","--proxy-headers","--no-server-header","--no-access-log","--timeout-keep-alive","65","--timeout-graceful-shutdown","25"]

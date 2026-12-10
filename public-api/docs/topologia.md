@@ -53,7 +53,10 @@ llama, no la del ALB ni la del ingress.
 
 - [ ] ⚠️ Confirmar si hay ingress controller entre el ALB y el Service, y cómo trata `X-Forwarded-For`.
 - [ ] ⚠️ CIDR del proxy que se conecta al pod, para `FORWARDED_ALLOW_IPS`.
-- [ ] ⚠️ Idle timeout del ALB mayor que 20 s.
+- [ ] ⚠️ Idle timeout del ALB mayor que 20 s y menor que 65 s (el keep-alive de uvicorn, en el `Dockerfile`): si
+      el ALB espera más que uvicorn, reutiliza conexiones ya cerradas y responde 502.
+- [ ] ⚠️ `terminationGracePeriodSeconds` de 30 s o más (uvicorn espera hasta 25 s a las solicitudes en curso), y un
+      `preStop` de unos segundos para que el ALB saque el pod antes del SIGTERM.
 - [ ] ⚠️ Regla rate-based en el WAF.
 - [ ] ⚠️ Que el dominio público enrute solo a `cpat-public-api` (incluidos `/docs`, `/redoc` y
       `/openapi.json`), nunca al backend.
