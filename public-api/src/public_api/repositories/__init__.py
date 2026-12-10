@@ -13,4 +13,5 @@ type DbRow = Mapping[Any, Any]
 # enviar la respuesta. Por defecto FastAPI la devolvería después de enviarla, y una página de 100 registros pesa
 # ~560 KB: unos pocos clientes que leen lento retendrían todas las conexiones del pool. Los repositorios leen todas
 # las filas antes de retornar (`.all()`, `.one()`), así que nada usa la conexión después del endpoint.
-Conexion = Annotated[AsyncConnection, Depends(get_connection, scope="function")]
+# NOSONAR: `scope` existe en `Depends` desde FastAPI 0.121; SonarQube lo marca porque usa una definición anterior.
+Conexion = Annotated[AsyncConnection, Depends(get_connection, scope="function")]  # NOSONAR
