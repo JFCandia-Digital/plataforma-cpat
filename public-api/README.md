@@ -18,7 +18,8 @@ explican cada campo. Es un servicio independiente del backend (FastAPI, Python 3
 | `GET /api/v1/registros/{registro_id}` | Un registro por su `id` | vista `cpat.v_registros` |
 | `GET /api/v1/instituciones/codigo/{codigo_institucion}/registros` | Los registros de una institución, por su código, con filtros por registro y respuestas | vista `cpat.v_registros` |
 | `GET /api/v1/instituciones/id/{id_institucion}/registros` | Los registros de una institución, por su id, con filtros por registro y respuestas | vista `cpat.v_registros` |
-| `GET /api/v1/transacciones` | Transacciones por registro, canal y mes de un año | función `cpat.f_transacciones_api` |
+| `GET /api/v1/instituciones/codigo/{codigo_institucion}/transacciones` | Las transacciones de una institución, por su código: por registro, canal y mes de un año | función `cpat.f_transacciones_api` |
+| `GET /api/v1/instituciones/id/{id_institucion}/transacciones` | Las transacciones de una institución, por su id: por registro, canal y mes de un año | función `cpat.f_transacciones_api` |
 
 `/health` (proceso vivo) y `/ready` (la base responde) son para los probes y no están en la spec.
 
@@ -127,10 +128,11 @@ El filtro `tipo_registro` recibe **un** tipo y deja las preguntas que ese tipo v
   `{mes, cantidad}`), `total`, `vigencia` (del registro, `vigente` o `no_vigente`, como en registros) y `estado`
   (del registro). Una fila por registro y canal (clave `id` + `canal`). `cantidad` y `total` son null si no hay
   datos o si se declaró sin información. `meta.anio` repite el año pedido.
-- **Siempre por institución:** `anio` (desde 2024 hasta el año actual) y la institución (`id_institucion` o
-  `codigo_institucion`) son obligatorios. Sin institución responde 400 (`parameter: id_institucion`). Ya no hay
-  consulta por nivel (`nivel_institucion` responde 422): recorría todas las instituciones de nivel central o todas
-  las municipalidades.
+- **Siempre por institución, en la ruta:** como en registros,
+  `/instituciones/codigo/{codigo_institucion}/transacciones` o `/instituciones/id/{id_institucion}/transacciones`;
+  `anio` (desde 2024 hasta el año actual) es obligatorio. `id_institucion` o `codigo_institucion` como query
+  responden 422, y `/api/v1/transacciones` ya no existe (404). Tampoco hay consulta por nivel (`nivel_institucion`
+  responde 422): recorría todas las instituciones de nivel central o todas las municipalidades.
 - `id` o `codigo` dejan un registro de esa institución; si no es suyo, no hay filas. Una institución que no existe
   responde 200 con `data: []`.
 - `canal` y `vigencia_canal` filtran el resultado.
@@ -144,8 +146,9 @@ y production; el SQL, las variables y cómo crearlo en local están en
 
 ## IP real y límite de uso
 
-- Límite por IP en Redis (compartido entre pods): 60 por minuto en `/api/v1` y 20 por minuto en
-  `/transacciones`. **Redis es obligatorio** fuera de local/test: con memoria la API no arranca.
+- Límite por IP en Redis (compartido entre pods): 60 por minuto en `/api/v1` y 20 por minuto en las
+  transacciones (las dos rutas suman al mismo contador). **Redis es obligatorio** fuera de local/test: con memoria
+  la API no arranca.
 - La IP sale de `X-Forwarded-For` solo si viene de un proxy declarado en `FORWARDED_ALLOW_IPS`. Qué proxy declarar
   y por qué nunca `*`: [docs/topologia.md](docs/topologia.md).
 - `X-Client-Id` es opcional e **identifica, no autentica**: sale en los logs, no da acceso ni cambia el límite.

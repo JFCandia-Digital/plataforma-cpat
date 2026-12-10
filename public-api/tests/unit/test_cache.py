@@ -34,8 +34,9 @@ SANTIAGO = ZoneInfo("America/Santiago")
 PREGUNTAS = "/api/v1/preguntas-respuestas"
 REGISTROS = "/api/v1/instituciones/codigo/PE-AGN-00600/registros"
 DETALLE = "/api/v1/registros"
-TRANSACCIONES = "/api/v1/transacciones"
-TX_PARAMS = {"anio": 2025, "id_institucion": 604}
+TRANSACCIONES = "/api/v1/instituciones/id/604/transacciones"
+TX_POR_CODIGO = "/api/v1/instituciones/codigo/PE-SUP-00604/transacciones"
+TX_PARAMS = {"anio": 2025}
 
 
 @pytest.fixture
@@ -71,6 +72,7 @@ def transacciones(app: FastAPI) -> FakeTransaccionesRepository:
         (f"{DETALLE}/1", {}, 300),
         ("/api/v1/instituciones/id/600/registros", {}, 300),
         (TRANSACCIONES, TX_PARAMS, 300),
+        (TX_POR_CODIGO, TX_PARAMS, 300),
     ],
 )
 def test_first_response_has_validators(client: TestClient, url: str, params: dict[str, Any], max_age: int) -> None:
@@ -201,6 +203,23 @@ def test_transacciones_etag_changes_with_period_state(
     transacciones.estados = "md5-otro"  # una institución cerró su período: cambia validado_autoridad
 
     assert client.get(TRANSACCIONES, params=TX_PARAMS, headers={"If-None-Match": etag}).status_code == 200
+
+
+def test_transacciones_etag_depends_on_the_institution_in_the_path(
+    client: TestClient, transacciones: FakeTransaccionesRepository
+) -> None:
+    """El validador es del año completo: la institución de la ruta entra al ETag como parámetro."""
+    por_id = client.get(TRANSACCIONES, params=TX_PARAMS).headers["etag"]
+    por_otro_id = client.get("/api/v1/instituciones/id/605/transacciones", params=TX_PARAMS).headers["etag"]
+    por_codigo = client.get(TX_POR_CODIGO, params=TX_PARAMS).headers["etag"]
+    por_otro_codigo = client.get("/api/v1/instituciones/codigo/PE-SUP-00605/transacciones", params=TX_PARAMS).headers[
+        "etag"
+    ]
+    con_filtro = client.get(TRANSACCIONES, params={**TX_PARAMS, "canal": "digital"}).headers["etag"]
+
+    assert len({por_id, por_otro_id, por_codigo, por_otro_codigo, con_filtro}) == 5
+    otra = client.get("/api/v1/instituciones/id/605/transacciones", params=TX_PARAMS, headers={"If-None-Match": por_id})
+    assert otra.status_code == 200
 
 
 def test_transacciones_304_skips_the_function(client: TestClient, transacciones: FakeTransaccionesRepository) -> None:

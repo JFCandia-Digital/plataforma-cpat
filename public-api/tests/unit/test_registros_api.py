@@ -353,6 +353,8 @@ def test_listings_declare_the_expected_query_params(client: TestClient) -> None:
         "/cpat/v1/registros/1",
         "/cpat/v1/instituciones/id/604/registros",
         "/cpat/v1/transacciones",
+        "/api/v1/transacciones",  # las transacciones se piden por institución
+        "/api/v1/instituciones/transacciones",
         "/cpat/v1/preguntas-respuestas",
         "/api/v1/preguntas",
         "/api/v1/instituciones/X",

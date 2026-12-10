@@ -24,7 +24,7 @@ Si transformas los datos, indica que los modificaste.
 ## Límites de uso
 
 - La API es de solo lectura y no requiere autenticación.
-- Hay un límite de solicitudes por IP (hoy 60 por minuto, y 20 por minuto en `/transacciones`). Al superarlo la
+- Hay un límite de solicitudes por IP (hoy 60 por minuto, y 20 por minuto en las transacciones). Al superarlo la
   respuesta es 429 con `Retry-After`: espera ese tiempo antes de reintentar.
 - Usa la caché condicional (`If-None-Match`) y la paginación por cursor en vez de descargar todo repetidamente.
 - Se recomienda enviar el header `X-Client-Id` con el nombre de tu aplicación: no da acceso ni cambia el límite,

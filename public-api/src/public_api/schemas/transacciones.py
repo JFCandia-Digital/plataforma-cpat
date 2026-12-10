@@ -1,4 +1,6 @@
-"""Contrato de GET /api/v1/transacciones: una fila por registro y canal (clave `id` + `canal`)."""
+"""Contrato de las transacciones de una institución (/api/v1/instituciones/codigo/{codigo_institucion}/transacciones
+y /api/v1/instituciones/id/{id_institucion}/transacciones): una fila por registro y canal (clave `id` + `canal`).
+"""
 
 from collections.abc import Mapping
 from enum import StrEnum
@@ -34,20 +36,10 @@ class VigenciaCanal(StrEnum):
 
 
 class TransaccionesQuery(CursorQuery):
+    """Sin los filtros de institución: la institución ya viene en la ruta."""
+
     anio: Annotated[int, Field(ge=2000, le=2100)] = Field(
         description="Año del reporte. Obligatorio. Se publican los años desde 2024 hasta el actual.", examples=[2025]
-    )
-    id_institucion: EnteroPositivo | None = Field(
-        None,
-        description="Identificador de la institución (`institucion.id`). Hay que indicar la institución: este o "
-        "`codigo_institucion`.",
-        examples=[604],
-    )
-    codigo_institucion: TextoLibre | None = Field(
-        None,
-        description="Código de la institución (`institucion.codigo`). Igualdad exacta sin distinguir mayúsculas ni "
-        "espacios. Hay que indicar la institución: este o `id_institucion`.",
-        examples=["PE-SUP-00604"],
     )
     id: EnteroPositivo | None = Field(
         None,

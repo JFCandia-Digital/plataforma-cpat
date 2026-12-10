@@ -32,13 +32,24 @@ class TransaccionesService:
         self.zona = ZoneInfo(settings.time_zone)
         self.max_age_s = settings.cache_max_age_s
 
-    async def revalidar(self, query: TransaccionesQuery, condiciones: Condiciones) -> Revalidacion:
+    async def revalidar(
+        self,
+        query: TransaccionesQuery,
+        condiciones: Condiciones,
+        codigo_institucion: str | None = None,
+        id_institucion: int | None = None,
+    ) -> Revalidacion:
+        """La institución viene de la ruta y entra al ETag aparte de la query."""
         # Primero el año: un año fuera de rango es 400, nunca 304.
         self.validar_anio(query.anio)
         valores = await self.repository.validador(query.anio)
+        parametros = {
+            "query": query.model_dump(mode="json"),
+            "ruta": {"codigo_institucion": codigo_institucion, "id_institucion": id_institucion},
+        }
         return cache.revalidar(
             "transacciones",
-            query.model_dump(mode="json"),
+            parametros,
             [
                 valores[nombre]
                 for nombre in ("transacciones", "cantidad", "registros", "instituciones", "periodo", "estados")
@@ -49,11 +60,17 @@ class TransaccionesService:
             condiciones,
         )
 
-    async def listar(self, query: TransaccionesQuery) -> tuple[list[TransaccionResponse], TransaccionesMeta]:
+    async def listar(
+        self,
+        query: TransaccionesQuery,
+        codigo_institucion: str | None = None,
+        id_institucion: int | None = None,
+    ) -> tuple[list[TransaccionResponse], TransaccionesMeta]:
+        """Una página de las transacciones de la institución de la ruta (`codigo_institucion` o `id_institucion`)."""
         self.validar_anio(query.anio)
-        consulta = await self.armar_consulta(query)
+        consulta = await self.armar_consulta(query, codigo_institucion, id_institucion)
         if consulta is None:
-            # La institución pedida no existe (o no calza con `id_institucion`): no hay nada que consultar.
+            # No existe una institución con ese código: no hay nada que consultar.
             meta = TransaccionesMeta(limit=query.limit, count=0, total=0, next_cursor=None, anio=query.anio)
             return [], meta
         huella = cursor.huella_filtros(consulta)
@@ -86,28 +103,26 @@ class TransaccionesService:
                 errors=[{"parameter": "anio", "message": f"Debe estar entre {self.anio_min} y {anio_actual}"}],
             )
 
-    async def armar_consulta(self, query: TransaccionesQuery) -> ConsultaTransacciones | None:
-        """Los argumentos de la función según lo que vino. None: la consulta no puede tener filas.
+    async def armar_consulta(
+        self, query: TransaccionesQuery, codigo_institucion: str | None, id_institucion: int | None
+    ) -> ConsultaTransacciones | None:
+        """Los argumentos de la función según la ruta. None: no existe una institución con ese código.
 
-        La institución es obligatoria (`id_institucion` o `codigo_institucion`); `id` y `codigo` filtran un registro
-        dentro de ella.
+        La institución viene de la ruta (por código se busca su id); `id` y `codigo` filtran un registro dentro de
+        ella.
         """
-        filtros = FiltrosTransacciones(canal=query.canal, vigencia_canal=query.vigencia_canal)
-        id_institucion = query.id_institucion
-        if query.codigo_institucion is not None:
-            encontradas = await self.repository.buscar_instituciones(query.codigo_institucion)
-            if not encontradas or (id_institucion is not None and encontradas[0]["id"] != id_institucion):
+        if codigo_institucion is not None:
+            encontradas = await self.repository.buscar_instituciones(codigo_institucion)
+            if not encontradas:
                 return None
             id_institucion = encontradas[0]["id"]
         if id_institucion is None:
-            raise BadRequest(
-                "Falta la institución: `id_institucion` o `codigo_institucion`",
-                errors=[{"parameter": "id_institucion", "message": "Obligatorio si no viene `codigo_institucion`"}],
-            )
+            raise ValueError("Falta la institución de la ruta: `codigo_institucion` o `id_institucion`")
         llamada = LlamadaFuncion(
             anio=query.anio,
             id_institucion=id_institucion,
             id_registro=query.id,
             codigo_registro=query.codigo,
         )
+        filtros = FiltrosTransacciones(canal=query.canal, vigencia_canal=query.vigencia_canal)
         return ConsultaTransacciones(llamada, filtros)

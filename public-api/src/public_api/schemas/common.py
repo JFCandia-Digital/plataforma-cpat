@@ -144,7 +144,7 @@ class Problem(ResponseModel):
     instance: str = Field(
         max_length=2000,
         description="Ruta de la solicitud, sin la query string.",
-        examples=["/api/v1/transacciones"],
+        examples=["/api/v1/instituciones/id/604/transacciones"],
     )
     code: str = Field(max_length=50, description="Código estable para programar contra él.", examples=["bad_request"])
     request_id: str | None = Field(

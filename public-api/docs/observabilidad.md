@@ -69,6 +69,6 @@ también se respetan. El servicio se reporta como `cpat-public-api`, con `deploy
 |---|---|---|
 | 5xx y `request_timeout` | logs (`level="ERROR"`) o trazas | La base no responde o hay consultas lentas |
 | 503 `service_unavailable` | logs | Base caída, pool agotado o `statement_timeout` |
-| p95 de los registros por institución y de `/transacciones` | trazas | Objetivo: registros bajo 300 ms; transacciones bajo 1 s |
+| p95 de los registros y de las transacciones por institución | trazas | Objetivo: registros bajo 300 ms; transacciones bajo 1 s |
 | 429 por `client_ip` | logs | Un consumidor que necesita otro trato, o un abuso |
 | Conexiones del rol `cpat_public_api` | RDS (`application_name = 'cpat-public-api'`) | El rol tiene `CONNECTION LIMIT 20` |

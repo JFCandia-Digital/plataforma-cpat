@@ -56,7 +56,7 @@ def test_spec_only_has_public_api_routes(spec: dict[str, Any]) -> None:
     assert spec["info"]["title"] == "CPAT API pública"
     assert spec["info"]["version"] == "1.0.0"
     assert all(path.startswith("/api/v1/") for path in spec["paths"])
-    assert len(spec["paths"]) == 5
+    assert len(spec["paths"]) == 6
 
 
 def test_no_module_imports_backend() -> None:

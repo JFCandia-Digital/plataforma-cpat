@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CPAT API pública",
-    "description": "Colección de la API pública del CPAT, generada desde openapi/openapi.json con scripts/export_postman.py.\n\n**Cómo usarla**\n\n1. Con Postman web, instala y elige el **Browser Agent** (o el Desktop Agent): sin él, Postman web no llega a `localhost`. En local, el compose ya permite los orígenes de Postman web (CORS).\n2. Corre primero **Registros > Por institución (id)**: guarda `cursor`, `etag` y los datos de la primera fila. Luego **Transacciones > Por código de institución**, que guarda el registro y canal que usan las requests siguientes de esa carpeta. Correr la colección completa en orden con el Runner hace lo mismo.\n3. En el Runner, pon un **delay de ~300 ms** entre requests: la API limita a 60 solicitudes por minuto por IP (20 en transacciones) y responde 429 al pasarse.\n\nTodas las requests mandan `X-Client-Id: postman` (opcional; identifica, no autentica). La URL base está en la variable `base_url`.",
+    "description": "Colección de la API pública del CPAT, generada desde openapi/openapi.json con scripts/export_postman.py.\n\n**Cómo usarla**\n\n1. Con Postman web, instala y elige el **Browser Agent** (o el Desktop Agent): sin él, Postman web no llega a `localhost`. En local, el compose ya permite los orígenes de Postman web (CORS).\n2. Corre primero **Registros > Por institución (id)**: guarda `cursor`, `etag` y los datos de la primera fila. Luego **Transacciones > Por institución (id)**, que guarda el registro y canal que usan las requests siguientes de esa carpeta. Correr la colección completa en orden con el Runner hace lo mismo.\n3. En el Runner, pon un **delay de ~300 ms** entre requests: la API limita a 60 solicitudes por minuto por IP (20 en transacciones) y responde 429 al pasarse.\n\nTodas las requests mandan `X-Client-Id: postman` (opcional; identifica, no autentica). La URL base está en la variable `base_url`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "version": "1.0.0"
   },
@@ -503,10 +503,10 @@
     },
     {
       "name": "Transacciones",
-      "description": "Transacciones de los registros de una institución por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. La institución es obligatoria (`id_institucion` o `codigo_institucion`); sin ella, responde 400. `id` o `codigo` dejan un registro de esa institución. Una institución que no existe, o un registro que no es de ella, responden 200 con `data: []`. `canal` y `vigencia_canal` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`). Cada página recalcula el año completo de la institución: `meta.total` solo viene en la primera.",
+      "description": "Las transacciones de una institución por su id. Transacciones de los registros de esa institución por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. `id` o `codigo` dejan un registro de esa institución. Una institución que no existe, o un registro que no es de ella, responden 200 con `data: []`. `canal` y `vigencia_canal` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`). Cada página recalcula el año completo de la institución: `meta.total` solo viene en la primera.",
       "item": [
         {
-          "name": "Por código de institución",
+          "name": "Por institución (id)",
           "event": [
             {
               "listen": "test",
@@ -536,6 +536,7 @@
                   "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
                   "    });",
                   "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));",
                   "const fila = cuerpo.data[0];",
                   "pm.test(\"la institución tiene filas\", () => pm.expect(cuerpo.data.length).to.be.above(0));",
                   "pm.collectionVariables.set(\"tx_id\", fila.id);",
@@ -554,31 +555,74 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&codigo_institucion={{codigo_institucion}}",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/transacciones?anio={{anio}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "transacciones"
               ],
               "query": [
                 {
-                  "key": "anio",
-                  "value": "{{anio}}"
+                  "key": "limit",
+                  "value": "100",
+                  "description": "Filas por página (1 a 100).",
+                  "disabled": true
                 },
                 {
-                  "key": "codigo_institucion",
-                  "value": "{{codigo_institucion}}"
+                  "key": "cursor",
+                  "value": "None",
+                  "description": "Texto opaco de `meta.next_cursor` para pedir la página siguiente. Sirve solo con el mismo `sort` y los mismos filtros.",
+                  "disabled": true
+                },
+                {
+                  "key": "anio",
+                  "value": "{{anio}}",
+                  "description": "Año del reporte. Obligatorio. Se publican los años desde 2024 hasta el actual.",
+                  "disabled": false
+                },
+                {
+                  "key": "id",
+                  "value": "6",
+                  "description": "`id` de un registro de la institución (el mismo de /api/v1/registros/{registro_id}): deja solo sus filas.",
+                  "disabled": true
+                },
+                {
+                  "key": "codigo",
+                  "value": "TR-SUP00604-00032",
+                  "description": "Código de un registro de la institución: deja solo sus filas. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+                  "disabled": true
+                },
+                {
+                  "key": "canal",
+                  "value": "digital",
+                  "description": "`digital`, `presencial` o `telefonico`.",
+                  "disabled": true
+                },
+                {
+                  "key": "vigencia_canal",
+                  "value": "vigente",
+                  "description": "Si el canal está vigente: `vigente` o `no_vigente`.",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "-total",
+                  "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id` y luego `canal`.",
+                  "disabled": true
                 }
               ]
             },
-            "description": "Guarda el registro y el canal de la primera fila para las siguientes."
+            "description": "Las transacciones de `id_institucion` en `anio`. Todos los filtros de la spec están en Params, apagados. Guarda el registro y el canal de la primera fila para las siguientes."
           }
         },
         {
-          "name": "Por id de institución",
+          "name": "Por institución (código)",
           "event": [
             {
               "listen": "test",
@@ -608,7 +652,7 @@
                   "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
                   "    });",
                   "});",
-                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));"
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(fila.institucion.codigo === pm.collectionVariables.get(\"codigo_institucion\")).to.be.true));"
                 ]
               }
             }
@@ -622,27 +666,26 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&id_institucion={{id_institucion}}",
+              "raw": "{{base_url}}/api/v1/instituciones/codigo/{{codigo_institucion}}/transacciones?anio={{anio}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "codigo",
+                "{{codigo_institucion}}",
                 "transacciones"
               ],
               "query": [
                 {
                   "key": "anio",
                   "value": "{{anio}}"
-                },
-                {
-                  "key": "id_institucion",
-                  "value": "{{id_institucion}}"
                 }
               ]
             },
-            "description": ""
+            "description": "Las transacciones de una institución por su código. Transacciones de los registros de esa institución por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. `id` o `codigo` dejan un registro de esa institución. Una institución que no existe, o un registro que no es de ella, responden 200 con `data: []`. `canal` y `vigencia_canal` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`). Cada página recalcula el año completo de la institución: `meta.total` solo viene en la primera."
           }
         },
         {
@@ -676,6 +719,7 @@
                   "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
                   "    });",
                   "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(fila.institucion.codigo === pm.collectionVariables.get(\"codigo_institucion\")).to.be.true));",
                   "pm.test(\"todas son del registro\", () => cuerpo.data.forEach((fila) => pm.expect(fila.codigo === pm.collectionVariables.get(\"codigo\")).to.be.true));"
                 ]
               }
@@ -690,23 +734,22 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&codigo_institucion={{codigo_institucion}}&codigo={{codigo}}",
+              "raw": "{{base_url}}/api/v1/instituciones/codigo/{{codigo_institucion}}/transacciones?anio={{anio}}&codigo={{codigo}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "codigo",
+                "{{codigo_institucion}}",
                 "transacciones"
               ],
               "query": [
                 {
                   "key": "anio",
                   "value": "{{anio}}"
-                },
-                {
-                  "key": "codigo_institucion",
-                  "value": "{{codigo_institucion}}"
                 },
                 {
                   "key": "codigo",
@@ -763,23 +806,22 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&codigo_institucion={{codigo_institucion}}&id={{tx_id}}&canal={{tx_canal}}&vigencia_canal={{tx_vigencia_canal}}",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/transacciones?anio={{anio}}&id={{tx_id}}&canal={{tx_canal}}&vigencia_canal={{tx_vigencia_canal}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "transacciones"
               ],
               "query": [
                 {
                   "key": "anio",
                   "value": "{{anio}}"
-                },
-                {
-                  "key": "codigo_institucion",
-                  "value": "{{codigo_institucion}}"
                 },
                 {
                   "key": "id",
@@ -1250,52 +1292,6 @@
                 {
                   "key": "cursor",
                   "value": "{{cursor_alterado}}"
-                }
-              ]
-            },
-            "description": ""
-          }
-        },
-        {
-          "name": "400 transacciones sin institución",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"application/problem+json\", () => {",
-                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
-                  "});",
-                  "pm.test(\"status del cuerpo igual al HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));",
-                  "pm.test(\"apunta a la institución\", () => pm.expect(pm.response.json().errors[0].parameter).to.eql(\"id_institucion\"));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Client-Id",
-                "value": "postman"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "transacciones"
-              ],
-              "query": [
-                {
-                  "key": "anio",
-                  "value": "{{anio}}"
                 }
               ]
             },

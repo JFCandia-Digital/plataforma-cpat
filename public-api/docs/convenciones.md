@@ -6,12 +6,12 @@ respuestas y los errores. Vale para los recursos actuales y para los que se agre
 
 ## Nombres
 
-- **El dominio va en español y la estructura en inglés.** Rutas, campos y filtros en español (`/api/v1/transacciones`,
-  `codigo`, `institucion.nombre`). Paginación, envoltorio y errores en inglés: `limit`, `cursor`, `sort`, `data`,
-  `meta`, `links`, y los campos de RFC 9457.
-- **Rutas en kebab-case y en plural** (`/preguntas-respuestas`, `/transacciones`); los recursos anidados siguen el
-  mismo patrón (`/instituciones/codigo/{codigo_institucion}/registros`). Las rutas nombran recursos, nunca acciones. Si
-  un recurso se busca por dos claves, cada una va con su propio segmento para que las rutas no sean
+- **El dominio va en español y la estructura en inglés.** Rutas, campos y filtros en español
+  (`/api/v1/preguntas-respuestas`, `codigo`, `institucion.nombre`). Paginación, envoltorio y errores en inglés:
+  `limit`, `cursor`, `sort`, `data`, `meta`, `links`, y los campos de RFC 9457.
+- **Rutas en kebab-case y en plural** (`/preguntas-respuestas`, `/registros`); los recursos anidados siguen el
+  mismo patrón (`/instituciones/codigo/{codigo_institucion}/transacciones`). Las rutas nombran recursos, nunca
+  acciones. Si un recurso se busca por dos claves, cada una va con su propio segmento para que las rutas no sean
   equivalentes (`/instituciones/codigo/{codigo_institucion}/registros`, `/instituciones/id/{id_institucion}/registros`).
 - **Campos y parámetros en snake_case** (`fecha_actualizacion`, `codigo_institucion`).
 - **Los valores que se filtran también van en snake_case y sin tildes:** `nivel` (`municipalidad`,
@@ -23,7 +23,7 @@ respuestas y los errores. Vale para los recursos actuales y para los que se agre
 
 Un mismo dato se llama igual en los dos recursos; la vista y la función ya usan esos nombres:
 
-| En la API | En registros (`v_registros`) | En `/transacciones` (`f_transacciones_api`) |
+| En la API | En registros (`v_registros`) | En transacciones (`f_transacciones_api`) |
 |---|---|---|
 | `id` | `id` | `id` |
 | `codigo` | `codigo` | `codigo` |
@@ -32,9 +32,9 @@ Un mismo dato se llama igual en los dos recursos; la vista y la función ya usan
 | `vigencia` | `vigencia` | `vigencia` |
 | `institucion` (`id`, `codigo`, `nombre`, `nivel`, `codigo_ministerio`, `ministerio`) | `institucion` | `institucion` |
 
-La institución también se llama igual en los dos: `id_institucion` y `codigo_institucion` (en registros van en
-la ruta; en transacciones, en la query). Los argumentos de la función no son parámetros: `?id_registro=` responde
-422.
+La institución también se llama igual en los dos y va en la ruta: `/instituciones/codigo/{codigo_institucion}/…`
+e `/instituciones/id/{id_institucion}/…`; como query responden 422. Los argumentos de la función no son
+parámetros: `?id_registro=` responde 422.
 
 ## Prefijo y versionado
 
@@ -52,7 +52,8 @@ la ruta; en transacciones, en la query). Los argumentos de la función no son pa
 ## Envoltorio de respuesta
 
 **Colección con cursor** (`/instituciones/codigo/{codigo_institucion}/registros`,
-`/instituciones/id/{id_institucion}/registros`, `/transacciones`; en transacciones `meta` trae además `anio`):
+`/instituciones/id/{id_institucion}/registros` y sus equivalentes `…/transacciones`; en transacciones `meta` trae
+además `anio`):
 
 ```json
 {
@@ -153,7 +154,8 @@ errores HTTP en JSON):
 
 ## Límite de solicitudes
 
-- Por IP: 60 por minuto en todo `/api/v1`, y además 20 por minuto en `/transacciones` (la consulta más cara).
+- Por IP: 60 por minuto en todo `/api/v1`, y además 20 por minuto en las transacciones (la consulta más cara; las
+  dos rutas suman al mismo contador).
 - Todas las respuestas de `/api/v1` traen `RateLimit-Limit`, `RateLimit-Remaining` y `RateLimit-Reset`
   (segundos hasta que se libera cupo). Al pasarse: 429 con `Retry-After`.
 
