@@ -11,7 +11,7 @@ from public_api.repositories.registros import RegistrosRepository
 from public_api.schemas.registros import PREGUNTAS_FILTRABLES, SORT_REGISTROS
 from tests.fakes import INSTITUCION, FakeRegistrosRepository, fila_registro
 
-URL = "/api/v1/registros"
+DETALLE = "/api/v1/registros"
 POR_CODIGO = "/api/v1/instituciones/codigo/PE-SUP-00604/registros"
 POR_ID = "/api/v1/instituciones/id/604/registros"
 CAMPOS = [
@@ -69,7 +69,7 @@ def recorrer(client: TestClient, url: str, params: dict[str, Any]) -> list[dict[
 def test_walking_all_pages_returns_everything_once_in_order(
     client: TestClient, fake: FakeRegistrosRepository, sort: str, limit: int
 ) -> None:
-    filas = recorrer(client, URL, {"sort": sort, "limit": limit})
+    filas = recorrer(client, POR_ID, {"sort": sort, "limit": limit})
 
     ids = [f["id"] for f in filas]
     esperado = [f["id"] for f in fake.ordenadas(fake.pedidos[0])]
@@ -78,7 +78,7 @@ def test_walking_all_pages_returns_everything_once_in_order(
 
 
 def test_total_only_on_first_page(client: TestClient, fake: FakeRegistrosRepository) -> None:
-    primera = client.get(URL, params={"limit": 5}).json()
+    primera = client.get(POR_ID, params={"limit": 5}).json()
     segunda = client.get(primera["links"]["next"]).json()
 
     assert primera["meta"] == {"limit": 5, "count": 5, "total": 11, "next_cursor": primera["meta"]["next_cursor"]}
@@ -87,11 +87,11 @@ def test_total_only_on_first_page(client: TestClient, fake: FakeRegistrosReposit
 
 
 def test_links_keep_filters_and_replace_cursor(client: TestClient, fake: FakeRegistrosRepository) -> None:
-    primera = client.get(URL, params={"limit": 2, "tipo_id": "TR", "sort": "-codigo"}).json()
+    primera = client.get(POR_ID, params={"limit": 2, "tipo_id": "TR", "sort": "-codigo"}).json()
     siguiente = primera["links"]["next"]
     tercera_url = client.get(siguiente).json()["links"]["next"]
 
-    assert primera["links"]["self"].startswith("/api/v1/registros?")
+    assert primera["links"]["self"].startswith(f"{POR_ID}?")
     assert not siguiente.startswith("http")
     query = parse_qs(urlsplit(tercera_url).query)
     assert query["tipo_id"] == ["TR"]
@@ -101,16 +101,16 @@ def test_links_keep_filters_and_replace_cursor(client: TestClient, fake: FakeReg
 
 
 def test_last_page_has_no_next(client: TestClient, fake: FakeRegistrosRepository) -> None:
-    body = client.get(URL, params={"limit": 100}).json()
+    body = client.get(POR_ID, params={"limit": 100}).json()
 
     assert body["meta"]["next_cursor"] is None
     assert body["links"]["next"] is None
 
 
 def test_cursor_with_other_filters_is_400(client: TestClient, fake: FakeRegistrosRepository) -> None:
-    cursor = client.get(URL, params={"limit": 2}).json()["meta"]["next_cursor"]
+    cursor = client.get(POR_ID, params={"limit": 2}).json()["meta"]["next_cursor"]
 
-    response = client.get(URL, params={"limit": 2, "cursor": cursor, "id_pregunta": 42})
+    response = client.get(POR_ID, params={"limit": 2, "cursor": cursor, "id_pregunta": 42})
 
     assert response.status_code == 400
     assert response.headers["content-type"] == "application/problem+json"
@@ -118,7 +118,7 @@ def test_cursor_with_other_filters_is_400(client: TestClient, fake: FakeRegistro
 
 
 def test_damaged_cursor_is_400(client: TestClient, fake: FakeRegistrosRepository) -> None:
-    response = client.get(URL, params={"cursor": "xyz"})
+    response = client.get(POR_ID, params={"cursor": "xyz"})
 
     assert response.status_code == 400
     assert response.json()["code"] == "bad_request"
@@ -128,7 +128,7 @@ def test_record_shape(client: TestClient, app: FastAPI) -> None:
     fila = fila_registro(tipo_procedimiento={"id": "XX", "descripcion": None})
     app.dependency_overrides[RegistrosRepository] = lambda: FakeRegistrosRepository([fila])
 
-    registro = client.get(URL).json()["data"][0]
+    registro = client.get(POR_ID).json()["data"][0]
 
     assert list(registro) == CAMPOS
     assert "valor_orden" not in registro
@@ -152,7 +152,7 @@ def test_dates_keep_the_offset_of_the_view(client: TestClient, app: FastAPI) -> 
     )
     app.dependency_overrides[RegistrosRepository] = lambda: FakeRegistrosRepository([fila])
 
-    registro = client.get(URL).json()["data"][0]
+    registro = client.get(POR_ID).json()["data"][0]
 
     assert registro["fecha_creacion"] == "2024-07-01T12:00:00-04:00"
     assert registro["fecha_actualizacion"] == "2024-01-15T12:00:00-03:00"
@@ -163,19 +163,16 @@ def test_tipo_null_keys(client: TestClient, app: FastAPI) -> None:
     fila = fila_registro(tipo_procedimiento={"id": None, "descripcion": None})
     app.dependency_overrides[RegistrosRepository] = lambda: FakeRegistrosRepository([fila])
 
-    assert client.get(URL).json()["data"][0]["tipo_procedimiento"] == {"id": None, "descripcion": None}
+    assert client.get(POR_ID).json()["data"][0]["tipo_procedimiento"] == {"id": None, "descripcion": None}
 
 
 def test_filters_reach_the_repository(client: TestClient, fake: FakeRegistrosRepository) -> None:
     response = client.get(
-        URL,
+        POR_ID,
         params={
             "id": 6,
             "codigo": "TR-1",
             "tipo_id": "PA",
-            "id_institucion": 604,
-            "codigo_institucion": "PE-SUP-00604",
-            "nivel_institucion": "municipalidad",
             "id_pregunta": 42,
             "id_alternativa": 140,
         },
@@ -184,22 +181,21 @@ def test_filters_reach_the_repository(client: TestClient, fake: FakeRegistrosRep
     assert response.status_code == 200
     filtros = fake.pedidos[0].filtros
     assert (filtros.id, filtros.codigo, filtros.tipo_id) == (6, "TR-1", "PA")
-    assert (filtros.id_institucion, filtros.codigo_institucion) == (604, "PE-SUP-00604")
-    assert filtros.nivel_institucion == "municipalidad"
+    assert (filtros.id_institucion, filtros.codigo_institucion) == (604, None)
     assert (filtros.preguntas, filtros.id_alternativa) == ((42,), 140)
 
 
 def test_alternative_without_question_searches_every_filterable_question(
     client: TestClient, fake: FakeRegistrosRepository
 ) -> None:
-    client.get(URL, params={"id_alternativa": 140})
+    client.get(POR_ID, params={"id_alternativa": 140})
 
     assert fake.pedidos[0].filtros.preguntas == PREGUNTAS_FILTRABLES
     assert len(PREGUNTAS_FILTRABLES) == 27
 
 
 def test_without_answer_filters_there_is_no_question_filter(client: TestClient, fake: FakeRegistrosRepository) -> None:
-    client.get(URL)
+    client.get(POR_ID)
 
     assert fake.pedidos[0].filtros.preguntas is None
 
@@ -236,7 +232,7 @@ def test_without_answer_filters_there_is_no_question_filter(client: TestClient, 
     ],
 )
 def test_invalid_params_are_422(client: TestClient, fake: FakeRegistrosRepository, params: dict[str, str]) -> None:
-    response = client.get(URL, params=params)
+    response = client.get(POR_ID, params=params)
 
     assert response.status_code == 422
     assert response.headers["content-type"] == "application/problem+json"
@@ -244,7 +240,7 @@ def test_invalid_params_are_422(client: TestClient, fake: FakeRegistrosRepositor
 
 
 def test_detail(client: TestClient, fake: FakeRegistrosRepository) -> None:
-    response = client.get(f"{URL}/3")
+    response = client.get(f"{DETALLE}/3")
 
     assert response.status_code == 200
     assert set(response.json()) == {"data"}
@@ -252,7 +248,7 @@ def test_detail(client: TestClient, fake: FakeRegistrosRepository) -> None:
 
 
 def test_detail_not_found_is_404(client: TestClient, fake: FakeRegistrosRepository) -> None:
-    response = client.get(f"{URL}/999")
+    response = client.get(f"{DETALLE}/999")
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Registro no encontrado"
@@ -261,7 +257,7 @@ def test_detail_not_found_is_404(client: TestClient, fake: FakeRegistrosReposito
 
 @pytest.mark.parametrize("registro_id", ["abc", "0", "2147483648"])
 def test_detail_invalid_id_is_422(client: TestClient, fake: FakeRegistrosRepository, registro_id: str) -> None:
-    assert client.get(f"{URL}/{registro_id}").status_code == 422
+    assert client.get(f"{DETALLE}/{registro_id}").status_code == 422
 
 
 # --- registros de una institución (por código y por id) ---
@@ -274,11 +270,7 @@ def test_institution_by_code_filters_and_accepts_record_filters(
 
     assert response.status_code == 200
     filtros = fake.pedidos[0].filtros
-    assert (filtros.codigo_institucion, filtros.id_institucion, filtros.nivel_institucion) == (
-        "PE-SUP-00604",
-        None,
-        None,
-    )
+    assert (filtros.codigo_institucion, filtros.id_institucion) == ("PE-SUP-00604", None)
     assert filtros.codigo == "PA-0001"
     assert filtros.preguntas == (42,)
     assert response.json()["links"]["self"].startswith(POR_CODIGO)
@@ -291,7 +283,7 @@ def test_institution_by_id_filters_and_accepts_record_filters(
 
     assert response.status_code == 200
     filtros = fake.pedidos[0].filtros
-    assert (filtros.codigo_institucion, filtros.id_institucion, filtros.nivel_institucion) == (None, 604, None)
+    assert (filtros.codigo_institucion, filtros.id_institucion) == (None, 604)
     assert filtros.tipo_id == "TR"
     assert response.json()["links"]["self"].startswith(POR_ID)
 
@@ -346,15 +338,24 @@ def test_listings_declare_the_expected_query_params(client: TestClient) -> None:
 
     de_institucion = query_params("/api/v1/instituciones/codigo/{codigo_institucion}/registros")
     assert de_institucion == query_params("/api/v1/instituciones/id/{id_institucion}/registros")
-    assert set(query_params(URL)) == set(de_institucion) | {"id_institucion", "codigo_institucion", "nivel_institucion"}
-    assert len(de_institucion) == 5 + 3  # 5 filtros más limit, cursor y sort
+    filtros = {"id", "codigo", "tipo_id", "id_pregunta", "id_alternativa"}
+    assert set(de_institucion) == filtros | {"limit", "cursor", "sort"}
+    assert "/api/v1/registros" not in paths
 
 
 @pytest.mark.parametrize(
     "path",
     [
+        "/api/v1/registros",  # el listado de todos los registros se eliminó: se pide por institución
         "/api/v1/registros/instituciones/X",
         "/v1/registros",
+        # El prefijo anterior: todas las rutas de datos cuelgan de /api/v1
+        "/cpat/v1/registros/1",
+        "/cpat/v1/instituciones/id/604/registros",
+        "/cpat/v1/transacciones",
+        "/api/v1/transacciones",  # las transacciones se piden por institución
+        "/api/v1/instituciones/transacciones",
+        "/cpat/v1/preguntas-respuestas",
         "/api/v1/preguntas",
         "/api/v1/instituciones/X",
         "/api/v1/instituciones/id/604",

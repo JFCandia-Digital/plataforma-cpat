@@ -1,10 +1,12 @@
-"""Contrato de GET /api/v1/transacciones: una fila por registro y canal (clave `id` + `canal`)."""
+"""Contrato de las transacciones de una institución (/api/v1/instituciones/codigo/{codigo_institucion}/transacciones
+y /api/v1/instituciones/id/{id_institucion}/transacciones): una fila por registro y canal (clave `id` + `canal`).
+"""
 
 from collections.abc import Mapping
 from enum import StrEnum
-from typing import Annotated, Any, Literal, Self
+from typing import Annotated, Any, Self
 
-from pydantic import BeforeValidator, Field
+from pydantic import Field
 
 from public_api.schemas.common import (
     CursorMeta,
@@ -12,13 +14,12 @@ from public_api.schemas.common import (
     EnteroPositivo,
     InstitucionResponse,
     Links,
-    NivelInstitucion,
     ResponseModel,
     TextoLibre,
-    entero_desde_texto,
     sort_max_length,
     sort_pattern,
 )
+from public_api.schemas.registros import Vigencia
 
 SORT_TRANSACCIONES = ["nombre_institucion", "nombre", "codigo", "canal", "total"]
 
@@ -34,52 +35,27 @@ class VigenciaCanal(StrEnum):
     NO_VIGENTE = "no_vigente"
 
 
-# 1 No informa transacciones, 2 Declara no tener información, 3 Sin demanda, 4 Informa transacciones.
-IdEstadoTransaccion = Literal[1, 2, 3, 4]
-
-
 class TransaccionesQuery(CursorQuery):
+    """Sin los filtros de institución: la institución ya viene en la ruta."""
+
     anio: Annotated[int, Field(ge=2000, le=2100)] = Field(
         description="Año del reporte. Obligatorio. Se publican los años desde 2024 hasta el actual.", examples=[2025]
     )
     id: EnteroPositivo | None = Field(
-        None, description="`id` de un registro (el mismo de /api/v1/registros): deja solo sus filas.", examples=[6]
+        None,
+        description="`id` de un registro de la institución (el mismo de /api/v1/registros/{registro_id}): deja "
+        "solo sus filas.",
+        examples=[6],
     )
     codigo: TextoLibre | None = Field(
         None,
-        description="Código de un registro: deja solo sus filas. Igualdad exacta sin distinguir mayúsculas ni "
-        "espacios.",
+        description="Código de un registro de la institución: deja solo sus filas. Igualdad exacta sin distinguir "
+        "mayúsculas ni espacios.",
         examples=["TR-SUP00604-00032"],
-    )
-    id_institucion: EnteroPositivo | None = Field(
-        None, description="Identificador de la institución (`institucion.id`).", examples=[604]
-    )
-    codigo_institucion: TextoLibre | None = Field(
-        None,
-        description="Código de la institución (`institucion.codigo`). Igualdad exacta sin distinguir mayúsculas ni "
-        "espacios.",
-        examples=["PE-SUP-00604"],
-    )
-    nivel_institucion: NivelInstitucion | None = Field(
-        None,
-        description=(
-            "Todas las instituciones de nivel central o todas las municipalidades. Obligatorio si no viene un "
-            "registro (`id`, `codigo`) ni una institución (`id_institucion`, `codigo_institucion`); si vienen, se "
-            "ignora."
-        ),
-        examples=["nivel_central"],
     )
     canal: Canal | None = Field(None, description="`digital`, `presencial` o `telefonico`.", examples=["digital"])
     vigencia_canal: VigenciaCanal | None = Field(
         None, description="Si el canal está vigente: `vigente` o `no_vigente`.", examples=["vigente"]
-    )
-    id_estado_transaccion: Annotated[IdEstadoTransaccion, BeforeValidator(entero_desde_texto)] | None = Field(
-        None,
-        description=(
-            "Estado del reporte de transacciones (`estado_transaccion.id`): 1 No informa transacciones, 2 Declara "
-            "no tener información, 3 Sin demanda, 4 Informa transacciones."
-        ),
-        examples=[4],
     )
     sort: str = Field(
         "nombre_institucion",
@@ -100,11 +76,6 @@ class MesResponse(ResponseModel):
     )
 
 
-class EstadoTransaccionResponse(ResponseModel):
-    id: int = Field(ge=1, le=4, description="1 a 4 (ver `id_estado_transaccion`).", examples=[4])
-    estado: str = Field(max_length=200, description="Nombre del estado.", examples=["Informa transacciones"])
-
-
 class TransaccionResponse(ResponseModel):
     institucion: InstitucionResponse = Field(description="Institución dueña del registro.")
     id: int = Field(description="`id` del registro (el mismo de /api/v1/registros).", examples=[6])
@@ -120,8 +91,9 @@ class TransaccionResponse(ResponseModel):
     total: int | None = Field(
         description="Total del año; null si no hay datos o si se declaró sin información.", examples=[120]
     )
-    estado_transaccion: EstadoTransaccionResponse = Field(
-        description="Estado del **reporte de transacciones** de la institución (no del registro)."
+    vigencia: Vigencia | None = Field(
+        description="Si el **registro** está vigente: `vigente` o `no_vigente` (como en /api/v1/registros).",
+        examples=["vigente"],
     )
     estado: str | None = Field(
         max_length=200, description="Estado del **registro** (como en /api/v1/registros).", examples=["Completado"]

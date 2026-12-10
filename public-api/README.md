@@ -15,11 +15,11 @@ explican cada campo. Es un servicio independiente del backend (FastAPI, Python 3
 | Endpoint | Qué entrega | Fuente |
 |---|---|---|
 | `GET /api/v1/preguntas-respuestas` | Preguntas del formulario con sus alternativas | `cpat.preguntas`, `cpat.alternativas` |
-| `GET /api/v1/registros` | Registros del catálogo, con filtros por registro, institución y respuestas | vista `cpat.v_registros` |
 | `GET /api/v1/registros/{registro_id}` | Un registro por su `id` | vista `cpat.v_registros` |
-| `GET /api/v1/instituciones/codigo/{codigo_institucion}/registros` | Los registros de una institución, por su código | vista `cpat.v_registros` |
-| `GET /api/v1/instituciones/id/{id_institucion}/registros` | Los registros de una institución, por su id | vista `cpat.v_registros` |
-| `GET /api/v1/transacciones` | Transacciones por registro, canal y mes de un año | función `cpat.f_transacciones_api` |
+| `GET /api/v1/instituciones/codigo/{codigo_institucion}/registros` | Los registros de una institución, por su código, con filtros por registro y respuestas | vista `cpat.v_registros` |
+| `GET /api/v1/instituciones/id/{id_institucion}/registros` | Los registros de una institución, por su id, con filtros por registro y respuestas | vista `cpat.v_registros` |
+| `GET /api/v1/instituciones/codigo/{codigo_institucion}/transacciones` | Las transacciones de una institución, por su código: por registro, canal y mes de un año | función `cpat.f_transacciones_api` |
+| `GET /api/v1/instituciones/id/{id_institucion}/transacciones` | Las transacciones de una institución, por su id: por registro, canal y mes de un año | función `cpat.f_transacciones_api` |
 
 `/health` (proceso vivo) y `/ready` (la base responde) son para los probes y no están en la spec.
 
@@ -73,7 +73,7 @@ Una petición recorre `api → services → repositories → db`, y la respuesta
 
 Las preguntas que publica la API (las que tienen `llave_api` en la base; la `llave_api` no se publica), ordenadas
 por el orden del formulario, con sus alternativas en la misma respuesta. Sin paginación. Es el catálogo de los
-`id_pregunta` e `id_alternativa` que aparecen en `nomina` y que usan los filtros de `/registros`.
+`id_pregunta` e `id_alternativa` que aparecen en `nomina` y que usan los filtros de registros.
 
 `tipo_registro` dice qué tipos de registro ven la pregunta. Sale de `preguntas.aplicacion` con la misma regla que
 el formulario del backend (sin distinguir mayúsculas ni espacios):
@@ -91,6 +91,8 @@ El filtro `tipo_registro` recibe **un** tipo y deja las preguntas que ese tipo v
 
 - **Fuente:** la vista `cpat.v_registros` (migraciones 0166 y 0168), consultada directamente. La vista ya trae
   solo los registros publicables (con código y validados por la autoridad).
+- **Sin listado de todos los registros:** se piden por institución (por código o por id) o de a uno por su `id`.
+  `GET /api/v1/registros` se eliminó porque recorría el catálogo completo (~58 mil registros con su `nomina`).
 - **Campos:** las 11 columnas de la vista, en su orden: `id`, `codigo`, `tipo_procedimiento` (`{id,
   descripcion}`), `id_codificador`, `institucion` (`{id, codigo, nombre, nivel, codigo_ministerio, ministerio}`),
   `nomina`, `fecha_creacion`, `fecha_actualizacion`, `vigencia` (`vigente` o `no_vigente`), `fecha_fin_vigencia` y
@@ -99,43 +101,41 @@ El filtro `tipo_registro` recibe **un** tipo y deja las preguntas que ese tipo v
   `notificaciones`, `interop` y `marco_normativo` (null, o una lista de bloques `{respuestas}`). Cada respuesta es
   `{id_pregunta, pregunta, alternativas: [{id_alternativa, alternativa}]}`; en las preguntas de texto
   `id_alternativa` es null y `alternativa` trae lo escrito. Las preguntas 16 y 17 (moneda y monto) no se publican.
-- **Filtros:** del registro (`id`, `codigo`, `tipo_id`), de su institución (`id_institucion`,
-  `codigo_institucion`, `nivel_institucion`) y de sus respuestas de caracterización (`id_pregunta`,
-  `id_alternativa`, con los ids de `/preguntas-respuestas`). `id_pregunta` acepta solo las 27 preguntas con
-  alternativas; una pregunta sin respuestas sigue siendo filtro y da `data: []`. Sin `id_pregunta`,
-  `id_alternativa` busca en todas esas preguntas. No hay búsqueda por texto. Las rutas por institución aceptan
-  los mismos filtros menos los de institución (responden 422).
+- **Filtros de las rutas por institución:** del registro (`id`, `codigo`, `tipo_id`) y de sus respuestas de
+  caracterización (`id_pregunta`, `id_alternativa`, con los ids de `/preguntas-respuestas`). `id_pregunta` acepta
+  solo las 27 preguntas con alternativas; una pregunta sin respuestas sigue siendo filtro y da `data: []`. Sin
+  `id_pregunta`, `id_alternativa` busca en todas esas preguntas. No hay búsqueda por texto. La institución va en
+  la ruta: `id_institucion`, `codigo_institucion` o `nivel_institucion` como query responden 422.
+- **Orden:** `sort` por `codigo` (por defecto), `id`, `nombre_institucion`, `fecha_creacion` o
+  `fecha_actualizacion`; con `-` delante es descendente. Los null van al final y el desempate es `id`.
 - **Por qué los filtros de respuestas leen `cpat.respuestas`:** filtrar el json de `nomina` tarda ~10 veces más.
 - **Rutas de institución:** son `/instituciones/codigo/{codigo_institucion}/registros` e
   `/instituciones/id/{id_institucion}/registros`. Sin los segmentos `codigo` e `id` las dos serían
   `/instituciones/{…}/registros`, rutas equivalentes (FastAPI tomaría siempre la primera y Spectral las rechaza).
 - **Equivalencias con transacciones:** ver la tabla de
   [docs/convenciones.md](docs/convenciones.md#mismos-nombres-entre-registros-y-transacciones).
-- **Prerrequisito:** la base tiene que estar al menos en la migración **0170** (`6b7bc33ec55e`). Las migraciones
+- **Prerrequisito:** la base tiene que estar al menos en la migración **0173** (`875b93dd9f70`). Las migraciones
   son del backend; esta API no crea ninguna.
 
 ### Transacciones
 
-- **Fuente:** `cpat.f_transacciones_api` (migraciones 0169 y 0170), que envuelve a `cpat.f_transacciones` y ya
-  deja solo los registros validados por la autoridad.
+- **Fuente:** `cpat.f_transacciones_api` (migraciones 0169, 0170 y 0173). Desde la 0173 no llama a
+  `cpat.f_transacciones`: deja los mismos registros que `cpat.v_registros` (con código y validados por la
+  autoridad, vigentes o no) y, por cada uno, los canales declarados (`vigencia_canal` `vigente`) y los que tienen
+  transacciones en el año sin estar declarados (`no_vigente`).
 - **Campos:** los de la función, en su orden: `institucion` (igual que en registros), `id`, `codigo`, `nombre`,
   `canal` (`digital`, `presencial` o `telefonico`), `vigencia_canal` (`vigente` o `no_vigente`), `meses` (12 ×
-  `{mes, cantidad}`), `total`, `estado_transaccion` (`{id, estado}`, del reporte de la institución) y `estado`
+  `{mes, cantidad}`), `total`, `vigencia` (del registro, `vigente` o `no_vigente`, como en registros) y `estado`
   (del registro). Una fila por registro y canal (clave `id` + `canal`). `cantidad` y `total` son null si no hay
   datos o si se declaró sin información. `meta.anio` repite el año pedido.
-- `anio` es obligatorio (desde 2024 hasta el año actual), y además hay que indicar el alcance. La función usa el
-  primero que venga:
-
-  | Alcance | Parámetros |
-  |---|---|
-  | Un registro | `id` o `codigo` (con `id_institucion` o `codigo_institucion`, si no es suyo no hay filas) |
-  | Una institución | `id_institucion` o `codigo_institucion` |
-  | Un nivel | `nivel_institucion` (`nivel_central` o `municipalidad`) |
-
-  Sin ninguno responde 400 (`parameter: nivel_institucion`). Un registro o una institución que no existen
-  responden 200 con `data: []`.
-- `canal`, `vigencia_canal` e `id_estado_transaccion` (1 No informa transacciones, 2 Declara no tener
-  información, 3 Sin demanda, 4 Informa transacciones) filtran el resultado.
+- **Siempre por institución, en la ruta:** como en registros,
+  `/instituciones/codigo/{codigo_institucion}/transacciones` o `/instituciones/id/{id_institucion}/transacciones`;
+  `anio` (desde 2024 hasta el año actual) es obligatorio. `id_institucion` o `codigo_institucion` como query
+  responden 422, y `/api/v1/transacciones` ya no existe (404). Tampoco hay consulta por nivel (`nivel_institucion`
+  responde 422): recorría todas las instituciones de nivel central o todas las municipalidades.
+- `id` o `codigo` dejan un registro de esa institución; si no es suyo, no hay filas. Una institución que no existe
+  responde 200 con `data: []`.
+- `canal` y `vigencia_canal` filtran el resultado.
 
 ## Base de datos
 
@@ -146,8 +146,9 @@ y production; el SQL, las variables y cómo crearlo en local están en
 
 ## IP real y límite de uso
 
-- Límite por IP en Redis (compartido entre pods): 60 por minuto en `/api/v1` y 20 por minuto en
-  `/transacciones`. **Redis es obligatorio** fuera de local/test: con memoria la API no arranca.
+- Límite por IP en Redis (compartido entre pods): 60 por minuto en `/api/v1` y 20 por minuto en las
+  transacciones (las dos rutas suman al mismo contador). **Redis es obligatorio** fuera de local/test: con memoria
+  la API no arranca.
 - La IP sale de `X-Forwarded-For` solo si viene de un proxy declarado en `FORWARDED_ALLOW_IPS`. Qué proxy declarar
   y por qué nunca `*`: [docs/topologia.md](docs/topologia.md).
 - `X-Client-Id` es opcional e **identifica, no autentica**: sale en los logs, no da acceso ni cambia el límite.
@@ -170,7 +171,7 @@ preguntas-respuestas.
 - El paquete no está en release-please: su versión (`version` en `pyproject.toml`) no sube sola y no hay tags
   `public-api-vX.Y.Z`.
 - El contrato tiene su propia versión (`info.version`, `API_VERSION` en `core/config.py`).
-- Los cambios compatibles van en `/api/v1`. Los incompatibles van en `/cpat/v2`: se crea `api/v2/router.py`, que
+- Los cambios compatibles van en `/api/v1`. Los incompatibles van en `/api/v2`: se crea `api/v2/router.py`, que
   incluye los routers que no cambian y los nuevos; la operación de v1 se marca `deprecated=True` y responde con
   `Deprecation` y `Sunset` hasta apagarla. Los endpoints nuevos van siempre en la versión más moderna.
 
@@ -208,10 +209,12 @@ v1 es solo GET. Si algún día hay endpoints de escritura, se protegen con OAuth
 ## Prueba de carga
 
 [`carga/k6_registros_transacciones.js`](carga/k6_registros_transacciones.js) se corre en cert después del
-despliegue: 10 y luego 50 consumidores, 5 minutos cada uno, 70 % registros y 30 % transacciones.
+despliegue: 10 y luego 50 consumidores, 5 minutos cada uno, 70 % registros y 30 % transacciones, de las
+instituciones de `INSTITUCIONES`.
 
 ```bash
-k6 run -e BASE_URL=https://<host-de-cert> -e ANIO=2025 carga/k6_registros_transacciones.js
+k6 run -e BASE_URL=https://<host-de-cert> -e ANIO=2025 -e INSTITUCIONES=<código>,<código> \
+    carga/k6_registros_transacciones.js
 ```
 
 Criterios: registros p95 bajo 300 ms; transacciones p95 bajo 1 s; errores (5xx) bajo 1 % sin contar los 429.
@@ -225,8 +228,8 @@ desde la spec con `uv run python scripts/export_postman.py`. Para usarla:
 
 1. En Postman: **Import** → el archivo.
 2. Con Postman web, instala y elige el **Browser Agent** (o el Desktop Agent) para llegar a `localhost`.
-3. Corre primero **Registros → Listar**: guarda en las variables el `cursor`, el `etag` y los datos de la primera
-   fila que usan las demás requests.
+3. Corre primero **Registros → Por institución (id)** (la institución está en la variable `id_institucion`):
+   guarda en las variables el `cursor`, el `etag` y los datos de la primera fila que usan las demás requests.
 4. En el Runner, pon un delay de ~300 ms entre requests, por el límite de solicitudes.
 
 ## Riesgos conocidos
@@ -237,15 +240,15 @@ desde la spec con `uv run python scripts/export_postman.py`. Para usarla:
   final, o `ALTER DEFAULT PRIVILEGES`.
 - **La API depende de la estructura de la vista:** si se regenera con otras columnas, cambia el contrato.
   `just public-api-drift` lo detecta antes de desplegar.
-- **Consultas costosas:** cada página de transacciones recalcula el año completo (por nivel, hasta ~1,7 s). Dentro
-  del `statement_timeout` y del tope de 20 s.
-- **El rol lee tablas internas por `f_transacciones_api` y `f_transacciones`** (las dos `SECURITY INVOKER`),
-  incluida `cpat.respuestas`. A futuro, un wrapper `SECURITY DEFINER` para dar solo `EXECUTE`.
+- **Consultas costosas:** cada página de transacciones recalcula el año completo de la institución (en local, ~15
+  ms para una de 270 filas). Dentro del `statement_timeout` y del tope de 20 s.
+- **El rol lee tablas internas por `f_transacciones_api`** (`SECURITY INVOKER`), incluida `cpat.respuestas`. A
+  futuro, un wrapper `SECURITY DEFINER` para dar solo `EXECUTE`.
 - **IP real:** el límite por IP solo es correcto si `FORWARDED_ALLOW_IPS` declara exactamente el proxy que se
   conecta al pod.
 - **Datos personales en textos libres** (las respuestas de texto de `nomina`, como la descripción): el script de
   búsqueda encontró correos, teléfonos y un RUT en cpat_devel; publicar queda pendiente de decidir si se
   enmascaran o se excluyen.
-- **cert y production todavía no están en la 0170:** la API no funciona allá hasta que se migren.
+- **cert y production todavía no están en la 0173:** la API no funciona allá hasta que se migren.
 - **Una pregunta nueva de caracterización con alternativas** sale en `nomina`, pero no es filtro hasta agregarla a
   `PREGUNTAS_FILTRABLES` (cambio minor). La deriva lo detecta.

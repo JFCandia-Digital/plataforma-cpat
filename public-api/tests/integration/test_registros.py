@@ -1,4 +1,4 @@
-"""Registros contra la base: los filtros, las rutas por institución, orden con desempate, cursor, total, json y 404."""
+"""Registros contra la base: rutas por institución con sus filtros, orden con desempate, cursor, total, json y 404."""
 
 from typing import Any
 
@@ -8,46 +8,19 @@ from fastapi.testclient import TestClient
 
 from tests.integration.conftest import ids
 
-URL = "/api/v1/registros"
-PUBLICADOS = [101, 102, 103, 104, 107]
+DETALLE = "/api/v1/registros"
+# Fixtures: la institución 600 (nivel central) tiene los registros 101, 102 y 107; la 230 (municipalidad), 103 y 104.
+INST_600 = "/api/v1/instituciones/id/600/registros"
+INST_230 = "/api/v1/instituciones/id/230/registros"
 
 
-def test_all_rows_of_the_view(client: TestClient) -> None:
-    respuesta = client.get(URL, params={"sort": "id"})
-
-    assert respuesta.status_code == 200
-    assert ids(respuesta) == PUBLICADOS
-    assert respuesta.json()["meta"]["total"] == 5
+def test_listing_of_all_records_does_not_exist(client: TestClient) -> None:
+    assert client.get("/api/v1/registros").status_code == 404
 
 
-@pytest.mark.parametrize(
-    ("params", "esperados"),
-    [
-        # Datos del registro
-        ({"id": "102"}, [102]),
-        ({"codigo": " tr-agp-00001 "}, [101]),  # sin distinguir mayúsculas ni espacios en los extremos
-        ({"tipo_id": "PA"}, [102]),
-        # Institución
-        ({"id_institucion": "230"}, [103, 104]),
-        ({"codigo_institucion": "pe-mun-00230"}, [103, 104]),
-        ({"nivel_institucion": "municipalidad"}, [103, 104]),
-        ({"nivel_institucion": "nivel_central"}, [101, 102, 107]),
-        # Respuestas de nomina.caracterizacion (en cpat.respuestas; el 105 no está en la vista y no sale)
-        ({"id_pregunta": "42"}, [101, 102, 103]),
-        ({"id_pregunta": "42", "id_alternativa": "140"}, [101, 103]),
-        ({"id_alternativa": "140"}, [101, 103]),
-        ({"id_alternativa": "61"}, [101]),
-        ({"id_pregunta": "107"}, [103]),
-        ({"id_pregunta": "110"}, []),  # se puede filtrar aunque nadie la haya respondido
-        ({"id_alternativa": "999"}, []),  # alternativa de la pregunta 2 (de texto): no se filtra
-        ({"id_alternativa": "150"}, []),  # alternativa de notificaciones: no es de caracterización
-        # Combinados (AND)
-        ({"nivel_institucion": "nivel_central", "id_pregunta": "42"}, [101, 102]),
-        ({"tipo_id": "TR", "id_alternativa": "140"}, [101]),
-    ],
-)
-def test_filters(client: TestClient, params: dict[str, str], esperados: list[int]) -> None:
-    respuesta = client.get(URL, params={**params, "sort": "id"})
+@pytest.mark.parametrize(("url", "esperados"), [(INST_600, [101, 102, 107]), (INST_230, [103, 104])])
+def test_all_rows_of_each_institution(client: TestClient, url: str, esperados: list[int]) -> None:
+    respuesta = client.get(url, params={"sort": "id"})
 
     assert respuesta.status_code == 200
     assert ids(respuesta) == esperados
@@ -55,10 +28,55 @@ def test_filters(client: TestClient, params: dict[str, str], esperados: list[int
 
 
 @pytest.mark.parametrize(
-    "parametro", ["tipo", "nombre", "estado", "vigencia", "pago_asociado", "fecha_creacion_desde", "q", "page"]
+    ("url", "params", "esperados"),
+    [
+        # Datos del registro
+        (INST_600, {"id": "102"}, [102]),
+        (INST_230, {"id": "102"}, []),  # el registro es de otra institución
+        (INST_600, {"codigo": " tr-agp-00001 "}, [101]),  # sin distinguir mayúsculas ni espacios en los extremos
+        (INST_600, {"tipo_id": "PA"}, [102]),
+        # Respuestas de nomina.caracterizacion (en cpat.respuestas; el 105 no está en la vista y no sale)
+        (INST_600, {"id_pregunta": "42"}, [101, 102]),
+        (INST_230, {"id_pregunta": "42"}, [103]),
+        (INST_600, {"id_pregunta": "42", "id_alternativa": "140"}, [101]),
+        (INST_600, {"id_alternativa": "140"}, [101]),
+        (INST_230, {"id_alternativa": "140"}, [103]),
+        (INST_600, {"id_alternativa": "61"}, [101]),
+        (INST_230, {"id_pregunta": "107"}, [103]),
+        (INST_600, {"id_pregunta": "110"}, []),  # se puede filtrar aunque nadie la haya respondido
+        (INST_600, {"id_alternativa": "999"}, []),  # alternativa de la pregunta 2 (de texto): no se filtra
+        (INST_600, {"id_alternativa": "150"}, []),  # alternativa de notificaciones: no es de caracterización
+        # Combinados (AND)
+        (INST_600, {"tipo_id": "TR", "id_alternativa": "140"}, [101]),
+    ],
+)
+def test_filters(client: TestClient, url: str, params: dict[str, str], esperados: list[int]) -> None:
+    respuesta = client.get(url, params={**params, "sort": "id"})
+
+    assert respuesta.status_code == 200
+    assert ids(respuesta) == esperados
+    assert respuesta.json()["meta"]["total"] == len(esperados)
+
+
+@pytest.mark.parametrize(
+    "parametro",
+    [
+        "tipo",
+        "nombre",
+        "estado",
+        "vigencia",
+        "pago_asociado",
+        "fecha_creacion_desde",
+        "q",
+        "page",
+        # La institución va en la ruta
+        "id_institucion",
+        "codigo_institucion",
+        "nivel_institucion",
+    ],
 )
 def test_parameters_outside_the_list_are_422(client: TestClient, parametro: str) -> None:
-    respuesta = client.get(URL, params={parametro: "x"})
+    respuesta = client.get(INST_600, params={parametro: "x"})
 
     assert respuesta.status_code == 422
     assert respuesta.json()["errors"][0]["parameter"] == parametro
@@ -91,24 +109,26 @@ def test_by_code_and_by_id_return_the_same(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize(
-    ("sort", "esperados"),
+    ("url", "sort", "esperados"),
     [
-        ("codigo", [102, 103, 101, 107, 104]),
-        ("-fecha_creacion", [103, 101, 107, 102, 104]),  # misma fecha en 101 y 107; 104 sin fecha, al final
-        ("fecha_actualizacion", [107, 104, 102, 103, 101]),
-        ("nombre_institucion", [101, 102, 107, 103, 104]),
+        (INST_600, "codigo", [102, 101, 107]),
+        (INST_600, "-fecha_creacion", [101, 107, 102]),  # misma fecha en 101 y 107: desempate por id
+        (INST_600, "fecha_actualizacion", [107, 102, 101]),
+        (INST_600, "nombre_institucion", [101, 102, 107]),  # misma institución: desempate por id
+        (INST_230, "-fecha_creacion", [103, 104]),  # 104 sin fecha, al final
+        (INST_230, "-codigo", [104, 103]),
     ],
 )
-def test_order_and_full_cursor_walk(client: TestClient, sort: str, esperados: list[int]) -> None:
+def test_order_and_full_cursor_walk(client: TestClient, url: str, sort: str, esperados: list[int]) -> None:
     """Página de a 1 con el cursor: el recorrido completo da el orden esperado, sin repetir ni saltar filas."""
     vistos: list[int] = []
     params: dict[str, Any] = {"sort": sort, "limit": 1}
     primera = True
     while True:
-        respuesta = client.get(URL, params=params)
+        respuesta = client.get(url, params=params)
         assert respuesta.status_code == 200
         cuerpo = respuesta.json()
-        assert (cuerpo["meta"]["total"] == 5) if primera else (cuerpo["meta"]["total"] is None)
+        assert (cuerpo["meta"]["total"] == len(esperados)) if primera else (cuerpo["meta"]["total"] is None)
         vistos += ids(respuesta)
         if cuerpo["meta"]["next_cursor"] is None:
             break
@@ -119,15 +139,15 @@ def test_order_and_full_cursor_walk(client: TestClient, sort: str, esperados: li
 
 
 def test_total_matches_unpaginated_rows(client: TestClient) -> None:
-    pagina = client.get(URL, params={"limit": 2, "nivel_institucion": "nivel_central"}).json()
-    todas = client.get(URL, params={"limit": 100, "nivel_institucion": "nivel_central"}).json()
+    pagina = client.get(INST_600, params={"limit": 2}).json()
+    todas = client.get(INST_600, params={"limit": 100}).json()
 
     assert pagina["meta"]["total"] == len(todas["data"]) == 3
     assert pagina["meta"]["count"] == 2
 
 
 def test_detail_json_identical_to_table(client: TestClient, conexion_admin: psycopg.Connection[Any]) -> None:
-    dato = client.get(f"{URL}/101").json()["data"]
+    dato = client.get(f"{DETALLE}/101").json()["data"]
     fila = conexion_admin.execute(
         "SELECT tipo_procedimiento, id_codificador, institucion, nomina FROM cpat.v_registros WHERE id = 101"
     ).fetchone()
@@ -142,14 +162,14 @@ def test_detail_json_identical_to_table(client: TestClient, conexion_admin: psyc
 
 
 def test_page_row_equals_detail(client: TestClient) -> None:
-    en_pagina = next(r for r in client.get(URL).json()["data"] if r["id"] == 101)
+    en_pagina = next(r for r in client.get(INST_600).json()["data"] if r["id"] == 101)
 
-    assert en_pagina == client.get(f"{URL}/101").json()["data"]
+    assert en_pagina == client.get(f"{DETALLE}/101").json()["data"]
 
 
 def test_winter_offset_unknown_type_and_end_of_validity(client: TestClient) -> None:
-    invierno = client.get(f"{URL}/102").json()["data"]
-    desconocido = client.get(f"{URL}/104").json()["data"]
+    invierno = client.get(f"{DETALLE}/102").json()["data"]
+    desconocido = client.get(f"{DETALLE}/104").json()["data"]
 
     assert invierno["fecha_creacion"] == "2023-05-01T10:00:00-04:00"
     assert desconocido["tipo_procedimiento"] == {"id": "XX", "descripcion": None}
@@ -161,16 +181,16 @@ def test_winter_offset_unknown_type_and_end_of_validity(client: TestClient) -> N
 
 @pytest.mark.parametrize("registro_id", [105, 999999])
 def test_missing_is_404(client: TestClient, registro_id: int) -> None:
-    respuesta = client.get(f"{URL}/{registro_id}")
+    respuesta = client.get(f"{DETALLE}/{registro_id}")
 
     assert respuesta.status_code == 404
     assert respuesta.headers["content-type"] == "application/problem+json"
 
 
 def test_conditional_cache_against_the_database(client: TestClient) -> None:
-    primera = client.get(URL)
+    primera = client.get(INST_600)
 
-    segunda = client.get(URL, headers={"If-None-Match": primera.headers["etag"]})
+    segunda = client.get(INST_600, headers={"If-None-Match": primera.headers["etag"]})
 
     assert segunda.status_code == 304
     # max(fecha_actualizacion) de la vista sin el offset: es hora de Chile (verano, UTC-3).

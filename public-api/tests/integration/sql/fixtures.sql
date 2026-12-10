@@ -1,6 +1,6 @@
 -- Fixture de los tests de integración: un esquema cpat mínimo con datos sintéticos.
 -- Lo ejecuta tests/integration/conftest.py en una base que termina en _test (nunca en cpat_local ni cpat_devel).
--- Sigue la estructura real de cpat_devel en la migración 0170: las 11 columnas de v_registros y la firma y las
+-- Sigue la estructura real de cpat_devel en la migración 0173: las 11 columnas de v_registros y la firma y las
 -- columnas de f_transacciones_api, en el mismo orden y con los mismos tipos.
 
 CREATE SCHEMA cpat;
@@ -83,25 +83,24 @@ $$;
 CREATE FUNCTION cpat.stub_filas_transacciones()
 RETURNS TABLE (
     id_institucion integer, nivel text, anio integer, id integer, codigo text, nombre text, canal text,
-    vigencia_canal text, meses json, total bigint, id_estado integer, estado_tx text, estado text
+    vigencia_canal text, meses json, total bigint, vigencia text, estado text
 )
 LANGUAGE sql IMMUTABLE
 AS $$
     SELECT * FROM (VALUES
         (600, 'nivel_central', 2025, 101, 'TR-AGP-00001', 'Permiso de prueba', 'digital', 'vigente',
-         cpat.stub_meses(ARRAY[10,10,10,10,10,10,10,10,10,10,10,10]::bigint[]), 120::bigint, 4, 'Informa transacciones', 'Completado'),
+         cpat.stub_meses(ARRAY[10,10,10,10,10,10,10,10,10,10,10,10]::bigint[]), 120::bigint, 'vigente', 'Completado'),
         (600, 'nivel_central', 2025, 101, 'TR-AGP-00001', 'Permiso de prueba', 'presencial', 'vigente',
-         cpat.stub_meses(ARRAY[10,10,10,10,10,10,10,10,10,10,10,10]::bigint[]), 120::bigint, 4, 'Informa transacciones', 'Completado'),
+         cpat.stub_meses(ARRAY[10,10,10,10,10,10,10,10,10,10,10,10]::bigint[]), 120::bigint, 'vigente', 'Completado'),
         (600, 'nivel_central', 2025, 102, 'PA-AGP-00002', 'Beca de prueba', 'presencial', 'vigente',
-         cpat.stub_meses(ARRAY[5,5,5,5,5,5,NULL,NULL,NULL,NULL,NULL,NULL]::bigint[]), 30::bigint, 4, 'Informa transacciones', 'Pendiente'),
+         cpat.stub_meses(ARRAY[5,5,5,5,5,5,NULL,NULL,NULL,NULL,NULL,NULL]::bigint[]), 30::bigint, 'vigente', 'Pendiente'),
         (600, 'nivel_central', 2025, 107, 'TR-AGP-00007', 'Permiso de prueba', 'digital', 'no_vigente',
-         cpat.stub_meses(ARRAY[]::bigint[]), NULL::bigint, 1, 'No informa transacciones', 'Completado'),
+         cpat.stub_meses(ARRAY[]::bigint[]), NULL::bigint, 'no_vigente', 'Eliminado'),
         (230, 'municipalidad', 2025, 103, 'PT-MUN-00003', 'Patente de prueba', 'telefonico', 'vigente',
-         cpat.stub_meses(ARRAY[10,10,10,10,10,10,10,10,10,10,10,10]::bigint[]), 120::bigint, 3, 'Sin demanda', 'Completado'),
+         cpat.stub_meses(ARRAY[10,10,10,10,10,10,10,10,10,10,10,10]::bigint[]), 120::bigint, 'vigente', 'Completado'),
         (999, 'nivel_central', 2025, 900, 'TR-LEN-00900', 'Trámite lento', 'digital', 'vigente',
-         cpat.stub_meses(ARRAY[10,10,10,10,10,10,10,10,10,10,10,10]::bigint[]), 120::bigint, 4, 'Informa transacciones', 'Completado')
-    ) AS v(id_institucion, nivel, anio, id, codigo, nombre, canal, vigencia_canal, meses, total, id_estado, estado_tx,
-           estado)
+         cpat.stub_meses(ARRAY[10,10,10,10,10,10,10,10,10,10,10,10]::bigint[]), 120::bigint, 'vigente', 'Completado')
+    ) AS v(id_institucion, nivel, anio, id, codigo, nombre, canal, vigencia_canal, meses, total, vigencia, estado)
 $$;
 
 -- Stub con la misma firma y las mismas columnas que la función real. Usa el primero que venga: registro,
@@ -122,7 +121,7 @@ RETURNS TABLE (
     vigencia_canal character varying,
     meses json,
     total bigint,
-    estado_transaccion json,
+    vigencia text,
     estado character varying
 )
 LANGUAGE plpgsql STABLE
@@ -170,7 +169,7 @@ BEGIN
            f.vigencia_canal::varchar,
            f.meses,
            f.total,
-           json_build_object('id', f.id_estado, 'estado', f.estado_tx),
+           f.vigencia,
            f.estado::varchar
       FROM cpat.stub_filas_transacciones() f
       JOIN cpat.instituciones i ON i.id = f.id_institucion
@@ -210,7 +209,7 @@ INSERT INTO cpat.v_registros (id, codigo, tipo_procedimiento, id_codificador, in
     (107, 'TR-AGP-00007', '{"id": "TR", "descripcion": "Otra Tramitación"}', NULL,
      '{"id": 600, "codigo": "PE-AGN-00600", "nombre": "Agencia de Prueba", "nivel": "nivel_central", "codigo_ministerio": "PE-MIN-00001", "ministerio": "Ministerio de Prueba"}',
      '{"caracterizacion": [], "notificaciones": null, "interop": null, "marco_normativo": null}',
-     '2024-01-10T09:00:00-03:00', '2024-02-01T10:00:00-03:00', 'vigente', NULL, 'Completado');
+     '2024-01-10T09:00:00-03:00', '2024-02-01T10:00:00-03:00', 'no_vigente', '2024-02-01T10:00:00-03:00', 'Eliminado');
 
 -- Las mismas respuestas de `nomina`, más dos que no deben salir: la del registro 105 (no está en la vista) y una de
 -- la pregunta 2 (de texto: no se filtra).

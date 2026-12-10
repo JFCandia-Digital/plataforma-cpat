@@ -1,4 +1,4 @@
-"""Contrato de /api/v1/registros, /api/v1/registros/{registro_id} y de los registros de una institución
+"""Contrato de /api/v1/registros/{registro_id} y de los registros de una institución
 (/api/v1/instituciones/codigo/{codigo_institucion}/registros y /api/v1/instituciones/id/{id_institucion}/registros).
 
 Cada registro sale con la forma de `cpat.v_registros` (migraciones 0166 y 0168). Las respuestas del formulario van
@@ -18,7 +18,6 @@ from public_api.schemas.common import (
     EnteroPositivo,
     InstitucionResponse,
     Links,
-    NivelInstitucion,
     ResponseModel,
     TextoLibre,
     entero_desde_texto,
@@ -59,7 +58,7 @@ def campo_sort() -> Any:
 
 
 class FiltrosDeRegistro(CursorQuery):
-    """Los filtros que comparten todas las rutas de registros."""
+    """Los filtros de registros de una institución."""
 
     id: EnteroPositivo | None = Field(None, description="Identificador numérico del registro.", examples=[6])
     codigo: TextoLibre | None = Field(
@@ -87,22 +86,6 @@ class FiltrosDeRegistro(CursorQuery):
         ),
         examples=[140],
     )
-
-
-class RegistrosQuery(FiltrosDeRegistro):
-    id_institucion: EnteroPositivo | None = Field(
-        None, description="Identificador de la institución (`institucion.id`).", examples=[604]
-    )
-    codigo_institucion: TextoLibre | None = Field(
-        None,
-        description="Código de la institución (`institucion.codigo`). Igualdad exacta sin distinguir mayúsculas ni "
-        "espacios.",
-        examples=["PE-SUP-00604"],
-    )
-    nivel_institucion: NivelInstitucion | None = Field(
-        None, description="`municipalidad` o `nivel_central` (`institucion.nivel`).", examples=["municipalidad"]
-    )
-    sort: str = campo_sort()
 
 
 class RegistrosDeInstitucionQuery(FiltrosDeRegistro):

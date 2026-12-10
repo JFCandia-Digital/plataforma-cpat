@@ -16,7 +16,7 @@ from public_api.repositories.transacciones import (
     build_pagina_query,
 )
 
-COLUMNAS = "institucion, id, codigo, nombre, canal, vigencia_canal, meses, total, estado_transaccion, estado"
+COLUMNAS = "institucion, id, codigo, nombre, canal, vigencia_canal, meses, total, vigencia, estado"
 
 
 def compilar(query: sa.Select[Any]) -> tuple[str, dict[str, Any]]:
@@ -27,9 +27,7 @@ def compilar(query: sa.Select[Any]) -> tuple[str, dict[str, Any]]:
 
 def pedido(**kwargs: Any) -> PedidoTransacciones:
     valores: dict[str, Any] = {
-        "consulta": ConsultaTransacciones(
-            LlamadaFuncion(anio=2025, nivel_institucion="nivel_central"), FiltrosTransacciones()
-        ),
+        "consulta": ConsultaTransacciones(LlamadaFuncion(anio=2025, id_institucion=604), FiltrosTransacciones()),
         "orden": "nombre_institucion",
         "descendente": False,
         "limite": 101,
@@ -44,7 +42,8 @@ def test_calls_the_function_with_typed_bind_params() -> None:
     consulta = ConsultaTransacciones(llamada, FiltrosTransacciones())
     sql, params = compilar(build_pagina_query(pedido(consulta=consulta)))
 
-    # Cada argumento con su tipo: un NULL tiene que llegar tipado para que Postgres encuentre la función.
+    # Cada argumento con su tipo: un NULL tiene que llegar tipado para que Postgres encuentre la función. El nivel
+    # (segundo argumento) va siempre en NULL: la API consulta por institución.
     assert (
         "FROM cpat.f_transacciones_api(CAST(%(param_1)s AS INTEGER), CAST(NULL AS VARCHAR), "
         "CAST(%(param_2)s AS INTEGER), CAST(%(param_3)s AS INTEGER), CAST(%(param_4)s AS VARCHAR)) AS t" in sql
@@ -87,14 +86,12 @@ def test_keyset_uses_both_tiebreak_columns() -> None:
 
 
 def test_filters_on_the_result() -> None:
-    filtros = FiltrosTransacciones(canal="digital", vigencia_canal="no_vigente", id_estado_transaccion=4)
+    filtros = FiltrosTransacciones(canal="digital", vigencia_canal="no_vigente")
     consulta = ConsultaTransacciones(LlamadaFuncion(anio=2025, id_institucion=604), filtros)
     sql, params = compilar(build_pagina_query(pedido(consulta=consulta)))
 
     assert "t.canal = %(canal_1)s" in sql
     assert "t.vigencia_canal = %(vigencia_canal_1)s" in sql
-    assert "CAST((t.estado_transaccion ->> %(estado_transaccion_1)s) AS INTEGER) = %(param_" in sql
-    assert params["estado_transaccion_1"] == "id"
     assert (params["canal_1"], params["vigencia_canal_1"]) == ("digital", "no_vigente")
 
 

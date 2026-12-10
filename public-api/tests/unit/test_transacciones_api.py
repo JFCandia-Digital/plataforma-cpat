@@ -1,4 +1,4 @@
-"""GET /api/v1/transacciones con el repositorio reemplazado por un fake."""
+"""Las transacciones de una institución (por id o por código) con el repositorio reemplazado por un fake."""
 
 from datetime import datetime
 from typing import Any
@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient
 from public_api.repositories.transacciones import LlamadaFuncion, TransaccionesRepository
 from tests.fakes import INSTITUCION, FakeTransaccionesRepository, fila_transaccion
 
-URL = "/api/v1/transacciones"
+URL = "/api/v1/instituciones/id/604/transacciones"
+POR_CODIGO = "/api/v1/instituciones/codigo/{codigo}/transacciones"
 ANIO_ACTUAL = datetime.now(ZoneInfo("America/Santiago")).year
 CAMPOS = [
     "institucion",
@@ -22,7 +23,7 @@ CAMPOS = [
     "vigencia_canal",
     "meses",
     "total",
-    "estado_transaccion",
+    "vigencia",
     "estado",
 ]
 
@@ -37,57 +38,45 @@ def fake(app: FastAPI) -> FakeTransaccionesRepository:
     return usar(app, FakeTransaccionesRepository([fila_transaccion()]))
 
 
-def get(client: TestClient, **params: Any) -> Any:
-    return client.get(URL, params={"anio": 2025, **params})
+def get(client: TestClient, url: str = URL, **params: Any) -> Any:
+    return client.get(url, params={"anio": 2025, **params})
+
+
+def por_codigo(codigo: str) -> str:
+    return POR_CODIGO.format(codigo=codigo)
 
 
 def llamada(fake: FakeTransaccionesRepository) -> LlamadaFuncion:
     return fake.pedidos[0].consulta.llamada
 
 
-@pytest.mark.parametrize("nivel", ["nivel_central", "municipalidad"])
-def test_by_level(client: TestClient, fake: FakeTransaccionesRepository, nivel: str) -> None:
-    assert get(client, nivel_institucion=nivel).status_code == 200
+def test_by_institution_id_goes_straight_to_the_function(client: TestClient, fake: FakeTransaccionesRepository) -> None:
+    assert get(client).status_code == 200
 
-    assert llamada(fake) == LlamadaFuncion(anio=2025, nivel_institucion=nivel)
+    assert llamada(fake) == LlamadaFuncion(anio=2025, id_institucion=604)
     assert fake.busquedas == []
 
 
-def test_by_institution_id(client: TestClient, fake: FakeTransaccionesRepository) -> None:
-    assert get(client, id_institucion=604).status_code == 200
+def test_by_institution_code_looks_up_its_id(client: TestClient, fake: FakeTransaccionesRepository) -> None:
+    assert get(client, por_codigo("pe-sup-00604")).status_code == 200
 
+    assert fake.busquedas == ["pe-sup-00604"]
     assert llamada(fake) == LlamadaFuncion(anio=2025, id_institucion=604)
 
 
-def test_by_institution_code_looks_up_its_id(client: TestClient, fake: FakeTransaccionesRepository) -> None:
-    assert get(client, codigo_institucion="pe-sup-00604", nivel_institucion="municipalidad").status_code == 200
-
-    assert fake.busquedas == ["pe-sup-00604"]
-    # El nivel va igual: la función usa la institución, que viene primero.
-    assert llamada(fake) == LlamadaFuncion(anio=2025, nivel_institucion="municipalidad", id_institucion=604)
-
-
+@pytest.mark.parametrize("url", [URL, por_codigo("PE-SUP-00604")])
 def test_by_record_goes_to_the_function_with_its_institution(
-    client: TestClient, fake: FakeTransaccionesRepository
+    client: TestClient, fake: FakeTransaccionesRepository, url: str
 ) -> None:
-    assert get(client, id=6, codigo="TR-1", id_institucion=604).status_code == 200
+    assert get(client, url, id=6, codigo="TR-1").status_code == 200
 
     assert llamada(fake) == LlamadaFuncion(anio=2025, id_institucion=604, id_registro=6, codigo_registro="TR-1")
 
 
-@pytest.mark.parametrize(
-    ("params", "instituciones"),
-    [
-        ({"codigo_institucion": "NO-EXISTE"}, []),
-        ({"codigo_institucion": "PE-SUP-00604", "id_institucion": 1}, [{"id": 604, "codigo": "PE-SUP-00604"}]),
-    ],
-)
-def test_unknown_or_mismatched_institution_is_empty_200_without_calling_the_function(
-    client: TestClient, app: FastAPI, params: dict[str, Any], instituciones: list[dict[str, Any]]
-) -> None:
-    repo = usar(app, FakeTransaccionesRepository([fila_transaccion()], instituciones=instituciones))
+def test_unknown_institution_code_is_empty_200_without_calling_the_function(client: TestClient, app: FastAPI) -> None:
+    repo = usar(app, FakeTransaccionesRepository([fila_transaccion()], instituciones=[]))
 
-    response = get(client, **params)
+    response = get(client, por_codigo("NO-EXISTE"))
 
     assert response.status_code == 200
     assert response.json()["data"] == []
@@ -96,40 +85,27 @@ def test_unknown_or_mismatched_institution_is_empty_200_without_calling_the_func
 
 
 def test_result_filters_reach_the_repository(client: TestClient, fake: FakeTransaccionesRepository) -> None:
-    get(
-        client,
-        nivel_institucion="nivel_central",
-        canal="telefonico",
-        vigencia_canal="no_vigente",
-        id_estado_transaccion=2,
-    )
+    get(client, canal="telefonico", vigencia_canal="no_vigente")
 
     filtros = fake.pedidos[0].consulta.filtros
-    assert (filtros.canal, filtros.vigencia_canal, filtros.id_estado_transaccion) == ("telefonico", "no_vigente", 2)
-
-
-@pytest.mark.parametrize("params", [{}, {"canal": "digital"}, {"id_estado_transaccion": 4}])
-def test_without_record_institution_or_level_is_400(
-    client: TestClient, fake: FakeTransaccionesRepository, params: dict[str, Any]
-) -> None:
-    response = get(client, **params)
-
-    assert response.status_code == 400
-    assert response.json()["errors"][0]["parameter"] == "nivel_institucion"
-    assert fake.pedidos == []
+    assert (filtros.canal, filtros.vigencia_canal) == ("telefonico", "no_vigente")
 
 
 @pytest.mark.parametrize("anio", [2023, ANIO_ACTUAL + 1])
-def test_year_outside_published_range_is_400(client: TestClient, fake: FakeTransaccionesRepository, anio: int) -> None:
-    response = client.get(URL, params={"anio": anio, "nivel_institucion": "nivel_central"})
+@pytest.mark.parametrize("url", [URL, por_codigo("PE-SUP-00604")])
+def test_year_outside_published_range_is_400(
+    client: TestClient, fake: FakeTransaccionesRepository, url: str, anio: int
+) -> None:
+    response = client.get(url, params={"anio": anio})
 
     assert response.status_code == 400
     assert response.json()["errors"][0]["parameter"] == "anio"
+    assert fake.busquedas == []  # el año se valida antes de buscar la institución
 
 
 @pytest.mark.parametrize("params", [{}, {"anio": "1999"}, {"anio": "2101"}, {"anio": "abc"}])
 def test_missing_or_invalid_year_is_422(client: TestClient, fake: FakeTransaccionesRepository, params: Any) -> None:
-    assert client.get(URL, params={"nivel_institucion": "nivel_central", **params}).status_code == 422
+    assert client.get(URL, params=params).status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -140,27 +116,56 @@ def test_missing_or_invalid_year_is_422(client: TestClient, fake: FakeTransaccio
         {"nombre_institucion": "x"},
         {"nombre": "x"},
         {"estado": "Pendiente"},
+        {"id_estado_transaccion": "4"},
+        {"nivel_institucion": "nivel_central"},
+        # La institución va en la ruta, no en la query
+        {"id_institucion": "604"},
+        {"codigo_institucion": "PE-SUP-00604"},
         # Nombres de la función o valores inválidos
         {"id_registro": "1"},
         {"codigo_registro": "x"},
         {"validado_autoridad": "Sí"},
-        {"nivel_institucion": "Nivel central"},
         {"canal": "Canal digital"},
         {"vigencia_canal": "Vigente"},
-        {"id_estado_transaccion": "5"},
-        {"id_estado_transaccion": "0"},
-        {"id_institucion": "0"},
         {"sort": "estado"},
     ],
 )
 def test_removed_or_invalid_params_are_422(
     client: TestClient, fake: FakeTransaccionesRepository, params: dict[str, str]
 ) -> None:
-    assert get(client, **{"nivel_institucion": "nivel_central", **params}).status_code == 422
+    assert get(client, **params).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/v1/instituciones/id/0/transacciones",
+        "/api/v1/instituciones/id/2147483648/transacciones",
+        "/api/v1/instituciones/id/abc/transacciones",
+        "/api/v1/instituciones/codigo/PE%20SUP/transacciones",
+        f"/api/v1/instituciones/codigo/{'A' * 51}/transacciones",
+    ],
+)
+def test_invalid_institution_in_path_is_422(client: TestClient, fake: FakeTransaccionesRepository, path: str) -> None:
+    assert client.get(path, params={"anio": 2025}).status_code == 422
+    assert (fake.pedidos, fake.busquedas) == ([], [])
+
+
+def test_both_routes_declare_the_expected_query_params(client: TestClient) -> None:
+    paths = client.get("/openapi.json").json()["paths"]
+
+    def query_params(path: str) -> list[str]:
+        return [p["name"] for p in paths[path]["get"]["parameters"] if p.get("in") == "query"]
+
+    por_id = query_params("/api/v1/instituciones/id/{id_institucion}/transacciones")
+    assert por_id == query_params("/api/v1/instituciones/codigo/{codigo_institucion}/transacciones")
+    filtros = {"anio", "id", "codigo", "canal", "vigencia_canal"}
+    assert set(por_id) == filtros | {"limit", "cursor", "sort"}
+    assert "/api/v1/transacciones" not in paths
 
 
 def test_response_has_the_shape_of_the_function(client: TestClient, fake: FakeTransaccionesRepository) -> None:
-    body = get(client, nivel_institucion="nivel_central").json()
+    body = get(client).json()
     fila = body["data"][0]
 
     assert list(fila) == CAMPOS
@@ -169,7 +174,8 @@ def test_response_has_the_shape_of_the_function(client: TestClient, fake: FakeTr
     assert [m["mes"] for m in fila["meses"]][-1] == "diciembre"
     assert len(fila["meses"]) == 12
     assert fila["total"] == 120
-    assert fila["estado_transaccion"] == {"id": 4, "estado": "Informa transacciones"}
+    assert fila["vigencia"] == "vigente"
+    assert "estado_transaccion" not in fila
     assert body["meta"]["anio"] == 2025
 
 
@@ -187,7 +193,7 @@ def test_total_only_on_first_page_and_cursor_uses_id_and_canal(client: TestClien
     filas = [fila_transaccion(id=i, canal="digital", total_filas=3) for i in (1, 2, 3)]
     repo = usar(app, FakeTransaccionesRepository(filas))
 
-    primera = get(client, nivel_institucion="nivel_central", limit=2).json()
+    primera = get(client, limit=2).json()
     segunda = client.get(primera["links"]["next"]).json()
 
     assert primera["meta"]["total"] == 3
@@ -210,9 +216,9 @@ def test_empty_result_has_total_zero(client: TestClient, app: FastAPI) -> None:
 def test_cursor_of_another_scope_is_400(client: TestClient, app: FastAPI) -> None:
     filas = [fila_transaccion(id=i) for i in (1, 2, 3)]
     usar(app, FakeTransaccionesRepository(filas))
-    cursor = get(client, nivel_institucion="nivel_central", limit=1).json()["meta"]["next_cursor"]
+    cursor = get(client, limit=1).json()["meta"]["next_cursor"]
 
-    response = get(client, nivel_institucion="municipalidad", limit=1, cursor=cursor)
+    response = get(client, "/api/v1/instituciones/id/605/transacciones", limit=1, cursor=cursor)
 
     assert response.status_code == 400
     assert response.json()["errors"][0]["parameter"] == "cursor"

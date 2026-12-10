@@ -15,8 +15,9 @@ from tests.conftest import make_settings
 from tests.fakes import FakePreguntasRepository, FakeTransaccionesRepository, fila_pregunta, fila_transaccion
 
 PREGUNTAS = "/api/v1/preguntas-respuestas"
-TRANSACCIONES = "/api/v1/transacciones"
-TX_PARAMS = {"anio": 2025, "nivel_institucion": "nivel_central"}
+TRANSACCIONES = "/api/v1/instituciones/id/604/transacciones"
+TX_POR_CODIGO = "/api/v1/instituciones/codigo/PE-SUP-00604/transacciones"
+TX_PARAMS = {"anio": 2025}
 
 
 def app_con_limite(**settings: Any) -> FastAPI:
@@ -90,6 +91,15 @@ def test_transacciones_has_its_own_lower_limit() -> None:
     otra = client.get(PREGUNTAS)
     assert otra.status_code == 200
     assert (otra.headers["ratelimit-limit"], restantes(otra)) == ("10", 6)
+
+
+def test_both_transacciones_routes_share_their_limit() -> None:
+    client = TestClient(app_con_limite(rate_limit_default="10/minute", rate_limit_transacciones="2/minute"))
+
+    assert client.get(TRANSACCIONES, params=TX_PARAMS).status_code == 200
+    por_codigo = client.get(TX_POR_CODIGO, params=TX_PARAMS)
+    assert (por_codigo.status_code, por_codigo.headers["ratelimit-limit"], restantes(por_codigo)) == (200, "2", 0)
+    assert client.get(TX_POR_CODIGO, params=TX_PARAMS).status_code == 429
 
 
 def test_changing_client_id_does_not_reset_the_counter() -> None:

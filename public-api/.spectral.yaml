@@ -69,13 +69,13 @@ rules:
         match: "^[a-z][a-z0-9_]*$"
 
   cpat-rutas:
-    description: Rutas bajo /cpat/vN, con recursos en plural y en kebab-case.
+    description: Rutas bajo /api/vN, con recursos en plural y en kebab-case.
     severity: error
     given: "$.paths[*]~"
     then:
       function: pattern
       functionOptions:
-        match: "^/cpat/v[0-9]+(/[a-z][a-z-]*s(/\\{[a-z_]+\\})?)+$"
+        match: "^/api/v[0-9]+(/[a-z][a-z-]*s(/\\{[a-z_]+\\})?)+$"
 
   cpat-rutas-sin-verbos:
     description: Las rutas nombran recursos, no acciones.

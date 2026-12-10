@@ -2,9 +2,9 @@
 //
 //   k6 run -e BASE_URL=https://<host-de-cert> -e ANIO=2025 carga/k6_registros_transacciones.js
 //
-// Dos etapas seguidas: 10 consumidores por 5 minutos y luego 50 por 5 minutos. Mezcla: 70 % registros (primera
-// página y páginas en cualquier posición, con cursores juntados en `setup`) y 30 % transacciones (nivel central,
-// municipios e instituciones).
+// Dos etapas seguidas: 10 consumidores por 5 minutos y luego 50 por 5 minutos. Mezcla: 70 % registros de las
+// instituciones de INSTITUCIONES (primera página y páginas en cualquier posición, con cursores juntados en `setup`)
+// y 30 % transacciones de esas mismas instituciones.
 //
 // Criterios (thresholds): registros p95 < 300 ms; transacciones p95 < 1 s; errores (5xx o `request_timeout`) < 1 %,
 // sin contar los 429. Además, mirar en Grafana el p95 del backend y la CPU y las conexiones de RDS: si se salen
@@ -18,7 +18,7 @@ import { Rate } from "k6/metrics";
 
 const BASE_URL = (__ENV.BASE_URL || "http://localhost:8001").replace(/\/$/, "");
 const ANIO = __ENV.ANIO || "2025";
-// Códigos de institución para las transacciones por institución, separados por coma.
+// Códigos de institución, separados por coma: los registros y las transacciones se piden por institución.
 const INSTITUCIONES = (__ENV.INSTITUCIONES || "PE-MUN-00230").split(",");
 const LIMIT = 100;
 const MAX_CURSORES = Number(__ENV.MAX_CURSORES || 200);
@@ -57,19 +57,31 @@ function pedir(ruta, params, endpoint) {
   return respuesta;
 }
 
-// Recorre /registros con cursor y guarda los cursores repartidos a lo largo del listado.
+// No hay listado de todos los registros ni de todas las transacciones: se piden por institución.
+function registrosDe(codigo) {
+  return `/api/v1/instituciones/codigo/${encodeURIComponent(codigo)}/registros`;
+}
+
+function transaccionesDe(codigo) {
+  return `/api/v1/instituciones/codigo/${encodeURIComponent(codigo)}/transacciones`;
+}
+
+// Recorre con cursor los registros de cada institución y guarda los cursores repartidos a lo largo de cada listado.
+// Un cursor solo sirve en la ruta de la institución con que se generó: se guarda junto a su código.
 export function setup() {
   const cursores = [];
-  let cursor = null;
-  do {
-    const params = cursor ? { limit: LIMIT, cursor } : { limit: LIMIT };
-    const respuesta = http.get(url("/api/v1/registros", params), { headers: HEADERS, tags: { endpoint: "setup" } });
-    if (respuesta.status !== 200) {
-      throw new Error(`setup: /registros respondió ${respuesta.status}`);
-    }
-    cursor = respuesta.json().meta.next_cursor;
-    if (cursor) cursores.push(cursor);
-  } while (cursor);
+  for (const codigo of INSTITUCIONES) {
+    let cursor = null;
+    do {
+      const params = cursor ? { limit: LIMIT, cursor } : { limit: LIMIT };
+      const respuesta = http.get(url(registrosDe(codigo), params), { headers: HEADERS, tags: { endpoint: "setup" } });
+      if (respuesta.status !== 200) {
+        throw new Error(`setup: los registros de ${codigo} respondieron ${respuesta.status}`);
+      }
+      cursor = respuesta.json().meta.next_cursor;
+      if (cursor) cursores.push({ codigo, cursor });
+    } while (cursor);
+  }
 
   const paso = Math.max(1, Math.floor(cursores.length / MAX_CURSORES));
   return { cursores: cursores.filter((_, i) => i % paso === 0) };
@@ -81,15 +93,14 @@ function azar(lista) {
 
 export default function iteracion(datos) {
   if (Math.random() < 0.7) {
-    // Registros: la mitad primera página, la mitad una página cualquiera.
-    const params = Math.random() < 0.5 || datos.cursores.length === 0 ? { limit: LIMIT } : { limit: LIMIT, cursor: azar(datos.cursores) };
-    pedir("/api/v1/registros", params, "registros");
+    // Registros de una institución: la mitad primera página, la mitad una página cualquiera.
+    if (Math.random() < 0.5 || datos.cursores.length === 0) {
+      pedir(registrosDe(azar(INSTITUCIONES)), { limit: LIMIT }, "registros");
+    } else {
+      const { codigo, cursor } = azar(datos.cursores);
+      pedir(registrosDe(codigo), { limit: LIMIT, cursor }, "registros");
+    }
     return;
   }
-  const consultas = [
-    { anio: ANIO, tipo_institucion: "Nivel central" },
-    { anio: ANIO, tipo_institucion: "Municipalidad" },
-    { anio: ANIO, codigo_institucion: azar(INSTITUCIONES) },
-  ];
-  pedir("/api/v1/transacciones", azar(consultas), "transacciones");
+  pedir(transaccionesDe(azar(INSTITUCIONES)), { anio: ANIO }, "transacciones");
 }

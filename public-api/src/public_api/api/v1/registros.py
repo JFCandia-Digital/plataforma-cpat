@@ -1,4 +1,4 @@
-"""GET /api/v1/registros, /api/v1/registros/{registro_id} y los registros de una institución (por código o por id)."""
+"""GET /api/v1/registros/{registro_id} y los registros de una institución (por código o por id)."""
 
 from typing import Annotated
 
@@ -9,7 +9,6 @@ from public_api.api.deps import pagination_links
 from public_api.schemas.registros import (
     RegistroItemResponse,
     RegistrosDeInstitucionQuery,
-    RegistrosQuery,
     RegistrosResponse,
 )
 from public_api.services.cache import Condiciones
@@ -17,42 +16,15 @@ from public_api.services.registros import RegistrosService
 
 router = APIRouter(tags=["registros"])
 
-DESCRIPCION_LISTADO = (
-    "Registros del catálogo (procedimientos y tramitaciones). Solo se publican registros con código y validados "
-    "por la autoridad. Las respuestas del formulario vienen en `nomina`. Se filtra por datos del registro, de su "
-    "institución y por las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de "
-    "/api/v1/preguntas-respuestas); no hay búsqueda por texto. Paginación por cursor: `meta.total` solo viene en "
-    "la primera página."
-)
 DESCRIPCION_DE_INSTITUCION = (
-    "con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que "
-    "/api/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una "
-    "institución sin registros, o que no existe, responde 200 con `data: []`."
+    "Registros del catálogo (procedimientos y tramitaciones) de esa institución. Solo se publican registros con "
+    "código y validados por la autoridad; las respuestas del formulario vienen en `nomina`. Filtros: `id` y "
+    "`codigo` del **registro**, `tipo_id` (PA, PT o TR) y las respuestas de `nomina.caracterizacion` "
+    "(`id_pregunta`, `id_alternativa`, con los ids de /api/v1/preguntas-respuestas); no hay búsqueda por texto. "
+    "`sort` ordena por `codigo`, `id`, `nombre_institucion`, `fecha_creacion` o `fecha_actualizacion` (con `-` "
+    "delante, descendente). Paginación por cursor: `meta.total` solo viene en la primera página. Una institución "
+    "sin registros, o que no existe, responde 200 con `data: []`."
 )
-
-
-@router.get(
-    "/registros",
-    status_code=200,
-    # Se declara aparte porque la función también puede devolver un 304 (un `Response` sin cuerpo).
-    response_model=RegistrosResponse,
-    operation_id="listar_registros",
-    summary="Listado de registros del catálogo",
-    description=DESCRIPCION_LISTADO,
-)
-async def listar_registros(
-    request: Request,
-    response: Response,
-    query: Annotated[RegistrosQuery, Query()],
-    service: Annotated[RegistrosService, Depends()],
-    condiciones: Annotated[Condiciones, Depends(condiciones_cache)],
-) -> RegistrosResponse | Response:
-    revalidacion = await service.revalidar_listado(query, condiciones)
-    if revalidacion.sin_cambios:
-        return no_modificado(revalidacion)
-    data, meta = await service.listar(query)
-    poner_headers(response, revalidacion)
-    return RegistrosResponse(data=data, meta=meta, links=pagination_links(request, meta.next_cursor))
 
 
 @router.get(
@@ -84,7 +56,7 @@ async def obtener_registro(
     response_model=RegistrosResponse,
     operation_id="listar_registros_de_institucion",
     summary="Registros de una institución, por su código",
-    description=f"Los registros de una institución por su código, {DESCRIPCION_DE_INSTITUCION}",
+    description=f"Los registros de una institución por su código. {DESCRIPCION_DE_INSTITUCION}",
 )
 async def listar_registros_de_institucion(
     request: Request,
@@ -116,7 +88,7 @@ async def listar_registros_de_institucion(
     response_model=RegistrosResponse,
     operation_id="listar_registros_de_institucion_por_id",
     summary="Registros de una institución, por su id",
-    description=f"Los registros de una institución por su id, {DESCRIPCION_DE_INSTITUCION}",
+    description=f"Los registros de una institución por su id. {DESCRIPCION_DE_INSTITUCION}",
 )
 async def listar_registros_de_institucion_por_id(
     request: Request,

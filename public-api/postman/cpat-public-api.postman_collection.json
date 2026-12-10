@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CPAT API pública",
-    "description": "Colección de la API pública del CPAT, generada desde openapi/openapi.json con scripts/export_postman.py.\n\n**Cómo usarla**\n\n1. Con Postman web, instala y elige el **Browser Agent** (o el Desktop Agent): sin él, Postman web no llega a `localhost`. En local, el compose ya permite los orígenes de Postman web (CORS).\n2. Corre primero **Registros > Listar**: guarda `cursor`, `etag` y los datos de la primera fila. Luego **Transacciones > Por código de institución**, que guarda el registro y canal que usan las requests siguientes de esa carpeta. Correr la colección completa en orden con el Runner hace lo mismo.\n3. En el Runner, pon un **delay de ~300 ms** entre requests: la API limita a 60 solicitudes por minuto por IP (20 en transacciones) y responde 429 al pasarse.\n\nTodas las requests mandan `X-Client-Id: postman` (opcional; identifica, no autentica). La URL base está en la variable `base_url`.",
+    "description": "Colección de la API pública del CPAT, generada desde openapi/openapi.json con scripts/export_postman.py.\n\n**Cómo usarla**\n\n1. Con Postman web, instala y elige el **Browser Agent** (o el Desktop Agent): sin él, Postman web no llega a `localhost`. En local, el compose ya permite los orígenes de Postman web (CORS).\n2. Corre primero **Registros > Por institución (id)**: guarda `cursor`, `etag` y los datos de la primera fila. Luego **Transacciones > Por institución (id)**, que guarda el registro y canal que usan las requests siguientes de esa carpeta. Correr la colección completa en orden con el Runner hace lo mismo.\n3. En el Runner, pon un **delay de ~300 ms** entre requests: la API limita a 60 solicitudes por minuto por IP (20 en transacciones) y responde 429 al pasarse.\n\nTodas las requests mandan `X-Client-Id: postman` (opcional; identifica, no autentica). La URL base está en la variable `base_url`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "version": "1.0.0"
   },
@@ -72,19 +72,15 @@
     {
       "key": "tx_vigencia_canal",
       "value": ""
-    },
-    {
-      "key": "tx_id_estado",
-      "value": ""
     }
   ],
   "item": [
     {
       "name": "Registros",
-      "description": "Registros del catálogo (procedimientos y tramitaciones). Solo se publican registros con código y validados por la autoridad. Las respuestas del formulario vienen en `nomina`. Se filtra por datos del registro, de su institución y por las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /api/v1/preguntas-respuestas); no hay búsqueda por texto. Paginación por cursor: `meta.total` solo viene en la primera página.",
+      "description": "Los registros de una institución por su id. Registros del catálogo (procedimientos y tramitaciones) de esa institución. Solo se publican registros con código y validados por la autoridad; las respuestas del formulario vienen en `nomina`. Filtros: `id` y `codigo` del **registro**, `tipo_id` (PA, PT o TR) y las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /api/v1/preguntas-respuestas); no hay búsqueda por texto. `sort` ordena por `codigo`, `id`, `nombre_institucion`, `fecha_creacion` o `fecha_actualizacion` (con `-` delante, descendente). Paginación por cursor: `meta.total` solo viene en la primera página. Una institución sin registros, o que no existe, responde 200 con `data: []`.",
       "item": [
         {
-          "name": "Listar",
+          "name": "Por institución (id)",
           "event": [
             {
               "listen": "test",
@@ -99,6 +95,7 @@
                   "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
                   "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
                   "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));",
                   "const fila = cuerpo.data[0];",
                   "pm.test(\"primera página con total\", () => pm.expect(cuerpo.meta.total).to.be.a(\"number\"));",
                   "pm.collectionVariables.set(\"cursor\", cuerpo.meta.next_cursor);",
@@ -106,8 +103,7 @@
                   "pm.collectionVariables.set(\"ids_primera_pagina\", JSON.stringify(cuerpo.data.map((f) => f.id)));",
                   "pm.collectionVariables.set(\"id\", fila.id);",
                   "pm.collectionVariables.set(\"codigo\", fila.codigo);",
-                  "pm.collectionVariables.set(\"codigo_institucion\", fila.institucion.codigo);",
-                  "pm.collectionVariables.set(\"id_institucion\", fila.institucion.id);"
+                  "pm.collectionVariables.set(\"codigo_institucion\", fila.institucion.codigo);"
                 ]
               }
             }
@@ -121,13 +117,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/registros?limit=100",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/registros?limit=100",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -174,24 +173,6 @@
                   "disabled": true
                 },
                 {
-                  "key": "id_institucion",
-                  "value": "604",
-                  "description": "Identificador de la institución (`institucion.id`).",
-                  "disabled": true
-                },
-                {
-                  "key": "codigo_institucion",
-                  "value": "PE-SUP-00604",
-                  "description": "Código de la institución (`institucion.codigo`). Igualdad exacta sin distinguir mayúsculas ni espacios.",
-                  "disabled": true
-                },
-                {
-                  "key": "nivel_institucion",
-                  "value": "municipalidad",
-                  "description": "`municipalidad` o `nivel_central` (`institucion.nivel`).",
-                  "disabled": true
-                },
-                {
                   "key": "sort",
                   "value": "-fecha_actualizacion",
                   "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id`.",
@@ -199,7 +180,7 @@
                 }
               ]
             },
-            "description": "Todos los filtros de la spec están en Params, apagados. Guarda el cursor, el ETag y los datos de la primera fila para las demás requests."
+            "description": "Los registros de `id_institucion`. Todos los filtros de la spec están en Params, apagados. Guarda el cursor, el ETag y los datos de la primera fila para las demás requests."
           }
         },
         {
@@ -236,13 +217,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/registros?limit=100&cursor={{cursor}}",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/registros?limit=100&cursor={{cursor}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -285,13 +269,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/registros?limit=100",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/registros?limit=100",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -320,6 +307,7 @@
                   "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
                   "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
                   "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));",
                   "pm.test(\"todas cumplen tipo_id\", () => cuerpo.data.forEach((fila) => pm.expect(fila.tipo_procedimiento.id === \"PA\").to.be.true));"
                 ]
               }
@@ -334,13 +322,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/registros?limit=100&tipo_id=PA",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/registros?limit=100&tipo_id=PA",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -351,112 +342,6 @@
                 {
                   "key": "tipo_id",
                   "value": "PA"
-                }
-              ]
-            },
-            "description": ""
-          }
-        },
-        {
-          "name": "Por nivel_institucion",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "const cuerpo = pm.response.json();",
-                  "pm.test(\"envoltorio data/meta/links\", () => {",
-                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
-                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
-                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
-                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
-                  "});",
-                  "pm.test(\"todas cumplen nivel_institucion\", () => cuerpo.data.forEach((fila) => pm.expect(fila.institucion.nivel === \"municipalidad\").to.be.true));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Client-Id",
-                "value": "postman"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/registros?limit=100&nivel_institucion=municipalidad",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "registros"
-              ],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "100"
-                },
-                {
-                  "key": "nivel_institucion",
-                  "value": "municipalidad"
-                }
-              ]
-            },
-            "description": ""
-          }
-        },
-        {
-          "name": "Por id_institucion",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "const cuerpo = pm.response.json();",
-                  "pm.test(\"envoltorio data/meta/links\", () => {",
-                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
-                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
-                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
-                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
-                  "});",
-                  "pm.test(\"todas cumplen id_institucion\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Client-Id",
-                "value": "postman"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/registros?limit=100&id_institucion={{id_institucion}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "registros"
-              ],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "100"
-                },
-                {
-                  "key": "id_institucion",
-                  "value": "{{id_institucion}}"
                 }
               ]
             },
@@ -479,6 +364,7 @@
                   "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
                   "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
                   "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));",
                   "pm.test(\"todas cumplen id_pregunta, id_alternativa\", () => cuerpo.data.forEach((fila) => pm.expect(fila.nomina.caracterizacion.some((r) => String(r.id_pregunta) === String(pm.collectionVariables.get(\"id_pregunta\")) && r.alternativas.some((a) => String(a.id_alternativa) === String(pm.collectionVariables.get(\"id_alternativa\"))))).to.be.true));"
                 ]
               }
@@ -493,13 +379,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/registros?limit=100&id_pregunta={{id_pregunta}}&id_alternativa={{id_alternativa}}",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/registros?limit=100&id_pregunta={{id_pregunta}}&id_alternativa={{id_alternativa}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -559,7 +448,7 @@
           }
         },
         {
-          "name": "Por institución",
+          "name": "Por institución (código)",
           "event": [
             {
               "listen": "test",
@@ -607,9 +496,15 @@
                 }
               ]
             },
-            "description": "Los registros de una institución por su código, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /api/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`."
+            "description": "Los registros de una institución por su código. Registros del catálogo (procedimientos y tramitaciones) de esa institución. Solo se publican registros con código y validados por la autoridad; las respuestas del formulario vienen en `nomina`. Filtros: `id` y `codigo` del **registro**, `tipo_id` (PA, PT o TR) y las respuestas de `nomina.caracterizacion` (`id_pregunta`, `id_alternativa`, con los ids de /api/v1/preguntas-respuestas); no hay búsqueda por texto. `sort` ordena por `codigo`, `id`, `nombre_institucion`, `fecha_creacion` o `fecha_actualizacion` (con `-` delante, descendente). Paginación por cursor: `meta.total` solo viene en la primera página. Una institución sin registros, o que no existe, responde 200 con `data: []`."
           }
-        },
+        }
+      ]
+    },
+    {
+      "name": "Transacciones",
+      "description": "Las transacciones de una institución por su id. Transacciones de los registros de esa institución por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. `id` o `codigo` dejan un registro de esa institución. Una institución que no existe, o un registro que no es de ella, responden 200 con `data: []`. `canal` y `vigencia_canal` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`). Cada página recalcula el año completo de la institución: `meta.total` solo viene en la primera.",
+      "item": [
         {
           "name": "Por institución (id)",
           "event": [
@@ -626,7 +521,27 @@
                   "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
                   "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
                   "});",
-                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));"
+                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
+                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
+                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
+                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\",",
+                  "        \"estado_transaccion\"];",
+                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
+                  "    cuerpo.data.forEach((fila) => {",
+                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
+                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"vigencia\");",
+                  "        pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
+                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
+                  "    });",
+                  "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));",
+                  "const fila = cuerpo.data[0];",
+                  "pm.test(\"la institución tiene filas\", () => pm.expect(cuerpo.data.length).to.be.above(0));",
+                  "pm.collectionVariables.set(\"tx_id\", fila.id);",
+                  "pm.collectionVariables.set(\"tx_canal\", fila.canal);",
+                  "pm.collectionVariables.set(\"tx_vigencia_canal\", fila.vigencia_canal);"
                 ]
               }
             }
@@ -640,7 +555,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/registros?limit=100",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/transacciones?anio={{anio}}",
               "host": [
                 "{{base_url}}"
               ],
@@ -650,96 +565,64 @@
                 "instituciones",
                 "id",
                 "{{id_institucion}}",
-                "registros"
+                "transacciones"
               ],
               "query": [
                 {
                   "key": "limit",
-                  "value": "100"
-                }
-              ]
-            },
-            "description": "Los registros de una institución por su id, con los mismos filtros (salvo los de institución, que ya vienen en la ruta), orden y paginación que /api/v1/registros. Ojo: `codigo` filtra por el código del **registro** dentro de la institución. Una institución sin registros, o que no existe, responde 200 con `data: []`."
-          }
-        }
-      ]
-    },
-    {
-      "name": "Transacciones",
-      "description": "Transacciones de cada registro por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. Hay que indicar el alcance: un registro (`id` o `codigo`), una institución (`id_institucion` o `codigo_institucion`) o todo un nivel (`nivel_institucion`); se usa el primero de esos que venga. Sin ninguno, responde 400. Un registro o una institución que no existen responden 200 con `data: []`. `canal`, `vigencia_canal` e `id_estado_transaccion` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`, `nivel_central`). Cada página recalcula el año completo: `meta.total` solo viene en la primera.",
-      "item": [
-        {
-          "name": "Nivel central",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "const cuerpo = pm.response.json();",
-                  "pm.test(\"envoltorio data/meta/links\", () => {",
-                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
-                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
-                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
-                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
-                  "});",
-                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
-                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
-                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
-                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
-                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
-                  "    cuerpo.data.forEach((fila) => {",
-                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
-                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
-                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
-                  "    });",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Client-Id",
-                "value": "postman"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&nivel_institucion=nivel_central&sort=-total",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "transacciones"
-              ],
-              "query": [
-                {
-                  "key": "anio",
-                  "value": "{{anio}}"
+                  "value": "100",
+                  "description": "Filas por página (1 a 100).",
+                  "disabled": true
                 },
                 {
-                  "key": "nivel_institucion",
-                  "value": "nivel_central"
+                  "key": "cursor",
+                  "value": "None",
+                  "description": "Texto opaco de `meta.next_cursor` para pedir la página siguiente. Sirve solo con el mismo `sort` y los mismos filtros.",
+                  "disabled": true
+                },
+                {
+                  "key": "anio",
+                  "value": "{{anio}}",
+                  "description": "Año del reporte. Obligatorio. Se publican los años desde 2024 hasta el actual.",
+                  "disabled": false
+                },
+                {
+                  "key": "id",
+                  "value": "6",
+                  "description": "`id` de un registro de la institución (el mismo de /api/v1/registros/{registro_id}): deja solo sus filas.",
+                  "disabled": true
+                },
+                {
+                  "key": "codigo",
+                  "value": "TR-SUP00604-00032",
+                  "description": "Código de un registro de la institución: deja solo sus filas. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+                  "disabled": true
+                },
+                {
+                  "key": "canal",
+                  "value": "digital",
+                  "description": "`digital`, `presencial` o `telefonico`.",
+                  "disabled": true
+                },
+                {
+                  "key": "vigencia_canal",
+                  "value": "vigente",
+                  "description": "Si el canal está vigente: `vigente` o `no_vigente`.",
+                  "disabled": true
                 },
                 {
                   "key": "sort",
-                  "value": "-total"
+                  "value": "-total",
+                  "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id` y luego `canal`.",
+                  "disabled": true
                 }
               ]
             },
-            "description": ""
+            "description": "Las transacciones de `id_institucion` en `anio`. Todos los filtros de la spec están en Params, apagados. Guarda el registro y el canal de la primera fila para las siguientes."
           }
         },
         {
-          "name": "Municipalidades",
+          "name": "Por institución (código)",
           "event": [
             {
               "listen": "test",
@@ -758,16 +641,18 @@
                   "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
                   "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
                   "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\",",
+                  "        \"estado_transaccion\"];",
                   "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
                   "    cuerpo.data.forEach((fila) => {",
                   "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
                   "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"vigencia\");",
+                  "        pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
                   "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
                   "    });",
-                  "});"
+                  "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(fila.institucion.codigo === pm.collectionVariables.get(\"codigo_institucion\")).to.be.true));"
                 ]
               }
             }
@@ -781,170 +666,26 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&nivel_institucion=municipalidad&sort=-total",
+              "raw": "{{base_url}}/api/v1/instituciones/codigo/{{codigo_institucion}}/transacciones?anio={{anio}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "codigo",
+                "{{codigo_institucion}}",
                 "transacciones"
               ],
               "query": [
                 {
                   "key": "anio",
                   "value": "{{anio}}"
-                },
-                {
-                  "key": "nivel_institucion",
-                  "value": "municipalidad"
-                },
-                {
-                  "key": "sort",
-                  "value": "-total"
                 }
               ]
             },
-            "description": ""
-          }
-        },
-        {
-          "name": "Por código de institución",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "const cuerpo = pm.response.json();",
-                  "pm.test(\"envoltorio data/meta/links\", () => {",
-                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
-                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
-                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
-                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
-                  "});",
-                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
-                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
-                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
-                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
-                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
-                  "    cuerpo.data.forEach((fila) => {",
-                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
-                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
-                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
-                  "    });",
-                  "});",
-                  "const fila = cuerpo.data[0];",
-                  "pm.test(\"la institución tiene filas\", () => pm.expect(cuerpo.data.length).to.be.above(0));",
-                  "pm.collectionVariables.set(\"tx_id\", fila.id);",
-                  "pm.collectionVariables.set(\"tx_canal\", fila.canal);",
-                  "pm.collectionVariables.set(\"tx_vigencia_canal\", fila.vigencia_canal);",
-                  "pm.collectionVariables.set(\"tx_id_estado\", fila.estado_transaccion.id);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Client-Id",
-                "value": "postman"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&codigo_institucion={{codigo_institucion}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "transacciones"
-              ],
-              "query": [
-                {
-                  "key": "anio",
-                  "value": "{{anio}}"
-                },
-                {
-                  "key": "codigo_institucion",
-                  "value": "{{codigo_institucion}}"
-                }
-              ]
-            },
-            "description": "Guarda el registro, el canal y el estado de transacción de la primera fila para las siguientes."
-          }
-        },
-        {
-          "name": "Por id de institución",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "const cuerpo = pm.response.json();",
-                  "pm.test(\"envoltorio data/meta/links\", () => {",
-                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
-                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
-                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
-                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
-                  "});",
-                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
-                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
-                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
-                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
-                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
-                  "    cuerpo.data.forEach((fila) => {",
-                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
-                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
-                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
-                  "    });",
-                  "});",
-                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.institucion.id) === String(pm.collectionVariables.get(\"id_institucion\"))).to.be.true));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Client-Id",
-                "value": "postman"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&id_institucion={{id_institucion}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "transacciones"
-              ],
-              "query": [
-                {
-                  "key": "anio",
-                  "value": "{{anio}}"
-                },
-                {
-                  "key": "id_institucion",
-                  "value": "{{id_institucion}}"
-                }
-              ]
-            },
-            "description": ""
+            "description": "Las transacciones de una institución por su código. Transacciones de los registros de esa institución por canal y por mes en un año: una fila por registro y canal (clave `id` + `canal`). Solo registros validados por la autoridad. `id` o `codigo` dejan un registro de esa institución. Una institución que no existe, o un registro que no es de ella, responden 200 con `data: []`. `canal` y `vigencia_canal` filtran el resultado; los valores van en minúsculas y sin tildes (`digital`, `no_vigente`). Cada página recalcula el año completo de la institución: `meta.total` solo viene en la primera."
           }
         },
         {
@@ -967,16 +708,18 @@
                   "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
                   "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
                   "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\",",
+                  "        \"estado_transaccion\"];",
                   "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
                   "    cuerpo.data.forEach((fila) => {",
                   "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
                   "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"vigencia\");",
+                  "        pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
                   "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
                   "    });",
                   "});",
+                  "pm.test(\"todas son de la institución\", () => cuerpo.data.forEach((fila) => pm.expect(fila.institucion.codigo === pm.collectionVariables.get(\"codigo_institucion\")).to.be.true));",
                   "pm.test(\"todas son del registro\", () => cuerpo.data.forEach((fila) => pm.expect(fila.codigo === pm.collectionVariables.get(\"codigo\")).to.be.true));"
                 ]
               }
@@ -991,13 +734,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&codigo={{codigo}}",
+              "raw": "{{base_url}}/api/v1/instituciones/codigo/{{codigo_institucion}}/transacciones?anio={{anio}}&codigo={{codigo}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "codigo",
+                "{{codigo_institucion}}",
                 "transacciones"
               ],
               "query": [
@@ -1034,13 +780,14 @@
                   "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
                   "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
                   "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
+                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\",",
+                  "        \"estado_transaccion\"];",
                   "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
                   "    cuerpo.data.forEach((fila) => {",
                   "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
                   "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
+                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"vigencia\");",
+                  "        pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
                   "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
                   "    });",
                   "});",
@@ -1059,13 +806,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&id={{tx_id}}&canal={{tx_canal}}&vigencia_canal={{tx_vigencia_canal}}",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/transacciones?anio={{anio}}&id={{tx_id}}&canal={{tx_canal}}&vigencia_canal={{tx_vigencia_canal}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "transacciones"
               ],
               "query": [
@@ -1089,83 +839,12 @@
             },
             "description": ""
           }
-        },
-        {
-          "name": "Por estado de transacción",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-                  "const cuerpo = pm.response.json();",
-                  "pm.test(\"envoltorio data/meta/links\", () => {",
-                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
-                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
-                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
-                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
-                  "});",
-                  "pm.test(\"filas con la forma de la función y sin campos ocultos\", () => {",
-                  "    const ocultos = [\"anio\", \"validado_autoridad\", \"validado_ctd\", \"tipo_institucion\", \"detalle_tipo_institucion\",",
-                  "        \"grupo_ltd\", \"sigla\", \"region\", \"tipologia_subdere\", \"estado_transaccion_id\", \"clasificacion_bid\",",
-                  "        \"afecta_ltd\", \"seguimiento_ltd\", \"codigo_institucion\", \"nombre_institucion\", \"nivel_institucion\",",
-                  "        \"id_registro\", \"codigo_registro\", \"nombre_registro\", \"estado_registro\", \"canal_transaccional\"];",
-                  "    pm.expect(cuerpo.meta.anio).to.eql(Number(pm.collectionVariables.get(\"anio\")));",
-                  "    cuerpo.data.forEach((fila) => {",
-                  "        pm.expect(Object.keys(fila.institucion).sort()).to.eql(",
-                  "            [\"codigo\", \"codigo_ministerio\", \"id\", \"ministerio\", \"nivel\", \"nombre\"]);",
-                  "        pm.expect(fila).to.include.keys(\"id\", \"codigo\", \"nombre\", \"canal\", \"meses\", \"total\", \"estado_transaccion\");",
-                  "        pm.expect(fila.estado_transaccion).to.have.keys(\"id\", \"estado\");",
-                  "        ocultos.forEach((campo) => pm.expect(fila).to.not.have.property(campo));",
-                  "    });",
-                  "});",
-                  "pm.test(\"todas tienen ese estado\", () => cuerpo.data.forEach((fila) => pm.expect(String(fila.estado_transaccion.id) === String(pm.collectionVariables.get(\"tx_id_estado\"))).to.be.true));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Client-Id",
-                "value": "postman"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}&id_estado_transaccion={{tx_id_estado}}&codigo_institucion={{codigo_institucion}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "transacciones"
-              ],
-              "query": [
-                {
-                  "key": "anio",
-                  "value": "{{anio}}"
-                },
-                {
-                  "key": "id_estado_transaccion",
-                  "value": "{{tx_id_estado}}"
-                },
-                {
-                  "key": "codigo_institucion",
-                  "value": "{{codigo_institucion}}"
-                }
-              ]
-            },
-            "description": ""
-          }
         }
       ]
     },
     {
       "name": "Preguntas y respuestas",
-      "description": "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de `id_pregunta` e `id_alternativa` de `nomina` en /api/v1/registros, y de los filtros `id_pregunta` e `id_alternativa` de ese endpoint. Sin paginación: responde todas las preguntas que cumplen los filtros.",
+      "description": "Lista las preguntas que la API publica, cada una con sus alternativas de respuesta: es el catálogo de `id_pregunta` e `id_alternativa` de `nomina` en los registros, y de los filtros `id_pregunta` e `id_alternativa` de los registros de una institución. Sin paginación: responde todas las preguntas que cumplen los filtros.",
       "item": [
         {
           "name": "Listar",
@@ -1485,13 +1164,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/registros?page=2",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/registros?page=2",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -1530,13 +1212,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/registros?limit=500",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/registros?limit=500",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -1587,13 +1272,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/registros?limit=100&cursor={{cursor_alterado}}",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/registros?limit=100&cursor={{cursor_alterado}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": [
@@ -1604,51 +1292,6 @@
                 {
                   "key": "cursor",
                   "value": "{{cursor_alterado}}"
-                }
-              ]
-            },
-            "description": ""
-          }
-        },
-        {
-          "name": "400 transacciones sin registro, institución ni nivel",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"application/problem+json\", () => {",
-                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
-                  "});",
-                  "pm.test(\"status del cuerpo igual al HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Client-Id",
-                "value": "postman"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/transacciones?anio={{anio}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "transacciones"
-              ],
-              "query": [
-                {
-                  "key": "anio",
-                  "value": "{{anio}}"
                 }
               ]
             },
@@ -1682,13 +1325,16 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/registros",
+              "raw": "{{base_url}}/api/v1/instituciones/id/{{id_institucion}}/registros",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "v1",
+                "instituciones",
+                "id",
+                "{{id_institucion}}",
                 "registros"
               ],
               "query": []

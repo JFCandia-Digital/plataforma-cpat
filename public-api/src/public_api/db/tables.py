@@ -98,7 +98,7 @@ periodos_instituciones = sa.table(
     schema="cpat",
 )
 
-# Las 10 columnas de cpat.f_transacciones_api, en orden (versión de la 0170).
+# Las 10 columnas de cpat.f_transacciones_api, en orden (versión de la 0173).
 COLUMNAS_F_TRANSACCIONES_API: list[sa.ColumnClause[Any]] = [
     sa.column("institucion", JSON),
     sa.column("id", sa.Integer),
@@ -108,15 +108,14 @@ COLUMNAS_F_TRANSACCIONES_API: list[sa.ColumnClause[Any]] = [
     sa.column("vigencia_canal", sa.String),
     sa.column("meses", JSON),
     sa.column("total", sa.BigInteger),
-    sa.column("estado_transaccion", JSON),
+    sa.column("vigencia", sa.Text),
     sa.column("estado", sa.String),
 ]
 
 
 def f_transacciones_api(
     anio: int,
-    nivel_institucion: str | None,
-    id_institucion: int | None,
+    id_institucion: int,
     id_registro: int | None,
     codigo_registro: str | None,
 ) -> sa.TableValuedAlias:
@@ -126,7 +125,8 @@ def f_transacciones_api(
     """
     return sa.func.cpat.f_transacciones_api(
         sa.cast(anio, sa.Integer),
-        sa.cast(nivel_institucion, sa.String),
+        # _nivel_institucion: la función todavía lo acepta, pero la API consulta siempre por institución.
+        sa.cast(None, sa.String),
         sa.cast(id_institucion, sa.Integer),
         sa.cast(id_registro, sa.Integer),
         sa.cast(codigo_registro, sa.String),

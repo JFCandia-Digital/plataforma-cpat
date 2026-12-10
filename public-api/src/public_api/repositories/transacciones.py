@@ -25,11 +25,11 @@ from public_api.repositories.paginacion import Posicion, keyset_condition, orden
 
 @dataclass(frozen=True)
 class LlamadaFuncion:
-    """Los argumentos de cpat.f_transacciones_api. Usa el primero que venga: registro, institución o nivel."""
+    """Los argumentos de cpat.f_transacciones_api: siempre una institución; el registro, si viene, filtra dentro de
+    ella (si no es de esa institución, la función no devuelve filas)."""
 
     anio: int
-    nivel_institucion: str | None = None
-    id_institucion: int | None = None
+    id_institucion: int
     id_registro: int | None = None
     codigo_registro: str | None = None
 
@@ -40,7 +40,6 @@ class FiltrosTransacciones:
 
     canal: str | None = None
     vigencia_canal: str | None = None
-    id_estado_transaccion: int | None = None
 
 
 @dataclass(frozen=True)
@@ -81,16 +80,12 @@ def condiciones(t: sa.TableValuedAlias, filtros: FiltrosTransacciones) -> list[C
         cond.append(t.c.canal == filtros.canal)
     if filtros.vigencia_canal is not None:
         cond.append(t.c.vigencia_canal == filtros.vigencia_canal)
-    if filtros.id_estado_transaccion is not None:
-        cond.append(sa.cast(t.c.estado_transaccion["id"].astext, sa.Integer) == filtros.id_estado_transaccion)
     return cond
 
 
 def build_pagina_query(pedido: PedidoTransacciones) -> sa.Select[Any]:
     llamada = pedido.consulta.llamada
-    t = f_transacciones_api(
-        llamada.anio, llamada.nivel_institucion, llamada.id_institucion, llamada.id_registro, llamada.codigo_registro
-    )
+    t = f_transacciones_api(llamada.anio, llamada.id_institucion, llamada.id_registro, llamada.codigo_registro)
     columna = columna_orden(t, pedido.orden)
     desempate = [t.c.id, t.c.canal]
     query = (
