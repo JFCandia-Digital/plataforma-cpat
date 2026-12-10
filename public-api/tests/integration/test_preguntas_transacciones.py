@@ -64,15 +64,15 @@ def test_percent_and_underscore_are_literal(client: TestClient, q: str) -> None:
 # --- transacciones ---
 
 
-def tx(client: TestClient, ruta: str, **params: Any) -> Any:
+def tx(client: TestClient, ruta: str, /, **params: Any) -> Any:
     return client.get(ruta, params={"anio": 2025, **params})
 
 
-def tx_id(client: TestClient, id_institucion: int, **params: Any) -> Any:
+def tx_id(client: TestClient, id_institucion: int, /, **params: Any) -> Any:
     return tx(client, TX_POR_ID.format(id_institucion), **params)
 
 
-def tx_codigo(client: TestClient, codigo_institucion: str, **params: Any) -> Any:
+def tx_codigo(client: TestClient, codigo_institucion: str, /, **params: Any) -> Any:
     return tx(client, TX_POR_CODIGO.format(codigo_institucion), **params)
 
 
