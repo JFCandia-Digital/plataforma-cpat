@@ -23,6 +23,9 @@ from public_api.repositories.paginacion import Posicion
 TipoValor = type[int] | type[str]
 ENTERO_MIN, ENTERO_MAX = -(2**63), 2**63 - 1
 
+# El motivo de un cursor dañado o alterado (base64, JSON, campos o tipos que no calzan).
+CURSOR_ILEGIBLE = "No se pudo leer el cursor"
+
 
 @dataclass(frozen=True)
 class Pagina:
@@ -70,15 +73,15 @@ def decodificar(
         mismo_sort, mismos_filtros = datos["sort"] == sort, datos["filtros"] == huella
     # ValueError cubre el base64 dañado (binascii.Error), el JSON inválido y los bytes que no son UTF-8.
     except (ValueError, KeyError, TypeError) as exc:
-        raise cursor_invalido("No se pudo leer el cursor") from exc
+        raise cursor_invalido(CURSOR_ILEGIBLE) from exc
     if not (mismo_sort and mismos_filtros):
         raise cursor_invalido("El cursor es de otra consulta: usa el mismo sort y los mismos filtros")
     if not valor_valido(posicion.valor, tipo_valor):
-        raise cursor_invalido("No se pudo leer el cursor")
+        raise cursor_invalido(CURSOR_ILEGIBLE)
     if len(posicion.desempate) != len(tipos_desempate) or not all(
         valor_valido(valor, tipo) for valor, tipo in zip(posicion.desempate, tipos_desempate, strict=True)
     ):
-        raise cursor_invalido("No se pudo leer el cursor")
+        raise cursor_invalido(CURSOR_ILEGIBLE)
     return posicion
 
 
