@@ -9,15 +9,18 @@ from hypothesis import settings
 from schemathesis.config import SchemathesisConfig
 
 from public_api.main import create_app
+from public_api.repositories.instituciones import InstitucionesRepository
 from public_api.repositories.preguntas_respuestas import PreguntasRespuestasRepository
 from public_api.repositories.registros import RegistrosRepository
 from public_api.repositories.transacciones import TransaccionesRepository
 from public_api.spec import SPEC_PATH, render_spec
 from tests.conftest import make_settings
 from tests.fakes import (
+    FakeInstitucionesRepository,
     FakePreguntasRepository,
     FakeRegistrosRepository,
     FakeTransaccionesRepository,
+    fila_institucion,
     fila_pregunta,
     fila_registro,
     fila_transaccion,
@@ -37,6 +40,9 @@ app.dependency_overrides[RegistrosRepository] = lambda: FakeRegistrosRepository(
     [fila_registro(id=1), fila_registro(id=2)]
 )
 app.dependency_overrides[TransaccionesRepository] = lambda: FakeTransaccionesRepository([fila_transaccion()])
+app.dependency_overrides[InstitucionesRepository] = lambda: FakeInstitucionesRepository(
+    [fila_institucion(id=604), fila_institucion(id=230, codigo="PE-MUN-00230", nivel="municipalidad")]
+)
 
 # Datos válidos pueden dar 2XX, 400 (por ejemplo un año sin datos o un cursor ajeno), 404 o 429. También 304:
 # schemathesis genera `If-None-Match: *` y fechas en `If-Modified-Since`, y eso es una revalidación válida.

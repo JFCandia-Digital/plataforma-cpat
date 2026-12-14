@@ -56,7 +56,7 @@ def test_spec_only_has_public_api_routes(spec: dict[str, Any]) -> None:
     assert spec["info"]["title"] == "CPAT API pública"
     assert spec["info"]["version"] == "1.0.0"
     assert all(path.startswith("/api/v1/") for path in spec["paths"])
-    assert len(spec["paths"]) == 6
+    assert len(spec["paths"]) == 8
 
 
 def test_no_module_imports_backend() -> None:
@@ -87,7 +87,12 @@ def test_license_terms_and_servers(spec: dict[str, Any]) -> None:
             "x-internal": False,
         }
     ]
-    assert [tag["name"] for tag in spec["tags"]] == ["registros", "transacciones", "preguntas-respuestas"]
+    assert [tag["name"] for tag in spec["tags"]] == [
+        "instituciones",
+        "registros",
+        "transacciones",
+        "preguntas-respuestas",
+    ]
     assert all(tag["description"] for tag in spec["tags"])
 
 

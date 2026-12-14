@@ -59,11 +59,17 @@ respuestas = sa.table(
     schema="cpat",
 )
 
+# `tipo`, `vigente`, `sigla` y `ministerio_seguimiento` solo los lee /instituciones. `tipo` y `ministerio_seguimiento`
+# son los mismos que usa la 0166 para armar `institucion` en v_registros; `sigla` viene de la 0047.
 instituciones = sa.table(
     "instituciones",
     sa.column("id", sa.Integer),
     sa.column("codigo", sa.String),
     sa.column("descripcion", sa.String),
+    sa.column("tipo", sa.String),
+    sa.column("vigente", sa.Boolean),
+    sa.column("sigla", sa.String),
+    sa.column("ministerio_seguimiento", sa.String),
     sa.column("fecha_actualizacion", sa.DateTime),
     sa.column("updated_at", sa.DateTime),
     schema="cpat",

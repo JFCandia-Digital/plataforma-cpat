@@ -24,6 +24,10 @@ CREATE TABLE cpat.instituciones (
     id integer PRIMARY KEY,
     codigo character varying(50) NOT NULL UNIQUE,
     descripcion text,
+    tipo character varying NOT NULL,
+    vigente boolean NOT NULL,
+    sigla character varying,
+    ministerio_seguimiento character varying,
     fecha_actualizacion timestamp,
     updated_at timestamp
 );
@@ -182,10 +186,17 @@ $$;
 
 -- Datos ---------------------------------------------------------------------------------------------------------
 
-INSERT INTO cpat.instituciones (id, codigo, descripcion, fecha_actualizacion, updated_at) VALUES
-    (600, 'PE-AGN-00600', 'Agencia de Prueba', '2026-09-30 22:06:36', '2026-09-30 22:08:33'),
-    (230, 'PE-MUN-00230', 'Municipalidad de Prueba', '2026-09-30 22:06:36', '2026-09-30 22:08:33'),
-    (999, 'PE-LEN-00999', 'Institución Lenta', '2026-09-30 22:06:36', '2026-09-30 22:08:33');
+-- /instituciones publica solo las validadas (período en estado 4): 600, 230 y 610. El ministerio 1, la 620 (período
+-- en estado 3) y la 999 no salen. `ministerio_seguimiento` es texto: un id, "sin dato" o NULL. La base guarda "" cuando
+-- no hay sigla.
+INSERT INTO cpat.instituciones (id, codigo, descripcion, tipo, vigente, sigla, ministerio_seguimiento,
+                                fecha_actualizacion, updated_at) VALUES
+    (1, 'PE-MIN-00001', 'Ministerio de Prueba', 'MIN', true, 'MINPRU', NULL, '2026-09-30 22:06:36', '2026-09-30 22:08:33'),
+    (600, 'PE-AGN-00600', 'Agencia de Prueba', 'AGN', true, ' AGP ', '1', '2026-09-30 22:06:36', '2026-09-30 22:08:33'),
+    (230, 'PE-MUN-00230', 'Municipalidad de Prueba', 'MUN', true, '', 'sin dato', '2026-09-30 22:06:36', '2026-09-30 22:08:33'),
+    (610, 'PE-SER-00610', 'Servicio Antiguo', 'SER', false, NULL, '1', '2026-10-01 10:00:00', NULL),
+    (620, 'PE-SER-00620', 'Servicio Sin Validar', 'SER', true, NULL, '1', '2026-09-30 22:06:36', '2026-09-30 22:08:33'),
+    (999, 'PE-LEN-00999', 'Institución Lenta', 'SER', true, NULL, NULL, '2026-09-30 22:06:36', '2026-09-30 22:08:33');
 
 -- Fechas en ISO 8601 con el offset de Chile: -03:00 en verano, -04:00 en invierno.
 INSERT INTO cpat.v_registros (id, codigo, tipo_procedimiento, id_codificador, institucion, nomina, fecha_creacion,
@@ -241,5 +252,6 @@ INSERT INTO cpat.alternativas (id_pregunta, id_alternativa, labels, descripcion_
 INSERT INTO cpat.procedimiento_administrativo (id, fecha_actualizacion) VALUES (101, '2026-11-16 11:35:03');
 INSERT INTO cpat.transacciones (anio, mes, cantidad, fecha_actualizacion) VALUES (2025, 1, 10, '2025-03-13 08:52:52');
 INSERT INTO cpat.periodos (id, fecha_inicio, fecha_fin) VALUES (27, '2025-01-01', '2025-12-31');
-INSERT INTO cpat.periodos_instituciones (periodo_id, oae_id, estado) VALUES (27, 600, 4), (27, 230, 4);
+INSERT INTO cpat.periodos_instituciones (periodo_id, oae_id, estado) VALUES
+    (27, 600, 4), (27, 230, 4), (26, 610, 4), (27, 620, 3);
 INSERT INTO cpat.usuarios (id, rut, correo) VALUES (1, 11111111, 'persona@example.invalid');

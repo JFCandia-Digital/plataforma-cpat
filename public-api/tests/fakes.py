@@ -3,6 +3,8 @@
 from datetime import datetime
 from typing import Any
 
+from public_api.repositories.instituciones import FiltrosInstituciones
+from public_api.repositories.instituciones import PedidoPagina as PedidoInstituciones
 from public_api.repositories.paginacion import Posicion
 from public_api.repositories.preguntas_respuestas import FiltrosPreguntas
 from public_api.repositories.registros import FiltrosRegistros, PedidoPagina
@@ -231,3 +233,64 @@ class FakeTransaccionesRepository:
             "periodo": 27,
             "estados": self.estados,
         }
+
+
+def fila_institucion(**overrides: Any) -> dict[str, Any]:
+    """Una fila de `publicables` (repositories/instituciones.py), con valores de ejemplo."""
+    fila: dict[str, Any] = {**INSTITUCION, "sigla": "SES", "vigencia": "vigente"}
+    fila.update(overrides)
+    return fila
+
+
+class FakeInstitucionesRepository:
+    """Filtra, ordena y pagina en memoria con las mismas reglas que el SQL: NULL al final y desempate por id."""
+
+    def __init__(self, filas: list[dict[str, Any]]) -> None:
+        self.filas = filas
+        self.pedidos: list[PedidoInstituciones] = []
+        self.totales: list[FiltrosInstituciones] = []
+        self.huella = "md5-instituciones"
+        self.validaciones: list[int | None] = []
+
+    def filtradas(self, filtros: FiltrosInstituciones) -> list[dict[str, Any]]:
+        def igual(valor: str | None, filtro: str) -> bool:
+            return valor is not None and valor.strip().lower() == filtro.strip().lower()
+
+        filas = self.filas
+        if filtros.codigo is not None:
+            filas = [f for f in filas if igual(f["codigo"], filtros.codigo)]
+        if filtros.nivel is not None:
+            filas = [f for f in filas if f["nivel"] == filtros.nivel]
+        if filtros.vigencia is not None:
+            filas = [f for f in filas if f["vigencia"] == filtros.vigencia]
+        if filtros.codigo_ministerio is not None:
+            filas = [f for f in filas if igual(f["codigo_ministerio"], filtros.codigo_ministerio)]
+        return filas
+
+    def ordenadas(self, pedido: PedidoInstituciones) -> list[dict[str, Any]]:
+        filas = self.filtradas(pedido.filtros)
+        con_valor = [f for f in filas if f[pedido.orden] is not None]
+        sin_valor = [f for f in filas if f[pedido.orden] is None]
+        con_valor.sort(key=lambda f: f["id"])
+        con_valor.sort(key=lambda f: f[pedido.orden], reverse=pedido.descendente)
+        return con_valor + sorted(sin_valor, key=lambda f: f["id"])
+
+    async def pagina(self, pedido: PedidoInstituciones) -> list[dict[str, Any]]:
+        self.pedidos.append(pedido)
+        filas = self.ordenadas(pedido)
+        if pedido.posicion is not None:
+            posicion = pedido.posicion
+            filas = [f for f in filas if va_despues(f[pedido.orden], f["id"], pedido.descendente, posicion)]
+        return [{**f, "valor_orden": f[pedido.orden]} for f in filas[: pedido.limite]]
+
+    async def total(self, filtros: FiltrosInstituciones) -> int:
+        self.totales.append(filtros)
+        return len(self.filtradas(filtros))
+
+    async def obtener(self, id_institucion: int) -> dict[str, Any] | None:
+        return next((f for f in self.filas if f["id"] == id_institucion), None)
+
+    async def validador(self, id_institucion: int | None = None) -> dict[str, Any]:
+        self.validaciones.append(id_institucion)
+        cantidad = len(self.filas) if id_institucion is None else sum(f["id"] == id_institucion for f in self.filas)
+        return {"huella": self.huella, "fecha": FECHA_DATOS, "cantidad": cantidad}

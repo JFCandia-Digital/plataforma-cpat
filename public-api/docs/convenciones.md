@@ -13,6 +13,8 @@ respuestas y los errores. Vale para los recursos actuales y para los que se agre
   mismo patrón (`/instituciones/codigo/{codigo_institucion}/transacciones`). Las rutas nombran recursos, nunca
   acciones. Si un recurso se busca por dos claves, cada una va con su propio segmento para que las rutas no sean
   equivalentes (`/instituciones/codigo/{codigo_institucion}/registros`, `/instituciones/id/{id_institucion}/registros`).
+  El detalle de una institución, `/instituciones/{id_institucion}`, se pide solo por id y no lleva segmento: no
+  choca con esas rutas porque tiene otro número de segmentos.
 - **Campos y parámetros en snake_case** (`fecha_actualizacion`, `codigo_institucion`).
 - **Los valores que se filtran también van en snake_case y sin tildes:** `nivel` (`municipalidad`,
   `nivel_central`), `vigencia` y `vigencia_canal` (`vigente`, `no_vigente`), `canal` (`digital`, `presencial`,
@@ -31,6 +33,9 @@ Un mismo dato se llama igual en los dos recursos; la vista y la función ya usan
 | `estado` | `estado` | `estado` |
 | `vigencia` | `vigencia` | `vigencia` |
 | `institucion` (`id`, `codigo`, `nombre`, `nivel`, `codigo_ministerio`, `ministerio`) | `institucion` | `institucion` |
+
+`/instituciones` usa esos mismos nombres y valores para `id`, `codigo`, `nombre`, `nivel`, `codigo_ministerio` y
+`ministerio`, y agrega `sigla` y `vigencia`.
 
 La institución también se llama igual en los dos y va en la ruta: `/instituciones/codigo/{codigo_institucion}/…`
 e `/instituciones/id/{id_institucion}/…`; como query responden 422. Los argumentos de la función no son
@@ -51,7 +56,7 @@ parámetros: `?id_registro=` responde 422.
 
 ## Envoltorio de respuesta
 
-**Colección con cursor** (`/instituciones/codigo/{codigo_institucion}/registros`,
+**Colección con cursor** (`/instituciones`, `/instituciones/codigo/{codigo_institucion}/registros`,
 `/instituciones/id/{id_institucion}/registros` y sus equivalentes `…/transacciones`; en transacciones `meta` trae
 además `anio`):
 
@@ -75,7 +80,7 @@ además `anio`):
 **Colección sin paginación** (hoy solo `/preguntas-respuestas`): `{"data": [...], "meta": {"total": N}}`, sin
 `links`; `total` es el largo de `data`. `limit` y `cursor` responden 422.
 
-**Un ítem** (`/registros/{registro_id}`): `{"data": {...}}`.
+**Un ítem** (`/registros/{registro_id}` e `/instituciones/{id_institucion}`): `{"data": {...}}`.
 
 ## Paginación por cursor
 
@@ -91,7 +96,7 @@ además `anio`):
 
 - `sort=campo` (ascendente) o `sort=-campo` (descendente), **un solo campo**. Los valores permitidos están en el
   patrón del parámetro en la spec. Los null van al final.
-- Siempre se agrega un desempate estable: `id` en registros; `id` y `canal` en transacciones.
+- Siempre se agrega un desempate estable: `id` en registros e instituciones; `id` y `canal` en transacciones.
 
 ## Filtros
 
@@ -146,13 +151,13 @@ errores HTTP en JSON):
 
 ## Caché
 
-- `Cache-Control: public, max-age=300` en registros y transacciones; `max-age=86400` en preguntas-respuestas,
-  que casi no cambia. Los errores van con `no-store`.
+- `Cache-Control: public, max-age=300` en instituciones, registros y transacciones; `max-age=86400` en
+  preguntas-respuestas, que casi no cambia. Los errores van con `no-store`.
 - **Caché condicional:** cada respuesta trae `ETag` (débil, `W/"…"`) y `Last-Modified`. Reenvíalos en
   `If-None-Match` o `If-Modified-Since`: si los datos no cambiaron, la respuesta es **304** sin cuerpo y no se
-  ejecuta la consulta. `If-None-Match` manda sobre `If-Modified-Since`. En registros solo `If-None-Match` da
-  304: un registro que deja de publicarse o un texto del formulario corregido no cambian `Last-Modified`, así
-  que `If-Modified-Since` responde siempre 200.
+  ejecuta la consulta. `If-None-Match` manda sobre `If-Modified-Since`. En registros e instituciones solo
+  `If-None-Match` da 304: un registro que deja de publicarse, un texto del formulario corregido o una institución
+  que queda validada no cambian `Last-Modified`, así que `If-Modified-Since` responde siempre 200.
 
 ## Límite de solicitudes
 
