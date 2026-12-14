@@ -1054,6 +1054,260 @@
       ]
     },
     {
+      "name": "Instituciones",
+      "description": "Las instituciones validadas por la autoridad: las mismas cuyos registros y transacciones publica la API. Su `id` y su `codigo` son los de `/instituciones/id/{id_institucion}/…` e `/instituciones/codigo/{codigo_institucion}/…`. Filtros: `codigo`, `nivel`, `vigencia` y `codigo_ministerio`, por igualdad exacta; no hay búsqueda por texto. `sort` ordena por `codigo`, `id` o `nombre` (con `-` delante, descendente). Paginación por cursor: `meta.total` solo viene en la primera página.",
+      "item": [
+        {
+          "name": "Listar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"instituciones con sus campos\", () => cuerpo.data.forEach((fila) => {",
+                  "    pm.expect(Object.keys(fila)).to.eql(",
+                  "        [\"id\", \"codigo\", \"nombre\", \"sigla\", \"nivel\", \"codigo_ministerio\", \"ministerio\", \"vigencia\"]);",
+                  "    pm.expect([\"municipalidad\", \"nivel_central\"]).to.include(fila.nivel);",
+                  "    pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
+                  "}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/instituciones?limit=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "instituciones"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100",
+                  "description": "Filas por página (1 a 100).",
+                  "disabled": false
+                },
+                {
+                  "key": "cursor",
+                  "value": "None",
+                  "description": "Texto opaco de `meta.next_cursor` para pedir la página siguiente. Sirve solo con el mismo `sort` y los mismos filtros.",
+                  "disabled": true
+                },
+                {
+                  "key": "codigo",
+                  "value": "PE-SUP-00604",
+                  "description": "Código de la institución. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+                  "disabled": true
+                },
+                {
+                  "key": "nivel",
+                  "value": "nivel_central",
+                  "description": "`municipalidad` o `nivel_central`.",
+                  "disabled": true
+                },
+                {
+                  "key": "vigencia",
+                  "value": "vigente",
+                  "description": "`vigente` o `no_vigente`.",
+                  "disabled": true
+                },
+                {
+                  "key": "codigo_ministerio",
+                  "value": "PE-MIN-00539",
+                  "description": "Código del ministerio del que depende. Igualdad exacta sin distinguir mayúsculas ni espacios.",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "nombre",
+                  "description": "Orden por un campo; con `-` delante es descendente. Los null van al final y el desempate es `id`.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Las instituciones validadas por la autoridad. Todos los filtros de la spec están en Params, apagados."
+          }
+        },
+        {
+          "name": "Por nivel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"instituciones con sus campos\", () => cuerpo.data.forEach((fila) => {",
+                  "    pm.expect(Object.keys(fila)).to.eql(",
+                  "        [\"id\", \"codigo\", \"nombre\", \"sigla\", \"nivel\", \"codigo_ministerio\", \"ministerio\", \"vigencia\"]);",
+                  "    pm.expect([\"municipalidad\", \"nivel_central\"]).to.include(fila.nivel);",
+                  "    pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
+                  "}));",
+                  "pm.test(\"todas cumplen nivel\", () => cuerpo.data.forEach((fila) => pm.expect(fila.nivel === \"municipalidad\").to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/instituciones?limit=100&nivel=municipalidad",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "instituciones"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "nivel",
+                  "value": "municipalidad"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Por vigencia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"envoltorio data/meta/links\", () => {",
+                  "    pm.expect(cuerpo.data).to.be.an(\"array\");",
+                  "    pm.expect(cuerpo.meta).to.include.keys(\"limit\", \"count\", \"total\", \"next_cursor\");",
+                  "    pm.expect(cuerpo.links).to.include.keys(\"self\", \"next\");",
+                  "    pm.expect(cuerpo.meta.count).to.eql(cuerpo.data.length);",
+                  "});",
+                  "pm.test(\"instituciones con sus campos\", () => cuerpo.data.forEach((fila) => {",
+                  "    pm.expect(Object.keys(fila)).to.eql(",
+                  "        [\"id\", \"codigo\", \"nombre\", \"sigla\", \"nivel\", \"codigo_ministerio\", \"ministerio\", \"vigencia\"]);",
+                  "    pm.expect([\"municipalidad\", \"nivel_central\"]).to.include(fila.nivel);",
+                  "    pm.expect([\"vigente\", \"no_vigente\"]).to.include(fila.vigencia);",
+                  "}));",
+                  "pm.test(\"todas cumplen vigencia\", () => cuerpo.data.forEach((fila) => pm.expect(fila.vigencia === \"no_vigente\").to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/instituciones?limit=100&vigencia=no_vigente",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "instituciones"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "vigencia",
+                  "value": "no_vigente"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Detalle por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"es la institución pedida\", () => pm.expect(String(pm.response.json().data.id)).to.eql(String(pm.collectionVariables.get(\"id_institucion\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/instituciones/{{id_institucion}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "instituciones",
+                "{{id_institucion}}"
+              ],
+              "query": []
+            },
+            "description": "Una institución por su `id`. 404 si no existe o no está validada por la autoridad."
+          }
+        }
+      ]
+    },
+    {
       "name": "Errores esperados",
       "description": "Cada error sale como application/problem+json (RFC 9457), con `status` igual al HTTP.",
       "item": [
@@ -1091,6 +1345,47 @@
                 "api",
                 "v1",
                 "registros",
+                "2147483647"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "404 institución inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"application/problem+json\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "});",
+                  "pm.test(\"status del cuerpo igual al HTTP\", () => pm.expect(pm.response.json().status).to.eql(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Client-Id",
+                "value": "postman"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/instituciones/2147483647",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "instituciones",
                 "2147483647"
               ],
               "query": []

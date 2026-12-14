@@ -31,7 +31,7 @@ rules:
   cpat-cursor-limit-y-cursor:
     description: Las colecciones paginadas declaran `limit` y `cursor`.
     severity: error
-    given: "$.paths[?(@property.match(/(registros|transacciones)$/))].get.parameters"
+    given: "$.paths[?(@property.match(/(registros|transacciones|instituciones)$/))].get.parameters"
     then:
       function: schema
       functionOptions:

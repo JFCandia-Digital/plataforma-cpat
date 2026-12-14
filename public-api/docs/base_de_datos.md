@@ -64,8 +64,9 @@ GRANT SELECT (id_pregunta, id_alternativa, labels, descripcion_api, orden_altern
     ON cpat.alternativas TO cpat_public_api;
 
 -- Transacciones: cpat.f_transacciones_api corre con los permisos de quien la llama: el rol necesita EXECUTE sobre
--- ella y leer las tablas que consulta. Los validadores de caché leen algunas de esas tablas, y los filtros de
--- registros por respuestas leen cpat.respuestas.
+-- ella y leer las tablas que consulta. Los validadores de caché leen algunas de esas tablas, los filtros de
+-- registros por respuestas leen cpat.respuestas, y /instituciones lee cpat.instituciones y
+-- cpat.periodos_instituciones.
 GRANT SELECT ON cpat.instituciones, cpat.procedimiento_administrativo, cpat.transacciones, cpat.respuestas,
                 cpat.canales, cpat.periodos, cpat.periodos_instituciones
     TO cpat_public_api;

@@ -5,9 +5,11 @@ from typing import Any
 import psycopg
 import pytest
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import JSON
+from sqlalchemy.dialects import postgresql
+from sqlalchemy.dialects.postgresql import JSON, JSONB
 
-from public_api.db.tables import COLUMNAS_F_TRANSACCIONES_API, v_registros
+from public_api.db.tables import COLUMNAS_F_TRANSACCIONES_API, instituciones, v_registros
+from public_api.repositories.instituciones import COLUMNAS_RESPUESTA as COLUMNAS_INSTITUCION
 from public_api.schemas.common import InstitucionResponse, NivelInstitucion
 from public_api.schemas.registros import (
     PREGUNTAS_FILTRABLES,
@@ -270,3 +272,42 @@ def test_transacciones_tie_break_is_unique_and_values_match_the_enums(
     assert set(canales) <= {canal.value for canal in Canal}
     assert set(vigencias_canal) - {None} <= {vigencia.value for vigencia in VigenciaCanal}
     assert set(vigencias) - {None} <= {vigencia.value for vigencia in Vigencia}
+
+
+# --- instituciones ---
+
+
+def test_institution_columns_exist(conexion: psycopg.Connection[Any]) -> None:
+    existentes = {
+        nombre
+        for (nombre,) in filas(
+            conexion,
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = 'cpat' AND table_name = 'instituciones'",
+        )
+    }
+    faltan = {columna.name for columna in instituciones.columns} - existentes
+
+    assert not faltan, f"cpat.instituciones sin {sorted(faltan)} (db/tables.py)"
+
+
+def test_instituciones_match_the_institution_of_the_records(conexion: psycopg.Connection[Any]) -> None:
+    """/instituciones calcula `nivel` y el ministerio como la 0166: cada institución de v_registros sale igual."""
+    publicadas = sa.select(*COLUMNAS_INSTITUCION).subquery("p")
+    de_registros = sa.select(sa.cast(v_registros.c.institucion, JSONB).label("j")).distinct().subquery("v")
+    j = de_registros.c.j
+    campos = ["codigo", "nombre", "nivel", "codigo_ministerio", "ministerio"]
+    consulta = (
+        sa.select(j["id"].astext, publicadas.c.id.is_(None))
+        .select_from(de_registros.outerjoin(publicadas, publicadas.c.id == sa.cast(j["id"].astext, sa.Integer)))
+        .where(sa.or_(publicadas.c.id.is_(None), *(j[c].astext.is_distinct_from(publicadas.c[c]) for c in campos)))
+        .limit(10)
+    )
+    sql = str(consulta.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))  # type: ignore[no-untyped-call]
+
+    diferencias = filas(conexion, sql)
+
+    assert diferencias == [], (
+        "Instituciones de v_registros que /instituciones no publica (True) o publica distinto (False): "
+        f"{diferencias}. Revisa la derivación de repositories/instituciones.py contra la última migración de la vista."
+    )

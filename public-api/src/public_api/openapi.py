@@ -32,6 +32,10 @@ SERVIDORES = [
 ]
 TAGS = [
     {
+        "name": "instituciones",
+        "description": "Instituciones del catálogo: las validadas por la autoridad, cuyos registros publica la API.",
+    },
+    {
         "name": "registros",
         "description": "Registros del catálogo (procedimientos y tramitaciones) con sus respuestas al formulario.",
     },

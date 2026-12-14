@@ -374,6 +374,52 @@ pm.test("tipo_registro y alternativas son listas", () => cuerpo.data.forEach((fi
     )
 
 
+def instituciones(ops: dict[str, tuple[str, dict[str, Any]]]) -> dict[str, Any]:
+    ruta, listar = ops["listar_instituciones"]
+    ruta_detalle, detalle = ops["obtener_institucion"]
+    forma = """pm.test("instituciones con sus campos", () => cuerpo.data.forEach((fila) => {
+    pm.expect(Object.keys(fila)).to.eql(
+        ["id", "codigo", "nombre", "sigla", "nivel", "codigo_ministerio", "ministerio", "vigencia"]);
+    pm.expect(["municipalidad", "nivel_central"]).to.include(fila.nivel);
+    pm.expect(["vigente", "no_vigente"]).to.include(fila.vigencia);
+}));"""
+
+    def filtro(nombre: str, params: dict[str, str], condicion: str) -> dict[str, Any]:
+        return request(
+            nombre,
+            ruta,
+            {"limit": "100", **params},
+            [test_status(200), TEST_CURSOR, forma, test_todas(f"todas cumplen {', '.join(params)}", condicion)],
+        )
+
+    return carpeta(
+        "Instituciones",
+        listar["description"],
+        [
+            request(
+                "Listar",
+                ruta,
+                parametros_desactivados(listar, {"limit": "100"}),
+                [test_status(200), TEST_CURSOR, forma],
+                descripcion="Las instituciones validadas por la autoridad. Todos los filtros de la spec están en "
+                "Params, apagados.",
+            ),
+            filtro("Por nivel", {"nivel": "municipalidad"}, 'fila.nivel === "municipalidad"'),
+            filtro("Por vigencia", {"vigencia": "no_vigente"}, 'fila.vigencia === "no_vigente"'),
+            request(
+                "Detalle por id",
+                ruta_detalle,
+                tests=[
+                    test_status(200),
+                    'pm.test("es la institución pedida", () => pm.expect(String(pm.response.json().data.id))'
+                    '.to.eql(String(pm.collectionVariables.get("id_institucion"))));',
+                ],
+                descripcion=detalle["description"],
+            ),
+        ],
+    )
+
+
 def errores(ops: dict[str, tuple[str, dict[str, Any]]]) -> dict[str, Any]:
     ruta, _ = ops["listar_registros_de_institucion_por_id"]
     alterar = """// Cambia el final del cursor guardado: deja de ser válido.
@@ -384,6 +430,11 @@ pm.variables.set("cursor_alterado", cursor.slice(0, -6) + "AAAAAA");"""
         "Cada error sale como application/problem+json (RFC 9457), con `status` igual al HTTP.",
         [
             request("404 registro inexistente", "/api/v1/registros/2147483647", tests=[test_status(404), TEST_PROBLEM]),
+            request(
+                "404 institución inexistente",
+                "/api/v1/instituciones/2147483647",
+                tests=[test_status(404), TEST_PROBLEM],
+            ),
             request("404 ruta inexistente", "/api/v1/no-existe", tests=[test_status(404), TEST_PROBLEM]),
             request("422 con ?page=", ruta, {"page": "2"}, [test_status(422), TEST_PROBLEM]),
             request("422 límite fuera de rango", ruta, {"limit": "500"}, [test_status(422), TEST_PROBLEM]),
@@ -443,7 +494,7 @@ def coleccion(spec: dict[str, Any]) -> dict[str, Any]:
         },
         "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [TEST_REQUEST_ID]}}],
         "variable": [{"key": clave, "value": valor} for clave, valor in VARIABLES.items()],
-        "item": [registros(ops), transacciones(ops), preguntas(ops), errores(ops), operacion()],
+        "item": [registros(ops), transacciones(ops), preguntas(ops), instituciones(ops), errores(ops), operacion()],
     }
 
 

@@ -1,9 +1,9 @@
 # CPAT API pública
 
 API de **solo lectura** y **sin autenticación** del Catálogo de Procedimientos Administrativos y Tramitaciones
-(CPAT). Publica los registros del catálogo, sus transacciones por canal y mes, y las preguntas del formulario que
-explican cada campo. Es un servicio independiente del backend (FastAPI, Python 3.13) y no importa nada de
-`backend/`.
+(CPAT). Publica las instituciones del catálogo, sus registros, sus transacciones por canal y mes, y las preguntas
+del formulario que explican cada campo. Es un servicio independiente del backend (FastAPI, Python 3.13) y no
+importa nada de `backend/`.
 
 - Documentación interactiva: `/docs` (Swagger UI) y `/redoc`. Spec: `/openapi.json`, versionada en
   [`openapi/openapi.json`](openapi/openapi.json).
@@ -14,6 +14,8 @@ explican cada campo. Es un servicio independiente del backend (FastAPI, Python 3
 
 | Endpoint | Qué entrega | Fuente |
 |---|---|---|
+| `GET /api/v1/instituciones` | Las instituciones validadas por la autoridad, con filtros | `cpat.instituciones`, `cpat.periodos_instituciones` |
+| `GET /api/v1/instituciones/{id_institucion}` | Una institución por su `id` | `cpat.instituciones`, `cpat.periodos_instituciones` |
 | `GET /api/v1/preguntas-respuestas` | Preguntas del formulario con sus alternativas | `cpat.preguntas`, `cpat.alternativas` |
 | `GET /api/v1/registros/{registro_id}` | Un registro por su `id` | vista `cpat.v_registros` |
 | `GET /api/v1/instituciones/codigo/{codigo_institucion}/registros` | Los registros de una institución, por su código, con filtros por registro y respuestas | vista `cpat.v_registros` |
@@ -137,6 +139,25 @@ El filtro `tipo_registro` recibe **un** tipo y deja las preguntas que ese tipo v
   responde 200 con `data: []`.
 - `canal` y `vigencia_canal` filtran el resultado.
 
+### Instituciones
+
+- **Cuáles:** las validadas por la autoridad (algún período en `cpat.periodos_instituciones` con estado 4), la misma
+  condición con que `cpat.v_registros` y `cpat.f_transacciones_api` dejan los registros. Así cada institución del
+  listado es un `id_institucion` (o `codigo_institucion`) válido para las rutas de registros y transacciones. En
+  `cpat_local` son 590 de 988 (863 vigentes). Las no validadas no salen: su detalle responde 404.
+- **Fuente:** `cpat.instituciones`, consultada directamente (sin vista ni migración). El rol ya la lee completa.
+- **Campos** (iguales en el listado y en el detalle): `id`, `codigo`, `nombre`, `sigla`, `nivel`
+  (`municipalidad` o `nivel_central`), `codigo_ministerio`, `ministerio` y `vigencia` (`vigente` o `no_vigente`, de
+  `instituciones.vigente`). `nivel` y el ministerio se calculan como en la 0166: una institución sale igual aquí y
+  en `institucion` de los registros (`just public-api-drift` lo compara). `sigla` es null cuando la base guarda `""`.
+- **No se publican** las clasificaciones internas (`grupo_ltd`, `afecta_ltd`, `clasificacion_*`, `dr`,
+  `tipologia_subdere`…) ni `region`, que ninguna migración crea.
+- **Filtros:** `codigo`, `nivel`, `vigencia` y `codigo_ministerio`, por igualdad exacta. No hay búsqueda por texto.
+- **Orden:** `sort` por `codigo` (por defecto), `id` o `nombre`; con `-` delante es descendente. El desempate es `id`.
+- **Detalle:** `/instituciones/{id_institucion}`, solo por id; para buscar por código, `?codigo=` en el listado. No
+  choca con `/instituciones/id/{id_institucion}/…`: tienen distinto número de segmentos. Por eso
+  `/instituciones/transacciones` o `/instituciones/X` responden 422 (id inválido) y no 404.
+
 ## Base de datos
 
 La API usa **credenciales propias** (`PUBLIC_API_DB_*`), nunca las del backend, con un rol de solo lectura y
@@ -157,12 +178,13 @@ y production; el SQL, las variables y cómo crearlo en local están en
 
 Cada respuesta trae `ETag` y `Last-Modified`, calculados con consultas baratas a la base (no con un hash de la
 respuesta). Con `If-None-Match` o `If-Modified-Since` vigentes la respuesta es 304 sin ejecutar la consulta de
-datos (4 a 30 ms frente a hasta 0,8 s). `Cache-Control`: 5 minutos en registros y transacciones, 24 horas en
-preguntas-respuestas.
+datos (4 a 30 ms frente a hasta 0,8 s). `Cache-Control`: 5 minutos en instituciones, registros y transacciones, 24
+horas en preguntas-respuestas.
 
 En registros, el ETag incluye una huella de los textos de preguntas y alternativas que trae `nomina`, y solo
 `If-None-Match` da 304: dejar de publicar un registro o corregir un texto no mueve ninguna fecha, así que
-`If-Modified-Since` respondería 304 con datos viejos.
+`If-Modified-Since` respondería 304 con datos viejos. En instituciones pasa lo mismo: el ETag es una huella de lo
+publicado, porque una institución que queda validada no mueve ninguna fecha.
 
 ## Licencia y términos de uso
 
