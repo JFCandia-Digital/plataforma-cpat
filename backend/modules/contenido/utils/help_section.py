@@ -22,7 +22,6 @@ santiagoTz = pytz.timezone(TIME_ZONE)
 cpat = Schema("cpat")
 docs = cpat.faq
 periodos = cpat.periodos
-recomendaciones = cpat.brechas_recomendaciones
 
 cache = Cache(os.getenv("REDIS_HOST"), os.getenv("REDIS_PORT"), ttl=180, bd=10)
 
@@ -252,67 +251,5 @@ def get_help_desk():
     with DbConnector() as cursor:
         cursor.execute(query.get_sql())
         response = cursor.fetchall()
-
-    return response
-
-
-# BRECHAS
-def obtener_recomendaciones(id_recomendaciones=None) -> dict:
-    """
-    Obtener recomendaciones
-    """
-    logger.info("Obtener brechas recomendaciones por id o todas")
-    try:
-        query = Query.from_(recomendaciones).select("*")
-        if id_recomendaciones is not None:
-            query = query.where(recomendaciones.id == id_recomendaciones)
-        with DbConnector() as cursor:
-            cursor.execute(query.get_sql())
-            if cursor.rowcount == 0:
-                response = {"status": Status.warning.value, "message": "recomendaciones no obtenidas", "data": None}
-            else:
-                data = cursor.fetchall()
-                response = {"status": Status.ok.value, "message": "", "data": data}
-    except Exception as e:
-        logger.error(f"Error al obtener recomendaciones: {e}")
-        response = {"status": Status.error.value, "message": "Error al obtener recomendaciones", "id": None}
-
-    return response
-
-
-def update_brechas_recomendacion(id_recomendacion, **fields) -> dict:
-    """
-    Actualiza tabla brecha recomendaciones
-    """
-    logger.info("Actualizando brecha_recomendaciones")
-    try:
-        query = (
-            Query.update(recomendaciones)
-            .set(recomendaciones.label, fields.get("label"))
-            .set(recomendaciones.estandar, fields.get("estandar"))
-            .set(recomendaciones.recomendacion, fields.get("recomendacion"))
-            .set(recomendaciones.fecha_actualizacion, fn.Now())
-            .where(recomendaciones.id == id_recomendacion)
-            .returning(recomendaciones.id)
-        )
-
-        with DbConnector() as cursor:
-            cursor.execute(query.get_sql())
-            if cursor.rowcount == 0:
-                response = {
-                    "status": Status.warning.value,
-                    "message": "brechas recomendaciones no actualizado",
-                    "data": None,
-                }
-            else:
-                cursor.connection.commit()
-                response = {"status": Status.ok.value, "message": "", "data": {"id": cursor.fetchone()["id"]}}
-    except Exception as e:
-        logger.error(f"Error al actualizar brechas recomendaciones: {e}")
-        response = {
-            "status": Status.error.value,
-            "message": "Error al actualizar brechas recomendaciones",
-            "data": None,
-        }
 
     return response

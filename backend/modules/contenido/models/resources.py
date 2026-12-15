@@ -242,14 +242,3 @@ class FaqSchema(Schema):
     question = fields.String(required=True, validate=lambda s: 3 <= len(s) <= 255)
     answer = fields.String(required=True, validate=lambda s: 3 <= len(s) <= 1300)
     is_active = fields.Boolean(required=False, default=True)
-
-
-class BrechaRecomendacionSchema(Schema):
-    """
-    Schema para preguntas frecuentes
-    """
-
-    id = fields.Int(required=False, missing=None)
-    label = fields.String(required=True)
-    estandar = fields.String(required=True)
-    recomendacion = fields.String(required=True)
