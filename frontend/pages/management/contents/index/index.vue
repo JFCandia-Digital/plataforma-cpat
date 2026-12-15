@@ -4,7 +4,6 @@ import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 import InstructionTable from './components/InstructionTable'
 import NotificationsTable from './components/NotificationsTable'
 import ResourcesTable from './components/ResourcesTable.vue'
-import DiagnosisTable from './components/DiagnosisTable.vue'
 import HelpList from '../../help/HelpList.vue'
 
 import { useSessionStore } from '~/stores/session.store'
@@ -49,7 +48,6 @@ onBeforeMount(async () => {
                                     <v-tab class="tab_content" value="one">Enunciados e instrucciones</v-tab>
                                     <v-tab class="tab_content" value="two">Notificaciones automáticas</v-tab>
                                     <v-tab class="tab_content" value="three">Recursos informativos</v-tab>
-                                    <v-tab class="tab_content" value="five">Diagnóstico</v-tab>
                                     <v-tab class="tab_content" value="four">Ayuda</v-tab>
                                 </v-tabs>
                                 <v-window v-model="tab">
@@ -63,9 +61,6 @@ onBeforeMount(async () => {
 
                                     <v-window-item class="pt-4" value="three">
                                         <ResourcesTable />
-                                    </v-window-item>
-                                    <v-window-item class="pt-4" value="five">
-                                        <DiagnosisTable />
                                     </v-window-item>
                                     <v-window-item class="pt-4" value="four">
                                         <HelpList />

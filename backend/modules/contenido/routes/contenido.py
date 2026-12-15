@@ -51,7 +51,6 @@ from backend.modules.contenido.models.resources import (
     SecurityCredentials,
     AutoNotificationSchema,
     FaqSchema,
-    BrechaRecomendacionSchema,
 )
 from backend.modules.contenido.utils.helpdocs import delete_help_doc, get_help_document, upsert_help_doc
 from backend.modules.contenido.utils.help_section import (
@@ -63,8 +62,6 @@ from backend.modules.contenido.utils.help_section import (
     eliminar_faq,
     obtener_faq,
     actualizar_orden_faq,
-    obtener_recomendaciones,
-    update_brechas_recomendacion,
 )
 
 from backend.shared.check_permission import check_permission
@@ -897,44 +894,5 @@ def delete_preguntas_frecuentes(id=None):
     logger.info("Proceso de patch de preguntas frecuentes según método http")
     response = eliminar_faq(id)
     if response["data"] is None:
-        return response, 409
-    return response, 200
-
-
-@app.route("/contenidos/diagnostico", methods=["GET"])
-@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
-def get_brechas_recomendaciones():
-    """
-    Servicio get de brechas_recomendaciones
-    """
-    logger.info("Proceso de get de brechas recomendaciones")
-    response = obtener_recomendaciones()
-    if response.get("data", None) is None:
-        return response, 409
-    return response, 200
-
-
-@app.route("/contenidos/diagnostico/<id>", methods=["GET"])
-@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
-def get_brechas_recomendaciones_by_id(id=None):
-
-    logger.info("Proceso de get de brechas recomendaciones")
-    response = obtener_recomendaciones(id)
-    if response.get("data", None) is None:
-        return response, 409
-    return response, 200
-
-
-@app.route("/contenidos/diagnostico/<id>", methods=["PATCH"])
-@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
-@use_args(BrechaRecomendacionSchema(), location="json")
-def update_brechas_recomendaciones(args, id):
-    """
-    Servicio get de brechas_recomendaciones
-    """
-    logger.info("Proceso de actualizacion de brechas recomendaciones")
-    # body_request = request.get_json(silent=True) or None
-    response = update_brechas_recomendacion(id, **args)
-    if response.get("data", None) is None:
         return response, 409
     return response, 200
