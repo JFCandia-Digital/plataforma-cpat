@@ -18,9 +18,9 @@ const props = defineProps({
 
 const selected = ref(props.value)
 
-const casillaUnicaIds = ['771', '773', '774']
-const isCasillaUnicaOption = (item) => casillaUnicaIds.includes(String(item?.[props.columnValue] ?? ''))
-const isCasillaUnicaSelected = () => casillaUnicaIds.includes(String(selected.value ?? ''))
+const casillaUnicaIds = new Set(['771', '773', '774'])
+const isCasillaUnicaOption = (item) => casillaUnicaIds.has(String(item?.[props.columnValue] ?? ''))
+const isCasillaUnicaSelected = () => casillaUnicaIds.has(String(selected.value ?? ''))
 
 const handleCasillaUnicaClick = (e, item) => {
     if (isCasillaUnicaOption(item)) {
