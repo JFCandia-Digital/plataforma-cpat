@@ -1,5 +1,6 @@
 <script setup>
 import { useRouter } from '#imports'
+import { safeRichText } from '~/helpers/richText'
 import { useSessionStore } from '~/stores/session.store'
 import { getContent } from '~~/services/content/content.service'
 import ScheduledTable from './components/ScheduledTasksTable'
@@ -24,7 +25,7 @@ onBeforeMount(async () => {
                     <v-col sm="12" class="pa-0">
                         <TextsTitleSection>{{ content?.title }}</TextsTitleSection>
                         <TextsTextSection class="mt-5">
-                            {{ content?.content }}
+                            <span v-html="safeRichText(content?.content)"></span>
                         </TextsTextSection>
                         <TextsSubtitleSection class="my-5">Buscar Tareas Programadas</TextsSubtitleSection>
                         <ScheduledTable></ScheduledTable>
