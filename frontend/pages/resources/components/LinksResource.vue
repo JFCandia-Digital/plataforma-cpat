@@ -1,6 +1,7 @@
 <script setup>
 /** components */
 import { Icon } from '@iconify/vue'
+import { safeRichText } from '~/helpers/richText'
 
 /** variables reactivas */
 const filterText = ref('')
@@ -15,7 +16,9 @@ const filterTable = () => {
     try {
         if (filterText.value) {
             const search = new RegExp(filterText.value, 'i')
-            handleFilterItems.value = props.resource.filter((item) => search.test(item.title || ''))
+            handleFilterItems.value = props.resource.filter(
+                (item) => search.test(item.title || '') || search.test(item.doc_description || '')
+            )
         } else {
             handleFilterItems.value = [...props.resource]
         }
@@ -67,18 +70,25 @@ const onNavigate = (link) => {
                     <p>No hay recursos para mostrar</p>
                 </div>
             </v-col>
-            <v-col sm="12" class="py-0" v-for="(resource, index) of handleFilterItems" :key="index">
+            <v-col sm="12" class="py-0" v-for="(resource, index) of handleFilterItems" :key="resource.id || index">
                 <div class="resource-link">
                     <v-card class="my-2" variant="outlined">
                         <ul>
                             <li class="d-flex align-center">
-                                <v-sheet class="d-flex align-center justify-center">
+                                <v-sheet class="d-flex align-center justify-center flex-shrink-0">
                                     <Icon color="c_primary" :width="30" icon="mdi:web"></Icon>
                                 </v-sheet>
 
-                                <p class="mx-4 font-weight-medium">{{ resource.title }}</p>
+                                <div class="mx-4" style="min-width: 0">
+                                    <p class="font-weight-medium mb-1">{{ resource.title }}</p>
+                                    <div
+                                        v-if="resource.doc_description"
+                                        class="document-description text-body-2"
+                                        v-html="safeRichText(resource.doc_description)"
+                                    ></div>
+                                </div>
 
-                                <v-btn class="ms-auto" color="c_primary" @click="onNavigate(resource.url_resource)">
+                                <v-btn class="ms-auto flex-shrink-0" color="c_primary" @click="onNavigate(resource.url_resource)">
                                     Abrir enlace
                                 </v-btn>
                             </li>

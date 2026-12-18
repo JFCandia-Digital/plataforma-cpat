@@ -18,11 +18,40 @@ const props = defineProps({
 
 const selected = ref(props.value)
 
+const casillaUnicaIds = new Set(['771', '773', '774'])
+const isCasillaUnicaOption = (item) => casillaUnicaIds.has(String(item?.[props.columnValue] ?? ''))
+const isCasillaUnicaSelected = () => casillaUnicaIds.has(String(selected.value ?? ''))
+
+const handleCasillaUnicaClick = (e, item) => {
+    if (isCasillaUnicaOption(item)) {
+        e.preventDefault()
+        e.stopPropagation()
+    }
+}
+
+const shouldDisableRadio = (item) => {
+    if (isCasillaUnicaOption(item)) return true
+    if (!props.disabled) return true
+    if (isCasillaUnicaSelected()) return true
+    return false
+}
+
 onMounted(() => {})
 
 const updateSelected = () => {
+    if (isCasillaUnicaSelected() && String(props.value ?? '') !== String(selected.value ?? '')) {
+        selected.value = props.value
+        return
+    }
     props.event(props.name, selected.value)
 }
+
+watch(
+    () => props.value,
+    (newValue) => {
+        selected.value = newValue
+    }
+)
 
 watch(
     () => props.digitalizacion,
@@ -63,7 +92,8 @@ const checkValueRecord = (nivel_id) => {
                     class="mb-2 text-text"
                     :color="'c_primary'"
                     :value="item[props.columnValue]"
-                    p
+                    :disabled="shouldDisableRadio(item)"
+                    @click="(e) => handleCasillaUnicaClick(e, item)"
                     style="margin-left: 8px; width: 32%"
                 >
                 </v-radio>
@@ -87,6 +117,8 @@ const checkValueRecord = (nivel_id) => {
                     class="mb-2 text-text"
                     :color="'c_primary'"
                     :value="item[props.columnValue]"
+                    :disabled="shouldDisableRadio(item)"
+                    @click="(e) => handleCasillaUnicaClick(e, item)"
                     style="margin-left: 8px; width: 32%"
                 >
                 </v-radio>

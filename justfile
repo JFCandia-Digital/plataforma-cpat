@@ -125,6 +125,11 @@ audit:
 migrate:
     {{ compose }} exec -w {{ migrations }} cpat-backend python apply.py
 
+# Revierte migraciones de Alembic (por defecto baja 1 revisión)
+[group('migraciones')]
+downgrade revision="-1":
+    {{ compose }} exec -w {{ migrations }} cpat-backend alembic downgrade {{ revision }}
+
 # Crea una revisión de Alembic vacía
 [group('migraciones')]
 migration message:
