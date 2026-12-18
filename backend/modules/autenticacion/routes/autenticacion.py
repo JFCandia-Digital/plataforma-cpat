@@ -5,7 +5,7 @@ import time
 from urllib.parse import urlparse
 from flask import current_app, redirect, request, jsonify
 from flask.views import MethodView
-from flask_smorest import Blueprint, abort
+from flask_smorest import Blueprint
 from flask_jwt_extended import create_access_token, create_refresh_token, get_jwt, get_jwt_identity, jwt_required
 from backend.modules.autenticacion.config import cache
 from backend.modules.autenticacion.repositorio.usuarios import UsuariosRepositorio
@@ -39,7 +39,7 @@ class UserOAuth(MethodView):
         if urlparse(redirect_uri).netloc != request.host:
             logger.warning(
                 f"/oauth abierto en {request.host} pero ClaveÚnica vuelve a {urlparse(redirect_uri).netloc}: "
-                f"la cookie {STATE_COOKIE} no viajará y el callback dará Expired State"
+                f"la cookie {STATE_COOKIE} no viajará y el callback rechazará el state"
             )
 
         url = oauth2_claveunica.get_url_login_claveunica(
@@ -76,7 +76,10 @@ class UserOAuthCallback(MethodView):
             else:
                 motivo = "state vencido, ya usado o Redis no lo tiene"
             logger.warning(f"Callback ClaveÚnica rechazado: {motivo}")
-            abort(400, message="Expired State. Please, try again.")
+            # Pantalla amigable del SPA en vez del 400 en JSON; desde ahí el usuario vuelve a iniciar sesión
+            resp = redirect(f"{os.getenv('BASE_URL')}auth/error?motivo=state_expirado")
+            resp.delete_cookie(STATE_COOKIE, path=STATE_COOKIE_PATH)
+            return resp
 
         # Cualquier falla con ClaveÚnica (cancelación, status != 200, timeout, respuesta sin RolUnico)
         # termina en la pantalla de error del SPA en vez de un 500 en JSON

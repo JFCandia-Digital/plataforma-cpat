@@ -2,12 +2,31 @@
 import { loginRedirectService } from '~/services/auth/loginRedirect.service'
 import { useSessionStore } from '~/stores/session.store'
 const sessionStore = useSessionStore()
+const route = useRoute()
+
+// El API redirige aquí con ?motivo=state_expirado cuando el login con ClaveÚnica tardó demasiado o se reutilizó
+const stateExpirado = computed(() => route.query.motivo === 'state_expirado')
+
+// Con el state vencido se vuelve solo a CPAT (nuevo login) a los 5 segundos
+const segundos = ref(5)
+let intervalo = null
 
 definePageMeta({ layout: 'public' })
 
 onMounted(() => {
     sessionStore.removeSession()
+    if (stateExpirado.value) {
+        intervalo = setInterval(() => {
+            segundos.value--
+            if (segundos.value <= 0) {
+                clearInterval(intervalo)
+                loginRedirectService()
+            }
+        }, 1000)
+    }
 })
+
+onBeforeUnmount(() => clearInterval(intervalo))
 </script>
 
 <template>
@@ -16,7 +35,16 @@ onMounted(() => {
             <img src="/img/ups.svg" alt="" />
         </v-col>
         <v-col cols="12" md="6" align-self="center" class="d-flex flex-column mb-10 mt-0 items-center">
-            <div class="my-5 text">
+            <div v-if="stateExpirado" class="my-5 text">
+                <v-card-text class="title text-c_primary pa-0"> Tu inicio de sesión expiró </v-card-text>
+                <v-card-text class="px-0">
+                    Pasó demasiado tiempo desde que comenzaste a ingresar con ClaveÚnica o el enlace ya fue utilizado. Por
+                    seguridad debes iniciar sesión nuevamente.
+                </v-card-text>
+                <v-card-text class="px-0"> Te redirigiremos en {{ segundos }} segundos. </v-card-text>
+                <InputsBtnPrimary class="btn" :event="loginRedirectService">Ir al home</InputsBtnPrimary>
+            </div>
+            <div v-else class="my-5 text">
                 <v-card-text class="title text-c_primary pa-0">
                     Al parecer no estás registrado en la plataforma CPAT
                 </v-card-text>
