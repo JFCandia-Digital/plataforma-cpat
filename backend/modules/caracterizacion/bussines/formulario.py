@@ -1052,11 +1052,20 @@ def update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_ac
             (fecha_actualizacion, rut_modificacion, id_procedimiento),
         )
         row = cursor.fetchone()
-        return {
+
+        fecha_guardada = None
+        rut_guardado = None
+        if row:
+            fecha_guardada = row.get("fecha_actualizacion")
+            rut_guardado = row.get("rut_modificacion")
+
+        resultado = {
             "success": True,
-            "fecha_actualizacion": row["fecha_actualizacion"] if row else None,
-            "rut_modificacion": row["rut_modificacion"] if row else None,
+            "fecha_actualizacion": fecha_guardada,
         }
+        if rut_modificacion is not None:
+            resultado["rut_modificacion"] = rut_guardado
+        return resultado
     except Exception as e:
         logger.error(f"Error al actualizar fecha de procedimiento: {e}")
         return {"success": False, "error": str(e)}
