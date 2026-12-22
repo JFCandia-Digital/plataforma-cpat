@@ -93,7 +93,11 @@ const getRecordAnswer = () => {
     const fetch = async () =>
         await callToFetchRecordAnswer(getRecordAnswerService(ca_id.value, sessionStore.profile.oae_id, sessionStore.user.rut))
     const success = (res) => {
-        const rows = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : []
+        const rows = (() => {
+            if (Array.isArray(res)) return res
+            if (Array.isArray(res?.data)) return res.data
+            return []
+        })()
         lastModifiedBy.value = rows[0]?.usuario_modificacion ?? null
         const data = getRecordAnswerAdapter(res)
         recordStore.setAnswers(data)

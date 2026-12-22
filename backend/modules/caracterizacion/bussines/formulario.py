@@ -1395,7 +1395,7 @@ def obtener_institucionid_por_pa(pa_id):
 
 def get_nombre_modificacion_pa(id_procedimiento: int) -> str | None:
     sql = """
-        SELECT CONCAT_WS(' ', u.nombres, u.apellidos) AS nombre_completo
+        SELECT NULLIF(TRIM(CONCAT_WS(' ', u.nombres, u.apellidos)), '') AS nombre_completo
         FROM cpat.procedimiento_administrativo pa
         LEFT JOIN cpat.usuarios u ON u.rut = pa.rut_modificacion
         WHERE pa.id = %s
@@ -1403,8 +1403,16 @@ def get_nombre_modificacion_pa(id_procedimiento: int) -> str | None:
     with DbConnector(return_cursor=True) as cursor:
         cursor.execute(sql, (int(id_procedimiento),))
         row = cursor.fetchone()
-    nombre = (row.get("nombre_completo") if isinstance(row, dict) else row[0]) if row else None
-    return nombre.strip() if nombre and nombre.strip() else None
+
+    if not row:
+        return None
+
+    if isinstance(row, dict):
+        nombre = row.get("nombre_completo")
+    else:
+        nombre = row[0]
+
+    return nombre or None
 
 
 def institucion_de_pa(id_procedimiento: int) -> dict | None:
