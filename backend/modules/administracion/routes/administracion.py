@@ -44,6 +44,7 @@ from webargs.flaskparser import use_args, parser
 from werkzeug.exceptions import UnprocessableEntity
 from werkzeug.datastructures import MultiDict
 from backend.shared.auditoria_service.collector import AuditContext
+from backend.shared.auditoria_service.auditoria import Auditoria
 from backend.shared.periodos import obtener_estado_periodo
 from backend.modules.caracterizacion.bussines.formulario import verificar_registros
 from backend.modules.administracion.utils.correo_template import agregar_firma_correos
@@ -1266,4 +1267,20 @@ def update_preguntas_by_id(headers, body, id=None):
 
     endpoints = preguntas_endpoints.PreguntasEndpoints(db_manager_preguntas.DBPreguntasManager)
     response, status_code = endpoints.put(id_pregunta=id, body=body)
+
+    # Se audita solo si la pregunta se actualizó. Directo (sin la cola) para que el registro no se pierda
+    # si el worker de auditoría no está corriendo.
+    if status_code == 200:
+        record = audit._create_record(
+            request,
+            seccion="administracion/preguntas",
+            request_method="PUT",
+            data_detalle={**g.data, "id_record": id},
+        )
+        try:
+            Auditoria().save_audit_register(record)
+        except Exception:
+            # La pregunta ya quedó guardada: no se responde error al usuario, pero queda en el log.
+            logger.exception(f"No se pudo registrar la auditoría de la pregunta {id}: {record}")
+
     return build_response(response, status_code)
