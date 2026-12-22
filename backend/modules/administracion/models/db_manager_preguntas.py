@@ -1,20 +1,17 @@
-from datetime import datetime, timedelta
-import logging
-import psycopg2.errors
-from pypika import Order, functions as fn
-import pytz
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 from backend.modules.administracion.models.base_db_manager import BaseDBMaganer
 from backend.modules.administracion.utils.logger import logger_decorator
 from backend.modules.administracion.utils.queries import Queries
 from backend.modules.administracion.utils.responses_factory import ResponseFactory
 
+ZONA_CHILE = ZoneInfo("America/Santiago")
+
 
 class DBPreguntasManager(BaseDBMaganer):
     def __init__(self):
         self.queries = Queries()
-        self.dateformat = "%Y-%m-%dT%H:%M"
-        self.dateformat_specific = "%Y-%m-%d %H:%M:%S"
-        self.tzone = "Chile/Continental"
 
     @logger_decorator
     def get(self, cursor: object, **kwargs) -> tuple:
@@ -51,7 +48,7 @@ class DBPreguntasManager(BaseDBMaganer):
                     (self.queries.questions.activo, body["activo"]),
                     (
                         self.queries.questions.fecha_actualizacion,
-                        datetime.now(self.time_zone).strftime("%Y-%m-%d %H:%M:%S"),
+                        datetime.now(ZONA_CHILE).strftime("%Y-%m-%d %H:%M:%S"),
                     ),
                 ],
                 where=[
