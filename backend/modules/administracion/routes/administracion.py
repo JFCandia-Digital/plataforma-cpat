@@ -14,6 +14,7 @@ from backend.modules.administracion.endpoints import (
     profiles_endpoints,
     users_endpoints,
     process_periods_institutions_endpoint,
+    preguntas_endpoints,
 )
 from backend.modules.administracion.models import (
     db_manager_bulk_load,
@@ -23,6 +24,7 @@ from backend.modules.administracion.models import (
     db_manager_profiles,
     db_manager_users,
     db_manager_process,
+    db_manager_preguntas,
 )
 from backend.modules.administracion.utils.logger import logger_decorator
 from backend.modules.administracion.utils.s3_actions import get_s3_url
@@ -35,6 +37,7 @@ from backend.modules.administracion.validations import (
     validate_profiles,
     validate_users,
     audit_period,
+    validate_questions,
 )
 from waitress import serve
 from webargs.flaskparser import use_args, parser
@@ -1212,3 +1215,46 @@ def eliminar_tarea_programada_por_id(headers, id_tarea=None):
 def verificar_existencia_tareas_programadas_historico(headers):
     existe, status = obtener_estado_tarea_programada_historico()
     return jsonify({"existe_tarea": existe}), status
+
+
+@blp.route("/preguntas", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
+@logger_decorator
+@jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
+def get_preguntas(headers):
+    """
+    Obtener preguntas
+    """
+    endpoints = preguntas_endpoints.PreguntasEndpoints(db_manager_preguntas.DBPreguntasManager)
+    response, status_code = endpoints.get()
+    return build_response(response, status_code)
+
+
+@blp.route("/preguntas/<int:id>", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
+@logger_decorator
+@jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
+def get_preguntas_by_id(headers, id=None):
+    """
+    Obtener preguntas por id
+    """
+    endpoints = preguntas_endpoints.PreguntasEndpoints(db_manager_preguntas.DBPreguntasManager)
+    response, status_code = endpoints.get(id=id)
+    return build_response(response, status_code)
+
+
+@blp.route("/preguntas/<int:id>", methods=["PUT"])
+@use_args(security_validations.SecurityValidations(), location="headers")
+@use_args(validate_questions.ValidateQuestion(), location="json")
+@logger_decorator
+@jwt_required()
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
+def update_preguntas_by_id(headers, body, id=None):
+    """
+    Actualiza preguntas por id
+    """
+    endpoints = preguntas_endpoints.PreguntasEndpoints(db_manager_preguntas.DBPreguntasManager)
+    response, status_code = endpoints.put(id_pregunta=id, body=body)
+    return build_response(response, status_code)
