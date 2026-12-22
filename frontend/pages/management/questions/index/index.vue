@@ -1,6 +1,5 @@
 <script setup>
 import { safeRichText } from '~/helpers/richText'
-import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 
 import { useRouter } from '#imports'
 import QuestionsTable from './components/QuestionsTable'
