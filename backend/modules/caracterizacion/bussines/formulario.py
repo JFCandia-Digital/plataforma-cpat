@@ -9,7 +9,7 @@ from psycopg2.errors import UniqueViolation
 from pypika import Table, Order, JoinType
 from pypika import PostgreSQLQuery as Query
 from pypika import functions as fn, Case
-from pypika import CustomFunction
+from pypika import CustomFunction, Parameter
 from typing import Dict, List, Union
 
 from backend.modules.caracterizacion.utils.db import DbConnector, execute_query
@@ -1037,25 +1037,38 @@ def update_procedimiento_administrativo(cursor, id_pregunta, id_procedimiento, r
         return {"error": str(e)}
 
 
-def update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_actualizacion):
+def update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_actualizacion, rut_modificacion=None):
     try:
         procedimientos = Table("procedimiento_administrativo", schema=schema)
-
         query_procedimiento = (
             Query.update(procedimientos)
-            .set(procedimientos.fecha_actualizacion, fecha_actualizacion)
-            .where(procedimientos.id == id_procedimiento)
-            .returning(procedimientos.fecha_actualizacion)
+            .set(procedimientos.fecha_actualizacion, Parameter("%s"))
+            .set(procedimientos.rut_modificacion, Parameter("%s"))
+            .where(procedimientos.id == Parameter("%s"))
+            .returning(procedimientos.fecha_actualizacion, procedimientos.rut_modificacion)
         )
-        cursor.execute(query_procedimiento.get_sql())
-        # Se devuelve la fecha tal como quedó en BD (no el string con el offset de TIME_FORMAT),
-        # igual que la entrega el GET del formulario.
+        cursor.execute(
+            query_procedimiento.get_sql(),
+            (fecha_actualizacion, rut_modificacion, id_procedimiento),
+        )
         row = cursor.fetchone()
-        return {"success": True, "fecha_actualizacion": row["fecha_actualizacion"] if row else None}
 
+        fecha_guardada = None
+        rut_guardado = None
+        if row:
+            fecha_guardada = row.get("fecha_actualizacion")
+            rut_guardado = row.get("rut_modificacion")
+
+        resultado = {
+            "success": True,
+            "fecha_actualizacion": fecha_guardada,
+        }
+        if rut_modificacion is not None:
+            resultado["rut_modificacion"] = rut_guardado
+        return resultado
     except Exception as e:
         logger.error(f"Error al actualizar fecha de procedimiento: {e}")
-        return {"error": str(e)}
+        return {"success": False, "error": str(e)}
 
 
 def get_fecha_procedimiento_administrativo(cursor, id_procedimiento):
@@ -1292,7 +1305,9 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                 if perfil_id == PERFIL_ADMIN_ID:
                     resultado_fecha = get_fecha_procedimiento_administrativo(cursor, id_procedimiento)
                 else:
-                    resultado_fecha = update_fecha_procedimiento_administrativo(cursor, id_procedimiento, fecha_update)
+                    resultado_fecha = update_fecha_procedimiento_administrativo(
+                        cursor, id_procedimiento, fecha_update, rut_modificacion=rut
+                    )
                 fecha_actualizacion = resultado_fecha.get("fecha_actualizacion")
 
                 # logger.info("Ejecucion de función de procedimientos digitales")
@@ -1310,7 +1325,6 @@ def save_respuestas(formulario: List[Dict], id_procedimiento: int, rut: int, per
                 cursor.execute("ROLLBACK")
                 logger.exception(f"Error al guardar respuestas {e}")
                 return {"error": str(e)}
-
     except Exception as e:
         logger.exception(f"error {e}")
         return {"error": str(e)}
@@ -1386,6 +1400,28 @@ def obtener_institucionid_por_pa(pa_id):
         resultado = cursor.fetchone()
         # logger.info(f'Institucion id: {resultado}')
     return resultado["id_institucion"]
+
+
+def get_nombre_modificacion_pa(id_procedimiento: int) -> str | None:
+    sql = """
+        SELECT NULLIF(TRIM(CONCAT_WS(' ', u.nombres, u.apellidos)), '') AS nombre_completo
+        FROM cpat.procedimiento_administrativo pa
+        LEFT JOIN cpat.usuarios u ON u.rut = pa.rut_modificacion
+        WHERE pa.id = %s
+    """
+    with DbConnector(return_cursor=True) as cursor:
+        cursor.execute(sql, (int(id_procedimiento),))
+        row = cursor.fetchone()
+
+    if not row:
+        return None
+
+    if isinstance(row, dict):
+        nombre = row.get("nombre_completo")
+    else:
+        nombre = row[0]
+
+    return nombre or None
 
 
 def institucion_de_pa(id_procedimiento: int) -> dict | None:

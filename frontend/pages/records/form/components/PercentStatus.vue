@@ -55,6 +55,7 @@ const recordStore = useRecordStore()
                     <p class="pa-0 ma-0 text-text font-bold text-14">Última actualización:</p>
                     <p class="pa-0 ma-0 text-text font-normal text-14">
                         {{ moment(recordStore.info.update_at).format('DD MMMM [del] YYYY - HH:mm') }}
+                        <span v-if="recordStore.info?.modified_by">, {{ recordStore.info.modified_by }}</span>
                     </p>
                 </div>
             </v-col>

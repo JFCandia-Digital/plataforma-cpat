@@ -27,6 +27,7 @@ const ca_id = ref(route.params?.record_code)
 const codeOae = ref(sessionStore?.profile.oae_id)
 const recordDescription = ref([])
 const sectionDescriptions = ref('')
+const lastModifiedBy = ref(null)
 const profile_id = sessionStore?.profile.profile.profile_id
 
 onBeforeMount(() => {
@@ -58,6 +59,7 @@ const getRecordSchema = () => {
             update_at: res?.fecha_actualizacion,
             type_record_label: recordType.find((obj) => obj.value == res?.tipo_procedimiento)?.desc,
             code: res.codigo_procedimiento,
+            modified_by: lastModifiedBy.value,
             new_record: false,
             state: res?.estado,
             edit_type_record: res?.edicion_tipo_pa_habilitada,
@@ -91,12 +93,19 @@ const getRecordAnswer = () => {
     const fetch = async () =>
         await callToFetchRecordAnswer(getRecordAnswerService(ca_id.value, sessionStore.profile.oae_id, sessionStore.user.rut))
     const success = (res) => {
+        const rows = (() => {
+            if (Array.isArray(res)) return res
+            if (Array.isArray(res?.data)) return res.data
+            return []
+        })()
+        lastModifiedBy.value = rows[0]?.usuario_modificacion ?? null
         const data = getRecordAnswerAdapter(res)
         recordStore.setAnswers(data)
         getRecordSchema()
     }
     const failed = (err) => {
         if (err.response?.status == 404) {
+            lastModifiedBy.value = null
             recordStore.setAnswers([])
             getRecordSchema()
             return

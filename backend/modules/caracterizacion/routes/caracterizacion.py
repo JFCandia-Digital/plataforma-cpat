@@ -50,6 +50,7 @@ from backend.modules.caracterizacion.bussines.formulario import (
     crear_codigo_codificador,
     avisar_codificador,
     pa_type_is_editable,
+    get_nombre_modificacion_pa,
 )
 from backend.modules.caracterizacion.actions.backup_pa import create_backup
 from backend.modules.caracterizacion.utils.code_generator import procesar_preguntas
@@ -606,6 +607,9 @@ def handle_respuestas_get(pa_id):
         if request.method == "GET":
             result = get_all_respuestas(id_procedimiento=pa_id)
             if result:
+                nombre_mod = get_nombre_modificacion_pa(pa)
+                for item in result:
+                    item["usuario_modificacion"] = nombre_mod
                 return jsonify(result), 200
             else:
                 return [], 404
@@ -641,7 +645,7 @@ def handle_respuestas_put(formulario, headers, pa_id):
 
     perfil_header = int(headers["perfil"]) if headers.get("perfil") is not None else None
     oae_header = int(headers["oae"]) if headers.get("oae") is not None else None
-
+    rut = int(headers["rut"]) if headers["rut"] else None
     if not puede_editar_pa(perfil_header, oae_header, institucion_id):
         return make_response(
             jsonify({"message": "No tienes permisos para modificar procedimientos de otra institución"}), 403
@@ -681,7 +685,7 @@ def handle_respuestas_put(formulario, headers, pa_id):
                 result = save_respuestas(
                     formulario=formulario,
                     id_procedimiento=pa_id,
-                    rut=headers["rut"],
+                    rut=rut,
                     perfil_id=headers["perfil"],
                     oae_id=institucion_id,
                 )
