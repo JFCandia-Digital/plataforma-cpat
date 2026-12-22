@@ -503,7 +503,7 @@ class Queries(Tables):
         )
 
     @logger_decorator
-    def get_preguntas(self, id_pregunta: int = None) -> str:
+    def get_questions(self, id_pregunta: int = None) -> str:
 
         query = (
             Query.from_(self.questions)

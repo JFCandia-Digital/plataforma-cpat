@@ -14,7 +14,7 @@ from backend.modules.administracion.endpoints import (
     profiles_endpoints,
     users_endpoints,
     process_periods_institutions_endpoint,
-    preguntas_endpoints,
+    questions_endpoints,
 )
 from backend.modules.administracion.models import (
     db_manager_bulk_load,
@@ -24,7 +24,7 @@ from backend.modules.administracion.models import (
     db_manager_profiles,
     db_manager_users,
     db_manager_process,
-    db_manager_preguntas,
+    db_manager_questions,
 )
 from backend.modules.administracion.utils.logger import logger_decorator
 from backend.modules.administracion.utils.s3_actions import get_s3_url
@@ -1230,7 +1230,7 @@ def get_preguntas(headers):
     if headers["perfil"] != 1:
         return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
 
-    endpoints = preguntas_endpoints.PreguntasEndpoints(db_manager_preguntas.DBPreguntasManager)
+    endpoints = questions_endpoints.QuestionsEndpoints(db_manager_questions.DBQuestionsManager)
     response, status_code = endpoints.get()
     return build_response(response, status_code)
 
@@ -1247,7 +1247,7 @@ def get_preguntas_by_id(headers, id=None):
     if headers["perfil"] != 1:
         return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
 
-    endpoints = preguntas_endpoints.PreguntasEndpoints(db_manager_preguntas.DBPreguntasManager)
+    endpoints = questions_endpoints.QuestionsEndpoints(db_manager_questions.DBQuestionsManager)
     response, status_code = endpoints.get(id=id)
     return build_response(response, status_code)
 
@@ -1265,7 +1265,7 @@ def update_preguntas_by_id(headers, body, id=None):
     if headers["perfil"] != 1:
         return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
 
-    endpoints = preguntas_endpoints.PreguntasEndpoints(db_manager_preguntas.DBPreguntasManager)
+    endpoints = questions_endpoints.QuestionsEndpoints(db_manager_questions.DBQuestionsManager)
     response, status_code = endpoints.put(id_pregunta=id, body=body)
 
     # Se audita solo si la pregunta se actualizó. Directo (sin la cola) para que el registro no se pierda

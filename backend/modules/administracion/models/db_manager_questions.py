@@ -9,7 +9,7 @@ from backend.modules.administracion.utils.responses_factory import ResponseFacto
 ZONA_CHILE = ZoneInfo("America/Santiago")
 
 
-class DBPreguntasManager(BaseDBMaganer):
+class DBQuestionsManager(BaseDBMaganer):
     def __init__(self):
         self.queries = Queries()
 
@@ -20,13 +20,13 @@ class DBPreguntasManager(BaseDBMaganer):
         """
 
         if kwargs.get("id"):
-            cursor.execute(self.queries.get_preguntas(kwargs["id"]))
+            cursor.execute(self.queries.get_questions(kwargs["id"]))
             response = cursor.fetchone()
             if not response:
                 return ResponseFactory.not_found(key="id", message=f"No existe la pregunta para el id {kwargs['id']}.")
 
         else:
-            cursor.execute(self.queries.get_preguntas())
+            cursor.execute(self.queries.get_questions())
             response = {"Items": cursor.fetchall()}
 
         return response, 200
@@ -61,5 +61,5 @@ class DBPreguntasManager(BaseDBMaganer):
         if not resultado:
             return ResponseFactory.not_found(key="id", message=f"No existe la pregunta para el id {id_pregunta}.")
 
-        cursor.execute(self.queries.get_preguntas(id_pregunta))
+        cursor.execute(self.queries.get_questions(id_pregunta))
         return cursor.fetchone(), 200

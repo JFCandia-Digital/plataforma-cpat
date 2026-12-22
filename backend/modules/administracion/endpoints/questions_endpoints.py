@@ -3,7 +3,7 @@ from backend.modules.administracion.utils.logger import logger_decorator
 
 
 @logger_decorator
-class PreguntasEndpoints(BaseEndpoints):
+class QuestionsEndpoints(BaseEndpoints):
     """
     Clase que se encarga del crud de preguntas
     """
