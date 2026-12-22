@@ -1,3 +1,16 @@
+/** Ítem del menú. Por defecto no se muestra en el sidebar: sirve para las migas de pan (Breadcrumbs). */
+const item = (label, path, policie, extra = {}) => ({
+    label,
+    path,
+    policie,
+    icon: null,
+    submenu: null,
+    show_sidebar: false,
+    show_profile: false,
+    first_time_ctd: false,
+    ...extra,
+})
+
 export const menuItems = [
     {
         label: 'Inicio',
@@ -155,6 +168,12 @@ export const menuItems = [
                 show_profile: false,
                 first_time_ctd: false,
             },
+            // Solo administrador. Los sidebars ocultan el ítem a los demás perfiles.
+            item('Preguntas', '/management/questions', ['view_management'], {
+                icon: 'mdi:comment-question-outline',
+                show_sidebar: true,
+                profiles: [1],
+            }),
         ],
         show_sidebar: true,
         show_profile: false,
@@ -291,6 +310,8 @@ export const menuItems = [
         show_profile: false,
         first_time_ctd: false,
     },
+    item('Preguntas', '/management/questions', ['view_management']),
+    item('Detalle de pregunta', '/management/questions', ['edit_management']),
     {
         label: 'Tipo de registro',
         path: '/records/type',
