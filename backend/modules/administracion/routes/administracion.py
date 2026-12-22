@@ -1226,6 +1226,9 @@ def get_preguntas(headers):
     """
     Obtener preguntas
     """
+    if headers["perfil"] != 1:
+        return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
+
     endpoints = preguntas_endpoints.PreguntasEndpoints(db_manager_preguntas.DBPreguntasManager)
     response, status_code = endpoints.get()
     return build_response(response, status_code)
@@ -1240,6 +1243,9 @@ def get_preguntas_by_id(headers, id=None):
     """
     Obtener preguntas por id
     """
+    if headers["perfil"] != 1:
+        return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
+
     endpoints = preguntas_endpoints.PreguntasEndpoints(db_manager_preguntas.DBPreguntasManager)
     response, status_code = endpoints.get(id=id)
     return build_response(response, status_code)
@@ -1255,6 +1261,9 @@ def update_preguntas_by_id(headers, body, id=None):
     """
     Actualiza preguntas por id
     """
+    if headers["perfil"] != 1:
+        return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
+
     endpoints = preguntas_endpoints.PreguntasEndpoints(db_manager_preguntas.DBPreguntasManager)
     response, status_code = endpoints.put(id_pregunta=id, body=body)
     return build_response(response, status_code)

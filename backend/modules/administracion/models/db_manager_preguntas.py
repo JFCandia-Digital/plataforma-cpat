@@ -30,7 +30,7 @@ class DBPreguntasManager(BaseDBMaganer):
 
         else:
             cursor.execute(self.queries.get_preguntas())
-            response = cursor.fetchall()
+            response = {"Items": cursor.fetchall()}
 
         return response, 200
 
