@@ -36,6 +36,7 @@ const apiPrefixes = [
     '/actualizacion-codigos',
     '/proceso',
     '/estado-cumplimiento',
+    '/preguntas',
 ]
 // Logout de ClaveÚnica: en cert lo responde nginx (frontend/nginx.conf); en local, la regla de $development.
 const claveUnicaLogout = 'https://accounts.claveunica.gob.cl/api/v1/accounts/app/logout'

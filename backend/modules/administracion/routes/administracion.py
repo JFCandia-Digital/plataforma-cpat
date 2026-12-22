@@ -14,6 +14,7 @@ from backend.modules.administracion.endpoints import (
     profiles_endpoints,
     users_endpoints,
     process_periods_institutions_endpoint,
+    questions_endpoints,
 )
 from backend.modules.administracion.models import (
     db_manager_bulk_load,
@@ -23,6 +24,7 @@ from backend.modules.administracion.models import (
     db_manager_profiles,
     db_manager_users,
     db_manager_process,
+    db_manager_questions,
 )
 from backend.modules.administracion.utils.logger import logger_decorator
 from backend.modules.administracion.utils.s3_actions import get_s3_url
@@ -35,12 +37,14 @@ from backend.modules.administracion.validations import (
     validate_profiles,
     validate_users,
     audit_period,
+    validate_questions,
 )
 from waitress import serve
 from webargs.flaskparser import use_args, parser
 from werkzeug.exceptions import UnprocessableEntity
 from werkzeug.datastructures import MultiDict
 from backend.shared.auditoria_service.collector import AuditContext
+from backend.shared.auditoria_service.auditoria import Auditoria
 from backend.shared.periodos import obtener_estado_periodo
 from backend.modules.caracterizacion.bussines.formulario import verificar_registros
 from backend.modules.administracion.utils.correo_template import agregar_firma_correos
@@ -1212,3 +1216,71 @@ def eliminar_tarea_programada_por_id(headers, id_tarea=None):
 def verificar_existencia_tareas_programadas_historico(headers):
     existe, status = obtener_estado_tarea_programada_historico()
     return jsonify({"existe_tarea": existe}), status
+
+
+@blp.route("/preguntas", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
+@logger_decorator
+@jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
+def get_preguntas(headers):
+    """
+    Obtener preguntas
+    """
+    if headers["perfil"] != 1:
+        return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
+
+    endpoints = questions_endpoints.QuestionsEndpoints(db_manager_questions.DBQuestionsManager)
+    response, status_code = endpoints.get()
+    return build_response(response, status_code)
+
+
+@blp.route("/preguntas/<int:id>", methods=["GET"])
+@use_args(security_validations.SecurityValidations(), location="headers")
+@logger_decorator
+@jwt_required()
+@check_permission(PermissionEnum.READ_ALL, ModuleEnum.MANAGEMENT)
+def get_preguntas_by_id(headers, id=None):
+    """
+    Obtener preguntas por id
+    """
+    if headers["perfil"] != 1:
+        return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
+
+    endpoints = questions_endpoints.QuestionsEndpoints(db_manager_questions.DBQuestionsManager)
+    response, status_code = endpoints.get(id=id)
+    return build_response(response, status_code)
+
+
+@blp.route("/preguntas/<int:id>", methods=["PUT"])
+@use_args(security_validations.SecurityValidations(), location="headers")
+@use_args(validate_questions.ValidateQuestion(), location="json")
+@logger_decorator
+@jwt_required()
+@check_permission(PermissionEnum.UPDATE, ModuleEnum.MANAGEMENT)
+def update_preguntas_by_id(headers, body, id=None):
+    """
+    Actualiza preguntas por id
+    """
+    if headers["perfil"] != 1:
+        return build_response({"message": "perfil inválido para ejecutar la acción"}, 401)
+
+    endpoints = questions_endpoints.QuestionsEndpoints(db_manager_questions.DBQuestionsManager)
+    response, status_code = endpoints.put(id_pregunta=id, body=body)
+
+    # Se audita solo si la pregunta se actualizó. Directo (sin la cola) para que el registro no se pierda
+    # si el worker de auditoría no está corriendo.
+    if status_code == 200:
+        record = audit._create_record(
+            request,
+            seccion="administracion/preguntas",
+            request_method="PUT",
+            data_detalle={**g.data, "id_record": id},
+        )
+        try:
+            Auditoria().save_audit_register(record)
+        except Exception:
+            # La pregunta ya quedó guardada: no se responde error al usuario, pero queda en el log.
+            logger.exception(f"No se pudo registrar la auditoría de la pregunta {id}: {record}")
+
+    return build_response(response, status_code)

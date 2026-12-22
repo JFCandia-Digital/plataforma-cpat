@@ -501,3 +501,24 @@ class Queries(Tables):
             .orderby(self.periods_oaes.periodo_id, order=Order.asc)
             .get_sql()
         )
+
+    @logger_decorator
+    def get_questions(self, id_pregunta: int = None) -> str:
+
+        query = (
+            Query.from_(self.questions)
+            .select(
+                self.questions.id_pregunta,
+                self.questions.pregunta,
+                self.questions.tooltip_descripcion,
+                self.questions.descripcion_api,
+                self.questions.activo,
+                self.questions.fecha_actualizacion,
+            )
+            .orderby(self.questions.id_pregunta, order=Order.asc)
+        )
+
+        if id_pregunta is not None:
+            query = query.where(self.questions.id_pregunta == id_pregunta)
+
+        return query.get_sql()

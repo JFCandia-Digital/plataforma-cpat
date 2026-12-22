@@ -1,13 +1,16 @@
 <script setup>
 import { useSidebarMenu } from '~/composables/useSidebarMenu'
 import ConfirmDeleteDialog from '~/components/management/ConfirmDeleteDialog.vue'
-import { usePolicie } from '~/composables/usePolicie'
+import { usePolicie, readSessionProfileId } from '~/composables/usePolicie'
 import { Icon } from '@iconify/vue'
 import { menuItems } from '../layout/menu'
 
 const { sessionStore, isCtdProfile, showSubmenu, refresh, showModalConfirm, toogleSubmenu, onDialog, onExit } = useSidebarMenu()
 
 const isNewCTD = () => isCtdProfile() && sessionStore.period?.teamCount === 0
+
+// Ítems con `profiles` (menu.js) solo se muestran a esos perfiles; sin `profiles`, a todos.
+const allowedProfile = (item) => !item.profiles || item.profiles.includes(readSessionProfileId())
 </script>
 
 <template>
@@ -81,7 +84,7 @@ const isNewCTD = () => isCtdProfile() && sessionStore.period?.teamCount === 0
                                           ? item.first_time_ctd
                                           : item.show_sidebar
                                 "
-                                v-show="usePolicie(subitem.policie)"
+                                v-show="usePolicie(subitem.policie) && allowedProfile(subitem)"
                                 @click="() => onDialog(subitem, subindex)"
                                 class="my-0"
                                 :class="sessionStore.route != subitem.path ? 'bgSubmenuSidebar' : 'bg-c_primary'"
