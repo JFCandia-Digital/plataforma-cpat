@@ -14,6 +14,15 @@ from backend.modules.auditoria.utils.db_queries import (
 logger = logging.getLogger(__name__)
 from backend.shared.db_connector.connector import DbConnector
 
+EXCLUDED_FIELDS = {
+    "index_alternativa",
+    "rut_creador",
+    "id",
+    "metadata",
+    "is_complete",
+    "tipo_respuesta_render",
+}
+
 
 def _build_user_profile_change_detail(oae_id: int, perfil_id_anterior: int, perfil_id_nuevo: int) -> dict:
     detail = {
@@ -41,20 +50,85 @@ def _build_user_profile_change_detail(oae_id: int, perfil_id_anterior: int, perf
     return detail
 
 
+def _parse_audit_detalle(raw_detalle) -> list[dict]:
+    if isinstance(raw_detalle, list):
+        return raw_detalle
+    return [raw_detalle] if raw_detalle else []
+
+
+def _extraer_texto_libre(item: dict) -> str | None:
+    if item.get("texto_libre") is not None:
+        return item["texto_libre"]
+    meta = item.get("metadata")
+    if isinstance(meta, str) and meta.strip():
+        try:
+            meta = json.loads(meta)
+        except Exception:
+            return None
+    if isinstance(meta, dict):
+        return meta.get("texto_libre")
+    return None
+
+
 def _build_caracterizacion_detail(audit_record_id: int) -> list:
-    query = """
-        SELECT p.pregunta, r.*
-        FROM cpat.respuestas r
-        JOIN cpat.preguntas p ON p.id_pregunta = r.id_pregunta
-        JOIN cpat.auditoria a ON a.registro_afectado = r.id_procedimiento
-        WHERE a.id = %s
-        ORDER BY p.secuencia
-    """
     try:
         with DbConnector(return_cursor=True) as cursor:
-            cursor.execute(query, (audit_record_id,))
-            rows = cursor.fetchall()
-            return json.loads(json.dumps([dict(row) for row in rows], default=str))
+            cursor.execute(
+                "SELECT registro_afectado, detalle FROM cpat.auditoria WHERE id = %s",
+                (audit_record_id,),
+            )
+            audit = cursor.fetchone()
+            if not audit:
+                return []
+
+            items = _parse_audit_detalle(audit["detalle"])
+            if not items:
+                return []
+
+            q_ids = [i["id_pregunta"] for i in items if i.get("id_pregunta") is not None]
+            preguntas = {}
+            if q_ids:
+                cursor.execute(
+                    "SELECT id_pregunta, pregunta, secuencia FROM cpat.preguntas WHERE id_pregunta = ANY(%s)",
+                    (q_ids,),
+                )
+                preguntas = {r["id_pregunta"]: dict(r) for r in cursor.fetchall()}
+
+            respuestas = {}
+            proc_id = audit["registro_afectado"]
+            if proc_id is not None and q_ids:
+                cursor.execute(
+                    """
+                    SELECT id_pregunta, fecha_actualizacion, id_alternativa
+                    FROM cpat.respuestas
+                    WHERE id_procedimiento = %s AND id_pregunta = ANY(%s)
+                    """,
+                    (proc_id, q_ids),
+                )
+                respuestas = {
+                    r["id_pregunta"]: (r["fecha_actualizacion"], r["id_alternativa"]) for r in cursor.fetchall()
+                }
+
+            rows = []
+            for item in items:
+                row = {k: v for k, v in item.items() if k not in EXCLUDED_FIELDS}
+                row["respuesta"] = _extraer_texto_libre(item)
+                row["id_procedimiento"] = proc_id
+                q_id = item.get("id_pregunta")
+                preg = preguntas.get(q_id, {})
+                fecha, alt_id = respuestas.get(q_id, (None, None))
+                row["pregunta"] = preg.get("pregunta")
+                if fecha is not None:
+                    row["fecha_actualizacion"] = fecha
+                row["id_alternativa"] = item.get("id_alternativa") or alt_id
+                seq = preg.get("secuencia")
+                row["_seq"] = (seq is None, seq or 0)
+                rows.append(row)
+            rows.sort(key=lambda r: r["_seq"])
+            for r in rows:
+                r.pop("_seq", None)
+
+            return json.loads(json.dumps(rows, default=str))
     except Exception:
         logger.exception("Error al construir detalle de caracterizacion")
         return []
