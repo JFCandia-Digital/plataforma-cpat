@@ -149,7 +149,11 @@ class ReportFileContentCustom(MethodView):
             ):
                 raise RuntimeError(_FILTRO_NO_VALIDO_PERFIL)
 
-            if reporte_acronimo in ["ps", "cdu"] and perfil != PERFIL.ADMINISTRADOR.value:
+            if reporte_acronimo == "cdu" and perfil != PERFIL.ADMINISTRADOR.value:
+                raise RuntimeError(_FILTRO_NO_VALIDO_PERFIL)
+
+            # Estado de avance: Administrador e Invitado General (migración 0180)
+            if reporte_acronimo == "ps" and perfil not in self.GLOBAL_PROFILES:
                 raise RuntimeError(_FILTRO_NO_VALIDO_PERFIL)
 
             if (
