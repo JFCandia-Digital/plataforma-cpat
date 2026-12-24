@@ -50,6 +50,9 @@ const getRecordSchema = () => {
         if (![1, 6, 7].includes(profile_id) && res.id_institucion != codeOae.value) {
             return failed()
         }
+        // Las integraciones (PISEE, procedimientos) deben usar la institución del registro,
+        // no la del perfil: el admin puede abrir registros de otras instituciones.
+        codeOae.value = String(res.id_institucion)
 
         const data = getRecordSchemaAdapter(res?.preguntas)
         recordStore.setInfo({
