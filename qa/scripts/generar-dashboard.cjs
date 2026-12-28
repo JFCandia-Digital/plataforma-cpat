@@ -1,4 +1,4 @@
-﻿const fs = require('fs');
+const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
@@ -226,7 +226,7 @@ const html = `<!doctype html>
     .card-head h2{margin:0; font-size:16px; font-weight:700; color:var(--navy)}
     .toolbar{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
     .search{
-      border:1px solid #cbd5e1; border-radius:8px; padding:6px 11px; font-size:12.5px; min-width:255px;
+      border:1px solid #cbd5e1; border-radius:8px; padding:6px 11px; font-size:12.5px; min-width:220px;
       background:#fff; color:var(--ink);
     }
     .flt{
@@ -334,7 +334,7 @@ const html = `<!doctype html>
       <div class="card-head">
         <h2>Acción requerida (fallos / flaky)</h2>
         ${failRows ? `<div class="toolbar">
-          <input id="q" class="search" type="search" placeholder="Filtrar archivo, endpoint..." oninput="applyFilters()">
+          <input id="q" class="search" type="search" placeholder="Filtrar por archivo, endpoint o error..." oninput="applyFilters()">
           <button class="flt active" data-f="all" onclick="setFilter(this)">Todos (${failItems.length})</button>
           <button class="flt" data-f="unexpected" onclick="setFilter(this)">Failed (${failed})</button>
           <button class="flt" data-f="flaky" onclick="setFilter(this)">Flaky (${flaky})</button>
