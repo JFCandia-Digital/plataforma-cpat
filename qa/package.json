@@ -8,7 +8,8 @@
                     "test:api":  "playwright test --project=api",
                     "test:e2e":  "playwright test --project=e2e",
                     "report":  "playwright show-report playwright-report",
-                    "report:dev":  "node scripts/resumen-dev.cjs"
+                    "report:dev":  "node scripts/resumen-dev.cjs",
+                    "report:html":  "node scripts/generar-dashboard.cjs"
                 },
     "devDependencies":  {
                             "@axe-core/playwright":  "^4.14.1",
