@@ -1,6 +1,8 @@
 ---
 name: qa-institucional
-description: Puntero al skill canónico en `.claude/skills/qa-institucional/SKILL.md`.
+description: >-
+  Puntero al skill canónico de QA institucional. Usar cuando pidan probar,
+  validar, hacer QA, leer reportes o preparar evidencia de PR.
 ---
 
 # QA Institucional

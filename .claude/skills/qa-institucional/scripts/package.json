@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "preflight": "tsx preflight.ts",
     "healthcheck": "tsx healthcheck.ts",
     "typecheck": "tsc --noEmit"
   },

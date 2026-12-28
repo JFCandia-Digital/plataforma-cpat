@@ -11,12 +11,17 @@ Monorepo oficial de la Plataforma CPAT (Secretaría de Gobierno Digital).
 ## Comandos Principales
 - Levantar entorno local: \just dev\ (o \just up-postgres && just migrate && just front-dev\). En Windows, si `just` no encuentra `sh`, levantar el front con `cd frontend && npm run dev`.
 - Chequeo general del repo: \just check\.
+- Preflight staging: \
+px --yes tsx .claude/skills/qa-institucional/scripts/preflight.ts\.
+- Preflight local: \
+px --yes tsx .claude/skills/qa-institucional/scripts/preflight.ts qa.config.local.json\.
 - Healthcheck staging: \
 px --yes tsx .claude/skills/qa-institucional/scripts/healthcheck.ts\.
 - Healthcheck local (shift-left): \
 px --yes tsx .claude/skills/qa-institucional/scripts/healthcheck.ts qa.config.local.json\.
 - Suite QA staging (compuerta PR): \cd qa && npm run typecheck && npm test\.
 - Suite QA local (shift-left): definir \QA_TEST_RUT\ en el entorno, sin pegarlo en reportes, y correr \cd qa && npm run typecheck && npm run test:local\.
+- Local verde no cierra merge. Staging verde y 0 flaky sí habilita PR.
 
 ## Reglas para Agentes y Desarrollo Seguro (Guía SGD)
 - **Servicios de IA aprobados:** Utilizar exclusivamente Amazon Bedrock (\us-west-2\) con credenciales temporales AWS SSO.
