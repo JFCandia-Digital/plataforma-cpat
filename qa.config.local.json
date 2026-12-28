@@ -1,7 +1,7 @@
 {
   "platform": "plataforma-cpat",
   "environment": "local",
-  "requiredEnvVars": [],
+  "requiredEnvVars": ["QA_TEST_RUT"],
   "services": [
     {
       "name": "frontend-web",
@@ -23,7 +23,7 @@
     }
   ],
   "playwright": {
-    "testCommand": "npx playwright test",
+    "testCommand": "npm run test:local",
     "typecheckCommand": "npx tsc --noEmit",
     "reportDir": "playwright-report"
   }
