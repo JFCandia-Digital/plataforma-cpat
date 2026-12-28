@@ -54,3 +54,15 @@ frontend/.output/
 **/*.xlsx
 !backend/**/templates/*.xlsx
 scripts/.env.local
+
+
+# QA Shift-Left / auth y artefactos locales
+*.auth.json
+.auth/
+qa/.auth/
+features/local/
+qa/tests/local/
+allure-results/
+allure-report/
+qa/allure-results/
+qa/allure-report/
