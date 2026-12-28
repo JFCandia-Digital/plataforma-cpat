@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { isAbsolute, resolve } from 'node:path'
 
 interface QaService {
     name: string
@@ -11,15 +11,18 @@ interface QaService {
 interface QaConfig {
     platform: string
     environment: string
+    requiredEnvVars?: string[]
     services: QaService[]
 }
 
-const configPath = resolve(__dirname, '..', '..', '..', 'qa.config.json')
+const repoRoot = resolve(__dirname, '..', '..', '..')
+const configName = process.env.QA_CONFIG ?? 'qa.config.json'
+const configPath = isAbsolute(configName) ? configName : resolve(repoRoot, configName)
 const config: QaConfig = JSON.parse(readFileSync(configPath, 'utf8'))
 
 function serviceUrl(name: string): string {
     const svc = config.services.find((s) => s.name === name)
-    if (!svc) throw new Error(`qa.config.json no declara el servicio "${name}"`)
+    if (!svc) throw new Error(`${configName} no declara el servicio "${name}"`)
     return svc.baseUrl
 }
 
@@ -38,3 +41,5 @@ export const FRONTEND_URL = assertNonProd(process.env.QA_FRONTEND_URL ?? service
 export const PUBLIC_API_URL = assertNonProd(process.env.QA_PUBLIC_API_URL ?? serviceUrl('public-api'))
 export const BACKEND_URL = assertNonProd(process.env.QA_BACKEND_URL ?? serviceUrl('backend-api'))
 export const ENVIRONMENT = config.environment
+export const IS_LOCAL = ENVIRONMENT === 'local'
+export const QA_CONFIG_PATH = configPath

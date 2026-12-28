@@ -1,5 +1,10 @@
 """optimiza f_estado_interop
 
+Reemplaza cpat.f_estado_interop. En cert y staging la función ya existía por el
+volcado; Alembic no la creaba, así que una base vacía no la tiene. El DROP usa
+IF EXISTS: en una base nueva no hay nada que borrar y el CREATE la deja lista.
+En cert y staging el DROP sigue quitando la versión anterior.
+
 Revision ID: 0da4ef252a97
 Revises: 27b485f07236
 Create Date: 2026-11-05 11:55:15.106124
@@ -18,7 +23,7 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("""DROP FUNCTION cpat.f_estado_interop(int4);""")
+    op.execute("""DROP FUNCTION IF EXISTS cpat.f_estado_interop(int4);""")
     op.execute("""
     CREATE OR REPLACE FUNCTION cpat.f_estado_interop(id_procedimiento integer)
     RETURNS integer

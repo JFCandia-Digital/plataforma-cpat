@@ -73,6 +73,17 @@ def _rebobinar_dump_si_falta_el_esquema(conn) -> None:
         print("No se rebobina la marca: el host es la base antigua.", file=sys.stderr)
         return
     with conn.cursor() as cur:
+        # Una base vacía todavía no tiene la tabla: upgrade head parte de cero.
+        cur.execute(
+            """
+            SELECT 1
+            FROM information_schema.tables
+            WHERE table_schema = 'cpat'
+              AND table_name = 'alembic_version'
+            """
+        )
+        if not cur.fetchone():
+            return
         cur.execute("SELECT version_num FROM cpat.alembic_version")
         versiones = [row[0] for row in cur.fetchall()]
         if versiones != [MARCA_DUMP_PRODUCCION]:

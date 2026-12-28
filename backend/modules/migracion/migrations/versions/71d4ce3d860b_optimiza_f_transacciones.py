@@ -10,7 +10,7 @@ Create Date: 2026-11-05 15:08:59.912938
 
 """
 
-from alembic import op
+from alembic import op  # type: ignore[import-not-found]
 import sqlalchemy as sa
 
 
@@ -21,7 +21,64 @@ branch_labels = None
 depends_on = None
 
 
+def _asegurar_tipo() -> None:
+    # El tipo venía del volcado. La 0153 lo recrea después con tres columnas más;
+    # aquí hace falta la forma anterior para CREATE FUNCTION en una base vacía.
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1
+                FROM pg_type t
+                JOIN pg_namespace n ON n.oid = t.typnamespace
+                WHERE n.nspname = 'cpat' AND t.typname = 't_transacciones'
+            ) THEN
+                CREATE TYPE cpat.t_transacciones AS (
+                    codigo_institucion varchar(30),
+                    nombre_institucion text,
+                    estado_registro text,
+                    validado_autoridad varchar(10),
+                    validado_ctd varchar(10),
+                    tipo_institucion varchar(50),
+                    detalle_tipo_institucion varchar(50),
+                    grupo_ltd varchar(50),
+                    sigla varchar(20),
+                    region varchar(200),
+                    tipologia_subdere varchar(50),
+                    id_registro int4,
+                    codigo_registro varchar(30),
+                    nombre_registro text,
+                    vigencia_canal varchar(50),
+                    canal_transaccional varchar(50),
+                    enero varchar(50),
+                    febrero varchar(50),
+                    marzo varchar(50),
+                    abril varchar(50),
+                    mayo varchar(50),
+                    junio varchar(50),
+                    julio varchar(50),
+                    agosto varchar(50),
+                    septiembre varchar(50),
+                    octubre varchar(50),
+                    noviembre varchar(50),
+                    diciembre varchar(50),
+                    total varchar(50),
+                    estado_transaccion_id int4,
+                    estado_transaccion text,
+                    clasificacion_bid varchar(10),
+                    afecta_ltd varchar(10),
+                    seguimiento_ltd text
+                );
+            END IF;
+        END
+        $$;
+        """
+    )
+
+
 def upgrade():
+    _asegurar_tipo()
     op.execute(
         """
 CREATE OR REPLACE FUNCTION cpat.f_transacciones(_tipo_institucion integer, _id_institucion integer, _anio integer)

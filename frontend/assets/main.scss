@@ -133,6 +133,13 @@ html[data-theme='darkTheme'] {
     cursor: pointer;
 }
 
+// Vuetify baja la opacidad de labels outlined; WCAG AA pide contraste 4.5:1.
+.v-field-label,
+.v-label.v-field-label {
+    opacity: 1 !important;
+    color: var(--darkText) !important;
+}
+
 // <button> nativo sin estilos propios: se ve como el contenido que envuelve.
 .btn-reset {
     background: none;

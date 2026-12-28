@@ -129,6 +129,7 @@ const updateOaeFilter = () => {
                                     hide-detail
                                     return-object
                                     label="Seleccione Institución"
+                                    aria-label="Seleccione Institución"
                                     variant="outlined"
                                     menu-icon="mdi:mdi-chevron-down"
                                     clear-icon="mdi:mdi-close"

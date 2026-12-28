@@ -1,0 +1,4 @@
+# Scripts que corren en Linux (entrypoint, init de Postgres) deben quedar en LF.
+# En Windows, core.autocrlf convierte a CRLF y el shebang falla con "no such file".
+*.sh text eol=lf
+*.sql text eol=lf

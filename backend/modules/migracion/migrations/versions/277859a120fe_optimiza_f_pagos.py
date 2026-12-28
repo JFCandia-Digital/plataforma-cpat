@@ -21,7 +21,47 @@ branch_labels = None
 depends_on = None
 
 
+def _asegurar_tipo() -> None:
+    # El tipo venía del volcado. Alembic no lo creaba: una base vacía lo necesita
+    # antes de CREATE FUNCTION ... RETURNS SETOF cpat.t_pagos.
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1
+                FROM pg_type t
+                JOIN pg_namespace n ON n.oid = t.typnamespace
+                WHERE n.nspname = 'cpat' AND t.typname = 't_pagos'
+            ) THEN
+                CREATE TYPE cpat.t_pagos AS (
+                    codigo_procedimiento varchar(30),
+                    nombre_proceso_administrativo text,
+                    pago_asociado text,
+                    tipo_moneda text,
+                    monto text,
+                    estado_procedimiento text,
+                    id_procedimiento int4,
+                    codigo_rnt varchar(30),
+                    codigo_institucion varchar(30),
+                    nombre_institucion text,
+                    region varchar(100),
+                    validado_autoridad varchar(10),
+                    tipo_registro text,
+                    grupo_ltd varchar(50),
+                    clasificacion_bid varchar(10),
+                    afecta_ltd varchar(10),
+                    seguimiento_ltd text
+                );
+            END IF;
+        END
+        $$;
+        """
+    )
+
+
 def upgrade():
+    _asegurar_tipo()
     op.execute(
         """
 CREATE OR REPLACE FUNCTION cpat.f_pagos(text[])

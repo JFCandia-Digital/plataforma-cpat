@@ -1,0 +1,50 @@
+name: qa-institucional
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: qa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    name: playwright-staging-readonly
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: qa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: qa/package-lock.json
+      - name: Instalar dependencias QA
+        run: npm ci
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Healthcheck staging
+        working-directory: .
+        run: npx --yes tsx .claude/skills/qa-institucional/scripts/healthcheck.ts
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Suite Playwright staging (solo lectura)
+        run: npm test
+      - name: Reportes
+        if: always()
+        run: |
+          npm run report:dev
+          npm run report:html
+      - name: Publicar evidencias
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-playwright-report
+          path: |
+            qa/playwright-report
+            qa/test-results

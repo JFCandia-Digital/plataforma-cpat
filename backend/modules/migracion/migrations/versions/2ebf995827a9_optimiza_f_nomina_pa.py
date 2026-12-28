@@ -21,7 +21,135 @@ branch_labels = None
 depends_on = None
 
 
+def _asegurar_tipo() -> None:
+    # El tipo venía del volcado. Alembic no lo creaba: una base vacía lo necesita
+    # antes de CREATE FUNCTION ... RETURNS SETOF cpat.t_nomina_pa.
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1
+                FROM pg_type t
+                JOIN pg_namespace n ON n.oid = t.typnamespace
+                WHERE n.nspname = 'cpat' AND t.typname = 't_nomina_pa'
+            ) THEN
+                CREATE TYPE cpat.t_nomina_pa AS (
+                    codigo_ministerio varchar(50),
+                    ministerio text,
+                    codigo_institucion varchar(50),
+                    nombre_institucion text,
+                    indicador_transformacion_digital varchar(50),
+                    tipo_institucion varchar(50),
+                    detalle_tipo_institucion varchar(50),
+                    grupo_ltd varchar(50),
+                    sigla varchar(20),
+                    region varchar(200),
+                    tipologia_subdere varchar(50),
+                    validado_autoridad varchar(10),
+                    validado_ctd varchar(10),
+                    clasificacion_bid varchar(10),
+                    afecta_ltd varchar(10),
+                    seguimiento_ltd text,
+                    id_registro int4,
+                    codigo_registro varchar(50),
+                    nombre_registro text,
+                    tipo_registro text,
+                    soporte_electronico varchar(10),
+                    id_institucion int4,
+                    activo bool,
+                    estado_registro text,
+                    descripcion_registro text,
+                    codigo_rnt varchar(50),
+                    area_responsable text,
+                    cargo_responsable text,
+                    tipo_inicio text,
+                    acto_inicio text,
+                    acto_termino text,
+                    producto text,
+                    numero_ley text,
+                    url_ley text,
+                    otras_fuentes varchar(50),
+                    tipo_fuentenormativa text,
+                    pago_asociado varchar(50),
+                    tipo_moneda_monto text,
+                    tipo_usuario text,
+                    segmento_usuarios text,
+                    disponibilidad text,
+                    nivel_digitalizacion varchar(50),
+                    fecha_digitalizacion text,
+                    canal_digital varchar(10),
+                    canal_presencial varchar(10),
+                    canal_telefonico varchar(10),
+                    canal_autoatencion varchar(10),
+                    canal_transaccional_digital varchar(10),
+                    canal_transaccional_presencial varchar(10),
+                    canal_transaccional_telefonico varchar(10),
+                    canal_transaccional_autoatencion varchar(10),
+                    tipo_expediente varchar(80),
+                    acceso_expediente text,
+                    url_inicio text,
+                    ficha_chileatiende varchar(10),
+                    url_ficha_chileatiende text,
+                    numero_plataformas_electronicas varchar(10),
+                    alcance_plataformas_electronicas text,
+                    plataforma_simple_saas varchar(10),
+                    plataforma_simple_onpremise varchar(10),
+                    plataforma_oae_interno varchar(10),
+                    plataforma_oae_externo varchar(10),
+                    plataforma_transversales varchar(10),
+                    autenticacion_no_utiliza varchar(10),
+                    autenticacion_claveunica varchar(10),
+                    autenticacion_clave_tributaria varchar(10),
+                    autenticacion_mecanismo_propio varchar(10),
+                    autenticacion_mecanismo_propio_aprobado varchar(10),
+                    autenticacion_no_requiere varchar(10),
+                    autenticacion_funcionarios text,
+                    firma_electronica text,
+                    notificaciones varchar(10),
+                    etapa_inicio varchar(10),
+                    etapa_instruccion varchar(10),
+                    etapa_finalizacion varchar(10),
+                    medio_iniciacion text,
+                    medio_instruccion text,
+                    medio_finalizacion text,
+                    medio_comunicaciones text,
+                    medio_comunicaciones_personales text,
+                    datos_documentos_en_oae varchar(10),
+                    datos_documentos_en_oae_medio text,
+                    documento_notarial varchar(10),
+                    documento_notarial_nombre text,
+                    medio_comunicaciones_oficiales_oae text,
+                    observaciones text,
+                    programa_social_relacionado text,
+                    inicio_solicitud text,
+                    fecha_creacion text,
+                    fecha_actualizacion text,
+                    fecha_eliminacion text,
+                    estado_interop_id int4,
+                    estado_interop text,
+                    estado_notificacion_id int4,
+                    estado_notificacion text,
+                    utiliza_notificador varchar(10),
+                    trx_notificacion int4,
+                    exp_elect_digi_doc varchar(10),
+                    exp_elect_repo_doc varchar(10),
+                    exp_elect_meta_doc varchar(10),
+                    exp_elect_meta_exp varchar(10),
+                    exp_elect_gestor_exp varchar(10),
+                    exp_elect_traza_exp varchar(10),
+                    exp_elect_no_estd varchar(10),
+                    exp_elect_no_info varchar(10)
+                );
+            END IF;
+        END
+        $$;
+        """
+    )
+
+
 def upgrade():
+    _asegurar_tipo()
     op.execute(
         """
 CREATE OR REPLACE FUNCTION cpat.f_nomina_pa(text[])

@@ -159,6 +159,7 @@ const setItemsPerPage = (value) => {
                                 variant="outlined"
                                 no-data-text="No hay registros"
                                 menu-icon="mdi:mdi-chevron-down"
+                                aria-label="Cantidad de registros por página"
                                 @update:model-value="setItemsPerPage"
                             ></v-select>
                             <p>{{ rangeText }}</p>

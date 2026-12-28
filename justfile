@@ -114,6 +114,32 @@ fmt:
 check:
     (./backend/.venv/bin/pre-commit run --all-files)
 
+# Healthcheck QA contra staging (`qa.config.json`)
+[group('calidad')]
+qa-health:
+    npx --yes tsx .claude/skills/qa-institucional/scripts/healthcheck.ts
+
+# Healthcheck QA contra el ambiente local del desarrollador
+[group('calidad')]
+qa-health-local:
+    npx --yes tsx .claude/skills/qa-institucional/scripts/healthcheck.ts qa.config.local.json
+
+# Typecheck + suite Playwright de staging (compuerta de PR)
+[group('calidad')]
+qa:
+    npm --prefix qa run typecheck
+    npm --prefix qa test
+    npm --prefix qa run report:dev
+    npm --prefix qa run report:html
+
+# Typecheck + suite Playwright local (shift-left). Requiere QA_TEST_RUT en el entorno.
+[group('calidad')]
+qa-local:
+    npm --prefix qa run typecheck
+    npm --prefix qa run test:local
+    npm --prefix qa run report:dev
+    npm --prefix qa run report:html
+
 # Vulnerabilidades conocidas en las dependencias
 [group('calidad')]
 [working-directory('backend')]

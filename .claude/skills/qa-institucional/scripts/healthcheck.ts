@@ -11,6 +11,7 @@ interface ServiceConfig {
 interface QaConfig {
   platform: string;
   environment: string;
+  requiredEnvVars?: string[];
   services: ServiceConfig[];
 }
 
@@ -55,6 +56,14 @@ async function main(): Promise<void> {
   console.log(
     `Ejecutando healthcheck para "${config.platform}" (${config.environment})...`
   );
+
+  for (const name of config.requiredEnvVars ?? []) {
+    if (!process.env[name]) {
+      console.error(`[FAIL] falta la variable de entorno ${name} (no se muestra su valor)`);
+      process.exit(2);
+    }
+    console.log(`[OK] variable ${name} definida`);
+  }
 
   if (!Array.isArray(config.services) || config.services.length === 0) {
     console.error("No hay servicios declarados en qa.config.json.");

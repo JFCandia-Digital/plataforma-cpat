@@ -84,7 +84,7 @@ const onExit = () => {
                     <template v-slot:activator="{ props }">
                         <v-btn variant="text" icon="mdi:mdi-bell-outline">
                             <div class="inline-flex items-center">
-                                <v-avatar color="red">
+                                <v-avatar color="#b71c1c">
                                     <v-card-text
                                         v-if="sessionStore.user.short_name"
                                         class="text-white"

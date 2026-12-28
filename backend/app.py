@@ -17,7 +17,7 @@ from sqlalchemy import event
 from backend.shared.db_connector.connector import DbConnector
 from backend.shared.jwt_connector.connector import jwtConfigs, verificar_token_en_before_request
 
-# from backend.auth_local import bp as auth_local_bp
+from backend.auth_local import bp as auth_local_bp
 from backend.swagger_policy import docs_habilitados, install_swagger_aliases, openapi_app_config, talisman_csp
 from backend.modules.administracion.routes.administracion import blp as administracion_blp
 from backend.modules.auditoria.routes.auditoria import app as auditoria_blp
@@ -133,7 +133,11 @@ def create_app():
     # PREFIX vacío: rutas /oauth, /auth/callback, /refresh.
     api.register_blueprint(autenticacion_blp, url_prefix=os.getenv("PREFIX") or None)
 
-    # app.register_blueprint(auth_local_bp)
+    # Laptop: POST /auth/local. El handler también responde 404 fuera de local|dev|devel.
+    ambiente = os.getenv("ENVIRONMENT", "").lower()
+    auth_local_habilitado = ambiente in ("local", "dev", "devel")
+    if auth_local_habilitado:
+        app.register_blueprint(auth_local_bp)
     install_swagger_aliases(app)
 
     # Los módulos del legado venían de una VPC y varios endpoints no piden token (o solo lo piden si llega
@@ -146,7 +150,6 @@ def create_app():
         "autenticacion.exchange",
         "autenticacion.refresh",
         "autenticacion.logout",
-        # "cpat_auth_local.local_login",
         # Probes
         "health",
         "ready",
@@ -155,6 +158,8 @@ def create_app():
         "Caracterizacion.handle_api_notificador",
         "Caracterizacion.obtener_notificaciones_pa_id",
     }
+    if auth_local_habilitado:
+        endpoints_publicos.add("cpat_auth_local.local_login")
     if docs_habilitados():
         endpoints_publicos.update(
             {

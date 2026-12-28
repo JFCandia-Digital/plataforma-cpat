@@ -24,7 +24,7 @@ Este skill estandariza la validación temprana de calidad en repositorios de pro
 Sigue estos pasos en orden dentro del repositorio del producto:
 
 ### 1. Descubrir configuración y modo de operación
-1. Busca `qa.config.json` en la raíz del repositorio actual (y verifica si existe `qa/package.json` y `qa/tsconfig.json` en monorepos con suite aislada).
+1. Busca `qa.config.json` en la raíz del repositorio actual (y verifica si existe `qa/package.json` y `qa/tsconfig.json` en monorepos con suite aislada). Si el objetivo es shift-left en la máquina del desarrollador y existe `qa.config.local.json`, úsalo para healthcheck y Playwright local. `qa.config.json` queda para staging / compuerta de PR.
 2. Si existen `AGENTS.md` o `README.md`, léelos brevemente para conocer servicios, puertos, comandos de test y manejo de variables de entorno.
 3. Determina el modo según el estado del repositorio:
    - **Modo Ejecución:** existe `qa.config.json` y una suite Playwright configurada. Continúa al paso 2.
@@ -38,7 +38,7 @@ Sigue estos pasos en orden dentro del repositorio del producto:
 
 ### 3. Ejecutar Healthcheck de servicios
 El skill **no levanta** servicios locales; asume que el desarrollador ya los inició o que el entorno objetivo está disponible.
-1. Resuelve la ruta del `qa.config.json` del repositorio y ejecuta el healthcheck (relativo al skill: `./scripts/healthcheck.ts` vía `tsx`, o `npm --prefix <ruta-del-skill>/scripts run healthcheck -- <ruta-al-qa.config.json>`).
+1. Resuelve la ruta del config (`qa.config.local.json` en shift-left local, `qa.config.json` en staging) y ejecuta el healthcheck (relativo al skill: `./scripts/healthcheck.ts` vía `tsx`, o `npm --prefix <ruta-del-skill>/scripts run healthcheck -- <ruta-al-config>`).
 2. Si algún servicio declarado no responde o reporta estado no saludable:
    - **Detén la ejecución** de Playwright.
    - Informa servicio, URL y endpoint de healthcheck que falló para diagnóstico inmediato.
@@ -46,7 +46,7 @@ El skill **no levanta** servicios locales; asume que el desarrollador ya los ini
 ### 4. Typecheck y ejecución con Playwright (API, E2E y Accesibilidad)
 1. Verifica que las dependencias estén instaladas (`qa/node_modules` o `node_modules`).
 2. Ejecuta typecheck antes de cerrar como verde (en monorepos con `qa/`: `npm --prefix qa exec -- tsc -p qa/tsconfig.json --noEmit`).
-3. Ejecuta los comandos configurados (`npm --prefix qa test`, `npx playwright test`, o scripts separados de API/E2E).
+3. Ejecuta los comandos configurados (`npm --prefix qa test` en staging, `npm --prefix qa run test:local` en shift-left, `npx playwright test`, o scripts separados de API/E2E). En Windows, si `just` no encuentra `sh`, usa esos comandos `npm`/`npx` directamente.
 4. Para estándares de aserciones, `storageState`, WCAG 2.1 AA (`@axe-core/playwright`) y manejo de *flaky tests*, consulta la referencia relativa al skill: `./references/estandar-playwright-sgd.md`.
 
 ### 5. Analizar resultados, generar reportes y aplicar compuerta de PR

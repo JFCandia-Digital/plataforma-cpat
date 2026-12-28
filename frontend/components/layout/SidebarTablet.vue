@@ -1,11 +1,14 @@
 <script setup>
 import { useSidebarMenu } from '~/composables/useSidebarMenu'
+import { useSidebarA11y } from '~/composables/useSidebarA11y'
 import ConfirmDeleteDialog from '~/components/management/ConfirmDeleteDialog.vue'
 import { usePolicie, readSessionProfileId } from '~/composables/usePolicie'
 import { Icon } from '@iconify/vue'
 import { menuItems } from '../layout/menu'
 
 const { sessionStore, isCtdProfile, showSubmenu, refresh, showModalConfirm, toogleSubmenu, onDialog, onExit } = useSidebarMenu()
+const sidebarRoot = ref(null)
+useSidebarA11y(sidebarRoot, refresh, showSubmenu)
 
 const isNewCTD = () => isCtdProfile() && sessionStore.period?.teamCount === 0
 
@@ -15,6 +18,7 @@ const allowedProfile = (item) => !item.profiles || item.profiles.includes(readSe
 
 <template>
     <v-container
+        ref="sidebarRoot"
         :style="
             'min-height: calc(100vh - 167px); min-width: ' +
             (100 + sessionStore.size * 6) +
@@ -24,7 +28,7 @@ const allowedProfile = (item) => !item.profiles || item.profiles.includes(readSe
         "
         class="bg-bgPrimary px-0 py-6 tablet"
     >
-        <v-list :key="refresh" class="bg-bgPrimary px-2" density="compact" nav>
+        <v-list :key="refresh" class="bg-bgPrimary px-2" density="compact" nav aria-label="Menú principal">
             <template v-for="(item, index) of menuItems" :key="index">
                 <v-list-item
                     v-if="
@@ -54,10 +58,16 @@ const allowedProfile = (item) => !item.profiles || item.profiles.includes(readSe
                                 ></Icon>
                                 <div v-if="item.submenu" :style="'margin: 5px 0 0 38px; position: absolute'">
                                     <v-icon
-                                        @click="toogleSubmenu"
+                                        @click.stop="toogleSubmenu"
                                         v-show="!item.path"
                                         :size="18 + sessionStore.size"
                                         icon="mdi:mdi-menu-right"
+                                        role="button"
+                                        tabindex="0"
+                                        :aria-expanded="showSubmenu"
+                                        :aria-label="showSubmenu ? 'Cerrar submenú Gestión' : 'Abrir submenú Gestión'"
+                                        @keydown.enter.prevent="toogleSubmenu"
+                                        @keydown.space.prevent="toogleSubmenu"
                                     ></v-icon>
                                 </div>
                             </div>

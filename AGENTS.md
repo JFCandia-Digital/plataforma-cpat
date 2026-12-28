@@ -9,11 +9,14 @@ Monorepo oficial de la Plataforma CPAT (Secretaría de Gobierno Digital).
 - \qa/\: Suite automatizada de QA en Playwright + TypeScript (aislada del \package.json\ raíz).
 
 ## Comandos Principales
-- Levantar entorno local: \just dev\ (o \just up-postgres && just migrate && just front-dev\).
+- Levantar entorno local: \just dev\ (o \just up-postgres && just migrate && just front-dev\). En Windows, si `just` no encuentra `sh`, levantar el front con `cd frontend && npm run dev`.
 - Chequeo general del repo: \just check\.
-- Healthcheck de servicios QA: \
+- Healthcheck staging: \
 px --yes tsx .claude/skills/qa-institucional/scripts/healthcheck.ts\.
-- Ejecutar suite QA: \cd qa && npm run typecheck && npm test\.
+- Healthcheck local (shift-left): \
+px --yes tsx .claude/skills/qa-institucional/scripts/healthcheck.ts qa.config.local.json\.
+- Suite QA staging (compuerta PR): \cd qa && npm run typecheck && npm test\.
+- Suite QA local (shift-left): definir \QA_TEST_RUT\ en el entorno, sin pegarlo en reportes, y correr \cd qa && npm run typecheck && npm run test:local\.
 
 ## Reglas para Agentes y Desarrollo Seguro (Guía SGD)
 - **Servicios de IA aprobados:** Utilizar exclusivamente Amazon Bedrock (\us-west-2\) con credenciales temporales AWS SSO.

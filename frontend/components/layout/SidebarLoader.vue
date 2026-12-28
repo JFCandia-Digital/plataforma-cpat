@@ -4,7 +4,8 @@ import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
 
 <template>
     <v-container class="container- bg-bgPrimary px-0 px-lg-2 py-6">
-        <v-list class="bg-bgPrimary d-flex flex-column" density="compact" nav>
+        <!-- Placeholders visuales del menú; ocultos a lectores de pantalla. -->
+        <div class="bg-bgPrimary d-flex flex-column" aria-hidden="true">
             <v-skeleton-loader
                 :style="'opacity: 0.1; border-radius: 16px;'"
                 class="bg-bgSecondary ma-0 my-2 desktop"
@@ -29,7 +30,7 @@ import { VSkeletonLoader } from 'vuetify/labs/VSkeletonLoader'
                 min-width="70"
                 type="avatar"
             ></v-skeleton-loader>
-        </v-list>
+        </div>
     </v-container>
 </template>
 

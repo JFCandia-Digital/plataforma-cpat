@@ -17,7 +17,60 @@ branch_labels = None
 depends_on = None
 
 
+def _asegurar_tipo() -> None:
+    # El tipo venía del volcado. Alembic no lo creaba: una base vacía lo necesita
+    # antes de CREATE FUNCTION ... RETURNS SETOF cpat.t_estado_avance.
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1
+                FROM pg_type t
+                JOIN pg_namespace n ON n.oid = t.typnamespace
+                WHERE n.nspname = 'cpat' AND t.typname = 't_estado_avance'
+            ) THEN
+                CREATE TYPE cpat.t_estado_avance AS (
+                    codigo_ministerio varchar(50),
+                    ministerio text,
+                    id_institucion int4,
+                    codigo_institucion varchar(50),
+                    nombre_institucion text,
+                    tiene_ctd varchar(50),
+                    afecta_ltd varchar(10),
+                    seguimiento_ltd text,
+                    sigla varchar(50),
+                    indicador_transformacion_digital varchar(50),
+                    tipo_institucion varchar(50),
+                    detalle_tipo_institucion varchar(50),
+                    grupo_ltd varchar(50),
+                    region varchar(200),
+                    tipologia_subdere varchar(50),
+                    validado_autoridad varchar(10),
+                    fecha_validacion_autoridad text,
+                    validado_ctd varchar(10),
+                    codigo_seguimiento varchar(50),
+                    procedimientos_administrativos int4,
+                    otras_tramitaciones int4,
+                    total_procedimientos_administrativos_tramitaciones int4,
+                    procedimientos_administrativos_digitales int4,
+                    otras_tramitaciones_digitales int4,
+                    total_procedimientos_administrativos_tramitaciones_digitales int4,
+                    porcentaje_pa varchar(30),
+                    porcentaje_tr varchar(30),
+                    porcentaje_pa_tr varchar(30),
+                    estados_periodos json,
+                    clasificacion_bid varchar(10)
+                );
+            END IF;
+        END
+        $$;
+        """
+    )
+
+
 def upgrade():
+    _asegurar_tipo()
     op.execute("""
 CREATE OR REPLACE FUNCTION cpat.f_estado_avance(text[])
  RETURNS SETOF cpat.t_estado_avance

@@ -1,8 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
-import { FRONTEND_URL, PUBLIC_API_URL } from './tests/support/env'
+import { FRONTEND_URL, IS_LOCAL, PUBLIC_API_URL } from './tests/support/env'
 
 /**
- * Suite QA de solo lectura (Guía SGD). Solo GET/HEAD contra la API y navegación anónima en el front.
+ * Suite QA (Guía SGD).
+ * - staging: solo GET/HEAD y navegación anónima.
+ * - local: misma base anónima + auth de prueba vía POST /auth/local.
  * workers=1: la API pública aplica rate limit (60 req/min por cliente).
  * retries=1: permite detectar flaky tests; un test que pasa solo en reintento se reporta como defecto.
  */
@@ -25,16 +27,47 @@ export default defineConfig({
         video: 'off',
         locale: 'es-CL',
     },
-    projects: [
-        {
-            name: 'api',
-            testDir: './tests/api',
-            use: { baseURL: PUBLIC_API_URL, extraHTTPHeaders: { 'User-Agent': 'cpat-qa-playwright' } },
-        },
-        {
-            name: 'e2e',
-            testDir: './tests/e2e',
-            use: { ...devices['Desktop Chrome'], baseURL: FRONTEND_URL },
-        },
-    ],
+    projects: IS_LOCAL
+        ? [
+              {
+                  name: 'api',
+                  testDir: './tests/api',
+                  testIgnore: [
+                      '**/errores.contract.spec.ts',
+                      '**/instituciones.contract.spec.ts',
+                      '**/preguntas-registros-transacciones.contract.spec.ts',
+                  ],
+                  use: { baseURL: PUBLIC_API_URL, extraHTTPHeaders: { 'User-Agent': 'cpat-qa-playwright' } },
+              },
+              {
+                  name: 'e2e',
+                  testDir: './tests/e2e',
+                  use: { ...devices['Desktop Chrome'], baseURL: FRONTEND_URL },
+              },
+              {
+                  name: 'setup-local',
+                  testDir: './tests/shiftleft',
+                  testMatch: /auth\.setup\.ts/,
+              },
+              {
+                  name: 'e2e-auth',
+                  testDir: './tests/shiftleft',
+                  testMatch: /.*\.spec\.ts/,
+                  dependencies: ['setup-local'],
+                  use: { ...devices['Desktop Chrome'], baseURL: FRONTEND_URL },
+              },
+          ]
+        : [
+              {
+                  name: 'api',
+                  testDir: './tests/api',
+                  testIgnore: ['**/local-auth.contract.spec.ts'],
+                  use: { baseURL: PUBLIC_API_URL, extraHTTPHeaders: { 'User-Agent': 'cpat-qa-playwright' } },
+              },
+              {
+                  name: 'e2e',
+                  testDir: './tests/e2e',
+                  use: { ...devices['Desktop Chrome'], baseURL: FRONTEND_URL },
+              },
+          ],
 })

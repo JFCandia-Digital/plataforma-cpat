@@ -21,7 +21,49 @@ branch_labels = None
 depends_on = None
 
 
+def _asegurar_tipo() -> None:
+    # El tipo venía del volcado. Alembic no lo creaba: una base vacía lo necesita
+    # antes de CREATE FUNCTION ... RETURNS SETOF cpat.t_marco_normativo.
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1
+                FROM pg_type t
+                JOIN pg_namespace n ON n.oid = t.typnamespace
+                WHERE n.nspname = 'cpat' AND t.typname = 't_marco_normativo'
+            ) THEN
+                CREATE TYPE cpat.t_marco_normativo AS (
+                    codigo_procedimiento varchar(30),
+                    nombre_proceso_administrativo text,
+                    otra_fuente varchar(30),
+                    tipo_fuente text,
+                    nombre_fuente text,
+                    url_fuente text,
+                    estado_procedimiento text,
+                    id_procedimiento int4,
+                    codigo_rnt varchar(30),
+                    codigo_institucion varchar(30),
+                    nombre_institucion text,
+                    region varchar(100),
+                    validado_autoridad varchar(10),
+                    tipo_registro text,
+                    grupo_ltd varchar(50),
+                    tipo_institucion varchar(50),
+                    clasificacion_bid varchar(10),
+                    afecta_ltd varchar(10),
+                    seguimiento_ltd text
+                );
+            END IF;
+        END
+        $$;
+        """
+    )
+
+
 def upgrade():
+    _asegurar_tipo()
     op.execute(
         """
 CREATE OR REPLACE FUNCTION cpat.f_marco_normativo(text[])

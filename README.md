@@ -57,6 +57,12 @@ El ciclo de vida del monorepo está estandarizado en el `justfile`. Ejecuta `jus
 * `just front-fmt`: Formatea automáticamente el código del frontend con Prettier.
 * `just front-check`: Valida que el frontend cumpla el formato de Prettier sin modificar archivos.
 * `just check`: Ejecuta todos los hooks de `pre-commit` sobre el monorepo completo (Ruff, Prettier, Gitleaks, etc.).
+* QA institucional (Playwright, skill `qa-institucional`):
+  * Staging, solo lectura: `npx --yes tsx .claude/skills/qa-institucional/scripts/healthcheck.ts` y `npm --prefix qa test`.
+  * Local / shift-left: levanta `:3000`, `:8000` y `:8001`, corre `npx --yes tsx .claude/skills/qa-institucional/scripts/healthcheck.ts qa.config.local.json` y `npm --prefix qa run test:local`.
+  * Auth local: define `QA_TEST_RUT` en la terminal con el cuerpo de 8 dígitos de `cpat.usuarios.rut` (sin DV; nunca de producción). No lo pegues en tickets ni reportes.
+  * Reportes: `npm --prefix qa run report:dev` y `npm --prefix qa run report:html`.
+  * En Windows, si `just` falla por `sh`, usa `npm --prefix qa ...` y `cd frontend && npm run dev`.
 
 ### API pública
 * `just public-api-up`: Levanta solo la API pública en http://localhost:8001.

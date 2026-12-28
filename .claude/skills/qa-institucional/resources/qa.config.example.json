@@ -1,21 +1,24 @@
 {
   "platform": "plataforma-cpat",
   "environment": "local",
-  "requiredEnvVars": [
-    "QA_TEST_USER",
-    "QA_TEST_PASSWORD"
-  ],
+  "requiredEnvVars": [],
   "services": [
-    {
-      "name": "backend-api",
-      "baseUrl": "http://localhost:8080",
-      "healthPath": "/health",
-      "expectedStatus": 200
-    },
     {
       "name": "frontend-web",
       "baseUrl": "http://localhost:3000",
       "healthPath": "/",
+      "expectedStatus": 200
+    },
+    {
+      "name": "backend-api",
+      "baseUrl": "http://localhost:8000",
+      "healthPath": "/health",
+      "expectedStatus": 200
+    },
+    {
+      "name": "public-api",
+      "baseUrl": "http://localhost:8001",
+      "healthPath": "/health",
       "expectedStatus": 200
     }
   ],

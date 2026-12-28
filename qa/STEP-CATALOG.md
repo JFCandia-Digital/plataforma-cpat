@@ -19,6 +19,13 @@
 - Backend auth local: `backend/auth_local.py` (`POST /auth/local` solo con `ENVIRONMENT=local`).
 - Frontend auth/sesión: `frontend/stores/auth.store.js`, `frontend/services/auth/auth.service.js`, `frontend/utils/sessionAuthHeaders.js`.
 
+## Shift-left local (versionado)
+- `qa.config.local.json` — frontend `:3000`, backend `:8000/health`, public-api `:8001/health`.
+- `qa/tests/support/auth-local.ts` — `POST /auth/local` + sesión en `qa/.auth/` (ignorado).
+- `qa/tests/shiftleft/` — setup de sesión y smoke autenticado de `/records`.
+- `qa/tests/api/local-auth.contract.spec.ts` — contrato de login local.
+- `qa/tests/e2e/teclado.spec.ts` — Tab hasta `Ir al home` en acceso denegado.
+
 ## Zona aislada para pruebas locales
 - `qa/tests/local/` (ignorada en Git; etiquetas `@LOCAL_WIP`).
 - Promoción a la suite oficial: siempre mediante PR y revisión.

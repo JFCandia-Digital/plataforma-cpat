@@ -21,7 +21,61 @@ branch_labels = None
 depends_on = None
 
 
+def _asegurar_tipo() -> None:
+    # El tipo venía del volcado. Alembic no lo creaba: una base vacía lo necesita
+    # antes de CREATE FUNCTION ... RETURNS SETOF cpat.t_documentos_requeridos.
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1
+                FROM pg_type t
+                JOIN pg_namespace n ON n.oid = t.typnamespace
+                WHERE n.nspname = 'cpat' AND t.typname = 't_documentos_requeridos'
+            ) THEN
+                CREATE TYPE cpat.t_documentos_requeridos AS (
+                    codigo_procedimiento varchar(30),
+                    nombre_proceso_administrativo text,
+                    datos varchar(30),
+                    medios text,
+                    institucion_usuarios text,
+                    institucion_manual text,
+                    documento_usuarios text,
+                    nombre_usuarios text,
+                    tipo_manual text,
+                    documento_manual text,
+                    nombre_manual text,
+                    medio_interop text,
+                    dato_manual text,
+                    institucion_proveedora text,
+                    institucion_interopera text,
+                    servicio_web text,
+                    nombre_servicio_web text,
+                    nombre_set_de_datos text,
+                    estado_procedimiento text,
+                    id_procedimiento int4,
+                    codigo_rnt varchar(30),
+                    codigo_institucion varchar(30),
+                    nombre_institucion text,
+                    indice int4,
+                    region varchar(100),
+                    validado_autoridad varchar(10),
+                    tipo_registro text,
+                    grupo_ltd varchar(50),
+                    tipo_institucion varchar(50),
+                    estado_interop_id int4,
+                    estado_interop text
+                );
+            END IF;
+        END
+        $$;
+        """
+    )
+
+
 def upgrade():
+    _asegurar_tipo()
     op.execute(
         """
 CREATE OR REPLACE FUNCTION cpat.f_documentos_requeridos(text[])
