@@ -1,0 +1,27 @@
+{
+  "platform": "plataforma-cpat",
+  "environment": "local",
+  "requiredEnvVars": [
+    "QA_TEST_USER",
+    "QA_TEST_PASSWORD"
+  ],
+  "services": [
+    {
+      "name": "backend-api",
+      "baseUrl": "http://localhost:8080",
+      "healthPath": "/health",
+      "expectedStatus": 200
+    },
+    {
+      "name": "frontend-web",
+      "baseUrl": "http://localhost:3000",
+      "healthPath": "/",
+      "expectedStatus": 200
+    }
+  ],
+  "playwright": {
+    "testCommand": "npx playwright test",
+    "typecheckCommand": "npx tsc --noEmit",
+    "reportDir": "playwright-report"
+  }
+}

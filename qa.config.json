@@ -1,0 +1,30 @@
+{
+  "platform": "plataforma-cpat",
+  "environment": "staging",
+  "requiredEnvVars": [],
+  "services": [
+    {
+      "name": "frontend-web",
+      "baseUrl": "https://staging.cpat.gobcl.digital",
+      "healthPath": "/",
+      "expectedStatus": 200
+    },
+    {
+      "name": "backend-api",
+      "baseUrl": "https://staging.cpat.gobcl.digital",
+      "healthPath": "/health",
+      "expectedStatus": 200
+    },
+    {
+      "name": "public-api",
+      "baseUrl": "https://staging.cpat.gobcl.digital",
+      "healthPath": "/api/v1/instituciones",
+      "expectedStatus": 200
+    }
+  ],
+  "playwright": {
+    "testCommand": "npx playwright test",
+    "typecheckCommand": "npx tsc --noEmit",
+    "reportDir": "playwright-report"
+  }
+}
