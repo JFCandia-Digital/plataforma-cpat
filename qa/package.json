@@ -1,18 +1,19 @@
-{
-  "name": "cpat-qa",
-  "private": true,
-  "description": "Suite QA (Playwright) de solo lectura para plataforma-cpat: contratos de API pública, smoke E2E y WCAG AA.",
-  "scripts": {
-    "typecheck": "tsc --noEmit",
-    "test": "playwright test",
-    "test:api": "playwright test --project=api",
-    "test:e2e": "playwright test --project=e2e",
-    "report": "playwright show-report playwright-report"
-  },
-  "devDependencies": {
-    "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.66.1",
-    "@types/node": "^26.6.12",
-    "typescript": "^7.1.2"
-  }
+﻿{
+    "name":  "cpat-qa",
+    "private":  true,
+    "description":  "Suite QA (Playwright) de solo lectura para plataforma-cpat: contratos de API pÃºblica, smoke E2E y WCAG AA.",
+    "scripts":  {
+                    "typecheck":  "tsc --noEmit",
+                    "test":  "playwright test",
+                    "test:api":  "playwright test --project=api",
+                    "test:e2e":  "playwright test --project=e2e",
+                    "report":  "playwright show-report playwright-report",
+                    "report:dev":  "node scripts/resumen-dev.cjs"
+                },
+    "devDependencies":  {
+                            "@axe-core/playwright":  "^4.14.1",
+                            "@playwright/test":  "^1.66.1",
+                            "@types/node":  "^26.6.12",
+                            "typescript":  "^7.1.2"
+                        }
 }
