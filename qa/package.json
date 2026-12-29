@@ -1,7 +1,7 @@
 ﻿{
     "name": "cpat-qa",
     "private": true,
-    "description": "Suite QA (Playwright) de solo lectura para plataforma-cpat: contratos de API pública, smoke E2E y WCAG AA.",
+    "description": "Suite QA (Playwright) para plataforma-cpat: contratos de API pública, smoke E2E, shift-left local y WCAG AA.",
     "scripts": {
         "typecheck": "tsc --noEmit",
         "test": "playwright test",

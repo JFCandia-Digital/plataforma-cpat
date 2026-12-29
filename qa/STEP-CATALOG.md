@@ -21,11 +21,15 @@
 
 ## Shift-left local (versionado)
 - `qa.config.local.json` — frontend `:3000`, backend `:8000/health`, public-api `:8001/health`.
-- `qa/tests/support/auth-local.ts` — `POST /auth/local` + sesión en `qa/.auth/` (ignorado).
+- `qa/tests/support/auth-local.ts` — `POST /auth/local` + sesión en `qa/.auth/` (ignorado; nunca subir ni compartir entre máquinas).
 - `qa/tests/shiftleft/` — setup de sesión y smoke autenticado de `/records`.
 - `qa/tests/api/local-auth.contract.spec.ts` — contrato de login local.
 - `qa/tests/e2e/teclado.spec.ts` — Tab hasta `Ir al home` en acceso denegado.
 
 ## Zona aislada para pruebas locales
-- `qa/tests/local/` (ignorada en Git; etiquetas `@LOCAL_WIP`).
-- Promoción a la suite oficial: siempre mediante PR y revisión.
+- Base actual versionada en `qa/tests/shiftleft/` (sin carpeta `qa/tests/local/` creada aún).
+- Si se crea `qa/tests/local/` para borradores temporales (`@LOCAL_WIP` en nombre/comentario o filtro `--grep`, sin tags Gherkin nativos), agregar `tests/local/` a `qa/.gitignore` y promover siempre mediante PR y revisión.
+
+## Guardrails (Zero-Trust y Circuit Breaker)
+- Prohibido leer, mostrar o copiar `.env`, credenciales o tokens; tampoco modificar `.github/` ni `qa/governance.lock.json` desde un agente.
+- Si falla por `HTTP 500`, `403`, API o entorno caído, no alterar aserciones para ocultar el defecto; reintentos de ajuste de selector/timing acotados (máx. 2).
